@@ -2,7 +2,7 @@ import {courseFor} from './mapCourses';
 import {MUSIC_TRACK_IDS,type MusicTrackId} from '../engine/audio/music/composition';
 import {BOT_MOVEMENT_STYLE_IDS,type BotMovementStyleId} from '../engine/tactical/botMovementStyles';
 import {defaultMovementTools,sanitizeMovementTools} from '../training/movementTools/types';
-import type { Settings, Quality } from '../engine/types';
+import type { Settings, Quality, GraphicsPreset } from '../engine/types';
 import {defaultCrosshairAdvanced,sanitizeCrosshairAdvanced} from './crosshair';
 export const CURRENT_SETTINGS_REVISION=2;
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,7 +55,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(['beginner','normal','advanced','expert'].includes(String(o.defenderSkill)))s.defenderSkill=o.defenderSkill as Settings['defenderSkill'];
   else if(o.botDifficulty==='easy')s.defenderSkill='beginner';else if(o.botDifficulty==='hard')s.defenderSkill='advanced';
   if(['stationary','strafe','random','stopGo','crouch','peek','appearing','short','long','reactive','wide','mixed'].includes(String(o.behavior)))s.behavior=o.behavior as Settings['behavior'];
-  for(const key of ['graphicsPreset','textureQuality','effectsQuality'] as const)if(['low','medium','high','ultra'].includes(String(o[key])))s[key]=o[key] as Quality;
+  for(const key of ['textureQuality','effectsQuality'] as const)if(['low','medium','high','ultra'].includes(String(o[key])))s[key]=o[key] as Quality;
+  if(['minimum','low','medium','high','ultra'].includes(String(o.graphicsPreset)))s.graphicsPreset=o.graphicsPreset as GraphicsPreset;
   if(['off','low','medium','high','ultra'].includes(String(o.shadowQuality)))s.shadowQuality=o.shadowQuality as Settings['shadowQuality'];
   if(['none','tapAD','tapDA','release','wide','repeat','stopMoving','corner','vertical','mixed','moving','bunny','wallbang'].includes(String(o.drill)))s.drill=o.drill as Settings['drill'];
   if(['easy','normal','hard'].includes(String(o.botDifficulty)))s.botDifficulty=o.botDifficulty as Settings['botDifficulty'];
@@ -121,7 +122,11 @@ export function persistSettings(settings:Settings,storage?:Pick<Storage,'setItem
  * optional extras outside the presets, and no preset supersamples.
  * See docs/GRAPHICS_PERFORMANCE_12.23.md (and _12.22.md for the history).
  */
-export const GRAPHICS_PRESETS:Record<Quality,Partial<Settings>>={
+export const GRAPHICS_PRESETS:Record<GraphicsPreset,Partial<Settings>>={
+  // 12.45 Minimum: performance only — flat lit materials without texture maps,
+  // no reflections, shadows, contact shadows, anti-aliasing or distant detail,
+  // 67 % render scale and instanced characters for older integrated GPUs.
+  minimum:{graphicsPreset:'minimum',shadowQuality:'off',textureQuality:'low',postProcessing:false,ambientOcclusion:false,antialias:false,effectsQuality:'low',renderScale:0.67},
   low:{graphicsPreset:'low',shadowQuality:'off',textureQuality:'low',postProcessing:false,ambientOcclusion:false,antialias:false,effectsQuality:'low',renderScale:0.8},
   medium:{graphicsPreset:'medium',shadowQuality:'medium',textureQuality:'medium',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'medium',renderScale:1},
   high:{graphicsPreset:'high',shadowQuality:'high',textureQuality:'high',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'high',renderScale:1},
@@ -168,6 +173,8 @@ export function upgradeGraphicsPreset(settings:Settings):Settings{
   const current=GRAPHICS_PRESETS[settings.graphicsPreset];
   if(!current)return settings;
   const matches=(bundle:Partial<Settings>)=>Object.entries(bundle).every(([key,value])=>settings[key as keyof Settings]===value);
-  const untouched=PREVIOUS_GRAPHICS_PRESETS.some(history=>matches(history[settings.graphicsPreset]));
+  const preset=settings.graphicsPreset;
+  if(preset==='minimum')return settings;
+  const untouched=PREVIOUS_GRAPHICS_PRESETS.some(history=>matches(history[preset]));
   return untouched&&!matches(current)?{...settings,...current}:settings;
 }

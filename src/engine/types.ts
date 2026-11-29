@@ -17,6 +17,9 @@ export interface Vec3 { x: number; y: number; z: number }
 export interface InputState { forward: number; strafe: number; movementYaw?:number; walk: boolean; crouch: boolean; jump: boolean; jumpHeld?:boolean;jumpPresses?:number;jumpRequestedAt?:number;fire: boolean; ads: boolean; reload: boolean; firePresses?: number; scopePresses?:number; zoomPresses?:number; scopeHeld?:boolean }
 export const emptyInput = (): InputState => ({forward:0, strafe:0, walk:false, crouch:false, jump:false,jumpHeld:false,jumpPresses:0, fire:false, ads:false, reload:false, firePresses:0,scopePresses:0,zoomPresses:0,scopeHeld:false});
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+/** Graphics preset: 'minimum' (12.45) is a performance-only tier with flat
+ * lit materials; every other preset maps 1:1 to a Quality. */
+export type GraphicsPreset = 'minimum' | Quality;
 export const BINDING_ACTIONS = ['forward','backward','left','right','walk','crouch','jump','reload','weapons'] as const;
 export type Bindings = Record<typeof BINDING_ACTIONS[number],string>;
 export interface WeaponTotals { shots:number; hits:number; heads:number; recoilSquared:number; spreadSum:number }
@@ -36,7 +39,7 @@ export interface Settings {
   /** 12.40: bot finish (appearance only) and bot movement style. */
   botAppearance:'trainingBot'|'agent'; botMovement:BotMovementChoice;
   adsSensitivity:number;scopeSensitivity25:number;scopeSensitivity5:number;autoGraphics:boolean; adsMode:'hold'|'toggle'; bindings:Bindings;
-  graphicsPreset:Quality; shadowQuality:Quality|'off'; textureQuality:Quality; postProcessing:boolean; ambientOcclusion:boolean; effectsQuality:Quality; premiumTheme:boolean;
+  graphicsPreset:GraphicsPreset; shadowQuality:Quality|'off'; textureQuality:Quality; postProcessing:boolean; ambientOcclusion:boolean; effectsQuality:Quality; premiumTheme:boolean;
   firingVolume:number; handlingVolume:number; feedbackVolume:number;
   targetCount:number; targetSize:number; targetSpeed:number; targetDistance:number; spawnInterval:number;
   eliminationRule:'head'|'any'|'damage'; infiniteReserve:boolean; autoReload:boolean; infiniteMagazine:boolean; botRespawn:boolean; botRespawnDelay:number; practiceHud:boolean; recoilAnalysis:boolean; analysisWall:boolean;
