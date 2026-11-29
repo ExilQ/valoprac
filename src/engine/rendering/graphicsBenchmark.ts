@@ -2,18 +2,18 @@ import {Simulation} from '../simulation/Simulation';
 import {RangeRenderer} from './RangeRenderer';
 import {GRAPHICS_PRESETS} from '../../config/settings';
 import {renderPixelRatio} from '../../config/graphicsPolicy';
-import {emptyInput,type Quality,type Settings} from '../types';
+import {emptyInput,type GraphicsPreset,type Settings} from '../types';
 import type {GraphicsCapabilities} from './GraphicsCapabilities';
 
 /** One preset measured on this computer. Each frame waits for the GPU to
  * finish (a one-pixel readback), so times include rasterisation and are a
  * little pessimistic: in play the CPU and GPU overlap. */
-export interface PresetMeasurement {preset:Quality;medianMs:number;p90Ms:number;fps:number;completed:boolean;}
+export interface PresetMeasurement {preset:GraphicsPreset;medianMs:number;p90Ms:number;fps:number;completed:boolean;}
 export interface GraphicsBenchmarkResult {
   refreshHz:number;targetMs:number;width:number;height:number;
-  gpu:GraphicsCapabilities|null;results:PresetMeasurement[];recommended:Quality;measuredAt:number;
+  gpu:GraphicsCapabilities|null;results:PresetMeasurement[];recommended:GraphicsPreset;measuredAt:number;
 }
-export const BENCHMARK_ORDER:Quality[]=['low','medium','high','ultra'];
+export const BENCHMARK_ORDER:GraphicsPreset[]=['minimum','low','medium','high','ultra'];
 const COMMON_REFRESH=[60,75,90,100,120,144,165,170,180,200,240,280,360];
 
 const frame=()=>new Promise<number>(resolve=>requestAnimationFrame(resolve));
@@ -30,15 +30,15 @@ export async function measureRefreshRate(samples=60):Promise<number>{
 
 /** Highest preset whose 90th-percentile frame time fits the display's frame
  * budget; Low when nothing fits. */
-export function recommendPreset(results:PresetMeasurement[],targetMs:number):Quality{
-  let choice:Quality='low';
+export function recommendPreset(results:PresetMeasurement[],targetMs:number):GraphicsPreset{
+  let choice:GraphicsPreset='minimum';
   for(const preset of BENCHMARK_ORDER){const r=results.find(x=>x.preset===preset);if(r?.completed&&r.p90Ms<=targetMs)choice=preset;}
   return choice;
 }
 
 /** Render each preset off-screen at the window's real drawing-buffer size and
  * time it. Simulation state is local to the benchmark and never recorded. */
-export async function runGraphicsBenchmark(base:Settings,options:{onProgress?:(preset:Quality,index:number)=>void;signal?:AbortSignal;frames?:number;warmup?:number;budgetMs?:number}={}):Promise<GraphicsBenchmarkResult>{
+export async function runGraphicsBenchmark(base:Settings,options:{onProgress?:(preset:GraphicsPreset,index:number)=>void;signal?:AbortSignal;frames?:number;warmup?:number;budgetMs?:number}={}):Promise<GraphicsBenchmarkResult>{
   const {onProgress,signal,frames=45,warmup=10,budgetMs=7000}=options;
   const refreshHz=await measureRefreshRate();
   const targetMs=1000/refreshHz;

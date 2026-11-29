@@ -24,7 +24,7 @@ describe('Measured software-renderer fallback',()=>{
  });
  it('retains mapped Low finishes on normal devices',()=>{const library=new SurfaceMaterialLibrary({quality:'low'});try{expect(library.material('wood').map!.image.width).toBe(32);expect(library.stats().scalarLowFallback).toBe(false);}finally{library.dispose();}});
  it('caps software pixel cost without changing manual preferences or ordinary integrated recommendations',()=>{
-  const s={...structuredClone(DEFAULT_SETTINGS),frameLimit:144 as const};expect(automaticGraphicsPatch(s,true,'software')).toMatchObject({graphicsPreset:'low',renderScale:.5,frameLimit:60});
+  const s={...structuredClone(DEFAULT_SETTINGS),frameLimit:144 as const};expect(automaticGraphicsPatch(s,true,'software')).toMatchObject({graphicsPreset:'minimum',renderScale:.5,frameLimit:60});
   expect(s.renderScale).toBe(1);expect(s.frameLimit).toBe(144);expect(automaticGraphicsPatch({...s,autoGraphics:false},true,'software')).toEqual({});
   expect(automaticGraphicsPatch(s,true,'integrated')).toMatchObject({renderScale:.8});expect(automaticGraphicsPatch(s,true,'integrated').frameLimit).toBeUndefined();
  });

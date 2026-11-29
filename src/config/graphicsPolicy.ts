@@ -3,7 +3,7 @@ import type {Settings} from '../engine/types';
 /** Detection is advisory, never a speed benchmark. Explicit manual selections
  * disable this policy and remain persistent across every future map. */
 export function automaticGraphicsPatch(settings:Settings,recommendLow:boolean,kind?:string):Partial<Settings>{
- return settings.autoGraphics&&recommendLow?{...GRAPHICS_PRESETS.low,renderScale:Math.min(settings.renderScale,kind==='software'?.5:GRAPHICS_PRESETS.low.renderScale??.8),...(kind==='software'?{frameLimit:settings.frameLimit===0?60:Math.min(60,settings.frameLimit)}:{})}:{};
+ return settings.autoGraphics&&recommendLow?{...(kind==='software'?GRAPHICS_PRESETS.minimum:GRAPHICS_PRESETS.low),renderScale:Math.min(settings.renderScale,kind==='software'?.5:GRAPHICS_PRESETS.low.renderScale??.8),...(kind==='software'?{frameLimit:settings.frameLimit===0?60:Math.min(60,settings.frameLimit)}:{})}:{};
 }
 
 /** Largest drawing-buffer area any preset renders: 3840×2160. Above this, more
