@@ -1,4 +1,13 @@
 {
+  "12.45": {
+    "title": "Minimum graphics quality",
+    "description": "A performance-only Minimum quality for office and low-end computers draws the scene far more simply than Low to raise the frame rate.",
+    "changes": [
+      "Settings → Graphics now has Minimum. Every surface is drawn in flat colour without textures, reflections, ground contact shadows and distant decoration are off, and render scale is 67%.",
+      "Characters use a rendering path that stays stable on older integrated graphics. The enemy outline highlight is kept.",
+      "Browsers with hardware acceleration off now get Minimum automatically, and the benchmark recommends Minimum when even Low is too slow."
+    ]
+  },
   "12.44": {
     "title": "Canezerra style: fast strafes, crouch, deadzone, standing spray",
     "description": "The Canezerra style is rebuilt from what you saw: fast-tempo strafing, crouching, deadzone movement, standing sprays and 1-vs-many fights.",

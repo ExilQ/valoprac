@@ -16100,6 +16100,46 @@
       "id": "msg_ebac85f2a558",
       "source": "빠른 템포로 좌우로 흔들며 방향을 바꾸는 데드존에서 쏘고, 가끔 앉아 헤드라인을 피합니다. 맞히면 서서 멈춰 스프레이로 마무리하고, 엄폐로 빠지지 않고 계속 교전합니다.",
       "en": "Strafes at a fast tempo and shoots in the deadzone of each direction change, crouching now and then to dodge the head line. Once it hits it stops standing and sprays to finish, and keeps fighting instead of falling back."
+    },
+    {
+      "id": "msg_e1b003304b44",
+      "source": "최저",
+      "en": "Minimum"
+    },
+    {
+      "id": "msg_3a5393ba0c31",
+      "source": "단색 (텍스처 없음)",
+      "en": "Flat colour (no textures)"
+    },
+    {
+      "id": "msg_19b68ea04f25",
+      "source": "반사·바닥 접지 그림자",
+      "en": "Reflections · ground contact shadows"
+    },
+    {
+      "id": "msg_9e527130aa87",
+      "source": "접지만",
+      "en": "Contact only"
+    },
+    {
+      "id": "msg_6e943b56e74c",
+      "source": "켜기",
+      "en": "On"
+    },
+    {
+      "id": "msg_4add32301ef3",
+      "source": "사용 안 함",
+      "en": "Not used"
+    },
+    {
+      "id": "msg_bbd8c0bcce8a",
+      "source": "다섯 가지 품질을 이 화면 크기로 직접 그려 보고, 모니터 주사율을 유지하는 가장 높은 품질을 추천합니다. 약 10초 걸리며 훈련 기록에는 영향이 없습니다.",
+      "en": "Renders all five quality levels at this window size and recommends the highest one that keeps up with your monitor's refresh rate. Takes about 10 seconds and does not affect your training history."
+    },
+    {
+      "id": "msg_e5e49832ef41",
+      "source": "최저는 성능만을 위한 단계입니다. 모든 표면을 텍스처 없이 단색으로 그리고 그림자·반사·바닥 접지 그림자·먼 곳 장식을 끕니다. 캐릭터 표시 방식은 다음 훈련부터 바뀝니다.",
+      "en": "Minimum is for performance only. Every surface is drawn in flat colour without textures, and shadows, reflections, ground contact shadows and distant decoration are turned off. Character rendering changes from the next session."
     }
   ]
 }

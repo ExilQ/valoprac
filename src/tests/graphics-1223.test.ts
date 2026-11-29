@@ -31,11 +31,11 @@ describe('12.23 graphics tiers',()=>{
   const m=(preset:Quality,p90Ms:number,completed=true):PresetMeasurement=>({preset,medianMs:p90Ms*.9,p90Ms,fps:Math.round(1000/(p90Ms*.9)),completed});
   expect(recommendPreset([m('low',2),m('medium',3),m('high',4),m('ultra',5)],1000/144)).toBe('ultra');
   expect(recommendPreset([m('low',2),m('medium',5),m('high',7.5),m('ultra',9)],1000/144)).toBe('medium');
-  expect(recommendPreset([m('low',40),m('medium',90,false),m('high',Infinity,false),m('ultra',Infinity,false)],1000/60)).toBe('low');
+  expect(recommendPreset([m('low',40),m('medium',90,false),m('high',Infinity,false),m('ultra',Infinity,false)],1000/60)).toBe('minimum');
   expect(recommendPreset([m('low',3),m('medium',4),m('high',4.5,false),m('ultra',5)],1000/144)).toBe('ultra');
  });
  it('describes each preset in a fixed table and recognises custom settings',()=>{
-  const rows=presetRows();expect(rows.map(r=>r.label)).toContain('그림자');for(const row of rows)expect(row.cells).toHaveLength(4);
+  const rows=presetRows();expect(rows.map(r=>r.label)).toContain('그림자');for(const row of rows)expect(row.cells).toHaveLength(5);
   for(const q of QUALITIES)expect(matchingPreset(profile(GRAPHICS_PRESETS[q]))).toBe(q);
   expect(matchingPreset(profile({...GRAPHICS_PRESETS.high,ambientOcclusion:true}))).toBeNull();
  });
