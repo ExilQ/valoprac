@@ -1,4 +1,13 @@
 {
+  "12.47": {
+    "title": "Clearer silhouettes for the weapons bots hold",
+    "description": "The weapons opposing bots hold are rebuilt to match the first-person designs, so their shape reads at range.",
+    "changes": [
+      "Rifles: upper and lower receivers, a swept magazine, a skeletal stock, rail, sights and muzzle device; a suppressor on the Phantom-style rifle, scope and bolt handle on the Operator.",
+      "Three values (steel, polymer, near-black) keep the weapon from reading as a single grey stick.",
+      "The pistol grip stays where the bot's hand closes; presentation only, hit detection is unchanged."
+    ]
+  },
   "12.46": {
     "title": "Weapon handling, hands, weapon detail and bot face redesign",
     "description": "First-person viewmodel principles from other shooters (GDC talks, CS2 viewmodel settings and more) guided a rebuild of how weapons are held, the hands, weapon details and the training-bot face.",
