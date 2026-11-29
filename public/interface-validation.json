@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "release": "12.0.44",
-  "patchLabel": "12.44",
-  "generatedAt": "2026-11-29T00:35:58.411Z",
+  "release": "12.0.45",
+  "patchLabel": "12.45",
+  "generatedAt": "2026-11-29T02:35:53.821Z",
   "captureRelease": "11.0.0",
   "capturePatchLabel": "11.00",
   "captureEvidenceDirectory": "docs/interface-11.00",
   "direction": "Precision Utility",
   "tests": {
-    "application": 1670,
+    "application": 1678,
     "broker": 28,
     "hosting": 36,
     "passed": true,
@@ -676,8 +676,8 @@
   },
   "currentSimulation": {
     "gameVersion": "12.0.0",
-    "simulationVersion": "valoprac-replay-simulation-12",
-    "rules": "braking-v12",
+    "simulationVersion": "valoprac-replay-simulation-13",
+    "rules": "contact-v13",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
     "validation": "/physics-materials-validation.json"
   },

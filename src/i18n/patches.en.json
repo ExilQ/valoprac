@@ -1,4 +1,16 @@
 {
+  "12.45": {
+    "title": "Full verification: wall clipping fix, no shadow hitch, Low-preset metal floors",
+    "description": "Systems, physics, graphics, UI and performance were all re-verified and the problems found were fixed.",
+    "changes": [
+      "Wall clipping fixed: pushing into a wall in the air while already touching it (a 0.0000001 m overlap) carried the player straight through. New rules contact-v13; earlier replays still play back with their recorded rules.",
+      "Full verification: 360 random-input sessions (3 movement profiles x 5 weapons x 24 maps) with zero non-finite values, wall overlaps, falls below the floor, speed-cap or fire-rate violations; bot movement and replays are deterministic.",
+      "Shadow shaders prepared in advance: Medium and above no longer compile 2 shaders on the first frame (checked on 20 maps x 4 presets).",
+      "Low-preset metal floors: the steel decks on two maps rendered almost black; they now match the Medium brightness.",
+      "44 px mobile touch targets (top menu, patch-notes and music buttons, guide and review-lab menus); accessibility violations down from 51 to 0.",
+      "macOS: pressing Command no longer leaves a movement key stuck down."
+    ]
+  },
   "12.44": {
     "title": "Canezerra style: fast strafes, crouch, deadzone, standing spray",
     "description": "The Canezerra style is rebuilt from what you saw: fast-tempo strafing, crouching, deadzone movement, standing sprays and 1-vs-many fights.",

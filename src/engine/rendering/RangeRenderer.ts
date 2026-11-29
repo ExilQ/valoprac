@@ -112,7 +112,7 @@ export class RangeRenderer {
     const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);sun.position.set(-8,14,8);sun.target.position.set(0,0,-16);this.scene.add(sun,sun.target);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;sun.shadow.camera.near=1;sun.shadow.camera.far=65;sun.shadow.bias=-0.00025;sun.shadow.normalBias=0.025;sun.shadow.radius=2;
     const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
-    this.buildEnvironment();this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.applySettings(settings);
+    this.buildEnvironment();this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.syncMetalEnvironment();this.applySettings(settings);
     this.observer=new ResizeObserver(()=>{this.resize();this.needsDraw=true;});this.observer.observe(host);this.resize();
     // A browser may reject WebGL construction entirely. Subscribe only after
     // initialization succeeds so failed attempts do not retain the renderer.
@@ -197,6 +197,9 @@ export class RangeRenderer {
       this.updateCharacters(1);
       this.weapon.visible=true;for(const id of WEAPON_ORDER)this.visuals[id].root.visible=true;if(this.knife){this.knife.root.visible=true;this.knife.showAll(true);}for(const mesh of representatives){mesh.visible=true;mesh.frustumCulled=false;}this.decalsDirty=true;this.updateSurfaceDecals();
       this.scene.updateMatrixWorld(true);this.weaponScene.updateMatrixWorld(true);this.renderer.setRenderTarget(probe);
+      // The shadow map no longer updates every frame (12.39), so request one
+      // pass here; otherwise its depth shaders compile on the first real frame.
+      if(this.renderer.shadowMap.enabled){this.renderer.shadowMap.needsUpdate=true;this.shadowDirty=true;}
       this.renderer.render(this.scene,this.camera);this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);
       // Regular offscreen targets use linear output in Three. Also warm the
       // actual default framebuffer's sRGB variant while the canvas is hidden;
@@ -216,6 +219,19 @@ export class RangeRenderer {
     const size={low:32,medium:64,high:128,ultra:128}[quality];
     if(size!==this.environmentSize){const probe=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(this.renderer);let next:THREE.WebGLRenderTarget;try{next=pmrem.fromScene(probe,.04,.1,100,{size});}finally{probe.dispose();pmrem.dispose();}this.environmentTarget?.dispose();this.environmentTarget=next;this.environmentSize=size;}
     this.scene.environment=quality==='low'?null:this.environmentTarget?.texture??null;this.weaponScene.environment=this.environmentTarget?.texture??null;
+    this.syncMetalEnvironment();
+  }
+  /** Low keeps the arena without an environment map (cheaper fragments), but a
+   * metal surface lit only directly renders near-black (steel decks measured
+   * luminance 12 on Low vs 55 on Medium). Give only metallic arena materials
+   * the existing small probe on Low; other presets use the scene environment. */
+  private syncMetalEnvironment(){
+    const fallback=this.settings.graphicsPreset==='low'?this.environmentTarget?.texture??null:null;
+    // A material envMap ignores scene.environmentIntensity, so match it here.
+    // Weapon and knife views keep their own environment (and intensity) on Low.
+    const intensity=fallback?this.scene.environmentIntensity:1,viewmodel=new Set<THREE.Material>();
+    this.weaponScene.traverse(o=>{const m=(o as THREE.Mesh).material;if(m)for(const x of Array.isArray(m)?m:[m])viewmodel.add(x);});
+    for(const m of this.materials)if(m instanceof THREE.MeshStandardMaterial&&m.userData.surfaceMaterialManaged&&m.metalness>=.5&&!viewmodel.has(m)){m.envMapIntensity=intensity;if(m.envMap!==fallback){m.envMap=fallback;m.needsUpdate=true;}}
   }
   get materialMemory(){return this.materialLibrary.stats();}
   get characterRendering(){return this.characterBatches?.getStats()??null;}

@@ -209,3 +209,4 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 360px) { #crumb { font-size: .77rem; } .top-actions .button { font-size: .77rem; } }
 .restore-preferences { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 .restore-preferences input { min-height: 0; width: 17px; height: 17px; accent-color: var(--accent); }
+@media (pointer: coarse) { #nav a { min-block-size: 44px; display: flex; align-items: center; } }

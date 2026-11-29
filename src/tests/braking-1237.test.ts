@@ -77,6 +77,6 @@ describe('12.37 braking-v12 replays',()=>{
  it('records and verifies crouch, walk and counter braking exactly',async()=>{
   const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'range' as never}),recorder=new ReplayRecorder(s);s.running=true;
   for(let n=0;n<420;n++)s.step(DT,{...emptyInput(),strafe:n<120?-1:n<126?1:0,forward:n>=180&&n<330?1:0,crouch:n>=220&&n<260,walk:n>=280,jump:n===350,jumpHeld:n===350,jumpPresses:n===350?1:0,fire:n%40<2,firePresses:n%40===0?1:0});
-  const record=recorder.finish()!;expect(record.header.simulationRules).toBe('braking-v12');expect((await new ReplayPlayer(record).verify()).passed).toBe(true);
+  const record=recorder.finish()!;expect(record.header.simulationRules).toBe('contact-v13');expect((await new ReplayPlayer(record).verify()).passed).toBe(true);
  });
 });

@@ -126,4 +126,7 @@
   min-inline-size:44px;
  }
  .precision-shell .utility-topbar .patch-button{min-block-size:44px;min-inline-size:44px}
+ /* 12.45: 44px touch targets for the primary navigation and every patch-notes button. */
+ .precision-shell .utility-primary-nav a{min-inline-size:44px;min-block-size:44px}
+ .patch-button,.music-control .music-button{min-block-size:44px;min-inline-size:44px}
 }
