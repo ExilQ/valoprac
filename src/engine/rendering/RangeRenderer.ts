@@ -21,7 +21,7 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {VIEWMODEL_HFOV,poseViewmodel} from './viewmodel';
+import {poseViewmodel,viewmodelVerticalFov} from './viewmodel';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -618,7 +618,7 @@ export class RangeRenderer {
       this.renderer.setSize(width,height);
       this.camera.aspect=width/height;
       this.weaponCamera.aspect=width/height;
-      this.weaponCamera.fov=2*Math.atan(Math.tan(VIEWMODEL_HFOV*DEG/2)/this.weaponCamera.aspect)/DEG;
+      this.weaponCamera.fov=viewmodelVerticalFov(this.weaponCamera.aspect);
       this.weaponCamera.updateProjectionMatrix();
     }
     if(this.composer&&(sizeChanged||ratioChanged||this.composer!==this.viewport.composer)){

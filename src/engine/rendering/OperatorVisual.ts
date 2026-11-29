@@ -4,7 +4,7 @@ import type {WeaponVisual} from './WeaponView';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
-export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,armsFactory:(p:T.Group,s:boolean,g:typeof geometry,m:typeof material,surfaces:SurfaceMaterialLibrary)=>{animate:(...args:number[])=>void;animateBolt?:(phase:number)=>void;dispose:()=>void},surfaceLibrary?:SurfaceMaterialLibrary,finish?:WeaponSurfaceFinish):WeaponVisual{
+export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,armsFactory:(p:T.Group,s:'operator',g:typeof geometry,m:typeof material,surfaces:SurfaceMaterialLibrary)=>{animate:(...args:number[])=>void;animateBolt?:(phase:number)=>void;dispose:()=>void},surfaceLibrary?:SurfaceMaterialLibrary,finish?:WeaponSurfaceFinish):WeaponVisual{
  const surfaces=surfaceLibrary??new SurfaceMaterialLibrary();
  const root=new T.Group(),sights=new T.Group(),magazine=new T.Group(),cylinder=new T.Group(),hammer=new T.Group(),bolt=new T.Group();root.add(sights,magazine,cylinder,hammer,bolt);root.name='original VALOPRAC precision bolt rifle';bolt.name='articulated bolt assembly';
  const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
@@ -41,7 +41,7 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  const actionSlot=mesh(new T.BoxGeometry(.0016,.015,.095),rubber);actionSlot.position.set(.0254,.004,-.015);
  for(const x of [-.0262,.0262])for(const z of [-.105,.073]){const pin=mesh(new T.CylinderGeometry(.0025,.0025,.0016,8),edge);pin.rotation.z=Math.PI/2;pin.position.set(x,-.01,z);}
  for(const z of [-.39,-.34,-.29])for(const x of [-.022,.022]){const slot=mesh(new T.BoxGeometry(.002,.009,.024),rubber);slot.position.set(x,-.002,z);}
- const arms=armsFactory(root,false,geometry,material,surfaces);const muzzle=mesh(new T.ConeGeometry(.025,.12,6),material(new T.MeshBasicMaterial({color:0xffd1a3,transparent:true,opacity:.7,depthWrite:false})));muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,.009,-.9);muzzle.visible=false;muzzle.name='muzzle flash';
+ const arms=armsFactory(root,'operator',geometry,material,surfaces);const muzzle=mesh(new T.ConeGeometry(.025,.12,6),material(new T.MeshBasicMaterial({color:0xffd1a3,transparent:true,opacity:.7,depthWrite:false})));muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,.009,-.9);muzzle.visible=false;muzzle.name='muzzle flash';
  // Keep the optic, detachable magazine and cycling bolt articulated. Every
  // other unlabelled detail can share one local-space submission per material.
  for(const parent of [root,sights,magazine,bolt]){

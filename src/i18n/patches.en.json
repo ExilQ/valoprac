@@ -1,4 +1,16 @@
 {
+  "12.46": {
+    "title": "Weapon handling, hands, weapon detail and bot face redesign",
+    "description": "First-person viewmodel principles from other shooters (GDC talks, CS2 viewmodel settings and more) guided a rebuild of how weapons are held, the hands, weapon details and the training-bot face.",
+    "changes": [
+      "Two-handed holds: the support hand wraps under the fore-end, the firing hand keeps the index on the trigger and the thumb along the receiver; the Sheriff is held with both hands.",
+      "Framing: each weapon sits in the lower-right third with both hands on screen; aim-down-sights poses are unchanged.",
+      "Hands: coyote-brown gloves, a glove cuff over the sleeve, knuckle pads and thicker three-segment fingers; the knife hand matches.",
+      "Weapon detail: rifles gain a selector, magazine release, charging handle, hand stop and muzzle slots; the Sheriff gains a cylinder release latch.",
+      "Ultrawide (21:9) screens keep the hands in view.",
+      "Training-bot face: the painted brows and mouth are gone; the face is now a plate with dark eye sockets and lit pupils. Body shape and hit detection are unchanged."
+    ]
+  },
   "12.45": {
     "title": "Full verification: wall clipping fix, no shadow hitch, Low-preset metal floors",
     "description": "Systems, physics, graphics, UI and performance were all re-verified and the problems found were fixed.",
