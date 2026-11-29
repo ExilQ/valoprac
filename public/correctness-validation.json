@@ -2,7 +2,7 @@
   "schema": 1,
   "release": "12.0.44",
   "patchLabel": "12.44",
-  "generatedAt": "2026-11-28T09:22:50.219Z",
+  "generatedAt": "2026-11-29T00:35:58.411Z",
   "tests": {
     "application": 1670,
     "broker": 28,
@@ -36,8 +36,8 @@
     "casts": 20000,
     "triangles": 2883,
     "bvhNodes": 789,
-    "elapsedMilliseconds": 362.0157710000001,
-    "meanMicroseconds": 18.100788550000004,
+    "elapsedMilliseconds": 525.6104029999997,
+    "meanMicroseconds": 26.280520149999987,
     "gpuTested": false,
     "inputLatencyMeasured": false
   },
