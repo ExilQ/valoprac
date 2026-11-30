@@ -1,5 +1,5 @@
 /* 12.23 graphics settings: preset table, diagnostics and benchmark. */
-.graphics-quality .quality-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.graphics-quality .quality-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .graphics-preset-table-wrap{overflow-x:auto;margin:12px 0 6px}
 .graphics-preset-table,.graphics-benchmark-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .graphics-preset-table caption,.graphics-benchmark-table caption{text-align:left;font-size:12px;color:var(--muted);padding:0 0 6px}

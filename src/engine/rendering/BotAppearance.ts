@@ -14,11 +14,14 @@ import {Color,type BufferGeometry,type BufferAttribute} from 'three';
 export type BotAppearance='trainingBot'|'agent';
 export const BOT_APPEARANCES:readonly BotAppearance[]=['trainingBot','agent'];
 const SUIT=0x22262c,SUIT_DARK=0x15181c,SUIT_MID=0x313740,FACE=0x9aa1a8,FACE_LIGHT=0xb4bac0,FACE_SHADE=0x7d848b;
-const HELMET=0x101216,HELMET_EDGE=0x23272e,EYES=0xfff3c4,ORANGE=0xff7a18,YELLOW=0xffc531,METAL=0xa8afb6;
+const HELMET=0x101216,HELMET_EDGE=0x23272e,EYES=0xfff3c4,VISOR=0x181b20,ORANGE=0xff7a18,YELLOW=0xffc531,METAL=0xa8afb6;
 /** Source finish colour (as authored in the character builders) -> bot colour. */
 export const BOT_PALETTE:ReadonlyMap<number,number>=new Map([
   // Agent (tailored rig): skin, hair, eyes, clothing and kit.
-  [0xb87c60,FACE],[0xce9473,FACE_LIGHT],[0x885446,FACE_SHADE],[0x2b2832,HELMET],[0x4e4146,HELMET_EDGE],[0xe0ceae,EYES],[0x323438,YELLOW],
+  // 12.46: a faceplate instead of a painted human face (no drawn brows or
+  // mouth on grey skin, which read as uncanny): brows become a faint ridge,
+  // the mouth disappears, and each eye is a dark socket with a lit pupil.
+  [0xb87c60,FACE],[0xce9473,FACE_LIGHT],[0x885446,FACE],[0x302d37,FACE_SHADE],[0x2b2832,HELMET],[0x4e4146,HELMET_EDGE],[0xe0ceae,VISOR],[0x323438,EYES],
   [0x246871,SUIT],[0x528c92,ORANGE],[0x163741,SUIT_DARK],[0x293442,SUIT_DARK],[0x3c4658,SUIT_MID],[0x505d6d,SUIT_MID],[0xd8cab3,YELLOW],[0xd16c4e,ORANGE],
   [0x514749,SUIT_DARK],[0x292d39,SUIT_DARK],[0x8d9895,METAL],[0x3f696d,SUIT],[0x699799,ORANGE],[0x293c46,SUIT_MID],[0x52646a,YELLOW],
   // Field rig.

@@ -1,5 +1,6 @@
 import type { WeaponSurfaceFinish } from '../../config/weaponFinishes';
 import {createOperatorVisual} from './OperatorVisual';
+import {createArms} from './ViewmodelArms';
 import * as T from 'three';
 import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
@@ -57,6 +58,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     plate(.05,.009,.061,0,-.171,.093,steel);triggerGuard(-.022,-.069,.0035);
     profile([[.064,.055],[.083,.058],[.099,.078],[.111,.076],[.093,.05],[.073,.039]],.014,dark,hammer);
     for(const x of [-.027,.027]){fastener(x,.028,.06);fastener(x,-.119,.078);}
+    // Cylinder release latch on the left of the frame, under the thumb.
+    plate(.004,.011,.018,-.0275,.031,.062,edge);
   }else if(phantom){
     // Compact monolithic receiver and tapered ventilated shroud, unlike the Vandal's split construction.
     profile([[-.184,.043],[.104,.043],[.151,.019],[.147,-.042],[.07,-.051],[-.108,-.039],[-.184,-.015]],.063,steel).name="receiver";
@@ -86,6 +89,14 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     triggerGuard(.028,-.069,.003);
   }
   if(!sheriff){
+    // 12.46 controls on the visible (left) side and a rear charging handle, so
+    // the hip view reads as a working rifle: selector, magazine release,
+    // T-handle, a hand stop ahead of the support hand and a slotted muzzle.
+    plate(.004,.009,.032,-.0345,-.011,.07,edge);fastener(-.0345,-.011,.084,.0045);
+    fastener(-.034,-.031,-.035,.0062);
+    plate(.052,.008,.012,0,.05,.121,edge);plate(.012,.007,.034,0,.049,.1,dark);
+    plate(.03,.02,.009,0,-.032,phantom?-.336:-.316,polymer);
+    if(!phantom)for(let i=0;i<3;i++)plate(.022,.004,.005,0,.023,-.552-i*.011,rubber);
     plate(.026,.009,.34,0,.048,-.087,dark);
     for(let z=-.225;z<.075;z+=.022)plate(.031,.003,.008,0,.055,z,steel);
     // Open, narrow sight posts align with the real crosshair; no housing crosses the aim ray.
@@ -93,7 +104,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,-.33,edge,sights);
     plate(.066,.003,.009,0,.112,-.33,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
   }
-  const arms=createArms(root,sheriff,geometry,material,surfaces);
+  const arms=createArms(root,id as 'rifleA'|'rifleB'|'sheriff',geometry,material,surfaces);
   const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));
   const muzzle=mesh(new T.ConeGeometry(.019,sheriff?.065:.085,6),flash);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,sheriff?.031:phantom?.014:.005,sheriff?-.326:phantom?-.637:-.624);muzzle.visible=false;
   // Batch static details within their existing articulated parent. Local-space
@@ -113,53 +124,4 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     }
   }
   return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
-}
-
-/** Lightweight original glove/forearm rigs. Ring-lofted anatomy is skinned to wrist,
- * palm and two joints per digit. No disconnected cylinders; bones share a bind pose. */
-function createArms(parent:T.Group,sheriff:boolean,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary){
-  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
-  let boltPhase=0;
-  const sleeve=material(surfaces.material('fabric',{tint:0x53656d})),glove=material(surfaces.material('rubber',{tint:0x2a3b42,roughness:.9}));
-  for(const support of [false,true]){
-    const elbow=new T.Vector3(support?-.19:.15,-.32,.32),wristAt=new T.Vector3(support?-.048:.029,support?-.092:-.075,support?(sheriff?.075:-.235):.115),palmAt=wristAt.clone().add(new T.Vector3(support?.012:-.003,.018,-.029));
-    const bones:T.Bone[]=[],addBone=(at:T.Vector3,p:T.Bone|null)=>{const b=new T.Bone();b.position.copy(at);if(p){const absolute=new T.Vector3();p.getWorldPosition(absolute);b.position.sub(absolute);p.add(b);}bones.push(b);if(!p)parent.add(b);parent.updateMatrixWorld(true);return b;};
-    const root=addBone(elbow,null),wrist=addBone(wristAt,root),palm=addBone(palmAt,wrist);
-    const positions:number[]=[],normals:number[]=[],skinIndices:number[]=[],skinWeights:number[]=[],indices:number[]=[],groups:{start:number;count:number;materialIndex:number}[]=[];
-    const loft=(points:T.Vector3[],radii:[number,number][],boneIds:number[],materialIndex:number)=>{
-      const start=positions.length/3,indexStart=indices.length,n=10;
-      for(let r=0;r<points.length;r++){
-        const tangent=points[Math.min(r+1,points.length-1)].clone().sub(points[Math.max(0,r-1)]).normalize(),axis=new T.Vector3(1,0,0);if(Math.abs(tangent.dot(axis))>.95)axis.set(0,1,0);const u=new T.Vector3().crossVectors(tangent,axis).normalize(),v=new T.Vector3().crossVectors(tangent,u).normalize();
-        for(let j=0;j<n;j++){const a=j/n*Math.PI*2,d=u.clone().multiplyScalar(Math.cos(a)*radii[r][0]).addScaledVector(v,Math.sin(a)*radii[r][1]);positions.push(...points[r].clone().add(d).toArray());normals.push(...d.normalize().toArray());skinIndices.push(boneIds[r],0,0,0);skinWeights.push(1,0,0,0);}
-      }
-      for(let r=0;r<points.length-1;r++)for(let j=0;j<n;j++){const a=start+r*n+j,b=start+r*n+(j+1)%n,c=a+n,d=b+n;indices.push(a,b,c,b,d,c);}
-      for(let j=1;j<n-1;j++){indices.push(start,start+j+1,start+j);const last=start+(points.length-1)*n;indices.push(last,last+j,last+j+1);}
-      const previous=groups[groups.length-1],count=indices.length-indexStart;
-      if(previous&&previous.materialIndex===materialIndex&&previous.start+previous.count===indexStart)previous.count+=count;
-      else groups.push({start:indexStart,count,materialIndex});
-    };
-    const fore=wristAt.clone().sub(elbow);
-    loft([elbow,elbow.clone().addScaledVector(fore,.45),elbow.clone().addScaledVector(fore,.84),elbow.clone().addScaledVector(fore,.91)],[[.031,.036],[.028,.031],[.021,.025],[.021,.025]],[0,0,0,1],0);
-    loft([elbow.clone().addScaledVector(fore,.87),wristAt,palmAt,palmAt.clone().add(new T.Vector3(0,.003,-.028))],[[.019,.021],[.017,.021],[.022,.028],[.021,.025]],[1,1,2,2],1);
-    const fingers:T.Bone[]=[];
-    for(let f=0;f<5;f++){
-      // Curved fingers close around the narrow pistol grip / fore-end; thumb opposes the four fingers.
-      const thumb=f===4,base=thumb?palmAt.clone().add(new T.Vector3(support?-.013:.013,.019,.004)):palmAt.clone().add(new T.Vector3(support?-.014:.011,-.023+f*.012,-.023));
-      const middle=base.clone().add(thumb?new T.Vector3(support?.018:-.021,.004,-.024):new T.Vector3(support?.031:-.035,.002,-.004));
-      const tip=middle.clone().add(thumb?new T.Vector3(support?.011:-.009,-.012,-.008):new T.Vector3(support?.008:-.007,.014,.012));
-      const finger=addBone(base,palm),joint=addBone(middle,finger);fingers.push(finger);
-      const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft([base,middle,tip],[[.0058,.0064],[.0055,.006],[.0038,.0044]],[bi,ji,ji],1);
-    }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndices,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(skinWeights,4));g.setIndex(indices);for(const a of groups)g.addGroup(a.start,a.count,a.materialIndex);g.computeVertexNormals();
-    writeWorldScaleUV(g,VISUAL_MATERIALS.fabric.metersPerTile);
-    const body=new T.SkinnedMesh(geometry(g),[sleeve,glove]);body.name=support?'support arm · articulated glove':'dominant arm · articulated glove';body.frustumCulled=false;parent.add(body);parent.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);skeletons.push(skeleton);body.bind(skeleton);rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone()});
-  }
-  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
-  return {dispose(){for(const skeleton of skeletons)skeleton.dispose();},animateBolt(phase:number){boltPhase=T.MathUtils.clamp(phase,0,1);},animate(time:number,speed:number,reload:number,kick:number,ads:number){for(let i=0;i<rigs.length;i++){const r=rigs[i];r.root.position.copy(r.rest);r.wrist.position.copy(r.wristRest);r.wrist.rotation.set(0,0,0);if(i===1){r.root.position.y+=reload*(sheriff?.055:-.065);r.root.position.z+=reload*(sheriff?-.045:.12);r.root.position.x-=reload*(sheriff?.04:0);r.wrist.rotation.x=reload*(sheriff?-.15:.32);}else{
-   // The dominant hand leaves the pistol grip, follows the mechanical handle
-   // rearward, then returns before the next round is available. Shoulder/elbow
-   // roots stay fixed; the modest wrist excursion remains within arm reach.
-   const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-reload),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
-   r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-kick*.035-.17*grip;r.wrist.rotation.z=-.24*grip;
-  }for(let j=0;j<r.finger.length;j++)r.finger[j].rotation.z=Math.sin(time*1.9+j*.3)*.006*(1-ads)*Math.min(1,speed+.2);}}};
 }

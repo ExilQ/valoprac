@@ -18,6 +18,11 @@ for (const attribute of ['aria-label', 'title', 'alt', 'placeholder', 'content']
 }
 const container = document.createElement('div');
 container.className = 'guide-language';
+// A labelled region keeps the selector inside a landmark (axe: region).
+container.setAttribute('role', 'region');
+container.setAttribute('aria-label', 'Language / 언어');
+// Narrow screens scroll wide tables sideways; make them keyboard reachable.
+for (const table of document.querySelectorAll('main table')) if (!table.hasAttribute('tabindex')) table.tabIndex = 0;
 (document.querySelector('body > header') ?? document.body).prepend(container);
 const locale = createLanguage({
   catalog: '/language/guides.en.json',

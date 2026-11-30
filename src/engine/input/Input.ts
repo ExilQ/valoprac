@@ -49,6 +49,10 @@ export class BrowserInput {
   private keyDown=(event:KeyboardEvent)=>{
     if(!this.locked)return;const b=this.simulation.settings.bindings;
     if(event.code==='Escape'){this.reset();document.exitPointerLock();return;}
+    // macOS sends no keyup for keys released while Command is held, so a
+    // movement key would stay latched. Release held keys; autorepeat restores
+    // any key that is still physically down.
+    if(event.code==='MetaLeft'||event.code==='MetaRight'){this.keys.clear();this.updateAxes();this.recordAxes(event);return;}
     const tool=movementActionForKey(this.simulation.settings,event.code);if(tool){event.preventDefault();if(!event.repeat&&!this.keys.has(event.code)){this.keys.add(event.code);if(this.onTrainingAction)this.onTrainingAction(tool);else this.simulation.trainingAction?.(tool);}return;}
     if(Object.values(b).includes(event.code)||['KeyC','ControlLeft','ControlRight','ShiftRight'].includes(event.code)||SLOT_KEYS.includes(event.code))event.preventDefault();
     if(event.code===b.weapons&&!event.repeat){this.reset();document.exitPointerLock();this.onWeapons();return;}

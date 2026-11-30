@@ -47,3 +47,4 @@ body.document-article{max-width:1040px;margin:0 auto;padding:28px}
 :root[data-theme] .search-page h1>span{color:var(--doc-accent)}
 :root[data-theme] .search-page .search-button{color:var(--doc-accent);background:var(--doc-panel);border:1px solid var(--doc-accent);border-radius:3px}
 :root[data-theme] .search-page .search-button.primary{color:var(--on-accent);background:var(--doc-accent)}
+@media(pointer:coarse){body>nav a{display:inline-flex;align-items:center;min-block-size:44px}}

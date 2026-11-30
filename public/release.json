@@ -1,6 +1,6 @@
 {
   "application": "VALOPRAC",
-  "version": "12.0.45",
+  "version": "12.0.49",
   "calibration": "dual-movement-1.4.0-physical-surfaces-1.0.0-provisional",
   "features": [
     "free-practice",
@@ -197,7 +197,7 @@
     "browserImplemented": true,
     "unrealPortImplemented": false
   },
-  "patchLabel": "12.45",
+  "patchLabel": "12.49",
   "aimScience": {
     "algorithm": "aim-2.0.0",
     "browserImplemented": true,
@@ -407,7 +407,7 @@
     "optionalLanguage": null,
     "replay": {
       "schema": 1,
-      "simulationVersion": "valoprac-replay-simulation-12",
+      "simulationVersion": "valoprac-replay-simulation-13",
       "strictVersionCompatibility": true,
       "videoRecording": false,
       "localOnly": true,
@@ -461,6 +461,11 @@
           "gameVersion": "12.0.0",
           "simulationVersion": "valoprac-replay-simulation-11",
           "rules": "reference-v11"
+        },
+        {
+          "gameVersion": "12.0.0",
+          "simulationVersion": "valoprac-replay-simulation-12",
+          "rules": "braking-v12"
         }
       ],
       "materialPhysicsVersion": "physical-surfaces-1.0.0"
@@ -512,8 +517,8 @@
   },
   "physicsMaterials": {
     "validation": "/physics-materials-validation.json",
-    "simulationRules": "braking-v12",
-    "simulationVersion": "valoprac-replay-simulation-12",
+    "simulationRules": "contact-v13",
+    "simulationVersion": "valoprac-replay-simulation-13",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
     "visualFamilies": 15,
     "physicalSurfaces": 22,

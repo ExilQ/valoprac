@@ -1,4 +1,4 @@
-# Minimum graphics preset — 12.45
+# Minimum graphics preset — 12.45 (merged into the main line as 12.48)
 
 Report: on an office PC at **Low**, characters and the map showed afterimages,
 graphics broke up, and the frame rate stayed low. Request: a performance-only
@@ -57,3 +57,27 @@ rendering: use the ratio only.
 Real office integrated GPUs, and whether the afterimages had another cause (for
 example a monitor overdrive setting). If they remain at Minimum, the in-game
 frame display and the benchmark result are the next things to check.
+
+## 독립 검증 (12.48 통합 전)
+
+production에 먼저 병합된 커밋(`7ee8072`)을 따로 검증했습니다.
+
+| 항목 | 결과 |
+|---|---|
+| `pnpm build` (테스트 1674개, 응답 워커 9.73MB / 10MiB) | 통과 |
+| 맵 20개 × 최저·낮음: WebGL 오류, 준비 단계의 시뮬레이션 변경, 해제 후 누수 | 0 / 0 / 0 |
+| 플레이 중 셰이더 컴파일 | 0 (셰이더 프로그램 36 → 30, 그리기 호출 최대 42 → 40) |
+| 같은 해상도 FPS (SwiftShader, 1366×768, 렌더 배율 100% 고정) | 사격장 27–30 → 39–44, 어센트형 35–36 → 43–47, 복합 25–26 → 38 |
+| 실행 중 낮음↔최저 전환 | PBR 재질 217개가 Lambert로 바뀌었다가, 원래 재질로 정확히 복원(재질 슬롯 428/428 일치). 해제 후 지오메트리·텍스처 0. 전환할 때 셰이더 6개가 한 번 컴파일됨 |
+| 적 윤곽 강조(빨강) | 최저에서도 유지됨 |
+| 리플레이 | 최저에서 녹화한 리플레이 검증 통과. 낮음과 같은 사격·명중 결과 |
+| 설정 화면 (1366·390px) | 최저 선택·저장(렌더 배율 67%), 설명 표시, 가로 넘침 0, 콘솔 오류 0 |
+
+통합하면서 고친 점:
+- 품질 버튼 5개가 4+1로 줄바꿈되던 것을 한 줄 5칸으로 바꿨습니다.
+- 12.45 지형 접촉 수정(`contact-v13`)과 낮음 품질 금속 바닥 반사를 최저 품질과 함께 적용했습니다. 최저에서는 금속 바닥에 환경 반사를 주지 않습니다(Lambert라 반사 없음).
+
+남은 점(P2):
+- 최저에서는 바닥 타일 이음매가 사라져 바닥이 단색입니다. 이동 속도 감각에 도움이 되는 시각 단서라, 필요하면 단색 위에 격자선만 남기는 방법이 있습니다.
+- 사용하지 않는 32px 표면 텍스처(17개)가 여전히 생성됩니다. 메모리 영향은 작습니다.
+

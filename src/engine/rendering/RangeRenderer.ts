@@ -21,7 +21,7 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {VIEWMODEL_HFOV,poseViewmodel} from './viewmodel';
+import {poseViewmodel,viewmodelVerticalFov} from './viewmodel';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -35,6 +35,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
 import {GroundContacts} from './GroundContacts';
 import {SimpleMaterialSwap} from './SimpleMaterials';
+import {DynamicResolution,DYNAMIC_RESOLUTION} from './DynamicResolution';
 import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type CharacterBatchObject} from './CharacterBatches';
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
@@ -68,6 +69,10 @@ export class RangeRenderer {
   private architecture:THREE.Group|null=null;private defenderWeapons=new Map<WeaponId,THREE.InstancedMesh>();private heldMatrix=new THREE.Matrix4();private heldPose=new THREE.Object3D();
   /** Minimum preset: Lambert stand-ins for every PBR surface. */
   private readonly simpleMaterials=new SimpleMaterialSwap();private simpleRecheck=0;
+  /** 12.49 Minimum: dynamic resolution and a flat sky (the equirectangular sky
+   * shades every pixel before any geometry; a clear colour costs nothing). */
+  private readonly dynamicResolution=new DynamicResolution({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/60});
+  private skyTexture:THREE.Texture|null=null;private readonly flatSky=new THREE.Color();
   private characterBatches:CharacterBatches|null=null;private targetBatches:CharacterBatchObject[]=[];private targetMeshes:THREE.Mesh[][]=[];private targetMatrices:THREE.Matrix4[][]=[];private renderedTargetPositions:THREE.Vector3[]=[];private groundContacts!:GroundContacts;private impacts:Impact[]=[];private impactIndex=0;
   private decalBatch:THREE.InstancedMesh|null=null;private decalsDirty=true;private effectUp=new THREE.Vector3(0,1,0);
   private surfaceImpacts:THREE.Mesh[]=[];private surfaceImpactIndex=0;
@@ -106,7 +111,9 @@ export class RangeRenderer {
     this.materialLibrary=new SurfaceMaterialLibrary({quality:settings.textureQuality,anisotropy:this.renderer.capabilities.getMaxAnisotropy(),scalarLow:this.capabilities.kind==='software'});
     const light=arenaLight(simulation.practiceMap),sky=arenaSky(light.zenith,light.horizon);
     this.textures.add(sky);
-    this.scene.background=sky;
+    this.scene.background=sky;this.skyTexture=sky;
+    // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
+    this.flatSky.set(light.horizon).lerp(new THREE.Color(light.zenith),.35);
     this.renderer.info.autoReset=false;this.renderer.shadowMap.autoUpdate=false;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NeutralToneMapping;this.renderer.toneMappingExposure=light.exposure;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.setClearColor(light.horizon);this.renderer.setPixelRatio(renderPixelRatio(window.devicePixelRatio,settings.renderScale,host.clientWidth,host.clientHeight));
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
     this.ensureEnvironment(settings.graphicsPreset);this.scene.environmentIntensity=light.environmentIntensity;
@@ -115,7 +122,7 @@ export class RangeRenderer {
     const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);sun.position.set(-8,14,8);sun.target.position.set(0,0,-16);this.scene.add(sun,sun.target);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;sun.shadow.camera.near=1;sun.shadow.camera.far=65;sun.shadow.bias=-0.00025;sun.shadow.normalBias=0.025;sun.shadow.radius=2;
     const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
-    this.buildEnvironment();this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.applySettings(settings);
+    this.buildEnvironment();this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.syncMetalEnvironment();this.applySettings(settings);
     this.observer=new ResizeObserver(()=>{this.resize();this.needsDraw=true;});this.observer.observe(host);this.resize();
     // A browser may reject WebGL construction entirely. Subscribe only after
     // initialization succeeds so failed attempts do not retain the renderer.
@@ -200,6 +207,9 @@ export class RangeRenderer {
       this.updateCharacters(1);
       this.weapon.visible=true;for(const id of WEAPON_ORDER)this.visuals[id].root.visible=true;if(this.knife){this.knife.root.visible=true;this.knife.showAll(true);}for(const mesh of representatives){mesh.visible=true;mesh.frustumCulled=false;}this.decalsDirty=true;this.updateSurfaceDecals();
       this.scene.updateMatrixWorld(true);this.weaponScene.updateMatrixWorld(true);this.renderer.setRenderTarget(probe);
+      // The shadow map no longer updates every frame (12.39), so request one
+      // pass here; otherwise its depth shaders compile on the first real frame.
+      if(this.renderer.shadowMap.enabled){this.renderer.shadowMap.needsUpdate=true;this.shadowDirty=true;}
       this.renderer.render(this.scene,this.camera);this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);
       // Regular offscreen targets use linear output in Three. Also warm the
       // actual default framebuffer's sRGB variant while the canvas is hidden;
@@ -216,9 +226,24 @@ export class RangeRenderer {
   private ensureEnvironment(quality:Settings['graphicsPreset']){
     // PBR metal still has an indirect reflection on Low. The previous renderer
     // generated a256px PMREM even when its Low preset discarded the result.
-    const size={minimum:32,low:32,medium:64,high:128,ultra:128}[quality];
+    // Minimum draws Lambert only (no reflections anywhere): build no probe.
+    if(quality==='minimum'){this.scene.environment=null;this.weaponScene.environment=null;this.syncMetalEnvironment();return;}
+    const size={low:32,medium:64,high:128,ultra:128}[quality];
     if(size!==this.environmentSize){const probe=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(this.renderer);let next:THREE.WebGLRenderTarget;try{next=pmrem.fromScene(probe,.04,.1,100,{size});}finally{probe.dispose();pmrem.dispose();}this.environmentTarget?.dispose();this.environmentTarget=next;this.environmentSize=size;}
-    this.scene.environment=quality==='low'||quality==='minimum'?null:this.environmentTarget?.texture??null;this.weaponScene.environment=quality==='minimum'?null:this.environmentTarget?.texture??null;
+    this.scene.environment=quality==='low'?null:this.environmentTarget?.texture??null;this.weaponScene.environment=this.environmentTarget?.texture??null;
+    this.syncMetalEnvironment();
+  }
+  /** Low keeps the arena without an environment map (cheaper fragments), but a
+   * metal surface lit only directly renders near-black (steel decks measured
+   * luminance 12 on Low vs 55 on Medium). Give only metallic arena materials
+   * the existing small probe on Low; other presets use the scene environment. */
+  private syncMetalEnvironment(){
+    const fallback=this.settings.graphicsPreset==='low'?this.environmentTarget?.texture??null:null;
+    // A material envMap ignores scene.environmentIntensity, so match it here.
+    // Weapon and knife views keep their own environment (and intensity) on Low.
+    const intensity=fallback?this.scene.environmentIntensity:1,viewmodel=new Set<THREE.Material>();
+    this.weaponScene.traverse(o=>{const m=(o as THREE.Mesh).material;if(m)for(const x of Array.isArray(m)?m:[m])viewmodel.add(x);});
+    for(const m of this.materials)if(m instanceof THREE.MeshStandardMaterial&&m.userData.surfaceMaterialManaged&&m.metalness>=.5&&!viewmodel.has(m)){m.envMapIntensity=intensity;if(m.envMap!==fallback){m.envMap=fallback;m.needsUpdate=true;}}
   }
   get materialMemory(){return this.materialLibrary.stats();}
   get characterRendering(){return this.characterBatches?.getStats()??null;}
@@ -539,6 +564,8 @@ export class RangeRenderer {
     for(const id of WEAPON_ORDER)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
+    this.scene.background=minimum?this.flatSky:this.skyTexture;
+    if(minimum)this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});else this.dynamicResolution.reset();
     this.simpleMaterials.apply([this.scene,this.weaponScene],minimum);
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
@@ -595,7 +622,8 @@ export class RangeRenderer {
   }
   /** Recompute the capped drawing-buffer ratio for the current size and scale. */
   private syncPixelRatio(){
-    const ratio=renderPixelRatio(window.devicePixelRatio,this.settings.renderScale,this.host.clientWidth,this.host.clientHeight);
+    const dynamic=this.settings.graphicsPreset==='minimum'?this.dynamicResolution.factor:1;
+    const ratio=renderPixelRatio(window.devicePixelRatio,this.settings.renderScale*dynamic,this.host.clientWidth,this.host.clientHeight);
     if(Math.abs(this.renderer.getPixelRatio()-ratio)>1e-6)this.renderer.setPixelRatio(ratio);
   }
   resize(){
@@ -609,7 +637,7 @@ export class RangeRenderer {
       this.renderer.setSize(width,height);
       this.camera.aspect=width/height;
       this.weaponCamera.aspect=width/height;
-      this.weaponCamera.fov=2*Math.atan(Math.tan(VIEWMODEL_HFOV*DEG/2)/this.weaponCamera.aspect)/DEG;
+      this.weaponCamera.fov=viewmodelVerticalFov(this.weaponCamera.aspect);
       this.weaponCamera.updateProjectionMatrix();
     }
     if(this.composer&&(sizeChanged||ratioChanged||this.composer!==this.viewport.composer)){
@@ -671,6 +699,7 @@ export class RangeRenderer {
     for(const shell of this.shells){if(!shell.mesh.visible)continue;if(s.time>=shell.until){shell.mesh.visible=false;continue;}const dt=s.running?Math.min(elapsed,0.05):0;shell.velocity.y-=9.8*dt;shell.mesh.position.addScaledVector(shell.velocity,dt);shell.mesh.rotation.x+=dt*12;shell.mesh.rotation.z+=dt*8;}
     for(const p of this.sparks){if(!p.mesh.visible)continue;if(s.time>=p.until){p.mesh.visible=false;continue;}const dt=s.running?Math.min(elapsed,0.05):0;p.velocity.y-=5*dt;p.mesh.position.addScaledVector(p.velocity,dt);}
     this.updateSurfaceDecals();
+    if(this.settings.graphicsPreset==='minimum'&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
     if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleRecheck+=Math.max(0,elapsed);if(this.simpleRecheck>=1){this.simpleRecheck=0;this.simpleMaterials.apply([this.scene,this.weaponScene],true);}}
     // Moving characters refresh the shadow map at most SHADOW_REFRESH_HZ; a
     // settings or scene change refreshes it at once.

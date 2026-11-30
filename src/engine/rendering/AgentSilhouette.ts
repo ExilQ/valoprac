@@ -7,6 +7,8 @@ type Panel=(outline:readonly Point[],baseZ:number,faceZ:number,surface:Finish,ed
 // Original range uniform. Large color fields remain legible at lane distance.
 const skin=finish(0xb87c60,.79),skinLight=finish(0xce9473,.72),lip=finish(0x885446,.77);
 const hair=finish(0x2b2832,.77),hairLight=finish(0x4e4146,.72);
+// Brows carry their own (visually identical) finish so the bot finish can map them apart from the hair.
+const brow=finish(0x302d37,.77);
 const eye=finish(0xe0ceae,.29),iris=finish(0x323438,.22);
 const shell=finish(0x246871,.84),shoulder=finish(0x528c92,.8),lining=finish(0x163741,.91);
 const undershirt=finish(0x293442,.94),trousers=finish(0x3c4658,.91),fold=finish(0x505d6d,.86);
@@ -16,7 +18,7 @@ const leather=finish(0x514749,.67),sole=finish(0x292d39,.94),steel=finish(0x8d98
 const chest:readonly Point[]=[[-.41,-.25],[-.11,-.38],[-.04,-.29],[-.05,.03],[-.13,.27],[-.27,.40],[-.42,.24]];
 const lapel:readonly Point[]=[[-.37,.31],[-.14,.05],[-.20,.34],[-.20,.49],[-.30,.52]];
 const pocket:readonly Point[]=[[-.19,-.22],[.12,-.29],[.25,-.16],[.23,.18],[-.16,.23],[-.24,.11]];
-const brow:readonly Point[]=[[-.249,.094],[-.089,.084],[-.071,.106],[-.174,.132],[-.229,.122]];
+const BROW:readonly Point[]=[[-.249,.094],[-.089,.084],[-.071,.106],[-.174,.132],[-.229,.122]];
 const eyelid:readonly Point[]=[[-.231,.040],[-.17,.014],[-.088,.027],[-.079,.048],[-.166,.072],[-.216,.062]];
 const chestPlate:readonly Point[]=[[-.255,.03],[-.16,-.115],[.16,-.115],[.255,.03],[.195,.195],[-.195,.195]];
 const chestInset:readonly Point[]=[[-.165,.035],[.165,.035],[.133,.084],[-.133,.084]];
@@ -69,7 +71,7 @@ export function buildAgentPart(index:number,loft:Loft,panel:Panel,fieldKit:boole
         [.044,.048,.058,-.021,skin,.309*side]],skin,8);
       detail(side===1?mirror(eyelid):eyelid,eye,lip,.012);
       detail([[-.025,-.016],[0,-.025],[.022,-.014],[.022,.014],[.011,.023],[-.018,.023],[-.025,.012]],iris,hair,.019,.153*side,.042);
-      detail(side===1?mirror(brow):brow,hair,hairLight,.012);
+      detail(side===1?mirror(BROW):BROW,brow,hairLight,.012);
     }
     detail([[-.114,-.217],[-.049,-.233],[.006,-.238],[.088,-.226],[.109,-.213],[.029,-.209],[0,-.214],[-.038,-.207]],lip,skin,.012);
     detail([[-.083,-.239],[-.025,-.257],[.034,-.253],[.084,-.237],[.012,-.239]],skinLight,lip,.013);

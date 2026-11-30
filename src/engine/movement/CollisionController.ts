@@ -1,6 +1,6 @@
 import {Vector3} from 'three';
 import {surfaceHeight,type Obstacle} from '../collision/environment';
-import {CURRENT_SIMULATION_RULES,type SimulationRulesId} from '../simulation/rules';
+import {CURRENT_SIMULATION_RULES,usesContactRules,type SimulationRulesId} from '../simulation/rules';
 import {staticBroadphaseFor} from '../collision/StaticBroadphase';
 
 const EPS=1e-8;
@@ -255,12 +255,25 @@ export class CollisionController {
   * endpoint checks alone can miss a thin elevated wall or ceiling in between. */
  moveAirborne(position:Vector3,velocity:Vector3,dt:number,verticalTravel:number,o:HorizontalCollisionOptions):void{
   if(!(dt>0)||![dt,verticalTravel,velocity.x,velocity.y,velocity.z,o.radius,o.bodyHeight].every(Number.isFinite)||o.radius<=0||o.bodyHeight<=0)return;
-  let dx=velocity.x*dt,dy=verticalTravel,dz=velocity.z*dt;
+  let dx=velocity.x*dt,dy=verticalTravel,dz=velocity.z*dt;const contact=usesContactRules(this.rules);
   for(let iteration=0;iteration<12&&Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>EPS;iteration++){
    let earliest=1,nx=0,ny=0,nz=0;
    if(dy<0&&position.y>=-EPS&&position.y+dy<=0){earliest=Math.max(0,-position.y/dy);ny=1;}
    const indices=this.nearby(Math.min(position.x,position.x+dx)-o.radius,Math.min(position.y,position.y+dy),Math.min(position.z,position.z+dz)-o.radius,Math.max(position.x,position.x+dx)+o.radius,Math.max(position.y,position.y+dy)+o.bodyHeight,Math.max(position.z,position.z+dz)+o.radius);
    for(const index of indices){const obstacle=this.obstacles[index],b=obstacle.box;
+    if(contact&&!obstacle.ramp){
+     // contact-v13: a body that already overlaps a box (floating-point drift of
+     // a resting contact) would otherwise skip it entirely and could pass
+     // through. Block only motion deeper through the nearest face; tangential
+     // and outward motion stay free, matching the grounded sweep.
+     const left=position.x-(b.min.x-o.radius),right=b.max.x+o.radius-position.x,back=position.z-(b.min.z-o.radius),front=b.max.z+o.radius-position.z,under=position.y+o.bodyHeight-b.min.y,over=b.max.y-position.y;
+     if(left>EPS&&right>EPS&&back>EPS&&front>EPS&&under>EPS&&over>EPS){
+      const depth=Math.min(left,right,back,front,under,over);
+      const fx=depth===right?1:depth===left?-1:0,fz=fx?0:depth===front?1:depth===back?-1:0,fy=fx||fz?0:depth===over?1:-1;
+      if(fx*dx+fy*dy+fz*dz<-EPS){if(earliest>EPS){earliest=0;nx=fx;ny=fy;nz=fz;}else{nx+=fx;ny+=fy;nz+=fz;}}
+      continue;
+     }
+    }
     let enter=0,leave=1,hx=0,hy=0,hz=0,valid=true;
     const clip=(px:number,py:number,pz:number,offset:number)=>{
      if(!valid)return;const distance=px*position.x+py*position.y+pz*position.z-offset,rate=px*dx+py*dy+pz*dz;

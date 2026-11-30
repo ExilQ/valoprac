@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {GLOVE_TINT,SLEEVE_TINT} from './ViewmodelArms';
 import type {KnifeSkinId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
@@ -164,7 +165,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
 
   // Gloved hand in the same fabric/rubber as the firearm arms, built in the
   // hand frame H around the handle axis (z). Grip-specific parts are toggled.
-  const sleeve=mat('fabric',0x53656d),glove=mat('rubber',0x2a3b42,.9);
+  const sleeve=mat('fabric',SLEEVE_TINT),glove=mat('rubber',GLOVE_TINT,.82);
   const hand=new T.Group();hand.name='knife hand';arm.add(hand);
   const capsule=(r:number,l:number,from:T.Vector3,to:T.Vector3,parent:T.Object3D)=>{const d=to.clone().sub(from),o=mesh(new T.CapsuleGeometry(r,Math.max(.001,d.length()-2*r),4,10),glove,parent);o.position.copy(from).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o;};
   // Palm and back of the hand: a flattened block behind the fingers on the
