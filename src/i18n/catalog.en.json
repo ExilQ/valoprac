@@ -16140,6 +16140,16 @@
       "id": "msg_e5e49832ef41",
       "source": "최저는 성능만을 위한 단계입니다. 모든 표면을 텍스처 없이 단색으로 그리고 그림자·반사·바닥 접지 그림자·먼 곳 장식을 끕니다. 캐릭터 표시 방식은 다음 훈련부터 바뀝니다.",
       "en": "Minimum is for performance only. Every surface is drawn in flat colour without textures, and shadows, reflections, ground contact shadows and distant decoration are turned off. Character rendering changes from the next session."
+    },
+    {
+      "id": "msg_ec992b3012e1",
+      "source": "안정적인 훈련을 위해 최저 품질을 자동 적용했습니다.",
+      "en": "Minimum quality was applied automatically for stable training."
+    },
+    {
+      "id": "msg_c100255bf01f",
+      "source": "최저 자동 적용",
+      "en": "Apply Minimum automatically"
     }
   ]
 }

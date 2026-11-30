@@ -1,4 +1,15 @@
 {
+  "12.49": {
+    "title": "Minimum optimised further: flat sky and dynamic resolution",
+    "description": "To run Minimum on even weaker hardware, the biggest cost, the sky background, is gone and the resolution drops automatically when frames are slow.",
+    "changes": [
+      "Flat sky: a single colour replaces the full-screen sky texture (Minimum only).",
+      "Dynamic resolution: when frames miss the 60 FPS budget the resolution steps down (to 40% at most) and recovers when there is headroom. Only the image size changes; hit detection and simulation do not.",
+      "Minimum builds no reflection environment, since it uses no reflections, so preparation is faster.",
+      "Measured (software renderer, live training): Minimum 15-19 FPS -> 31-38 FPS.",
+      "The software-graphics notice now says Minimum is applied automatically."
+    ]
+  },
   "12.48": {
     "title": "Minimum graphics quality",
     "description": "A performance-only Minimum quality for office and low-end computers draws the scene far more simply than Low to raise the frame rate.",
