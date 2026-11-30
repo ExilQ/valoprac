@@ -16150,6 +16150,46 @@
       "id": "msg_c100255bf01f",
       "source": "최저 자동 적용",
       "en": "Apply Minimum automatically"
+    },
+    {
+      "id": "msg_e8756cb9a53d",
+      "source": "언리얼 엔진 네이티브 클라이언트",
+      "en": "Unreal Engine native client"
+    },
+    {
+      "id": "msg_d3d3dfbe4fd9",
+      "source": "언리얼 엔진 5 · 네이티브 클라이언트",
+      "en": "Unreal Engine 5 · Native client"
+    },
+    {
+      "id": "msg_1e4d30a160e5",
+      "source": "빌드 준비 중",
+      "en": "Build in preparation"
+    },
+    {
+      "id": "msg_4563a979374b",
+      "source": "높음·최고 품질을 위한 Windows용 언리얼 엔진 클라이언트입니다. 내 컴퓨터의 그래픽카드로 직접 그리므로 스트리밍 지연이 없고, 브라우저와 같은 맵·무기 값·감도로 훈련합니다. 높음은 TSR과 고해상도 그림자, 최고는 루멘 전역 조명과 가상 그림자 맵을 사용합니다.",
+      "en": "A Windows Unreal Engine client for High and Ultra quality. It renders directly on your own graphics card, so there is no streaming latency, and you train with the same maps, weapon values and sensitivity as the browser. High uses TSR and high-resolution shadows; Ultra uses Lumen global illumination and virtual shadow maps."
+    },
+    {
+      "id": "msg_36f22107d98f",
+      "source": "아직 실제 언리얼 빌드와 하드웨어 검증을 마치지 않아 다운로드는 열려 있지 않습니다. 지금은 훈련 프로필만 미리 내보낼 수 있으며, 브라우저 훈련은 그대로 사용할 수 있습니다.",
+      "en": "The Unreal build and hardware verification are not finished yet, so the download is not open. For now you can export your training profile in advance, and browser training works as before."
+    },
+    {
+      "id": "msg_1db138788971",
+      "source": "훈련 프로필 내보내기",
+      "en": "Export training profile"
+    },
+    {
+      "id": "msg_c0b56a0ff1f4",
+      "source": "렌더링 환경 자세히",
+      "en": "Rendering details"
+    },
+    {
+      "id": "msg_684a441d154e",
+      "source": "현재 기본 훈련은 브라우저에서 실행됩니다. 발소리 누적·코너 맵은 브라우저에 적용되어 있으며, 언리얼 이식은 미완료입니다. 언리얼 엔진은 높음·최고 품질용 네이티브 클라이언트로 준비하고 있으며, 클라우드 GPU 스트리밍은 입력 지연 때문에 체험용으로만 검토합니다.",
+      "en": "Training currently runs in the browser by default. Footstep accumulation and corner maps are applied in the browser, and the Unreal port is not complete. Unreal Engine is being prepared as a native client for High and Ultra quality; cloud GPU streaming is only being considered as an experiment because of its input latency."
     }
   ]
 }

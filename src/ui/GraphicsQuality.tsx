@@ -7,6 +7,7 @@ import {detectGraphicsCapabilities,type GraphicsCapabilities} from '../engine/re
 import {SURFACE_QUALITY} from '../config/surfaceQuality';
 import type {GraphicsBenchmarkResult} from '../engine/rendering/graphicsBenchmark';
 import type {GraphicsPreset,Quality,Settings} from '../engine/types';
+import {NativeClientPanel} from './NativeClientPanel';
 import './graphicsQuality.css';
 
 export const QUALITY_LABELS:Record<Quality,string>={low:'낮음',medium:'보통',high:'높음',ultra:'최고'};
@@ -116,5 +117,6 @@ export function GraphicsQuality(){
       {toggle('ambientOcclusion','주변광 차폐','장면을 한 번 더 그립니다 · 부하 큼')}
       {toggle('premiumTheme','무기 강조색 표시')}
     </details>
+    {(current==='high'||current==='ultra')&&<NativeClientPanel compact/>}
   </section>;
 }
