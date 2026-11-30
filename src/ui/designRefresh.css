@@ -78,3 +78,12 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
  :root[data-theme] .utility-primary-nav a.active{box-shadow:none;outline:2px solid Highlight}
 }
 :root[data-theme=dark] .utility-danger-button{color:var(--bg)}
+
+/* 12.50 Unreal native client panel */
+:root[data-theme] .native-client h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:root[data-theme] .native-client .status-badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--control-border);color:var(--muted)}
+:root[data-theme] .native-client-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+:root[data-theme] .native-client-actions .text-button{background:none;border:0;padding:4px 0;color:var(--accent);display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:inherit}
+:root[data-theme] .native-client-actions .secondary-button{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .graphics-quality .native-client.compact{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:16px}
+:root[data-theme] .stream-page>.native-client{margin-bottom:24px;border:1px solid var(--line);border-radius:8px;padding:20px 24px;background:var(--surface)}

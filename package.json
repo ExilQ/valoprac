@@ -1,6 +1,6 @@
 {
   "name": "valoprac",
-  "version": "12.0.49",
+  "version": "12.0.50",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -14,6 +14,7 @@
     "test:broker": "node --test infrastructure/pixel-streaming/*.test.mjs",
     "test:core": "node scripts/test-unreal-core.mjs",
     "export:unreal": "node scripts/export-unreal-data.mjs",
+    "export:unreal:maps": "node scripts/export-unreal-maps.mjs",
     "package:unreal": "node scripts/package-unreal.mjs",
     "verify:migration": "node scripts/verify-migration.mjs",
     "test:hosting": "node --test worker/*.test.mjs",

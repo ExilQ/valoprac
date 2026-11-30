@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "RangeGeometry.generated.h"
-class UMaterialInstanceDynamic;
+class UMaterialInstanceDynamic;struct FValopracMap;
 UCLASS()
 class VALOPRAC_API ARangeGeometry: public AActor {
  GENERATED_BODY()
@@ -11,4 +11,7 @@ public:
  static UMaterialInstanceDynamic* Material(UObject* Owner,const FLinearColor& Color,float Roughness=.6f,float Metallic=0.f,const FLinearColor& Emissive=FLinearColor::Black);
  UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
  void Box(const FVector& Position,const FVector& Size,UMaterialInterface* Mat,bool Collision=true);
+ /** Native client (12.50): build a browser-exported map instead of the legacy range. */
+ void BuildMap(const FValopracMap& Map);
+ bool bUseMapData=false;
 };
