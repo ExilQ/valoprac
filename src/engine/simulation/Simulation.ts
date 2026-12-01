@@ -7,6 +7,8 @@ import {MovementPractice} from '../../training/movementTools/MovementPractice';
 import {isMovementAction,type MovementAction,type MovementActionResult} from '../../training/movementTools/types';
 import {RenderedTargets,headPositionInFrame,poseForTarget,type RenderedTargetFrame} from '../collision/RenderedTargets';
 import {DefenderAI} from '../tactical/DefenderAI';
+import {DuelRecorder,DUEL_ROUND_PAUSE} from '../../training/duel/duel';
+import {isDuelMap} from '../../config/mapCourses';
 import {activeAngles,zoneForScenario,zoneAt} from '../tactical/complex';
 import {BOT_DIFFICULTY} from '../targets/locomotion';
 import {TapDrill} from '../../training/modes/TapDrill';
@@ -53,6 +55,8 @@ export class Simulation {
   captureFireView(stamp:number){this.pendingFireStamp=stamp;this.pendingFireFrame=this.renderedTargets.copyForShot(stamp);}
   clearFireView(){this.pendingFireFrame=undefined;this.pendingFireStamp=null;}
   defenders:DefenderAI|null=null;lifeGeneration=0;private retrySignature='';
+  /** 12.53 1:1 duel: round recorder and the time the next round starts. */
+  duel:DuelRecorder|null=null;private duelResetAt:number|null=null;private duelBriefed=false;onDuelRound?:()=>void;private readonly duelEye=new Vector3();private readonly duelView=new Vector3();private readonly duelHead=new Vector3();
   clearMovementInput(){this.movement.clearJumpInput();}
  get scopeZoom(){return this.weaponId==='operator'?this.weapon.scopeZoom:1+(this.weapon.profile.adsZoom-1)*this.adsAmount;}
  get scopeLevel(){return this.weaponId==='operator'?this.weapon.scopeLevel:0;}
@@ -112,6 +116,7 @@ export class Simulation {
     this.practiceBounds=this.level?.bounds??[minX,minZ,Math.max(...this.obstacles.map(o=>o.box.max.x))-minX,Math.max(...this.obstacles.map(o=>o.box.max.z))-minZ];
     if(this.scenario){this.angles=null;this.hearing=null;this.movement.reset(this.scenario.spawn,0,true);this.yaw=this.scenario.yaw;this.pitch=this.scenario.pitch;this.applyScenarioTargets();}
     this.defenders?.setSimulationRules(this.rules);
+    if(this.defenders&&isDuelMap(this.practiceMap))this.duel=new DuelRecorder(this.weaponId);
     if(this.options.exercise){this.exercise=new Exercises(this.options.exercise,this.settings.seed);this.exercise.initialize(this);}
   }
   private movementContext(){return{movement:this.movement,map:this.practiceMap,bounds:this.practiceBounds,yaw:this.yaw,pitch:this.pitch,time:this.time,ticks:this.ticks};}
@@ -153,7 +158,7 @@ export class Simulation {
   }
   /** training-v7: on training maps eliminated bots come back after the set
    * delay (scenario drills and exercises keep their own rules). */
-  get botsReturn(){return usesTrainingRules(this.rules)&&this.settings.botRespawn&&!this.scenario&&!this.exercise&&!this.drill&&!!(this.defenders||this.angles);}
+  get botsReturn(){return !this.duel&&usesTrainingRules(this.rules)&&this.settings.botRespawn&&!this.scenario&&!this.exercise&&!this.drill&&!!(this.defenders||this.angles);}
   /** A returning bot takes its post or one of the post's alternative spots,
    * so the player cannot pre-aim the exact same pixel every time. */
   private respawnBot(t:Target){
@@ -222,8 +227,10 @@ export class Simulation {
   viewDirection(out:Vector3){const y=this.viewYaw,p=this.viewPitch;return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
   step(dt:number,input:InputState){
     if(!this.running||this.completed)return;
-    this.currentInput=input;
     this.ticks++;this.time=this.ticks*dt;
+    // 12.53 duel: between rounds the player is frozen; then both sides reset.
+    if(this.duel&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt){this.duelResetAt=null;this.resetEncounter();this.duelBriefed=false;this.duel.roundStarted(this.time);this.onDuelRound?.();}else input=emptyInput();}
+    this.currentInput=input;
     this.weapon.configureScope(this.settings);this.weapon.updateScope(this.time,dt,input);
     const wasAds=this.ads;this.ads=(this.weaponId==='operator'?this.weapon.ads:input.ads&&this.weapon.profile.adsZoom>1)&&this.weapon.reloadingUntil===null&&this.time>=this.weapon.equipUntil;
     if(wasAds!==this.ads){this.adsChangedAt=this.time;if(this.weaponId==='operator'&&this.ads)this.operatorStats.scopeTransitions++;}if(this.weaponId==='operator'&&this.ads&&this.movement.speed<.1&&this.movement.grounded)this.operatorStats.holdingSeconds+=dt;
@@ -270,7 +277,7 @@ export class Simulation {
       if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>(this.mode==='free'?this.settings.spawnInterval:0.55))this.spawn(t);if(this.defenders)continue;if(this.angles)this.angles.step(t,this.time,dt);else if(this.hearing)this.hearing.step(t,this.time,dt);else {t.step(this.time,dt);if(!standingSpace(this.obstacles,t.position,.4*t.scale)){t.position.copy(t.previous);t.velocity.set(0,0,0);t.direction*=-1;t.updatePose(this.time);}}
     }
     this.exercise?.afterTargets(this,dt);
-    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;this.exposure.values[i]=value;this.exposure.max=Math.max(this.exposure.max,value);}if(this.defenders.death){const d=this.defenders.death;this.exposure.death={bot:d.bot,angle:`${d.weapon} · ${d.region}`,duration:d.duration,time:d.time,player:d.player,defender:d.defender};this.exposure.deaths=this.defenders.report.deaths;this.running=false;return;}}
+    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;this.exposure.values[i]=value;this.exposure.max=Math.max(this.exposure.max,value);}if(this.duel)this.sampleDuel();if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}}else if(this.defenders.death){const d=this.defenders.death;this.exposure.death={bot:d.bot,angle:`${d.weapon} · ${d.region}`,duration:d.duration,time:d.time,player:d.player,defender:d.defender};this.exposure.deaths=this.defenders.report.deaths;this.running=false;return;}}
     if(this.level&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,this.readyAt,this.rules);if(this.exposure.death){this.running=false;return;}}
     this.currentInput=input;if(this.weaponId==='knife')this.stepKnife(input);else{const originalAds=input.ads;input.ads=this.ads;this.weapon.step(this.time,dt,input,this.fireShot);input.ads=originalAds;}this.clearFireView();
     for(const id of WEAPON_ORDER){if(id!==this.weaponId){const w=this.weapons[id];w.recoil.recover(dt,w.profile,this.time-w.lastShot);w.bloom=Math.max(0,w.bloom-w.profile.bloomRecovery*dt);}}
@@ -308,7 +315,7 @@ export class Simulation {
       movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError};
     if(episode){b.shotRecorded=true;if(s.thresholdDelta===null||s.decelerationDuration===null)this.pendingBrakeShot=s;else this.stats.settleBrake(s);}
     if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));if(s.ads){o.scopedShots++;o.scopedHits+=hit;}else{o.unscopedShots++;o.unscopedHits+=hit;}if(this.operatorLastShot!==null){o.recoverySamples++;o.recoverySum+=this.time-this.operatorLastShot;}this.operatorLastShot=this.time;if(!hit)o.missedRecoverySeconds+=1/w.profile.fireRate;if((s.targetElevation??0)>.4){o.highGroundShots++;o.highGroundHits+=hit;}}
-    this.defenders?.shot(s);this.hearGunfire();this.tap.shot(s,b.initialVX);this.stats.shot(s);this.shots.push(s);if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);this.lastShotAt=this.time;
+    this.defenders?.shot(s);this.hearGunfire();this.tap.shot(s,b.initialVX);this.stats.shot(s);this.shots.push(s);this.duel?.shot(s);if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);this.lastShotAt=this.time;
     if(!m.accurate)this.lastEarlyAt=this.time;
     if(t){if(!t.reactionRecorded&&this.time-t.changeAt>=0&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});if(this.reactions.length>256)this.reactions.shift();t.reactionRecorded=true;}this.lastHitAt=this.time;this.lastHit=s.hit;t.health-=s.damage??0;const rule=this.mode==='free'?this.settings.eliminationRule:'head';if(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0){
       this.eliminateTarget(t);
@@ -316,7 +323,7 @@ export class Simulation {
     this.onShot?.(s);
   };
   private eliminateTarget(t:Target){
-    const kill={timestamp:this.time,targetId:t.id,generation:t.generation,elapsed:this.time-t.spawnAt,firstShot:t.shotsReceived===0};this.kills.push(kill);this.stats.kill(kill);if(this.kills.length>256)this.kills.shift();t.eliminate(this.time);this.angles?.eliminated(t.id);this.drill?.eliminated(t,this.time);this.defenders?.eliminated(t.id);if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);this.onKill?.();
+    const kill={timestamp:this.time,targetId:t.id,generation:t.generation,elapsed:this.time-t.spawnAt,firstShot:t.shotsReceived===0};this.kills.push(kill);this.stats.kill(kill);if(this.kills.length>256)this.kills.shift();t.eliminate(this.time);this.angles?.eliminated(t.id);this.drill?.eliminated(t,this.time);this.defenders?.eliminated(t.id);if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);this.onKill?.();
   }
   /** Hold primary fire to keep slashing; secondary fire (the scope input) stabs.
    * Both wait for the equip animation and the previous attack's recovery. */
@@ -400,7 +407,12 @@ export class Simulation {
   retryTactical(){
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
-    this.retrySignature=signature;this.running=false;this.lifeGeneration++;this.clearFireView();this.renderedTargets.clear();
+    this.retrySignature=signature;this.running=false;this.resetEncounter();
+  }
+  /** Resets player, weapons and bots for a new encounter (manual retry or the next duel round). */
+  private resetEncounter(){
+    if(!this.level)return;
+    this.lifeGeneration++;this.clearFireView();this.renderedTargets.clear();
     if(this.currentInput)Object.assign(this.currentInput,emptyInput());
     this.currentInput=emptyInput();this.pendingBrakeShot=null;this.braking=new Braking();
     const zone=this.practiceMap==='complex'?zoneForScenario(this.settings.peekScenario):undefined;
@@ -412,8 +424,20 @@ export class Simulation {
     this.lastHitAt=-100;this.lastHit='miss';this.lastEarlyAt=-100;this.lastShotAt=-100;
     this.footsteps.resetEncounter();this.landings.resetEncounter(this.movement);this.exposure.reset();this.exposure.max=0;this.resetTargets();
   }
+  /** 12.53: what the duel recorder reads this tick. */
+  private sampleDuel(){
+    if(!this.duelBriefed&&this.level&&this.defenders){this.defenders.brief(this.level.spawn,this.time);this.duelBriefed=true;}
+    const m=this.movement,t=this.targets[0],memory=this.defenders?.memories[0];
+    this.duelEye.set(m.position.x,m.position.y+m.eyeHeight,m.position.z);this.viewDirection(this.duelView);
+    let bot=null,sees=false;
+    if(t&&t.enabled&&memory){t.headPosition(this.duelHead);const v=memory.movement.velocity;
+      bot={alive:t.active,head:{x:this.duelHead.x,y:this.duelHead.y,z:this.duelHead.z},speed:Math.hypot(v.x,v.z),lastShotTime:memory.lastShot?.time??null,style:memory.style?.style.id??null};
+      sees=t.active&&visibleBetween(this.obstacles,this.duelEye,this.duelHead);}
+    this.duel!.sample({time:this.time,weapon:this.weaponId,eye:{x:this.duelEye.x,y:this.duelEye.y,z:this.duelEye.z},view:{x:this.duelView.x,y:this.duelView.y,z:this.duelView.z},
+      playerSpeed:Math.hypot(m.velocity.x,m.velocity.z),reloading:this.weapon.reloadingUntil!==null,bot,sees,health:this.defenders?.health??150});
+  }
   resetStatistics(){this.tap=new TapDrill(this.settings.drill);this.stats=new LifetimeStats();for(const key of Object.keys(this.operatorStats) as (keyof typeof this.operatorStats)[])this.operatorStats[key]=0;this.operatorLastShot=null;this.shots.length=0;this.kills.length=0;this.reactions.length=0;this.tracking={samples:0,onHead:0,errorSquared:0};this.pendingBrakeShot=null;}
   hudSummary(){return this.stats.apply(this.emptySummary,this.pendingBrakeShot);}
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
-  snapshot():SessionData{return {sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
+  snapshot():SessionData{return {duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
 }

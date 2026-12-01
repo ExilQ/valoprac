@@ -119,6 +119,14 @@ export class DefenderAI {
    perceptionPhase:'unaware',detectedAt:-100,recognizedAt:Infinity,reactionUntil:Infinity,aimStartedAt:-100,acquisitionUntil:Infinity,triggerAt:Infinity,firstShotAt:-100,preaimed:false,contactAngleDegrees:0,
    observations:[],recoilHistory:[],nextRecoilObservation:0,lastHeard:-100,lastHeardPoint:null,preferHead:false,burstGoal:0,burstRemaining:0,pauseUntil:0,engagementShots:0,engagementHits:0,speculativeShots:0,pressureUntil:0,consecutiveMisses:0,uncertainty:{x:0,y:0,z:0},uncertaintyAt:-100,...(this.policy?.style==='crouch-counter'?{posture:{crouchAt:Infinity,crouchUntil:-Infinity,readyAt:0}}:{})};
  }
+ /** 12.53 duel: at round start each bot knows the opponent's starting area, as
+  * a 1:1 player does. A dated estimate up to ±spread metres off, not the live
+  * position; sight and hearing take over from there. */
+ brief(point:Vec3,time:number,spread=2.5){
+  for(const t of this.targets){if(!t.enabled||!t.active)continue;const m=this.memories[t.id];if(!m||m.visible>0)continue;
+   const p={x:point.x+m.rng.range(-spread,spread),y:point.y,z:point.z+m.rng.range(-spread,spread)};
+   m.known=p;m.lastHeard=time;m.lastHeardPoint=vec(p);m.alertUntil=time+2.2;if(m.state==='holding')m.state='listening';}
+ }
  hear(e:FootstepEvent){
   // No key state or current hidden player position reaches this memory. A sound is
   // a dated observation at its emitted location, attenuated by intervening cover.

@@ -197,11 +197,12 @@ export function synthesizeAction(weapon:GunId,action:AudioAction,rate:number,var
 }
 
 /* ---------- hit and kill feedback ---------- */
-export type FeedbackSound='headshot'|'body'|'kill';
+/** 12.53 adds incoming-fire cues: a bullet passing close by (whiz) and damage taken (hurt). */
+export type FeedbackSound='headshot'|'body'|'kill'|'whiz'|'hurt'|'lowammo';
 /** Headshot: a bright, short metallic "dink" readable over gunfire.
  * Body hit: a dull, muffled thwack. Kill: a clean two-note confirm. */
 export function synthesizeFeedback(kind:FeedbackSound,rate:number,step=0):Pcm{
-  const rng=new Rng(kind==='headshot'?4410:kind==='body'?2205:8820);
+  const rng=new Rng(kind==='headshot'?4410:kind==='body'?2205:kind==='whiz'?6150:kind==='hurt'?3170+step:kind==='lowammo'?5120:8820);
   if(kind==='headshot'){
     const out=modal(samplesFor(.2,rate),rate,[m(2960,55,1),m(3075,48,.45),m(4410,38,.62),m(6230,26,.4),m(8120,16,.22)],rng,.0002);
     const tick=band(noise(samplesFor(.01,rate),rng),rate,3000,12000);for(let i=0;i<tick.length;i++)tick[i]*=envelope(i/rate,.0001,.0015);
@@ -214,11 +215,46 @@ export function synthesizeFeedback(kind:FeedbackSound,rate:number,step=0):Pcm{
     scale(out,3);mixInto(out,glideTone(out.length,rate,190,95,.02,.035),.9,0,rate);
     biquad(out,rate,'lowpass',3200,.7);fadeEdges(out,rate,.0003,.02);return normalize([out],.55)[0];
   }
-  // Kill confirm rises a whole tone per consecutive kill (up to four steps).
-  const ratio=Math.pow(2,Math.min(4,Math.max(0,step))*2/12),out=new Float32Array(samplesFor(.34,rate));
-  for(const [time,f] of [[0,880],[.075,1318.5]] as const){
-    const tone=modal(samplesFor(.26,rate),rate,[m(f*ratio,70,1),m(f*ratio*2,40,.25),m(f*ratio*3.01,22,.08)],rng,.003);
-    mixInto(out,tone,time?1:.8,time,rate);
+  if(kind==='whiz'){
+    // A round passing close by: the supersonic snap (a short N-wave) and the
+    // air of its flight, whose band falls as it goes past.
+    const out=new Float32Array(samplesFor(.2,rate));
+    for(let i=0,n=samplesFor(.0007,rate);i<n;i++)out[i]=1-2*i/n;
+    const snap=band(noise(samplesFor(.03,rate),rng),rate,2400,9000);for(let i=0;i<snap.length;i++)snap[i]*=envelope(i/rate,.0001,.006);
+    mixInto(out,unit(snap),.75,0,rate);
+    const air=noise(out.length,rng);for(let i=0;i<air.length;i++)air[i]*=envelope(i/rate,.004,.05);
+    band(air,rate,600,4200,1);sweepLowpass(air,rate,t=>3200*Math.exp(-t*14)+700);
+    mixInto(out,unit(air),.45,.002,rate);
+    fadeEdges(out,rate,.0001,.03);return normalize([out],.62)[0];
   }
-  fadeEdges(out,rate,.0005,.03);return normalize([out],.5)[0];
+  if(kind==='lowammo'){
+    // Low magazine: a dry metallic tick from the action, mixed after the shot.
+    const out=modal(samplesFor(.06,rate),rate,[m(3150,22,1),m(5120,14,.55),m(7400,9,.3)],rng,.0001);
+    fadeEdges(out,rate,.0001,.01);return normalize([out],.42)[0];
+  }
+  if(kind==='hurt'){
+    // Damage taken: a dull body hit; a head hit adds a hard metallic tick.
+    const out=glideTone(samplesFor(.22,rate),rate,150,58,.03,.07);
+    const thud=biquad(noise(out.length,rng),rate,'lowpass',420,.8);for(let i=0;i<thud.length;i++)thud[i]*=envelope(i/rate,.0008,.035);
+    mixInto(out,unit(thud),.8,0,rate);
+    const tick=band(noise(samplesFor(.02,rate),rng),rate,1400,4200);for(let i=0;i<tick.length;i++)tick[i]*=envelope(i/rate,.0002,.004);
+    mixInto(out,unit(tick),.35,0,rate);
+    if(step>0)mixInto(out,modal(samplesFor(.16,rate),rate,[m(2380,60,1),m(3960,40,.5),m(5710,24,.3)],rng,.0002),.5,0,rate);
+    biquad(out,rate,'highpass',40,.7);fadeEdges(out,rate,.0003,.03);return normalize([out],.6)[0];
+  }
+  // 12.53 kill confirm, layered like a game kill banner sound: a sharp snap, a
+  // short metallic shing, the rising two-note chime and a low thump for weight.
+  // The chime rises a whole tone per consecutive kill (up to four steps).
+  const ratio=Math.pow(2,Math.min(4,Math.max(0,step))*2/12),out=new Float32Array(samplesFor(.5,rate));
+  const snap=band(noise(samplesFor(.02,rate),rng),rate,2500,10000);for(let i=0;i<snap.length;i++)snap[i]*=envelope(i/rate,.0001,.0035);
+  mixInto(out,unit(snap),.7,0,rate);
+  mixInto(out,unit(modal(samplesFor(.3,rate),rate,[m(1568*ratio,150,1),m(1568*ratio*2.76,80,.5),m(1568*ratio*5.4,45,.28),m(1568*ratio*8.93,26,.16)],rng,.0002)),.38,.002,rate);
+  for(const [time,f] of [[0,880],[.065,1318.5]] as const){
+    const tone=modal(samplesFor(.32,rate),rate,[m(f*ratio,150,1),m(f*ratio*2,70,.3),m(f*ratio*3.01,34,.12)],rng,.002);
+    mixInto(out,unit(tone),time?1:.82,time+.004,rate);
+  }
+  mixInto(out,glideTone(samplesFor(.12,rate),rate,170,80,.03,.05),.5,0,rate);
+  const shimmer=biquad(noise(out.length,rng),rate,'highpass',6000,.7);for(let i=0;i<shimmer.length;i++)shimmer[i]*=envelope(i/rate,.01,.12);
+  mixInto(out,unit(shimmer),.08,.01,rate);
+  fadeEdges(out,rate,.0003,.05);return normalize([out],.66)[0];
 }

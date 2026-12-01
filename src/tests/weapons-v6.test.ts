@@ -52,7 +52,8 @@ describe('12.27 firearm values (weapons-v6) and replay compatibility',()=>{
    const record=f.recording as unknown as ReplayRecording,player=new ReplayPlayer(record);expect(player.rules).toBe('bunny-hop-v5');
    const verification=await player.verify();expect(verification.passed,f.map).toBe(true);expect(verification.checksum).toBe(record.final.checksum);
   }
-  for(const course of MAP_COURSES.filter(c=>!('drill' in c)))expect(HISTORICAL_COURSE_TITLES[course.id],course.id).toBeTruthy();
+  // The 12.53 duel arena is newer than the renames and has no historical title.
+  for(const course of MAP_COURSES.filter(c=>!('drill' in c)&&!('duel' in c)))expect(HISTORICAL_COURSE_TITLES[course.id],course.id).toBeTruthy();
  });
  it('records and verifies new replays on renamed courses under weapons-v6',async()=>{
   const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'bind' as never}),recorder=new ReplayRecorder(s);s.running=true;
