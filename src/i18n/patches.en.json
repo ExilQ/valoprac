@@ -1,4 +1,15 @@
 {
+  "12.51": {
+    "title": "Unreal Engine style lighting and colour on High and Ultra",
+    "description": "Browser graphics on High and Ultra now use Unreal Engine 5's default rendering approach. Per-frame cost is unchanged; the only extra work happens once when a map loads. Minimum, Low and Medium are unchanged.",
+    "changes": [
+      "Unreal Engine's filmic tone curve is used as is. Mid-tones keep their previous brightness, while bright walls and sky roll off smoothly instead of clipping to white.",
+      "Each map's real geometry is captured once and used for reflections and ambient light (High 128px, Ultra 256px). Metal and floors reflect the actual walls around them, and shadows pick up sky light for more depth.",
+      "A very light Unreal-style vignette darkens the screen edges, weaker than Unreal's default so enemies peeking from the side stay visible.",
+      "TAA, motion blur and depth of field, which smear moving targets, and auto exposure, which changes brightness on its own, are left out.",
+      "The Settings → Graphics comparison table has a new 'Lighting · colour' row."
+    ]
+  },
   "12.50": {
     "title": "Unreal Engine client for High and Ultra: design and introduction",
     "description": "A native Unreal Engine 5 client for High and Ultra users is designed and added to the source. It renders on your own PC, so unlike cloud streaming it adds no input latency. It has not been built or tested on hardware yet, so no download is offered.",

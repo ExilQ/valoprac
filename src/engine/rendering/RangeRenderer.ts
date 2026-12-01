@@ -32,6 +32,8 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { WEAPON_ORDER } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,UE_FILMIC_EXPOSURE,unrealLookFor} from './UnrealLook';
+installUnrealFilmic();
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
 import {GroundContacts} from './GroundContacts';
 import {SimpleMaterialSwap} from './SimpleMaterials';
@@ -85,6 +87,9 @@ export class RangeRenderer {
   private visuals={} as Record<WeaponId,WeaponVisual>;private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
   private materialLibrary!:SurfaceMaterialLibrary;
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
+  /** 12.51 High/Ultra arena reflection capture (see UnrealLook.ts). */
+  private captureTarget:THREE.WebGLRenderTarget|null=null;private captureSize=0;private captureEnergy=1;private captureDynamic:THREE.Object3D[]|null=null;
+  private baseExposure=1;private baseEnvironmentIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
@@ -114,15 +119,18 @@ export class RangeRenderer {
     this.scene.background=sky;this.skyTexture=sky;
     // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
     this.flatSky.set(light.horizon).lerp(new THREE.Color(light.zenith),.35);
-    this.renderer.info.autoReset=false;this.renderer.shadowMap.autoUpdate=false;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NeutralToneMapping;this.renderer.toneMappingExposure=light.exposure;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.setClearColor(light.horizon);this.renderer.setPixelRatio(renderPixelRatio(window.devicePixelRatio,settings.renderScale,host.clientWidth,host.clientHeight));
+    this.renderer.info.autoReset=false;this.renderer.shadowMap.autoUpdate=false;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NeutralToneMapping;this.renderer.toneMappingExposure=this.baseExposure=light.exposure;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.setClearColor(light.horizon);this.renderer.setPixelRatio(renderPixelRatio(window.devicePixelRatio,settings.renderScale,host.clientWidth,host.clientHeight));
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
-    this.ensureEnvironment(settings.graphicsPreset);this.scene.environmentIntensity=light.environmentIntensity;
+    this.scene.environmentIntensity=this.baseEnvironmentIntensity=light.environmentIntensity;this.ensureEnvironment(settings.graphicsPreset);
     this.scene.fog=new THREE.Fog(light.horizon,light.fogNear,light.fogFar);this.camera.rotation.order='YXZ';this.scene.add(this.camera);
     this.scene.add(new THREE.HemisphereLight(light.ambient,light.ground,light.ambientIntensity));
     const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);sun.position.set(-8,14,8);sun.target.position.set(0,0,-16);this.scene.add(sun,sun.target);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;sun.shadow.camera.near=1;sun.shadow.camera.far=65;sun.shadow.bias=-0.00025;sun.shadow.normalBias=0.025;sun.shadow.radius=2;
     const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
-    this.buildEnvironment();this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.syncMetalEnvironment();this.applySettings(settings);
+    this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();
+    // Targets, bots, decals and shells stay out of the High/Ultra reflection capture
+    // (static architecture merged later by batchStaticArchitecture stays in).
+    this.captureDynamic=this.scene.children.filter(child=>!beforeDynamic.has(child));this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.syncMetalEnvironment();this.applySettings(settings);
     this.observer=new ResizeObserver(()=>{this.resize();this.needsDraw=true;});this.observer.observe(host);this.resize();
     // A browser may reject WebGL construction entirely. Subscribe only after
     // initialization succeeds so failed attempts do not retain the renderer.
@@ -230,9 +238,23 @@ export class RangeRenderer {
     if(quality==='minimum'){this.scene.environment=null;this.weaponScene.environment=null;this.syncMetalEnvironment();return;}
     const size={low:32,medium:64,high:128,ultra:128}[quality];
     if(size!==this.environmentSize){const probe=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(this.renderer);let next:THREE.WebGLRenderTarget;try{next=pmrem.fromScene(probe,.04,.1,100,{size});}finally{probe.dispose();pmrem.dispose();}this.environmentTarget?.dispose();this.environmentTarget=next;this.environmentSize=size;}
-    this.scene.environment=quality==='low'?null:this.environmentTarget?.texture??null;this.weaponScene.environment=this.environmentTarget?.texture??null;
+    let environment=this.environmentTarget?.texture??null,energy=1;
+    // High/Ultra: Unreal-style reflection capture of the real arena, once the
+    // static map exists (the first call runs before it is built).
+    const look=unrealLookFor(quality);
+    if(look.enabled&&this.captureDynamic){
+      if(this.captureSize!==look.captureSize){this.captureTarget?.dispose();this.captureTarget=null;this.captureSize=look.captureSize;
+        const probe=new RoomEnvironment();
+        try{const capture=captureArena(this.renderer,this.scene,this.capturePosition(),look.captureSize,this.captureDynamic,probe);this.captureTarget=capture.target;this.captureEnergy=capture.energyScale;}
+        catch{this.captureTarget=null;this.captureEnergy=1;}finally{probe.dispose();}}
+      if(this.captureTarget){environment=this.captureTarget.texture;energy=this.captureEnergy;}
+    }
+    this.scene.environment=quality==='low'?null:environment;this.weaponScene.environment=environment;
+    this.scene.environmentIntensity=this.baseEnvironmentIntensity*energy;this.weaponScene.environmentIntensity=.8*energy;
     this.syncMetalEnvironment();
   }
+  /** Eye height at the middle of the playable area (the range: mid-lane). */
+  private capturePosition(){const b=this.simulation.level?.bounds;return b?new THREE.Vector3(b[0]+b[2]/2,1.6,b[1]+b[3]/2):new THREE.Vector3(0,1.6,-12);}
   /** Low keeps the arena without an environment map (cheaper fragments), but a
    * metal surface lit only directly renders near-black (steel decks measured
    * luminance 12 on Low vs 55 on Medium). Give only metallic arena materials
@@ -542,7 +564,10 @@ export class RangeRenderer {
     for(const batch of [...this.targetBatches,...this.defenderWeapons.values()])batch.castShadow=shadows;
     const resolution={off:256,low:512,medium:1024,high:2048,ultra:2048}[settings.shadowQuality];
     if(this.sun.shadow.mapSize.x!==resolution){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(resolution,resolution);}
-    const key=[settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality].join(':');
+    // 12.51: UE Filmic tone curve on High/Ultra; Neutral elsewhere.
+    const look=unrealLookFor(settings.graphicsPreset);
+    this.renderer.toneMapping=look.enabled?THREE.CustomToneMapping:THREE.NeutralToneMapping;this.renderer.toneMappingExposure=this.baseExposure*(look.enabled?UE_FILMIC_EXPOSURE:1);
+    const key=[settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,look.vignette].join(':');
     if(key!==this.settingsKey){this.settingsKey=key;this.disposeComposer();
       // A composer is only built for real full-screen effects, or when MSAA was
       // requested after the context was created without it.
@@ -557,7 +582,7 @@ export class RangeRenderer {
         if(settings.ambientOcclusion){const ao=this.ao=new GTAOPass(this.scene,this.camera,1,1);ao.updateGtaoMaterial({radius:.6,distanceExponent:1.5,thickness:1,scale:1,samples:8});ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});ao.blendIntensity=.85;const fullSize=ao.setSize.bind(ao);ao.setSize=(width:number,height:number)=>fullSize(Math.max(1,Math.ceil(width/2)),Math.max(1,Math.ceil(height/2)));this.composer.addPass(ao);}
         if(settings.postProcessing){this.bloom=new UnrealBloomPass(new THREE.Vector2(1,1),0.12,0.3,1.4);this.composer.addPass(this.bloom);}
         const weaponPass=new RenderPass(this.weaponScene,this.weaponCamera);weaponPass.clear=false;weaponPass.clearDepth=true;this.composer.addPass(weaponPass);
-        this.composer.addPass(new OutputPass());
+        const output=this.output=new OutputPass();if(look.vignette>0)addUnrealVignette(output,look.vignette);this.composer.addPass(output);
       }
     }
     this.surfaceImpacts.forEach((mesh,i)=>{if(i>={low:12,medium:24,high:48,ultra:96}[settings.effectsQuality])mesh.visible=false;});this.decalsDirty=true;
@@ -575,7 +600,7 @@ export class RangeRenderer {
     // depth texture it created; release them when changing settings.
     this.ao?.gtaoMaterial.dispose();this.ao?.blendMaterial.dispose();this.ao?.depthTexture?.dispose();
     for(const pass of this.composer.passes)pass.dispose();this.composer.dispose();
-  }this.composer=null;this.ao=null;this.bloom=null;}
+  }this.composer=null;this.ao=null;this.bloom=null;this.output=null;}
   private buildImpacts(){
     const geo=new THREE.SphereGeometry(0.022,6,4);this.geometries.add(geo);const mat=new THREE.MeshBasicMaterial({color:0xc0ff98});this.materials.add(mat);
     const decal=new THREE.CircleGeometry(.025,8);this.geometries.add(decal);for(let i=0;i<96;i++){const material=new THREE.MeshBasicMaterial({color:0x303530,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});this.materials.add(material);const mesh=new THREE.Mesh(decal,material);mesh.visible=false;this.surfaceImpacts.push(mesh);}
@@ -644,6 +669,7 @@ export class RangeRenderer {
       if(ratioChanged||this.composer!==this.viewport.composer)this.composer.setPixelRatio(ratio);
       this.composer.setSize(width,height);
     }
+    setVignetteAspect(this.output,width,height);
     this.updateFov();
     this.viewport={width,height,ratio,composer:this.composer};
   }
@@ -716,5 +742,5 @@ export class RangeRenderer {
     if(this.canvasWarmHidden){this.canvas.style.visibility=this.canvasVisibility;this.canvasWarmHidden=false;}
   }
   get calls(){return this.renderer.info.render.calls;}
-  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);this.knife?.dispose();this.knife=null;this.simpleMaterials.apply([this.scene,this.weaponScene],false);this.simpleMaterials.dispose();this.mounted=false;this.unsubscribeLocale?.();this.localizedSigns.length=0;this.observer.disconnect();this.disposeComposer();this.environmentTarget?.dispose();this.groundContacts.dispose();this.characterBatches?.dispose();this.characterBatches=null;this.decalBatch?.dispose();this.decalBatch=null;for(const batch of this.defenderWeapons.values())batch.dispose();this.sun.shadow.map?.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();this.materialLibrary.dispose();for(const t of this.textures)t.dispose();const skeletons=new Set<THREE.Skeleton>();this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});for(const skeleton of skeletons)skeleton.dispose();this.renderer.renderLists.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.scene.clear();this.weaponScene.clear();this.geometries.clear();this.materials.clear();this.textures.clear();this.archMaterials.clear();this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.tracers.length=this.surfaceMaterials.length=0;this.defenderWeapons.clear();}
+  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);this.knife?.dispose();this.knife=null;this.simpleMaterials.apply([this.scene,this.weaponScene],false);this.simpleMaterials.dispose();this.mounted=false;this.unsubscribeLocale?.();this.localizedSigns.length=0;this.observer.disconnect();this.disposeComposer();this.captureTarget?.dispose();this.captureTarget=null;this.environmentTarget?.dispose();this.groundContacts.dispose();this.characterBatches?.dispose();this.characterBatches=null;this.decalBatch?.dispose();this.decalBatch=null;for(const batch of this.defenderWeapons.values())batch.dispose();this.sun.shadow.map?.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();this.materialLibrary.dispose();for(const t of this.textures)t.dispose();const skeletons=new Set<THREE.Skeleton>();this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});for(const skeleton of skeletons)skeleton.dispose();this.renderer.renderLists.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.scene.clear();this.weaponScene.clear();this.geometries.clear();this.materials.clear();this.textures.clear();this.archMaterials.clear();this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.tracers.length=this.surfaceMaterials.length=0;this.defenderWeapons.clear();}
 }
