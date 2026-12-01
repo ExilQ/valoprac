@@ -1,0 +1,62 @@
+import {describe,expect,it,vi} from 'vitest';
+import * as THREE from 'three';
+import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+const capture=vi.hoisted(()=>({calls:[] as unknown[][],fail:false}));
+vi.mock('../engine/rendering/UnrealLook',async original=>{
+  const actual=await original<typeof import('../engine/rendering/UnrealLook')>();
+  return {...actual,captureArena:(...args:unknown[])=>{capture.calls.push(args);if(capture.fail)throw new Error('no float read-back');return {target:{texture:'arena-capture',dispose:vi.fn()},energyScale:2.5};}};
+});
+const look=await vi.importActual<typeof import('../engine/rendering/UnrealLook')>('../engine/rendering/UnrealLook');
+const {RangeRenderer}=await import('../engine/rendering/RangeRenderer');
+
+const neutral=(v:number)=>{const c=v-(v<.08?v-6.25*v*v:.04);return c<.76?c:1-.0576/(c-.52);};
+
+describe('12.51 Unreal look (High/Ultra only)',()=>{
+  it('is limited to the High and Ultra presets',()=>{
+    for(const preset of ['minimum','low','medium'] as const)expect(look.unrealLookFor(preset).enabled).toBe(false);
+    expect(look.unrealLookFor('high')).toMatchObject({enabled:true,captureSize:128});
+    expect(look.unrealLookFor('ultra')).toMatchObject({enabled:true,captureSize:256});
+  });
+  it('uses the UE Filmic curve: 0.18 stays 0.18, monotonic, highlights roll off below the white clip',()=>{
+    expect(look.ueFilmicGrey(.18)).toBeCloseTo(.18,3);
+    let previous=0;for(let v=.001;v<64;v*=1.2){const out=look.ueFilmicGrey(v);expect(out).toBeGreaterThanOrEqual(previous);expect(out).toBeLessThanOrEqual(1.04);previous=out;}
+    expect(look.ueFilmicGrey(16)).toBeGreaterThan(.95);
+  });
+  it('keeps mid-tones within 10% of the Neutral curve the other presets use',()=>{
+    for(const v of [.1,.18,.3,.5]){const ratio=look.ueFilmicGrey(v*look.UE_FILMIC_EXPOSURE)/neutral(v);expect(ratio).toBeGreaterThan(.9);expect(ratio).toBeLessThan(1.1);}
+  });
+  it('installs the shader curve once, including the toe/shoulder blend flip UE needs for its defaults',()=>{
+    expect(look.installUnrealFilmic()).toBe(true);expect(look.installUnrealFilmic()).toBe(true);
+    const chunk=THREE.ShaderChunk.tonemapping_pars_fragment;
+    expect(chunk.match(/SRGB_TO_AP1 =/g)).toHaveLength(1);
+    expect(chunk).toContain('t = 1.0 - t;');
+    expect(chunk).not.toContain('vec3 CustomToneMapping( vec3 color ) { return color; }');
+  });
+  it('folds the vignette into the existing output pass',()=>{
+    const pass=new OutputPass();expect(look.addUnrealVignette(pass,.25)).toBe(true);
+    const material=pass.material as THREE.RawShaderMaterial;
+    expect(material.uniforms.ueVignette.value).toBe(.25);expect(material.fragmentShader).toContain('vignetteCos2 * vignetteCos2');
+    look.setVignetteAspect(pass,2560,1080);expect(material.uniforms.ueAspect.value).toBeCloseTo(2560/1080);
+    pass.dispose();
+  });
+  it('lights High/Ultra with the arena capture, keeping targets out and Low on the studio probe',()=>{
+    const room={texture:'studio-probe'},bots=new THREE.Object3D();
+    const make=(size:number)=>Object.assign(Object.create(RangeRenderer.prototype) as Record<string,any>,{
+      scene:new THREE.Scene(),weaponScene:new THREE.Scene(),environmentTarget:room,environmentSize:size,renderer:{},
+      captureTarget:null,captureSize:0,captureEnergy:1,captureDynamic:[bots],baseEnvironmentIntensity:.68,
+      simulation:{level:{bounds:[-5,-26,30,34]}},syncMetalEnvironment:vi.fn(),
+    });
+    capture.calls.length=0;capture.fail=false;
+    const high=make(128);high.ensureEnvironment('high');
+    expect(high.scene.environment).toBe('arena-capture');expect(high.weaponScene.environment).toBe('arena-capture');
+    expect(high.scene.environmentIntensity).toBeCloseTo(.68*2.5);
+    const [,,position,size,hidden]=capture.calls[0] as [unknown,unknown,THREE.Vector3,number,THREE.Object3D[]];
+    expect(size).toBe(128);expect(hidden).toContain(bots);expect(position.toArray()).toEqual([10,1.6,-9]);
+    high.ensureEnvironment('high');expect(capture.calls).toHaveLength(1);
+    const low=make(32);low.ensureEnvironment('low');
+    expect(low.scene.environment).toBeNull();expect(low.weaponScene.environment).toBe('studio-probe');expect(low.scene.environmentIntensity).toBeCloseTo(.68);
+    capture.fail=true;const fallback=make(128);fallback.ensureEnvironment('ultra');
+    expect(fallback.scene.environment).toBe('studio-probe');expect(fallback.scene.environmentIntensity).toBeCloseTo(.68);
+  });
+});

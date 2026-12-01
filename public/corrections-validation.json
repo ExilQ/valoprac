@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "release": "12.0.50",
-  "patchLabel": "12.50",
-  "generatedAt": "2026-11-30T11:56:59.430Z",
+  "release": "12.0.51",
+  "patchLabel": "12.51",
+  "generatedAt": "2026-12-01T08:58:47.970Z",
   "tests": {
-    "application": 1697,
+    "application": 1703,
     "broker": 28,
     "hosting": 36,
     "passed": true,

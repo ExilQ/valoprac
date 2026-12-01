@@ -8,6 +8,7 @@ import {SURFACE_QUALITY} from '../config/surfaceQuality';
 import type {GraphicsBenchmarkResult} from '../engine/rendering/graphicsBenchmark';
 import type {GraphicsPreset,Quality,Settings} from '../engine/types';
 import {NativeClientPanel} from './NativeClientPanel';
+import {unrealLookFor} from '../config/unrealLook';
 import './graphicsQuality.css';
 
 export const QUALITY_LABELS:Record<Quality,string>={low:'낮음',medium:'보통',high:'높음',ultra:'최고'};
@@ -32,6 +33,8 @@ export function presetRows(){
     {label:'탄흔·파편',cells:PRESETS.map(q=>`${EFFECT_BUDGET[value(q).effectsQuality]}개`)},
     {label:'반사·바닥 접지 그림자',cells:PRESETS.map(q=>flat(q)?'끄기':q==='low'?'접지만':'켜기')},
     {label:'빛 번짐 · 주변광 차폐',cells:PRESETS.map(q=>flat(q)?'사용 안 함':'선택 사항')},
+    // 12.51: Unreal Engine 5 style tone curve and arena reflection capture.
+    {label:'조명 · 색감',cells:PRESETS.map(q=>unrealLookFor(q).enabled?`언리얼식 필름 톤 · 맵 반사 ${unrealLookFor(q).captureSize}px`:'기본')},
   ];
 }
 export function matchingPreset(s:Settings):GraphicsPreset|null{

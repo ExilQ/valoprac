@@ -16190,6 +16190,21 @@
       "id": "msg_684a441d154e",
       "source": "현재 기본 훈련은 브라우저에서 실행됩니다. 발소리 누적·코너 맵은 브라우저에 적용되어 있으며, 언리얼 이식은 미완료입니다. 언리얼 엔진은 높음·최고 품질용 네이티브 클라이언트로 준비하고 있으며, 클라우드 GPU 스트리밍은 입력 지연 때문에 체험용으로만 검토합니다.",
       "en": "Training currently runs in the browser by default. Footstep accumulation and corner maps are applied in the browser, and the Unreal port is not complete. Unreal Engine is being prepared as a native client for High and Ultra quality; cloud GPU streaming is only being considered as an experiment because of its input latency."
+    },
+    {
+      "id": "msg_7808e23fe8db",
+      "source": "조명 · 색감",
+      "en": "Lighting · colour"
+    },
+    {
+      "id": "msg_4dcd0cde6613",
+      "source": "언리얼식 필름 톤 · 맵 반사 128px",
+      "en": "Unreal-style filmic tone · map reflections 128px"
+    },
+    {
+      "id": "msg_04b5559052ca",
+      "source": "언리얼식 필름 톤 · 맵 반사 256px",
+      "en": "Unreal-style filmic tone · map reflections 256px"
     }
   ]
 }
