@@ -1,3 +1,5 @@
+import {TracerField} from '../engine/rendering/Tracers';
+import {ViewmodelRecoil} from '../engine/rendering/ViewmodelRecoil';
 import {describe,it,expect,vi} from 'vitest';
 import {BoxGeometry,Color,Matrix4,Mesh,MeshBasicMaterial,OctahedronGeometry,PerspectiveCamera,Scene,Vector3} from 'three';
 import {floorImpactSurface,floorImpactSurfaceAt} from '../engine/collision/floorImpact';
@@ -9,7 +11,7 @@ import {SURFACES,SURFACE_PARTICLE_PROFILES} from '../config/surfaces';
 function renderer(quality='low'){
  const r=Object.create(RangeRenderer.prototype) as Record<string,any>;
  const debris={'wood-chips':new BoxGeometry(.012,.004,.024),'metal-sparks':new OctahedronGeometry(.009),'masonry-dust':new BoxGeometry(.01,.01,.01),'glass-shards':new BoxGeometry(.008,.015,.004)};
- Object.assign(r,{settings:{effectsQuality:quality},simulation:{time:2,practiceMap:'range',rules:'materials-v3',movement:{eyeHeight:1.6}},scene:new Scene(),geometries:new Set(),materials:new Set(),surfaceImpacts:[],impacts:[],tracers:[],surfaceImpactIndex:0,sparkIndex:0,tracerIndex:0,impactIndex:0,effectForward:new Vector3(0,0,1),effectNormal:new Vector3(),effectUp:new Vector3(0,1,0),decalsDirty:true,debrisGeometries:debris,camera:new PerspectiveCamera(),sparks:Array.from({length:32},()=>{const mesh=new Mesh(debris['metal-sparks'],new MeshBasicMaterial());mesh.visible=false;return{mesh,velocity:new Vector3(),until:0};})});
+ Object.assign(r,{settings:{effectsQuality:quality},simulation:{time:2,practiceMap:'range',rules:'materials-v3',movement:{eyeHeight:1.6}},scene:new Scene(),geometries:new Set(),materials:new Set(),surfaceImpacts:[],impacts:[],tracerField:new TracerField(),viewRecoil:new ViewmodelRecoil(),tracerOrigin:new Vector3(),surfaceImpactIndex:0,sparkIndex:0,tracerIndex:0,impactIndex:0,effectForward:new Vector3(0,0,1),effectNormal:new Vector3(),effectUp:new Vector3(0,1,0),decalsDirty:true,debrisGeometries:debris,camera:new PerspectiveCamera(),sparks:Array.from({length:32},()=>{const mesh=new Mesh(debris['metal-sparks'],new MeshBasicMaterial());mesh.visible=false;return{mesh,velocity:new Vector3(),until:0};})});
  r.buildImpacts();
  return{r,dispose(){r.decalBatch.dispose();for(const g of r.geometries)g.dispose();for(const m of r.materials)m.dispose();for(const p of r.sparks)p.mesh.material.dispose();for(const g of Object.values(debris))g.dispose();}};
 }

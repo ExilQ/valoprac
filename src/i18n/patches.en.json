@@ -1,4 +1,16 @@
 {
+  "12.53": {
+    "title": "VALORANT-style tracers, recoil animation and kill sound; 1v1 bot duel with play analysis",
+    "description": "Bullet tracers, gunfire cues, spray recoil animation and the kill sound are new. A duel mode lets you fight a bot that combines movement, aim and peeking AI, then shows your traits, problems and how to improve. Hit registration, recoil and spread are unchanged.",
+    "changes": [
+      "Tracers: every bullet draws a bright streak from the muzzle to the impact. Enemy tracers are wider and redder, so you can see where fire comes from.",
+      "Recoil animation: each shot pushes the gun back and flips the muzzle; during a spray the gun climbs and sways with the recoil pattern. Aiming down sights reduces it to 35%.",
+      "Kill sound: a new layered sound with a snap, a metallic ring, two notes that rise with consecutive kills and a low thump.",
+      "Gunfire: a bot round passing close to your head whizzes from the side it passed; hits play a damage sound (head hits add a metallic tick). In the last 20% of the magazine each shot adds a tick, so you can hear when to reload.",
+      "1v1 bot duel: choose the bot's movement style and skill under '1v1 bot duel' on the map screen. When one side falls, the next round starts automatically after 1.6 seconds.",
+      "Duel analysis: measures crosshair error at contact (horizontal and height), first-shot speed and accuracy, shooting while moving, late-spray accuracy, peeking and holding win rates and rounds won after shooting first, then shows your fighting style, strengths, problems and a prioritised plan with matching drills."
+    ]
+  },
   "12.52": {
     "title": "More realistic High and Ultra: sky occlusion, contact shadows, weathering",
     "description": "Lighting on High and Ultra now makes walls sit on the ground the way they do in photos. Effects matching Unreal Engine 5's distance field ambient occlusion, contact shadows and Lumen's first bounce are precomputed once per map. Per-frame cost is almost unchanged.",

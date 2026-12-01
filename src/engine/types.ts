@@ -77,6 +77,8 @@ export interface SessionData {
 
   operator?:{scopedShots:number;scopedHits:number;unscopedShots:number;unscopedHits:number;holdingSeconds:number;scopeTransitions:number;recoverySamples:number;recoverySum:number;highGroundShots:number;highGroundHits:number;missedRecoverySeconds:number;};
   peeking?:import('./tactical/DefenderAI').PeekReport;
+  /** 12.53 1:1 duel rounds and contacts. */
+  duel?:import('../training/duel/duel').DuelRecord;
   tactical?:{clears:number;deaths:number;maxExposure:number;lastDeath:import('./tactical/Exposure').ExposureDeath|null};
   drill?:import('../training/modes/TapDrill').DrillStats;
   runtime?:'browser'|'unreal';streamEvidence?:{schema:1;session:string;epoch:number;processedThrough:number;lastSequence:number;lostEvents:number;detailsComplete:boolean;endedNormally:boolean;};

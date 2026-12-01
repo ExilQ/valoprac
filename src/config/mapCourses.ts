@@ -7,6 +7,8 @@ export interface MapCourse {
  palette:readonly [number,number,number];cell:number;height:number;entryYaw:number;rows:readonly string[];
  /** Present on the fundamentals maps; absent on the tactical course maps. */
  drill?:FundamentalsDrillKind;skill?:string;
+ /** 12.53: the 1:1 duel arena (one bot, automatic rounds); not listed with the tactical courses. */
+ duel?:true;
 }
 // Each plan is independently drawn. Rows run north to south; the builder adds the perimeter.
 // # wall, * landmark base, + cover, S start, A-G/I-R target positions (H is the deck),
@@ -231,8 +233,27 @@ export const MAP_COURSES = [
    '*............',
    '......S......',
   ]},
+ {id:"duel",title:"1:1 결투장",description:"서로 보이지 않는 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 맞붙고, 교전 습관을 분석합니다.",
+  duel:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd9d4cb,0x5d7a82,0xd9773f],cell:2.2,height:2.2,entryYaw:20,rows:[
+   // Mirrored: each side starts behind its own wall; the central pillar blocks
+   // the straight line, so a 1-2 m step left or right starts the fight.
+   '.........',
+   '...A.....',
+   '.##...+..',
+   '.........',
+   '..+...+..',
+   '....#....',
+   '..+...+..',
+   '.........',
+   '..+...##.',
+   '.....S...',
+   '*........',
+  ]},
 ] as const satisfies readonly MapCourse[];
-export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course));
+export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
+/** 12.53 duel arenas. */
+export const DUEL_COURSES=MAP_COURSES.filter(course=>'duel' in course);
+export const isDuelMap=(map:string)=>DUEL_COURSES.some(course=>course.id===map);
 export const FUNDAMENTAL_COURSES=MAP_COURSES.filter((course):course is Extract<typeof MAP_COURSES[number],{drill:FundamentalsDrillKind}>=>'drill' in course);
 export type CourseId=typeof MAP_COURSES[number]['id'];
 const coursesById=new Map<string,typeof MAP_COURSES[number]>(MAP_COURSES.map(course=>[course.id,course]));

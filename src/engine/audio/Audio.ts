@@ -5,7 +5,7 @@ import type {LandingSoundEvent} from '../footsteps/Landings';
 import type {FootstepEvent} from '../footsteps/Footsteps';
 import { AUDIO_PROFILES, AUDIO_ACTIONS, type AudioAction } from '../../config/audio';
 import { readAudioAssets } from '../../storage/audioAssets';
-import { WEAPON_ORDER } from '../../config/weapons';
+import { WEAPON_ORDER, WEAPONS } from '../../config/weapons';
 import {FIRE_VARIANTS} from './synthesis';
 import {KILL_STEPS,STEP_VARIANTS,THIRD_PERSON_VARIANTS,prefetchOrder,renderSound,type AcousticSpace} from './soundBank';
 import type {Pcm} from './dsp';
@@ -14,6 +14,9 @@ import {FiringTimeline} from './FiringTimeline';
 import {AUDIBLE_OCCLUSION,type AudibleOcclusionResolver} from './occlusion';
 import type { Settings, ShotEvent, WeaponId, Vec3, MeleeEvent } from '../types';
 type Channel='firing'|'handling'|'feedback'|'footsteps';
+/** Rounds left after this shot when inside the low-ammo window, else null. */
+export function lowAmmoWindow(weapon:WeaponId){const size=WEAPONS[weapon]?.magazine??0;return Math.max(3,Math.round(size*.2));}
+export function lowAmmoRemaining(weapon:WeaponId,magazineShot:number){const size=WEAPONS[weapon]?.magazine??0;if(size<6)return null;const remaining=size-magazineShot-1;return remaining>=0&&remaining<lowAmmoWindow(weapon)?remaining:null;}
 interface Voice {source:AudioBufferSourceNode;gain:GainNode;channel:Channel;spatial:AudioNode|null;filter:BiquadFilterNode|null;send:GainNode|null;spatialMode:'hrtf'|'stereo'|'mono'|'none';occluded:boolean;startsAt:number;timestamp?:number;emitter?:string;position?:Vec3;baseGain:number;sendBase:number}
 function smooth(param:AudioParam,value:number,time:number){if(typeof param.setTargetAtTime==='function')param.setTargetAtTime(value,time,AUDIBLE_OCCLUSION.smoothingSeconds);else param.value=value;}
 function setParam(node:AudioNode,name:string,value:number){const p=(node as unknown as Record<string,AudioParam|undefined>)[name];if(p&&typeof p==='object'&&'value' in p)p.value=value;}
@@ -157,13 +160,20 @@ export class TrainingAudio {
   shot(s:ShotEvent){const key=`${s.weapon}:${s.timestamp}:${s.magazineShot}`;if(key===this.lastShot)return;this.lastShot=key;this.events++;
     this.playKey(this.fireKey(s.weapon,s.magazineShot,false),'firing',s.timestamp,AUDIO_MIX.playerFireGain*(AUDIO_PROFILES[s.weapon]?.gain??1),undefined,'player');this.impacts(s.penetrationSegments??[],s.timestamp);
     if(s.hit==='head')this.playKey(this.custom.has(`${s.weapon}:elimination`)?`${s.weapon}:elimination`:'feedback:headshot','feedback',s.timestamp);
-    else if(['torso','arm','leg'].includes(s.hit))this.playKey('feedback:body','feedback',s.timestamp,.85);}
+    else if(['torso','arm','leg'].includes(s.hit))this.playKey('feedback:body','feedback',s.timestamp,.85);
+    // 12.53: the last 20% of the magazine (at least 3 rounds) adds a dry tick that grows louder.
+    const remaining=lowAmmoRemaining(s.weapon,s.magazineShot);if(remaining!==null)this.playKey('feedback:lowammo','feedback',s.timestamp+.028,.45+.35*(1-remaining/lowAmmoWindow(s.weapon)));}
   /** Elimination confirm; consecutive kills rise in pitch. */
   kill(time?:number){
     const now=time??this.context?.currentTime??0,streak=this.killStreak;
     streak.step=now-streak.last<=AUDIO_MIX.killStreakSeconds?Math.min(KILL_STEPS-1,streak.step+1):0;streak.last=now;
-    this.playKey(`feedback:kill:${streak.step}`,'feedback',time===undefined?undefined:time+.035,.75);
+    this.playKey(`feedback:kill:${streak.step}`,'feedback',time===undefined?undefined:time+.035,1);
   }
+  private lastWhiz=-1;
+  /** 12.53: a bot round passing close by, placed where it passed the head. */
+  nearMiss(point:Vec3,time?:number){const now=time??this.context?.currentTime??0;if(now-this.lastWhiz<.06)return;this.lastWhiz=now;this.playKey('feedback:whiz','feedback',time,.9,point,'incoming-whiz');}
+  /** 12.53: damage taken (head hits add a metallic tick). */
+  hurt(head:boolean,time?:number){this.playKey(`feedback:hurt:${head?1:0}`,'feedback',time,.85);}
   footstep(e:FootstepEvent){if(e.id<=this.lastFootstep)return;this.lastFootstep=e.id;this.footstepEvents++;this.playKey(`step:${e.surfaceId?SURFACES[e.surfaceId].footstepSoundProfile:e.material??'concrete'}:${e.id%STEP_VARIANTS}`,'footsteps',e.timestamp,.6);}
   landing(e:LandingSoundEvent){if(e.id<=this.lastLanding)return;this.lastLanding=e.id;this.landingEvents++;this.playKey(`land:${e.surfaceId?SURFACES[e.surfaceId].footstepSoundProfile:e.material??'concrete'}`,'footsteps',e.timestamp,Math.max(.15,Math.min(.85,e.impactSpeed/9)),e.position);}
   /** audio-v8 jump push-off: a firm footstep on the takeoff surface. */

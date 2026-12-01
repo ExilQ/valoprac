@@ -1,3 +1,4 @@
+import {DuelHud} from './DuelReport';
 import {useState} from 'react';
 import {MovementProfileStatus,MovementPhysicsDiagnostics,MovementPhysicsDetails} from './MovementPhysicsFeedback';
 import {HopFeedback,WallbangFeedback,CombatDiagnostics} from './MechanicsFeedback';
@@ -121,6 +122,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    <div className="hud-right-stack">
     {runtime?.simulation.practiceMap==='bunny'&&<HopFeedback compact h={runtime.simulation.movement.hopSnapshot()}/>}
     {runtime?.simulation.practiceMap==='wallbang'&&<WallbangFeedback simulation={runtime.simulation}/>}
+    {telemetry.duel&&<DuelHud live={telemetry.duel}/>}
     {telemetry.peeking&&<PeekingFeedback report={telemetry.peeking} compact showHealth={false} summary={settings.practiceHud?telemetry.summary:null}/>}
     {mode==='free'&&!telemetry.peeking&&settings.practiceHud&&telemetry.summary&&<details className="practice-stat-hud">
      <summary>사격 통계 <b>{telemetry.summary.hitAccuracy.toFixed(1)}%</b></summary>
