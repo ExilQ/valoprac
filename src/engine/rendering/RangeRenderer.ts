@@ -32,6 +32,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { WEAPON_ORDER } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,UE_FILMIC_EXPOSURE,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
@@ -70,7 +71,9 @@ export class RangeRenderer {
   private geometries=new Set<THREE.BufferGeometry>();private materials=new Set<THREE.Material>();private textures=new Set<THREE.Texture>();
   private architecture:THREE.Group|null=null;private defenderWeapons=new Map<WeaponId,THREE.InstancedMesh>();private heldMatrix=new THREE.Matrix4();private heldPose=new THREE.Object3D();
   /** Minimum preset: Lambert stand-ins for every PBR surface. */
-  private readonly simpleMaterials=new SimpleMaterialSwap();private simpleRecheck=0;
+  private readonly simpleMaterials=new SimpleMaterialSwap();
+  /** 12.52 baked sky occlusion (UE Distance Field AO equivalent), High/Ultra only. */
+  private skyOcclusion:SkyOcclusion|null=null;private simpleRecheck=0;
   /** 12.49 Minimum: dynamic resolution and a flat sky (the equirectangular sky
    * shades every pixel before any geometry; a clear colour costs nothing). */
   private readonly dynamicResolution=new DynamicResolution({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/60});
@@ -253,6 +256,34 @@ export class RangeRenderer {
     this.scene.environmentIntensity=this.baseEnvironmentIntensity*energy;this.weaponScene.environmentIntensity=.8*energy;
     this.syncMetalEnvironment();
   }
+  /**
+   * 12.52 High/Ultra: static casters write their sun-facing (front) faces into
+   * the shadow map. With back faces (Three's default) the depth stored at a wall
+   * base is the shaded face flush with the floor, so floor points within a texel
+   * of it read as lit — a bright sliver along every wall base. Front faces put a
+   * whole wall thickness between caster and floor, which also allows a larger
+   * bias without acne. Other presets keep the previous settings.
+   */
+  private applyContactShadows(enabled:boolean,resolution:number){
+    const skip=new Set(this.captureDynamic??[]);
+    const visit=(object:THREE.Object3D)=>{if(skip.has(object))return;const mesh=object as THREE.Mesh;
+      if(mesh.isMesh&&mesh.castShadow)for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+        if(!('contactShadowSide' in material.userData))material.userData.contactShadowSide=material.shadowSide;
+        const side=enabled?THREE.FrontSide:material.userData.contactShadowSide as THREE.Side|null;
+        if(material.shadowSide!==side){material.shadowSide=side;material.needsUpdate=true;}}
+      for(const child of object.children)visit(child);};
+    visit(this.scene);
+    const shadow=this.sun.shadow;
+    if(enabled){shadow.bias=resolution>=4096?-.0004:-.0006;shadow.normalBias=resolution>=4096?.03:.04;}else{shadow.bias=-.00025;shadow.normalBias=.025;}
+  }
+  /** Sky occlusion plus the sun's first bounce off this map's floor colour. */
+  private createSkyOcclusion(){
+    const toSun=this.sun.position.clone().sub(this.sun.target.position).normalize();
+    // Irradiance at a wall base from a half-plane of sunlit floor: ½ · albedo · E · cos θ.
+    const floor=new THREE.Color(arenaPalette(this.simulation.practiceMap).floor);
+    const bounce=floor.multiply(this.sun.color).multiplyScalar(.5*this.sun.intensity*Math.max(0,toSun.y)*BOUNCE_SHARE);
+    return new SkyOcclusion(this.simulation.obstacles,this.simulation.level?.bounds,toSun,bounce);
+  }
   /** Eye height at the middle of the playable area (the range: mid-lane). */
   private capturePosition(){const b=this.simulation.level?.bounds;return b?new THREE.Vector3(b[0]+b[2]/2,1.6,b[1]+b[3]/2):new THREE.Vector3(0,1.6,-12);}
   /** Low keeps the arena without an environment map (cheaper fragments), but a
@@ -272,7 +303,10 @@ export class RangeRenderer {
   private material(color:number,_roughness=.8,family:VisualMaterialId='painted-concrete',pattern:ArenaPatternSpec={}){
     const m=this.materialLibrary.material(family,{tint:color,...pattern});this.materials.add(m);return m;
   }
-  private box(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,finishes?:readonly BoxFinish[]){const r=Math.min(.035,Math.min(w,h,d)*.12),g=finishes||Math.min(w,h,d)>.09?architecturalBox(w,h,d,r,finishes):new THREE.BoxGeometry(w,h,d);this.geometries.add(g);const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.updateMatrix();const family=material.userData.visualMaterialId as VisualMaterialId|undefined;if(family)writeWorldScaleUV(g,material.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile,m.matrix);m.castShadow=true;m.receiveShadow=true;m.userData.staticRange=true;this.scene.add(m);return m;}
+  /** 12.52: a box standing on the floor is sunk by its bevel radius into the floor
+   *  slab, so its rounded bottom edge cannot leave a lit gap under the wall
+   *  (sunlight leaked through that 3.5 cm tunnel at every wall base). */
+  private box(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,finishes?:readonly BoxFinish[]){const r=Math.min(.035,Math.min(w,h,d)*.12);if(Math.abs(y-h/2)<.01&&r>0&&(finishes||Math.min(w,h,d)>.09)){h+=r;y-=r/2;}const g=finishes||Math.min(w,h,d)>.09?architecturalBox(w,h,d,r,finishes):new THREE.BoxGeometry(w,h,d);this.geometries.add(g);const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.updateMatrix();const family=material.userData.visualMaterialId as VisualMaterialId|undefined;if(family)writeWorldScaleUV(g,material.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile,m.matrix);m.castShadow=true;m.receiveShadow=true;m.userData.staticRange=true;this.scene.add(m);return m;}
   private obstacleBox(obstacle:Obstacle,material:THREE.MeshStandardMaterial){
     const {x:w,y:h,z:d}=obstacle.box.getSize(this.size);
     const {x,y,z}=obstacle.box.getCenter(this.position);
@@ -562,10 +596,12 @@ export class RangeRenderer {
     // Built only once shadows are on: the low preset keeps no extra geometry.
     if(shadows)this.buildShadowProxy();
     for(const batch of [...this.targetBatches,...this.defenderWeapons.values()])batch.castShadow=shadows;
-    const resolution={off:256,low:512,medium:1024,high:2048,ultra:2048}[settings.shadowQuality];
+    // 12.52: Ultra shadows 4096² (static map, redrawn only when the scene changes).
+    const resolution={off:256,low:512,medium:1024,high:2048,ultra:4096}[settings.shadowQuality];
     if(this.sun.shadow.mapSize.x!==resolution){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(resolution,resolution);}
     // 12.51: UE Filmic tone curve on High/Ultra; Neutral elsewhere.
     const look=unrealLookFor(settings.graphicsPreset);
+    this.applyContactShadows(look.enabled&&shadows,resolution);
     this.renderer.toneMapping=look.enabled?THREE.CustomToneMapping:THREE.NeutralToneMapping;this.renderer.toneMappingExposure=this.baseExposure*(look.enabled?UE_FILMIC_EXPOSURE:1);
     const key=[settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,look.vignette].join(':');
     if(key!==this.settingsKey){this.settingsKey=key;this.disposeComposer();
@@ -591,6 +627,10 @@ export class RangeRenderer {
     const minimum=settings.graphicsPreset==='minimum';
     this.scene.background=minimum?this.flatSky:this.skyTexture;
     if(minimum)this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});else this.dynamicResolution.reset();
+    // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
+    const skyAo=look.enabled&&!!this.captureDynamic;
+    if(skyAo&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();}catch{this.skyOcclusion=null;}}
+    this.skyOcclusion?.apply([this.scene],skyAo,new Set(this.captureDynamic??[]));
     this.simpleMaterials.apply([this.scene,this.weaponScene],minimum);
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
@@ -742,5 +782,5 @@ export class RangeRenderer {
     if(this.canvasWarmHidden){this.canvas.style.visibility=this.canvasVisibility;this.canvasWarmHidden=false;}
   }
   get calls(){return this.renderer.info.render.calls;}
-  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);this.knife?.dispose();this.knife=null;this.simpleMaterials.apply([this.scene,this.weaponScene],false);this.simpleMaterials.dispose();this.mounted=false;this.unsubscribeLocale?.();this.localizedSigns.length=0;this.observer.disconnect();this.disposeComposer();this.captureTarget?.dispose();this.captureTarget=null;this.environmentTarget?.dispose();this.groundContacts.dispose();this.characterBatches?.dispose();this.characterBatches=null;this.decalBatch?.dispose();this.decalBatch=null;for(const batch of this.defenderWeapons.values())batch.dispose();this.sun.shadow.map?.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();this.materialLibrary.dispose();for(const t of this.textures)t.dispose();const skeletons=new Set<THREE.Skeleton>();this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});for(const skeleton of skeletons)skeleton.dispose();this.renderer.renderLists.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.scene.clear();this.weaponScene.clear();this.geometries.clear();this.materials.clear();this.textures.clear();this.archMaterials.clear();this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.tracers.length=this.surfaceMaterials.length=0;this.defenderWeapons.clear();}
+  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);this.knife?.dispose();this.knife=null;this.simpleMaterials.apply([this.scene,this.weaponScene],false);this.simpleMaterials.dispose();this.mounted=false;this.unsubscribeLocale?.();this.localizedSigns.length=0;this.observer.disconnect();this.disposeComposer();this.skyOcclusion?.dispose();this.skyOcclusion=null;this.captureTarget?.dispose();this.captureTarget=null;this.environmentTarget?.dispose();this.groundContacts.dispose();this.characterBatches?.dispose();this.characterBatches=null;this.decalBatch?.dispose();this.decalBatch=null;for(const batch of this.defenderWeapons.values())batch.dispose();this.sun.shadow.map?.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();this.materialLibrary.dispose();for(const t of this.textures)t.dispose();const skeletons=new Set<THREE.Skeleton>();this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});for(const skeleton of skeletons)skeleton.dispose();this.renderer.renderLists.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.scene.clear();this.weaponScene.clear();this.geometries.clear();this.materials.clear();this.textures.clear();this.archMaterials.clear();this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.tracers.length=this.surfaceMaterials.length=0;this.defenderWeapons.clear();}
 }

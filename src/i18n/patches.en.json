@@ -1,4 +1,16 @@
 {
+  "12.52": {
+    "title": "More realistic High and Ultra: sky occlusion, contact shadows, weathering",
+    "description": "Lighting on High and Ultra now makes walls sit on the ground the way they do in photos. Effects matching Unreal Engine 5's distance field ambient occlusion, contact shadows and Lumen's first bounce are precomputed once per map. Per-frame cost is almost unchanged.",
+    "changes": [
+      "Sky occlusion: places that see less sky, such as wall bases, floor near walls and inside corners, darken as they do in reality. It is computed once per map from the obstacles and does not change sun shadows.",
+      "Contact shadows: the bright seam along every wall base is gone. Rounded bottom edges now sit inside the floor (all presets), and High and Ultra use a different shadow-casting method.",
+      "Ultra shadows are now 4096. Shadows are only redrawn when the scene changes, so frame cost does not increase.",
+      "Weathering: wall bases and corners get a subtle dirt layer like real buildings (up to 20%).",
+      "Bounce light: the lower part of a wall in front of sunlit floor picks up a soft glow in the floor's colour.",
+      "Map scale, hit detection, movement and collision are unchanged. The Settings → Graphics table has a new 'Sky occlusion · grounding' row."
+    ]
+  },
   "12.51": {
     "title": "Unreal Engine style lighting and colour on High and Ultra",
     "description": "Browser graphics on High and Ultra now use Unreal Engine 5's default rendering approach. Per-frame cost is unchanged; the only extra work happens once when a map loads. Minimum, Low and Medium are unchanged.",

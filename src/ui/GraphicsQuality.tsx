@@ -16,7 +16,7 @@ const QUALITIES=Object.keys(QUALITY_LABELS) as Quality[];
 /** Preset buttons and table columns: Minimum (12.45) plus the four quality tiers. */
 export const PRESET_LABELS:Record<GraphicsPreset,string>={minimum:'최저',...QUALITY_LABELS};
 const PRESETS=Object.keys(PRESET_LABELS) as GraphicsPreset[];
-const SHADOW_SIZE:Record<Quality|'off',string>={off:'끄기',low:'512',medium:'1024',high:'2048',ultra:'2048'};
+const SHADOW_SIZE:Record<Quality|'off',string>={off:'끄기',low:'512',medium:'1024',high:'2048',ultra:'4096'};
 const EFFECT_BUDGET:Record<Quality,number>={low:12,medium:24,high:48,ultra:96};
 const BENCHMARK_KEY='valoprac-graphics-benchmark-v1';
 
@@ -35,6 +35,8 @@ export function presetRows(){
     {label:'빛 번짐 · 주변광 차폐',cells:PRESETS.map(q=>flat(q)?'사용 안 함':'선택 사항')},
     // 12.51: Unreal Engine 5 style tone curve and arena reflection capture.
     {label:'조명 · 색감',cells:PRESETS.map(q=>unrealLookFor(q).enabled?`언리얼식 필름 톤 · 맵 반사 ${unrealLookFor(q).captureSize}px`:'기본')},
+    // 12.52: baked sky occlusion, weathering, first bounce and contact shadows.
+    {label:'하늘 차폐 · 접지',cells:PRESETS.map(q=>unrealLookFor(q).enabled?'하늘 차폐 · 접촉 그림자 · 풍화':'끄기')},
   ];
 }
 export function matchingPreset(s:Settings):GraphicsPreset|null{

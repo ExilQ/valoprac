@@ -16205,6 +16205,16 @@
       "id": "msg_04b5559052ca",
       "source": "언리얼식 필름 톤 · 맵 반사 256px",
       "en": "Unreal-style filmic tone · map reflections 256px"
+    },
+    {
+      "id": "msg_3b67169b3119",
+      "source": "하늘 차폐 · 접지",
+      "en": "Sky occlusion · grounding"
+    },
+    {
+      "id": "msg_7af9fbeacc1b",
+      "source": "하늘 차폐 · 접촉 그림자 · 풍화",
+      "en": "Sky occlusion · contact shadows · weathering"
     }
   ]
 }
