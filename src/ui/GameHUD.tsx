@@ -1,4 +1,6 @@
 import {DuelHud} from './DuelReport';
+/** Seconds of play after which the control-hint strip fades out. */
+export const HINT_FADE_SECONDS=12;
 import {useState} from 'react';
 import {MovementProfileStatus,MovementPhysicsDiagnostics,MovementPhysicsDetails} from './MovementPhysicsFeedback';
 import {HopFeedback,WallbangFeedback,CombatDiagnostics} from './MechanicsFeedback';
@@ -150,7 +152,8 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    {(settings.combatMode==='gunfight'||!!telemetry.duel)&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health} lastHit={telemetry.lastDamage??0}/>}
   </div>
   <div className="hud-bottom-center">
-   {settings.showControlHints&&<div className="game-bottom-center">
+   {/* 12.57: like VALORANT/CS2 onboarding hints, the key strip fades once you have been playing a while (it returns on a new session). */}
+   {settings.showControlHints&&<div className="game-bottom-center" data-faded={telemetry.time>HINT_FADE_SECONDS?'true':undefined}>
     <span><kbd>{keys}</kbd> 이동</span><span><kbd>{trainingKeyLabel(binding.walk)}</kbd> 걷기</span>
     <span><kbd>{trainingKeyLabel(binding.crouch)}</kbd> 앉기</span><span><kbd>{trainingKeyLabel(binding.reload)}</kbd> 재장전</span>
     {weapon==='operator'&&<span><kbd>{trainingKeyLabel(settings.operatorZoomBinding)}</kbd> 배율 전환</span>}

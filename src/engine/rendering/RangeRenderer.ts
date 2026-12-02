@@ -507,7 +507,7 @@ export class RangeRenderer {
   }
   private buildRangePolish(){
     const style=arenaPalette('range');
-    const concrete=this.material(style.wall,.92,style.wallFamily),paint=this.material(style.trim,.7,'painted-metal'),rubber=this.material(0x456369,.97,'rubber',arenaPattern('range',true,this.patterns)),edge=this.material(style.coverPanel,.65,'aluminum');
+    const concrete=this.material(style.wall,.92,style.wallFamily),paint=this.material(style.trim,.7,'painted-metal'),rubber=this.material(0x6c8a8e,.97,'rubber',arenaPattern('range',true,this.patterns)),edge=this.material(style.coverPanel,.65,'aluminum');
     this.surfaceMaterials.push(concrete,rubber);concrete.userData.surface='concrete';rubber.userData.surface='rubber';
     this.box(23.8,0.012,9.4,0,-0.004,5,rubber);this.box(24,0.26,0.4,0,0.13,9.7,paint);
     for(const x of [-11.85,11.85]){this.box(0.12,1.15,39,x,0.58,-10,concrete);this.box(0.13,0.045,39,x,1.2,-10,edge);for(let z=7;z>-30;z-=4){this.box(0.16,2.6,0.11,x,2.75,z,paint);this.box(0.05,0.08,1.8,x+(x<0?0.03:-0.03),2.3,z-1,edge);}}

@@ -172,3 +172,8 @@
 .game-stage .precision-hud .weapon-slots-hud kbd{all:unset;font:inherit;font-weight:700;color:inherit;min-width:1.4em;text-align:center;padding:0 3px;border:1px solid currentColor;border-radius:3px;line-height:1.4}
 .game-stage .precision-hud .weapon-slots-hud+.ammo-hud{margin-top:0}
 .game-stage .precision-hud .knife-hud>strong{font-size:28px}
+
+/* 12.57 the control-hint strip fades after the first seconds of play; hovering nothing needed. */
+.game-stage .precision-hud .game-bottom-center{transition:opacity .8s ease}
+.game-stage .precision-hud .game-bottom-center[data-faded="true"]{opacity:0}
+@media (prefers-reduced-motion:reduce){.game-stage .precision-hud .game-bottom-center{transition:none}}
