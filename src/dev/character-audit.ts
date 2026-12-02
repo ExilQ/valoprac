@@ -68,4 +68,15 @@ async function gait(vx:number,vz:number,seconds:number,side:'side'|'front'='side
   await new Promise(requestAnimationFrame);view.render(1,1/60,false,false);
   return {phase:t.gaitPhase};
 }
-Object.assign(window,{characterAudit:{run,dispose,gait}});
+/** 12.59 death review: bot 0 killed `age` seconds ago, seen from the side. */
+async function death(age:number){
+  dispose();
+  const settings={...structuredClone(DEFAULT_SETTINGS),...GRAPHICS_PRESETS.high,graphicsPreset:'high' as const,practiceMap:'range' as const,autoGraphics:false,renderScale:1,targetCount:8,postProcessing:false,ambientOcclusion:false,antialias:true};
+  const simulation=new Simulation('free','rifleA',settings);
+  const view=renderer=new RangeRenderer(host,simulation,settings,{recordFrames:false});await view.prepare();
+  const t=simulation.targets[0];for(const other of simulation.targets){other.enabled=other.active=other===t;}
+  t.spawn(origin.x,origin.z,0,origin.y);t.updatePose(0);t.active=false;t.deadAt=simulation.time-age;
+  const at={x:t.position.x,y:.7,z:t.position.z};view.inspectionCamera={position:{x:at.x+4.6,y:1.2,z:at.z+1.2},target:at,fov:40};
+  await new Promise(requestAnimationFrame);view.render(1,1/60,false,false);
+}
+Object.assign(window,{characterAudit:{run,dispose,gait,death}});

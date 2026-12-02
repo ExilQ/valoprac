@@ -1,6 +1,6 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
 import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
@@ -9,6 +9,9 @@ import { SeededRandom } from '../simulation/random';
 export interface HitPart {zone:HitZone;node:Object3D;shape:'sphere'|'box';size:Vector3;inverse:Matrix4;box:Box3;sphere:Sphere}
 const MIXED_PATTERNS=['short','long','reactive','stopGo','wide','crouch'] as const;
 const localRay=new Ray(),localHit=new Vector3(),worldHit=new Vector3(),model=new Matrix4(),modelInverse=new Matrix4();
+/** Fastest a field-agent-5 body turns toward where it looks (rad/s): half a turn in ~0.26 s. */
+export const BODY_TURN_RATE=12;
+
 export class Target {
   root=new Object3D();parts:HitPart[]=[];head!:HitPart;previous=new Vector3();anchor=new Vector3();
   upper=new Object3D();leftHip=new Object3D();rightHip=new Object3D();leftKnee=new Object3D();rightKnee=new Object3D();
@@ -19,6 +22,10 @@ export class Target {
   /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
    * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
   gaitPhase=0;gaitClock=0;
+  /** 12.59 (field-agent-5): where the body faces (radians about +Y, 0 = +Z)
+   * and where it wants to face (the player, or a bot's aim). The body turns
+   * at most BODY_TURN_RATE. Omitted from the replay checksum like the gait. */
+  bodyYaw=0;lookYaw:number|null=null;
   constructor(public id:number,public behavior:Behavior,public rng:SeededRandom,readonly characterGeometry:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY){
     const tailored=usesTailoredRig(characterGeometry);
     this.root.add(this.upper,this.leftHip,this.rightHip);
@@ -50,7 +57,7 @@ export class Target {
     const p:HitPart={zone,node,shape,size,inverse:new Matrix4(),box:new Box3(new Vector3(-w/2,-h/2,-d/2),new Vector3(w/2,h/2,d/2)),sphere:new Sphere(new Vector3(),w/2)};
     this.parts.push(p);return p;
   }
-  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);this.previous.copy(this.position);this.anchor.copy(this.position);this.active=true;this.spawnAt=time;this.gaitPhase=0;this.gaitClock=time;this.generation++;this.shotsReceived=0;this.health=150;this.phase=this.rng.range(0,6.28);this.nextChange=time+this.rng.range(0.65,1.5);this.direction=this.rng.next()>0.5?1:-1;this.directionZ=0;this.velocity.set(0,0,0);this.crouch=0;this.changeAt=this.behavior==='appearing'?time:-100;this.reactionRecorded=this.behavior!=='appearing';this.updatePose(time);}
+  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);this.previous.copy(this.position);this.anchor.copy(this.position);this.active=true;this.spawnAt=time;this.gaitPhase=0;this.gaitClock=time;this.bodyYaw=this.lookYaw??0;this.generation++;this.shotsReceived=0;this.health=150;this.phase=this.rng.range(0,6.28);this.nextChange=time+this.rng.range(0.65,1.5);this.direction=this.rng.next()>0.5?1:-1;this.directionZ=0;this.velocity.set(0,0,0);this.crouch=0;this.changeAt=this.behavior==='appearing'?time:-100;this.reactionRecorded=this.behavior!=='appearing';this.updatePose(time);}
   eliminate(time:number){this.active=false;this.deadAt=time;}
   step(time:number,dt:number){
     this.previous.copy(this.position);if(!this.active)return;
@@ -85,8 +92,15 @@ export class Target {
   }
   private directionalPose(time:number){
     const dt=Math.min(.05,Math.max(0,time-this.gaitClock));this.gaitClock=time;
-    const vx=this.velocity.x,vz=this.velocity.z;const speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);
+    let vx=this.velocity.x,vz=this.velocity.z;
+    if(usesBodyFacing(this.characterGeometry)){
+      if(this.lookYaw!==null){const delta=Math.atan2(Math.sin(this.lookYaw-this.bodyYaw),Math.cos(this.lookYaw-this.bodyYaw)),turn=BODY_TURN_RATE*dt;this.bodyYaw+=Math.max(-turn,Math.min(turn,delta));this.bodyYaw=Math.atan2(Math.sin(this.bodyYaw),Math.cos(this.bodyYaw));}
+      // The gait works in the body's own axes: +Z forward, +X to its side.
+      const c=Math.cos(this.bodyYaw),s=Math.sin(this.bodyYaw),wx=vx,wz=vz;vx=wx*c-wz*s;vz=wx*s+wz*c;
+    }
+    const speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);
     const g=gaitPose(this.gaitPhase,vx,vz,this.crouch);
+    if(usesBodyFacing(this.characterGeometry))this.root.rotation.y=this.bodyYaw;
     this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
     this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
     this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);

@@ -1,4 +1,17 @@
 {
+  "12.59": {
+    "title": "Motion pass: weapon sway, bots that turn, and falling deaths",
+    "description": "Your weapon now reacts to steps, turning and landings as in VALORANT, bots turn to face you while they move, and they fall when killed.",
+    "changes": [
+      "Turning makes the gun trail the view slightly and spring back.",
+      "The gun bobs in a small figure-eight with each step, tilts toward the side you strafe to, and dips when you land (more for longer falls) and when you crouch. Aiming down sights keeps it almost still. The camera, aim, spread and recoil are unaffected.",
+      "The bob follows distance moved rather than time, so walking bobs slower and smaller than running, and standing still does not bob.",
+      "Range and practice-map bots used to always face one way. They now turn to face you, and defender bots turn toward where they aim. The body turns quickly but never snaps.",
+      "Steps follow the way the body faces, so a bot strafing while watching you side-steps and a bot coming at you steps forward.",
+      "Killed bots used to shrink away. They now buckle at the knees, fall away from you, lie for a moment and disappear (about 1.2 s, no hitboxes).",
+      "Body facing is recorded as a new hit-model version (field-agent-5). Older replays still play with their own version."
+    ]
+  },
   "12.58": {
     "title": "Bot footwork and 16:9 / 4:3 aspect ratios",
     "description": "Bots now plant their feet as they walk, run and side-step, as in VALORANT, and the screen can be fixed to 16:9 or 4:3.",
