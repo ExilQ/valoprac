@@ -1,4 +1,17 @@
 {
+  "12.57": {
+    "title": "Graphics and design pass 1: a sky and light per map, no dark areas, a cleaner HUD",
+    "description": "Map lighting, colours and on-screen panels were tuned to the readability principles of VALORANT and CS2: no dark areas, close values and colour to tell maps apart. Rules and replays are unchanged.",
+    "changes": [
+      "Each map has its own sky, sunlight and bounce colour: an amber dusk on Sunset, a cold white sky on Icebox, a deep tropical blue on Breeze, desert light on Bind and teal on Pearl.",
+      "The navy floor at the front of the range, which made a third of the screen dark, is lighter (dark pixels 32% → 8%).",
+      "The steel floors on Icebox and Abyss, which looked almost black and glossy, now render as painted steel plate. Footsteps and penetration still treat them as steel.",
+      "Wall bases on Sunset and Pearl no longer go too dark in shade.",
+      "The angle summary that covered the middle of the screen in the 1v1 duel is gone (it repeated the duel score).",
+      "The control-key strip at the bottom fades out 12 seconds into training. It can still be turned off in settings.",
+      "Automatic checks now keep every map's exposure, sunlight and sky brightness inside the readability range."
+    ]
+  },
   "12.56": {
     "title": "Clearer enemy gunfire, VALORANT-style health and shield, and hit effects",
     "description": "Enemy Vandal, Phantom and Operator fire is now distinguishable at range, health 100 and shield 50 are shown separately, and getting hit shows direction, screen effects and sound. Rules and replays are unchanged.",
