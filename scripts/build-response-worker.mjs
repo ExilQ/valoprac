@@ -22,7 +22,7 @@ const manifest=JSON.parse(readFileSync('.openai/hosting.json','utf8'));if(manife
 rmSync(output,{recursive:true,force:true});mkdirSync(join(output,'server'),{recursive:true});mkdirSync(join(output,'.openai'),{recursive:true});
 const template=readFileSync('worker/index.js','utf8');if(!template.includes('/*__ASSETS__*/{}'))throw Error('Missing worker asset insertion marker');
 const staged=resolve('.sites-runtime/response-entry.mjs');mkdirSync(resolve('.sites-runtime'),{recursive:true});
-const entrySource=template.replaceAll("from './usage.js'",()=>`from ${JSON.stringify(resolve('worker/usage.js'))}`).replaceAll("from './admission.js'",()=>`from ${JSON.stringify(resolve('worker/admission.js'))}`).replace('/*__ASSETS__*/{}',()=>JSON.stringify({assets,rules,aliases}));
+const entrySource=template.replaceAll("from './usage.js'",()=>`from ${JSON.stringify(resolve('worker/usage.js'))}`).replaceAll("from './admission.js'",()=>`from ${JSON.stringify(resolve('worker/admission.js'))}`).replaceAll("from './headers.js'",()=>`from ${JSON.stringify(resolve('worker/headers.js'))}`).replace('/*__ASSETS__*/{}',()=>JSON.stringify({assets,rules,aliases}));
 writeFileSync(staged,entrySource);
 const bundled=await bundleWorker({configFile:false,publicDir:false,logLevel:'warn',build:{write:false,minify:false,target:'es2022',lib:{entry:staged,formats:['es']},rollupOptions:{treeshake:false}}});
 const outputs=Array.isArray(bundled)?bundled:[bundled];

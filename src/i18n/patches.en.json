@@ -1,4 +1,16 @@
 {
+  "12.54": {
+    "title": "Code audit pass 1: security, isolation, first-load speed and link errors",
+    "description": "A whole-codebase audit fixed dependency vulnerabilities, cross-origin isolation, security headers, redirect loops on several guide pages and first-load weight. Training rules and settings are unchanged.",
+    "changes": [
+      "All 7 dependency advisories (2 critical, 1 high, 4 moderate) are resolved by upgrading development tools and a connection library to patched versions.",
+      "The site is now cross-origin isolated: other sites cannot script this window or read its resources, and the browser's timer precision improves to 5 microseconds for more accurate input timing.",
+      "Security headers are managed in one place and now also block external frames, cross-site form posts and unneeded device permissions.",
+      "On the Cloudflare address, the guide, methodology, footsteps, tactical guide and aim trainer pages no longer redirect forever.",
+      "The first screen no longer downloads the whole 3D engine: first load drops 46% on every page, from 354 KB to 193 KB compressed. The menu map plan is drawn from 8 KB of data.",
+      "Three pages missing an icon were fixed."
+    ]
+  },
   "12.53": {
     "title": "VALORANT-style tracers, recoil animation and kill sound; 1v1 bot duel with play analysis",
     "description": "Bullet tracers, gunfire cues, spray recoil animation and the kill sound are new. A duel mode lets you fight a bot that combines movement, aim and peeking AI, then shows your traits, problems and how to improve. Hit registration, recoil and spread are unchanged.",

@@ -1,18 +1,25 @@
+import {useEffect,useState} from 'react';
 import {MapPin} from 'lucide-react';
-import {levelFor} from '../engine/tactical/levels';
-import {ENVIRONMENT} from '../engine/collision/environment';
+import {loadMapPlans,type MapPlan} from './mapPlanData';
 
-/** Menu-only plan drawn from the same original collision/route definitions. */
+/** Menu-only plan drawn from the same collision/route definitions, precomputed in
+ *  public/map-plans.json so the landing page does not need Three.js. */
 export function TrainingMapPlan({map}:{map:string}){
- const level=levelFor(map),obstacles=level?.obstacles??ENVIRONMENT,bounds=level?.bounds??[-13,-31,26,42],spawn=level?.spawn??{x:0,y:0,z:5},angles=level?.angles??[],route=level?.route??[];
+ const [plan,setPlan]=useState<MapPlan|null|undefined>(undefined);
+ useEffect(()=>{let live=true;setPlan(undefined);void loadMapPlans().then(plans=>{if(live)setPlan(plans?.[map]??null);});return ()=>{live=false;};},[map]);
+ return <MapPlanView map={map} plan={plan}/>;
+}
+/** Pure drawing; `undefined` while loading, `null` when the plan is unavailable. */
+export function MapPlanView({map,plan}:{map:string;plan:MapPlan|null|undefined}){
  if(map==='tactical')return <div className="utility-legacy-map-note"><MapPin size={30}/><strong>기존 코너 피킹</strong><p>이전 발소리 시제품입니다. 노출 사망은 지원하지 않습니다.</p></div>;
- return <svg className="utility-map-plan" viewBox={`${bounds[0]-1} ${bounds[1]-1} ${bounds[2]+2} ${bounds[3]+2}`} role="img" aria-label={`${map==='range'?'기본 사격장':level?.title??'현재 맵'} 실제 엄폐물과 이동 경로 평면도`}>
-  <rect x={bounds[0]} y={bounds[1]} width={bounds[2]} height={bounds[3]} className="utility-plan-floor"/>
-  {obstacles.map((o,i)=><rect key={i} x={o.box.min.x} y={o.box.min.z} width={Math.max(.12,o.box.max.x-o.box.min.x)} height={Math.max(.12,o.box.max.z-o.box.min.z)} className={o.kind==='wall'?'utility-plan-wall':'utility-plan-cover'}/>)}
-  {route.length>1&&<polyline points={route.map(p=>`${p.x},${p.z}`).join(' ')} className="utility-plan-route" fill="none" strokeWidth=".35"/>}
-  {level?.transfer&&<g><title>전이문 입구 · 전이문 출구</title>{[level.transfer.entry,level.transfer.exit].map((p,i)=><path key={i} d={`M${p.x} ${p.z-1}l1 1-1 1-1-1z`} fill="none" stroke="currentColor" strokeWidth=".35"/>)}</g>}
-  {angles.map(angle=><circle key={angle.id} cx={angle.position.x} cy={angle.position.z} r=".7" className="utility-plan-defender"/>)}
-  <circle cx={spawn.x} cy={spawn.z} r=".85" className="utility-plan-start"/><path transform={level?.entryYaw?`rotate(${-level.entryYaw*180/Math.PI} ${spawn.x} ${spawn.z})`:undefined} d={`M${spawn.x-1.5} ${spawn.z+2.3}h3l-1.5-1.4z`} className="utility-plan-start"/>
+ if(!plan)return <svg className="utility-map-plan" viewBox="0 0 26 42" role="img" aria-busy={plan===undefined} aria-label={plan===undefined?'평면도를 불러오는 중':'평면도를 불러오지 못했습니다'}/>;
+ const [bx,bz,bw,bd]=plan.bounds,[sx,sz]=plan.spawn;
+ return <svg className="utility-map-plan" viewBox={`${bx-1} ${bz-1} ${bw+2} ${bd+2}`} role="img" aria-label={`${map==='range'?'기본 사격장':plan.title} 실제 엄폐물과 이동 경로 평면도`}>
+  <rect x={bx} y={bz} width={bw} height={bd} className="utility-plan-floor"/>
+  {plan.boxes.map(([x,z,w,d,wall],i)=><rect key={i} x={x} y={z} width={w} height={d} className={wall?'utility-plan-wall':'utility-plan-cover'}/>)}
+  {plan.route.length>1&&<polyline points={plan.route.map(([x,z])=>`${x},${z}`).join(' ')} className="utility-plan-route" fill="none" strokeWidth=".35"/>}
+  {plan.transfer&&<g><title>전이문 입구 · 전이문 출구</title>{plan.transfer.map(([x,z],i)=><path key={i} d={`M${x} ${z-1}l1 1-1 1-1-1z`} fill="none" stroke="currentColor" strokeWidth=".35"/>)}</g>}
+  {plan.defenders.map(([x,z],i)=><circle key={i} cx={x} cy={z} r=".7" className="utility-plan-defender"/>)}
+  <circle cx={sx} cy={sz} r=".85" className="utility-plan-start"/><path transform={plan.entryYaw?`rotate(${-plan.entryYaw*180/Math.PI} ${sx} ${sz})`:undefined} d={`M${sx-1.5} ${sz+2.3}h3l-1.5-1.4z`} className="utility-plan-start"/>
  </svg>;
 }
-
