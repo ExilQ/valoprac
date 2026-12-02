@@ -1,3 +1,5 @@
+export type AspectRatio='native'|'16:9'|'4:3';
+export type AspectFit='letterbox'|'stretch';
 import type {MusicChoice} from './audio/music/composition';
 import type {BotMovementChoice} from './tactical/botMovementStyles';
 export type Mode = 'precision' | 'braking' | 'spray' | 'tracking' | 'free';
@@ -49,6 +51,10 @@ export interface Settings {
   crosshairAdvanced:import('../config/crosshair').CrosshairAdvanced;
   dynamicCrosshair: boolean; brakingHud: boolean; idealCompensation: boolean; volume: number;
   renderScale: number; antialias: boolean; showPerformance: boolean; behavior: Behavior;
+  /** 12.58 screen aspect: the window's own, or a fixed 16:9 / 4:3 picture. */
+  aspectRatio: AspectRatio;
+  /** How a fixed aspect fills the window: black bars, or stretched to full width (CS-style "stretched"). */
+  aspectFit: AspectFit;
 }
 export interface ShotEvent {
   targetPoseSource?:'rendered-frame'|'simulation';renderedFrameTime?:number;inputTime?:number;

@@ -54,4 +54,18 @@ async function run(quality:Quality,poses:Pose[]){
     batching:view.characterRendering,renderer:view.capabilities.renderer};
 }
 function dispose(){renderer?.dispose();renderer=null;return host.childElementCount;}
-Object.assign(window,{characterAudit:{run,dispose}});
+/** 12.58 gait review: moves bot 0 at (vx, vz) for `seconds` and renders it from `side`. */
+async function gait(vx:number,vz:number,seconds:number,side:'side'|'front'='side'){
+  dispose();
+  const settings={...structuredClone(DEFAULT_SETTINGS),...GRAPHICS_PRESETS.high,graphicsPreset:'high' as const,practiceMap:'range' as const,autoGraphics:false,renderScale:1,targetCount:8,postProcessing:false,ambientOcclusion:false,antialias:true};
+  const simulation=new Simulation('free','rifleA',settings);
+  const view=renderer=new RangeRenderer(host,simulation,settings,{recordFrames:false});await view.prepare();
+  const t=simulation.targets[0];for(const other of simulation.targets){other.enabled=other.active=other===t;}
+  t.spawn(origin.x,origin.z,0,origin.y);t.velocity.set(vx,0,vz);
+  for(let time=0;time<=seconds+1e-9;time+=1/120){t.position.set(origin.x+vx*time,origin.y,origin.z+vz*time);t.previous.copy(t.position);t.updatePose(time);}
+  const at={x:t.position.x,y:.85,z:t.position.z};
+  view.inspectionCamera=side==='side'?{position:{x:at.x+4.2,y:1.05,z:at.z},target:at,fov:40}:{position:{x:at.x,y:1.05,z:at.z+4.2},target:at,fov:40};
+  await new Promise(requestAnimationFrame);view.render(1,1/60,false,false);
+  return {phase:t.gaitPhase};
+}
+Object.assign(window,{characterAudit:{run,dispose,gait}});

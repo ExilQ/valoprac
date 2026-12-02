@@ -134,13 +134,14 @@ describe('12.53 1:1 duel',()=>{
     const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'duel',botMovement:'random',targetCount:1,eliminationRule:'damage',exposureEnabled:true});
     const sim=new Simulation('free','rifleA',settings);sim.running=true;
     const recorder=new ReplayRecorder(sim);
-    for(let i=0;i<120*45;i++){const input=emptyInput();input.strafe=Math.floor(i/90)%3===0?1:-1;input.fire=i%25<6;sim.step(1/120,input);}
+    // 70 s: long enough for at least one round with either gait (12.58 changed the bot pose).
+    for(let i=0;i<120*70;i++){const input=emptyInput();input.strafe=Math.floor(i/90)%3===0?1:-1;input.fire=i%25<6;sim.step(1/120,input);}
     const record=sim.snapshot().duel!,recording=recorder.finish()!;
     expect(record.rounds.length).toBeGreaterThan(0);expect(recording.header.map).toBe('duel');
     expect((await new ReplayPlayer(recording).verify()).passed).toBe(true);
-  },90000);
+  },150000);
   it('renders the report with traits, problems and the plan',()=>{
-    const {sim}=duel(true,40);const html=renderToStaticMarkup(<DuelReport record={sim.snapshot().duel!}/>);
+    const {sim}=duel(true,60);const html=renderToStaticMarkup(<DuelReport record={sim.snapshot().duel!}/>);
     for(const text of ['1:1 결투 분석','나의 교전 스타일','문제점','개선 방향','교전 시작 조준 오차'])expect(html).toContain(text);
   },60000);
 });

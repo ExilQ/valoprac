@@ -20,3 +20,7 @@
 .pause-card .settings-view{padding:16px 0 0;text-align:left}.pause-card .settings-grid,.pause-card .advanced-settings,.pause-card .audio-profiles{grid-template-columns:1fr}.pause-card .settings-card{padding:15px}.pause-card .view-title{display:none}.pause-card .settings-card:last-child{grid-column:auto}.pause-card .advanced-settings{margin-top:16px}.pause-card .audio-settings{grid-column:auto}.pause-card .mechanics-detail{font-size:10px}.pause-card .mechanics-values{grid-template-columns:1fr}.pause-card .settings-reset{flex-wrap:wrap;font-size:10px}.pause-card .settings-card h3{margin:10px 0 15px}.pause-card .range-field{margin:15px 0}
 
 .stage-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#91cbb5;font-size:12px;padding:24px}
+
+/* 12.58 fixed aspect with black bars: the stage (3D view and HUD) becomes a
+   centred 16:9 or 4:3 box; the box-shadow paints the bars around it. */
+.game-stage[style*="--stage-aspect"]{--box-w:min(100vw,calc(100dvh * var(--stage-aspect)));--box-h:min(100dvh,calc(100vw / var(--stage-aspect)));inset:auto;min-height:0;width:var(--box-w);height:var(--box-h);left:calc((100vw - var(--box-w)) / 2);top:calc((100dvh - var(--box-h)) / 2);box-shadow:0 0 0 100vmax #000}
