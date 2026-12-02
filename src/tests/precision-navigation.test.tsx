@@ -2,7 +2,10 @@ import {afterEach,describe,expect,it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {App} from '../app/App';
 import {MainMenu} from '../ui/MainMenu';
-import {MapLibrary,TrainingMapPlan} from '../ui/MapLibrary';
+import {MapLibrary} from '../ui/MapLibrary';
+import {MapPlanView} from '../ui/TrainingMapPlan';
+import {mapPlanFor} from '../ui/mapPlanData';
+import {ENVIRONMENT} from '../engine/collision/environment';
 import {parseRoute,TAB_PATHS} from '../app/navigation';
 import {useApp} from '../app/store';
 import {DEFAULT_SETTINGS} from '../config/settings';
@@ -39,7 +42,7 @@ describe('Precision Utility navigation preserves training routes and real map da
   expect(JSON.stringify(level)).toBe(before);expect(html).toContain('원본 이동·충돌 정보');expect(html).not.toContain('COUNTERPLAY');
  });
  it('renders collision-derived plans without creating fake weapon or map statistics',()=>{
-  for(const map of ['range','long','tower','complex','bunny','wallbang']){const plan=renderToStaticMarkup(<TrainingMapPlan map={map}/>);expect(plan).toContain('실제 엄폐물과 이동 경로 평면도');expect(plan).toContain('utility-plan-start');expect(plan).not.toContain('NaN');}
-  expect(renderToStaticMarkup(<TrainingMapPlan map="tactical"/>)).toContain('노출 사망은 지원하지 않습니다.');
+  for(const map of ['range','long','tower','complex','bunny','wallbang']){const plan=renderToStaticMarkup(<MapPlanView map={map} plan={mapPlanFor(map==='range'?null:levelFor(map),ENVIRONMENT)}/>);expect(plan).toContain('실제 엄폐물과 이동 경로 평면도');expect(plan).toContain('utility-plan-start');expect(plan).not.toContain('NaN');}
+  expect(renderToStaticMarkup(<MapPlanView map="tactical" plan={undefined}/>)).toContain('노출 사망은 지원하지 않습니다.');
  });
 });

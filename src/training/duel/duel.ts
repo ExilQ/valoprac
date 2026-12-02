@@ -1,4 +1,3 @@
-import {Vector3} from 'three';
 import type {ShotEvent,Vec3,WeaponId} from '../../engine/types';
 import type {BotMovementStyleId} from '../../engine/tactical/botMovementStyles';
 
@@ -55,14 +54,15 @@ export interface DuelWorld {
 }
 
 const DEG=180/Math.PI;
-const tmp=new Vector3(),dir=new Vector3();
 /** Signed yaw/pitch error (degrees) from the view direction to a point. */
 export function aimError(eye:Vec3,view:Vec3,point:Vec3){
-  dir.set(point.x-eye.x,point.y-eye.y,point.z-eye.z).normalize();tmp.set(view.x,view.y,view.z).normalize();
+  // Plain math: this module is part of the menu bundle, which must not pull in Three.js.
+  const unit=(x:number,y:number,z:number)=>{const l=Math.hypot(x,y,z)||1;return {x:x/l,y:y/l,z:z/l};};
+  const dir=unit(point.x-eye.x,point.y-eye.y,point.z-eye.z),tmp=unit(view.x,view.y,view.z);
   const yawTo=Math.atan2(-dir.x,-dir.z),yawView=Math.atan2(-tmp.x,-tmp.z);
   let yaw=(yawTo-yawView)*DEG;yaw=((yaw+540)%360)-180;
   const pitch=(Math.asin(Math.max(-1,Math.min(1,dir.y)))-Math.asin(Math.max(-1,Math.min(1,tmp.y))))*DEG;
-  return {yaw,pitch,total:Math.acos(Math.max(-1,Math.min(1,dir.dot(tmp))))*DEG};
+  return {yaw,pitch,total:Math.acos(Math.max(-1,Math.min(1,dir.x*tmp.x+dir.y*tmp.y+dir.z*tmp.z)))*DEG};
 }
 const shotResult=(s:ShotEvent):ShotResult=>s.hit==='head'?'head':s.hit==='torso'||s.hit==='arm'||s.hit==='leg'?'body':'miss';
 const shotMoving=(s:ShotEvent)=>(s.spread?.movement??0)>.01;

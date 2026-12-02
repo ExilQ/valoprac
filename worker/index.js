@@ -1,13 +1,9 @@
 // Generated builds replace this marker with same-origin asset data; no runtime network dependencies.
 import {handleUsage} from './usage.js';
 import {handleGPUGrant} from './admission.js';
+import {SECURITY_HEADERS} from './headers.js';
 const EMBEDDED = /*__ASSETS__*/{};
-const SECURITY_HEADERS={
-   'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin',
-   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-   'Strict-Transport-Security':'max-age=31536000',
-   'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
-};
+
 function decode(entry){if(entry.text!==undefined)return entry.text;const raw=atob(entry.base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;}
 export function createAssetHandler(assets,rules=[],aliases={}){
  const decoded=new Map();

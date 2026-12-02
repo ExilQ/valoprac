@@ -3,3 +3,7 @@ allowBuilds:
   workerd: true
 patchedDependencies:
   '@epicgames-ps/lib-pixelstreamingfrontend-ue5.7@0.3.1': patches/@epicgames-ps__lib-pixelstreamingfrontend-ue5.7@0.3.1.patch
+# 12.54 audit: patched transitive dependencies (ws memory-exhaustion DoS, vite fs.deny bypass).
+overrides:
+  ws@>=8.0.0 <8.23.0: ^8.23.1
+  vite@>=6.0.0 <6.4.6: ^6.4.6

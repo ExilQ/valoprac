@@ -10,13 +10,9 @@
 //   oai-authenticated-user-id header, which only ChatGPT Sites sets and
 //   overwrites. On Cloudflare any client could send it and mint grants.
 import {handleUsage} from './usage.js';
+import {SECURITY_HEADERS} from './headers.js';
 
-export const SECURITY_HEADERS={
- 'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin',
- 'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
- 'Strict-Transport-Security':'max-age=31536000',
- 'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
-};
+export {SECURITY_HEADERS};
 const HTML_CACHE='no-cache, max-age=0, must-revalidate, no-transform';
 const NOT_FOUND_PAGE='<!doctype html><html lang="ko" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404 · VALOPRAC</title><script src="/interface-theme.js"></script><link rel="stylesheet" href="/precision-docs.css"></head><body class="not-found"><main><h1>주소를 찾을 수 없습니다.</h1><p>요청한 페이지가 없거나 이동했습니다.</p><a href="/">훈련장으로 돌아가기</a></main></body></html>';
 
