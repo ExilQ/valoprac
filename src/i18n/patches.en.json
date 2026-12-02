@@ -1,4 +1,16 @@
 {
+  "12.58": {
+    "title": "Bot footwork and 16:9 / 4:3 aspect ratios",
+    "description": "Bots now plant their feet as they walk, run and side-step, as in VALORANT, and the screen can be fixed to 16:9 or 4:3.",
+    "changes": [
+      "Bot legs used to swing back and forth on a clock. They now take steps by distance travelled, and a planted foot stays on the floor while the body passes over it instead of sliding.",
+      "A/D strafing is a side-step that never crosses the legs, and backing up is a backward step. Walking takes shorter, slower steps, and a stopping bot settles back to standing.",
+      "Running lifts the knees, leans the torso into the motion and swings the arms against the legs. The head moves less than 2 cm, so aiming at it stays steady.",
+      "The new footwork is recorded as a new hit-model version (field-agent-4). Older replays still play and verify with the previous footwork.",
+      "Settings → Graphics has an aspect ratio (match window, 16:9, 4:3) and a fit (black bars, stretch to width).",
+      "At 16:9 and 4:3 the view keeps the height of 16:9, so 4:3 sees a little less to the sides, and stretching makes targets look wider. Sensitivity and hit detection do not change."
+    ]
+  },
   "12.57": {
     "title": "Graphics and design pass 1: a sky and light per map, no dark areas, a cleaner HUD",
     "description": "Map lighting, colours and on-screen panels were tuned to the readability principles of VALORANT and CS2: no dark areas, close values and colour to tell maps apart. Rules and replays are unchanged.",

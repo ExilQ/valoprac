@@ -16360,6 +16360,36 @@
       "id": "msg_c1b68d64fb60",
       "source": "보호막",
       "en": "Shield"
+    },
+    {
+      "id": "msg_51903902d7c3",
+      "source": "화면 비율",
+      "en": "Aspect ratio"
+    },
+    {
+      "id": "msg_74d67815e053",
+      "source": "창 크기 그대로",
+      "en": "Match the window"
+    },
+    {
+      "id": "msg_d8cb4b0017f8",
+      "source": "비율 맞춤",
+      "en": "Aspect fit"
+    },
+    {
+      "id": "msg_d838793bb366",
+      "source": "검은 여백 (발로란트식)",
+      "en": "Black bars (VALORANT style)"
+    },
+    {
+      "id": "msg_bee00ceba86d",
+      "source": "가로로 늘이기",
+      "en": "Stretch to width"
+    },
+    {
+      "id": "msg_7702113edfdc",
+      "source": "16:9 기준 시야 높이를 유지합니다. 4:3은 좌우가 조금 덜 보이고, 늘이기를 고르면 표적이 가로로 넓어 보입니다. 감도와 판정은 바뀌지 않습니다.",
+      "en": "The view keeps the height of 16:9. 4:3 shows a little less to the sides, and stretching makes targets look wider. Sensitivity and hit detection do not change."
     }
   ]
 }

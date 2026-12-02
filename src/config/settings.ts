@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   crosshairColor:'#e8fcf3',crosshairThickness:2,crosshairGap:5,crosshairLength:7,
   crosshairAdvanced:defaultCrosshairAdvanced(),
   dynamicCrosshair:true,brakingHud:true,idealCompensation:false,volume:0.35,
-  renderScale:1,antialias:true,showPerformance:true,behavior:'random'
+  renderScale:1,antialias:true,showPerformance:true,aspectRatio:'native',aspectFit:'letterbox',behavior:'random'
 };
 const storedRevision=(o:Record<string,unknown>)=>typeof o.gameplayRevision==='number'&&Number.isSafeInteger(o.gameplayRevision)&&o.gameplayRevision>=0?o.gameplayRevision:0;
 export function sanitizeSettings(raw: unknown): Settings {
@@ -43,6 +43,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(typeof o.scopeSensitivity5!=='number'||!Number.isFinite(o.scopeSensitivity5))s.scopeSensitivity5=s.adsSensitivity;
   if(['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang'].includes(String(o.practiceMap))||courseFor(String(o.practiceMap)))s.practiceMap=o.practiceMap as Settings['practiceMap'];
   for(const k of ['autoGraphics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics','peekingTimed','operatorAutoRescope','randomDefenders','inputDiagnostics','exposureEnabled','aimTelemetry','footstepHud','soundMinimap','dynamicCrosshair','brakingHud','idealCompensation','antialias','showPerformance','postProcessing','ambientOcclusion','premiumTheme','infiniteReserve','autoReload','infiniteMagazine','botRespawn','musicInTraining','practiceHud','recoilAnalysis','analysisWall'] as const)if(typeof o[k]==='boolean')s[k]=o[k];
+  if(o.aspectRatio==='native'||o.aspectRatio==='16:9'||o.aspectRatio==='4:3')s.aspectRatio=o.aspectRatio;
+  if(o.aspectFit==='letterbox'||o.aspectFit==='stretch')s.aspectFit=o.aspectFit;
   if(o.botAppearance==='trainingBot'||o.botAppearance==='agent')s.botAppearance=o.botAppearance;
   if(o.botMovement==='off'||o.botMovement==='random'||BOT_MOVEMENT_STYLE_IDS.includes(o.botMovement as BotMovementStyleId))s.botMovement=o.botMovement as Settings['botMovement'];
   if(o.musicTrack==='off'||o.musicTrack==='shuffle'||MUSIC_TRACK_IDS.includes(o.musicTrack as MusicTrackId))s.musicTrack=o.musicTrack as Settings['musicTrack'];

@@ -1,3 +1,4 @@
+import {cameraAspect,fovAspect} from '../../config/aspect';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {arenaPattern,loadArenaPatterns,type ArenaPatternSpec} from '../../config/arenaPatterns';
 import {arenaLight,arenaPalette} from '../../config/arenaAppearance';
@@ -704,11 +705,13 @@ export class RangeRenderer {
     if(!width||!height)return;
     const sizeChanged=width!==this.viewport.width||height!==this.viewport.height;
     const ratioChanged=ratio!==this.viewport.ratio;
-    if(sizeChanged){
-      this.renderer.setSize(width,height);
-      this.camera.aspect=width/height;
-      this.weaponCamera.aspect=width/height;
-      this.weaponCamera.fov=viewmodelVerticalFov(this.weaponCamera.aspect);
+    if(sizeChanged)this.renderer.setSize(width,height);
+    // 12.58: a stretched fixed aspect renders at that aspect across the whole stage.
+    const aspect=cameraAspect(width,height,this.settings);
+    if(sizeChanged||aspect!==this.camera.aspect){
+      this.camera.aspect=aspect;
+      this.weaponCamera.aspect=aspect;
+      this.weaponCamera.fov=viewmodelVerticalFov(fovAspect(aspect,this.settings));
       this.weaponCamera.updateProjectionMatrix();
     }
     if(this.composer&&(sizeChanged||ratioChanged||this.composer!==this.viewport.composer)){
@@ -719,7 +722,7 @@ export class RangeRenderer {
     this.updateFov();
     this.viewport={width,height,ratio,composer:this.composer};
   }
-  private updateFov(){this.camera.fov=cameraVerticalFov(this.settings.fov,1,this.camera.aspect);this.camera.updateProjectionMatrix();}
+  private updateFov(){this.camera.fov=cameraVerticalFov(this.settings.fov,1,fovAspect(this.camera.aspect,this.settings));this.camera.updateProjectionMatrix();}
   private updateCharacters(alpha:number){
     const s=this.simulation;
     for(let i=0;i<s.targets.length;i++){
@@ -766,7 +769,7 @@ export class RangeRenderer {
     const inspection=this.inspectionCamera;
     if(inspection){this.camera.position.set(inspection.position.x,inspection.position.y,inspection.position.z);this.camera.lookAt(inspection.target.x,inspection.target.y,inspection.target.z);this.weapon.visible=false;}
     if(this.architecture)updateTacticalArchitecture(this.architecture,this.camera.position,this.settings.graphicsPreset==='minimum'?'low':this.settings.graphicsPreset);
-    const zoom=preview?1:s.weaponId==='operator'?s.scopeZoom:1+(s.weapon.profile.adsZoom-1)*this.adsBlend;const vf=cameraVerticalFov(inspection?.fov??this.settings.fov,inspection?1:zoom,this.camera.aspect);if(Math.abs(this.camera.fov-vf)>0.001){this.camera.fov=vf;this.camera.updateProjectionMatrix();}
+    const zoom=preview?1:s.weaponId==='operator'?s.scopeZoom:1+(s.weapon.profile.adsZoom-1)*this.adsBlend;const vf=cameraVerticalFov(inspection?.fov??this.settings.fov,inspection?1:zoom,inspection?this.camera.aspect:fovAspect(this.camera.aspect,this.settings));if(Math.abs(this.camera.fov-vf)>0.001){this.camera.fov=vf;this.camera.updateProjectionMatrix();}
     this.updateCharacters(alpha);
     if(this.tracerField.update(s.time,this.viewport.width||1920,this.viewport.height||1080))this.invalidate();
     for(const shell of this.shells){if(!shell.mesh.visible)continue;if(s.time>=shell.until){shell.mesh.visible=false;continue;}const dt=s.running?Math.min(elapsed,0.05):0;shell.velocity.y-=9.8*dt;shell.mesh.position.addScaledVector(shell.velocity,dt);shell.mesh.rotation.x+=dt*12;shell.mesh.rotation.z+=dt*8;}

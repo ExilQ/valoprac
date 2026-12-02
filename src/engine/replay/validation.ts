@@ -2,7 +2,7 @@ import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {isMovementAction} from '../../training/movementTools/types';
-import {FIELD_CHARACTER_GEOMETRY,PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY} from '../targets/characterProfile';
+import {FIELD_GEOMETRY_VERSIONS} from '../targets/characterProfile';
 import {integrityHash} from './integrity';
 import {MAX_REPLAY_COMMANDS,MAX_REPLAY_SECONDS,ReplayError,type ReplayRecording} from './types';
 const MODES=['free','precision','braking','spray','tracking'],WEAPONS=['rifleA','rifleB','sheriff','operator','knife'];
@@ -18,7 +18,7 @@ function safeTree(value:unknown,depth=0){if(depth>24)fail();if(value===null||typ
  * their defaults reproduce the earlier behaviour (or act only under newer
  * simulation rules), so they are filled in instead of rejecting the file. */
 /** Settings added after a replay format froze; older files simply lack them. Music (12.38) is presentation only. */
-const LATER_SETTINGS=['infiniteMagazine','botRespawn','botRespawnDelay','musicTrack','musicVolume','musicInTraining','botAppearance','botMovement'] as const;
+const LATER_SETTINGS=['infiniteMagazine','botRespawn','botRespawnDelay','musicTrack','musicVolume','musicInTraining','botAppearance','botMovement','aspectRatio','aspectFit'] as const;
 function settings(raw:unknown,partial=false){if(!obj(raw)||Object.keys(raw).some(k=>!Object.hasOwn(DEFAULT_SETTINGS,k)))fail();
  const sanitized=sanitizeSettings({...DEFAULT_SETTINGS,...raw});if(partial){for(const k of Object.keys(raw))if(!same(raw[k],(sanitized as unknown as Record<string,unknown>)[k]))fail();}
  else{const expected={...(sanitized as unknown as Record<string,unknown>)};for(const k of LATER_SETTINGS)if(!Object.hasOwn(raw,k))delete expected[k];if(!same(raw,expected))fail();}
@@ -27,7 +27,7 @@ export function validateReplay(value:unknown):asserts value is ReplayRecording {
  if(!obj(value)||value.schema!==1)fail();safeTree(value);const r=value as unknown as ReplayRecording,h=r.header;
  if(!obj(h)||!text(h.gameVersion,40)||!text(h.simulationVersion,80)||!text(h.movementVersion,80)||!text(h.projectionVersion,80)||!text(h.calibrationFingerprint,32)||!integer(h.createdAt,0,Number.MAX_SAFE_INTEGER)||h.fixedHz!==120||!text(h.map,40)||!text(h.physics,80)||!integer(h.seed,1,2147483647)||!obj(h.initial)||!MODES.includes(h.initial.mode)||!WEAPONS.includes(h.initial.weapon)||typeof h.initial.attached!=='boolean')fail();settings(h.initial.settings);
  if(h.simulationRules!==undefined&&!['legacy-v2','materials-v3','air-steering-v4','bunny-hop-v5','weapons-v6','training-v7','audio-v8','consistency-v9','acceleration-v10','reference-v11','braking-v12','contact-v13'].includes(h.simulationRules)||h.materialPhysicsVersion!==undefined&&!text(h.materialPhysicsVersion,80)||h.inputVersion!==undefined&&!text(h.inputVersion,80)||h.weaponVersion!==undefined&&!text(h.weaponVersion,80))fail();
- if(h.characterGeometryVersion!==undefined&&h.characterGeometryVersion!==FIELD_CHARACTER_GEOMETRY&&h.characterGeometryVersion!==PREVIOUS_FIELD_GEOMETRY&&h.characterGeometryVersion!==TAILORED_FIELD_GEOMETRY)fail();
+ if(h.characterGeometryVersion!==undefined&&!FIELD_GEOMETRY_VERSIONS.includes(h.characterGeometryVersion))fail();
  if(!obj(h.initial.options))fail();const options=validateSessionOptions(h.initial.options);if(!same(options,h.initial.options))fail();
  const initial=h.initial.settings,expectedMap=h.initial.mode==='free'?initial.practiceMap:'range',expectedPhysics=initial.movementPhysics==='counterStrike'?`counterStrike/${initial.csMovementPreset}`:'valorant';
  if(h.map!==expectedMap||h.physics!==expectedPhysics)fail();

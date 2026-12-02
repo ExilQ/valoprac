@@ -1,6 +1,7 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
 import type { Behavior, HitZone } from '../types';
@@ -15,6 +16,9 @@ export class Target {
   private hitResult:{zone:HitZone;distance:number}={zone:'miss',distance:Infinity};
   difficulty:'easy'|'normal'|'hard'='normal';enabled=true;scale=1;speedMultiplier=1;health=150;position=new Vector3();velocity=new Vector3();active=true;deadAt=-100;spawnAt=0;generation=0;shotsReceived=0;
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
+  /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
+   * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
+  gaitPhase=0;gaitClock=0;
   constructor(public id:number,public behavior:Behavior,public rng:SeededRandom,readonly characterGeometry:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY){
     const tailored=usesTailoredRig(characterGeometry);
     this.root.add(this.upper,this.leftHip,this.rightHip);
@@ -46,7 +50,7 @@ export class Target {
     const p:HitPart={zone,node,shape,size,inverse:new Matrix4(),box:new Box3(new Vector3(-w/2,-h/2,-d/2),new Vector3(w/2,h/2,d/2)),sphere:new Sphere(new Vector3(),w/2)};
     this.parts.push(p);return p;
   }
-  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);this.previous.copy(this.position);this.anchor.copy(this.position);this.active=true;this.spawnAt=time;this.generation++;this.shotsReceived=0;this.health=150;this.phase=this.rng.range(0,6.28);this.nextChange=time+this.rng.range(0.65,1.5);this.direction=this.rng.next()>0.5?1:-1;this.directionZ=0;this.velocity.set(0,0,0);this.crouch=0;this.changeAt=this.behavior==='appearing'?time:-100;this.reactionRecorded=this.behavior!=='appearing';this.updatePose(time);}
+  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);this.previous.copy(this.position);this.anchor.copy(this.position);this.active=true;this.spawnAt=time;this.gaitPhase=0;this.gaitClock=time;this.generation++;this.shotsReceived=0;this.health=150;this.phase=this.rng.range(0,6.28);this.nextChange=time+this.rng.range(0.65,1.5);this.direction=this.rng.next()>0.5?1:-1;this.directionZ=0;this.velocity.set(0,0,0);this.crouch=0;this.changeAt=this.behavior==='appearing'?time:-100;this.reactionRecorded=this.behavior!=='appearing';this.updatePose(time);}
   eliminate(time:number){this.active=false;this.deadAt=time;}
   step(time:number,dt:number){
     this.previous.copy(this.position);if(!this.active)return;
@@ -70,12 +74,24 @@ export class Target {
   }
   updatePose(time:number){
     this.root.position.copy(this.position);this.root.scale.setScalar(this.scale);this.root.rotation.y=0;
+    if(usesDirectionalGait(this.characterGeometry)){this.directionalPose(time);return;}
     const stride=Math.sin(time*9+this.phase)*Math.min(0.32,Math.hypot(this.velocity.x,this.velocity.z)*0.13);
     this.upper.position.y=-0.43*this.crouch+Math.abs(stride)*0.025;this.upper.rotation.z=stride*0.04;
     this.leftHip.position.y=this.rightHip.position.y= (usesTailoredRig(this.characterGeometry) ? .79 : .63)-0.2*this.crouch;
     this.leftHip.rotation.x=stride-0.7*this.crouch;this.rightHip.rotation.x=-stride-0.7*this.crouch;
     this.leftKnee.rotation.x=Math.max(0,-stride)+1.25*this.crouch;this.rightKnee.rotation.x=Math.max(0,stride)+1.25*this.crouch;
     this.leftArm.rotation.x=-stride*0.6;this.rightArm.rotation.x=stride*0.6;
+    this.root.updateMatrixWorld(true);for(const p of this.parts)p.inverse.copy(p.node.matrixWorld).invert();
+  }
+  private directionalPose(time:number){
+    const dt=Math.min(.05,Math.max(0,time-this.gaitClock));this.gaitClock=time;
+    const vx=this.velocity.x,vz=this.velocity.z;const speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);
+    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch);
+    this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
+    this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
+    this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);
+    this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;
+    this.leftArm.rotation.x=g.leftArm;this.rightArm.rotation.x=g.rightArm;
     this.root.updateMatrixWorld(true);for(const p of this.parts)p.inverse.copy(p.node.matrixWorld).invert();
   }
   headPosition(out:Vector3){return out.setFromMatrixPosition(this.head.node.matrixWorld);}
