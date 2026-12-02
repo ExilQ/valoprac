@@ -25,17 +25,22 @@ function setParam(node:AudioNode,name:string,value:number){const p=(node as unkn
  * footsteps is deliberately flatter than for gunfire so steps stay audible,
  * as competitive shooters favour hearing steps over distance realism. */
 export const AUDIO_MIX={
-  reverbSend:{firing:.16,remoteFiring:.42,handling:.04,feedback:.12,footsteps:.07} as const,
-  rolloff:{firing:{ref:10,factor:1,max:140},footsteps:{ref:7,factor:.6,max:60},other:{ref:8,factor:1,max:80}} as const,
+  reverbSend:{firing:.16,remoteFiring:.3,handling:.04,feedback:.12,footsteps:.07} as const,
+  rolloff:{firing:{ref:10,factor:1,max:140},remoteFiring:{ref:16,factor:.7,max:180},footsteps:{ref:7,factor:.6,max:60},other:{ref:8,factor:1,max:80}} as const,
   /** Air absorption: open low-pass cutoff falls with distance (Hz). */
   airCutoff:(distance:number)=>Math.max(2800,20000*Math.exp(-distance/55)),
-  playerFireGain:.95,remoteFireGain:.8,killStreakSeconds:2.5,
+  playerFireGain:.95,
+  /** 12.56: enemy fire is louder, rolls off later, sends less to the room
+   * (so its direction stays sharp) and loses less through cover. */
+  remoteFireGain:1.1,remoteFireOcclusion:{gain:.7,cutoffHz:3800},killStreakSeconds:2.5,
   /** A knife swing sits about 8 dB under a rifle shot and the knife draw
    * matches gun equips (12.26: the swing was as loud as a Vandal shot). */
   /** Jump push-off: a firm footstep, between a step (.6) and a hard landing. */
   jumpPushOffGain:.7,
   knifeSlashGain:.3,knifeStabGain:.45,knifeEquipGain:.5,
 };
+
+const isRemoteFire=(channel:Channel,emitter?:string)=>channel==='firing'&&!!emitter?.startsWith('enemy:');
 
 export class TrainingAudio {
   private context:AudioContext|null=null;private channels:Record<Channel,GainNode>|null=null;private master:GainNode|null=null;private compressor:DynamicsCompressorNode|null=null;private limiter:DynamicsCompressorNode|null=null;
@@ -128,7 +133,7 @@ export class TrainingAudio {
   /** Audible geometry only: no bot perception, damage or footsteps are altered. */
   setOcclusionResolver(resolve:AudibleOcclusionResolver|null){this.occlusionResolver=resolve;this.lastOcclusionUpdate=-Infinity;this.listener(this.pose.position,this.pose.yaw,this.pose.pitch);}
   private covered(position:Vec3){try{return this.occlusionResolver?.(position,this.pose.position)===true;}catch{return false;}}
-  private cutoffFor(occluded:boolean,distance:number){const nyquist=(this.context?.sampleRate??48000)/2;return Math.min(occluded?AUDIBLE_OCCLUSION.cutoffHz:AUDIBLE_OCCLUSION.openCutoffHz,AUDIO_MIX.airCutoff(distance),nyquist);}
+  private cutoffFor(occluded:boolean,distance:number,remoteFire=false){const nyquist=(this.context?.sampleRate??48000)/2;return Math.min(occluded?(remoteFire?AUDIO_MIX.remoteFireOcclusion.cutoffHz:AUDIBLE_OCCLUSION.cutoffHz):AUDIBLE_OCCLUSION.openCutoffHz,AUDIO_MIX.airCutoff(distance),nyquist);}
   /** Called from the actual player/camera transform, independent of screen size. */
   listener(position:Vec3,yaw:number,pitch=0){
     if(![position.x,position.y,position.z,yaw,pitch].every(Number.isFinite))return;
@@ -138,8 +143,8 @@ export class TrainingAudio {
     for(const v of this.voices)if(v.position){
       const cue=spatialCue(v.position,this.pose);
       if(v.spatialMode==='stereo'&&v.spatial)(v.spatial as StereoPannerNode).pan.value=cue.pan;
-      if(refresh){const covered=this.covered(v.position);if(covered!==v.occluded)v.occluded=covered;if(v.filter)smooth(v.filter.frequency,this.cutoffFor(v.occluded,cue.distance),now);if(v.send)smooth(v.send.gain,v.sendBase*this.distanceSend(cue.distance),now);}
-      const value=v.baseGain*(v.spatialMode==='stereo'||v.spatialMode==='mono'?cue.gain:1)*(v.occluded?AUDIBLE_OCCLUSION.gain:1);
+      if(refresh){const covered=this.covered(v.position);if(covered!==v.occluded)v.occluded=covered;if(v.filter)smooth(v.filter.frequency,this.cutoffFor(v.occluded,cue.distance,isRemoteFire(v.channel,v.emitter)),now);if(v.send)smooth(v.send.gain,v.sendBase*this.distanceSend(cue.distance),now);}
+      const value=v.baseGain*(v.spatialMode==='stereo'||v.spatialMode==='mono'?cue.gain:1)*(v.occluded?(isRemoteFire(v.channel,v.emitter)?AUDIO_MIX.remoteFireOcclusion.gain:AUDIBLE_OCCLUSION.gain):1);
       smooth(v.gain.gain,value,now);
     }
     const l=this.context?.listener;if(!l)return;const f=listenerForward(yaw,pitch);
@@ -173,7 +178,9 @@ export class TrainingAudio {
   /** 12.53: a bot round passing close by, placed where it passed the head. */
   nearMiss(point:Vec3,time?:number){const now=time??this.context?.currentTime??0;if(now-this.lastWhiz<.06)return;this.lastWhiz=now;this.playKey('feedback:whiz','feedback',time,.9,point,'incoming-whiz');}
   /** 12.53: damage taken (head hits add a metallic tick). */
-  hurt(head:boolean,time?:number){this.playKey(`feedback:hurt:${head?1:0}`,'feedback',time,.85);}
+  hurt(head:boolean,time?:number,armored=false){this.playKey(`feedback:hurt:${head?1:armored?2:0}`,'feedback',time,.85);}
+  /** 12.56: the shield has just been used up. */
+  shieldBreak(time?:number){this.playKey('feedback:shieldbreak','feedback',time===undefined?undefined:time+.02,.8);}
   footstep(e:FootstepEvent){if(e.id<=this.lastFootstep)return;this.lastFootstep=e.id;this.footstepEvents++;this.playKey(`step:${e.surfaceId?SURFACES[e.surfaceId].footstepSoundProfile:e.material??'concrete'}:${e.id%STEP_VARIANTS}`,'footsteps',e.timestamp,.6);}
   landing(e:LandingSoundEvent){if(e.id<=this.lastLanding)return;this.lastLanding=e.id;this.landingEvents++;this.playKey(`land:${e.surfaceId?SURFACES[e.surfaceId].footstepSoundProfile:e.material??'concrete'}`,'footsteps',e.timestamp,Math.max(.15,Math.min(.85,e.impactSpeed/9)),e.position);}
   /** audio-v8 jump push-off: a firm footstep on the takeoff surface. */
@@ -220,11 +227,11 @@ export class TrainingAudio {
     let spatial:AudioNode|null=null,filter:BiquadFilterNode|null=null,send:GainNode|null=null,spatialMode:Voice['spatialMode']='none',occluded=false,distance=0;
     const remote=!!position,sendBase=channel==='firing'?(remote?AUDIO_MIX.reverbSend.remoteFiring:AUDIO_MIX.reverbSend.firing):AUDIO_MIX.reverbSend[channel];
     if(position&&[position.x,position.y,position.z].every(Number.isFinite)){
-      occluded=this.covered(position);if(occluded)gain.gain.value*=AUDIBLE_OCCLUSION.gain;distance=spatialCue(position,this.pose).distance;
-      if(typeof c.createBiquadFilter==='function'){filter=c.createBiquadFilter();filter.type='lowpass';filter.Q.value=.5;filter.frequency.value=this.cutoffFor(occluded,distance);gain.connect(filter);}
+      occluded=this.covered(position);const remoteFire=isRemoteFire(channel,emitter);if(occluded)gain.gain.value*=remoteFire?AUDIO_MIX.remoteFireOcclusion.gain:AUDIBLE_OCCLUSION.gain;distance=spatialCue(position,this.pose).distance;
+      if(typeof c.createBiquadFilter==='function'){filter=c.createBiquadFilter();filter.type='lowpass';filter.Q.value=.5;filter.frequency.value=this.cutoffFor(occluded,distance,remoteFire);gain.connect(filter);}
       const output:AudioNode=filter??gain;
       if(typeof c.createPanner==='function'){
-        const roll=channel==='footsteps'?AUDIO_MIX.rolloff.footsteps:channel==='firing'?AUDIO_MIX.rolloff.firing:AUDIO_MIX.rolloff.other;
+        const roll=channel==='footsteps'?AUDIO_MIX.rolloff.footsteps:remoteFire?AUDIO_MIX.rolloff.remoteFiring:channel==='firing'?AUDIO_MIX.rolloff.firing:AUDIO_MIX.rolloff.other;
         const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=roll.ref;p.maxDistance=roll.max;p.rolloffFactor=roll.factor;
         if(p.positionX){p.positionX.value=position.x;p.positionY.value=position.y;p.positionZ.value=position.z;}else p.setPosition(position.x,position.y,position.z);
         output.connect(p).connect(this.channels[channel]);spatial=p;spatialMode='hrtf';

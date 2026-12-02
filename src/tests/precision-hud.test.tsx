@@ -45,7 +45,9 @@ describe('Precision Utility gameplay readouts preserve the simulation boundary',
   const reload=render({weapon:'rifleA',ammo:2,reloading:1.4,health:100});
   expect(reload).toContain('data-ammo-state="reloading"');
   expect(reload).toContain('재장전 1.4초');
-  expect(reload).toContain('aria-valuenow="100"');
+  // 12.56: a 150 pool at 100 is 83 health behind 17 shield (the shield took 66% of the 50 damage).
+  expect(reload).toContain('aria-label="현재 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="83"');
+  expect(reload).toContain('aria-label="보호막" aria-valuemin="0" aria-valuemax="50" aria-valuenow="17"');
   expect(fixture({practiceMap:'complex',combatMode:'learning'}).render({health:47})).not.toContain('class="health-hud"');
  });
  it('only uses a remaining-time bar when the selected activity has a real limit',()=>{

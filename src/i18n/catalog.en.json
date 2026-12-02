@@ -16355,6 +16355,11 @@
       "id": "msg_6193a9294b24",
       "source": "라운드는 한쪽이 쓰러지면 끝나고 1.6초 뒤 자동으로 다시 시작합니다. 5라운드 이상 하면 분석이 정확해집니다. Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
       "en": "A round ends when one side falls and restarts automatically 1.6 seconds later. The analysis gets more accurate after 5 or more rounds. Press Esc to finish and see the analysis in your results."
+    },
+    {
+      "id": "msg_c1b68d64fb60",
+      "source": "보호막",
+      "en": "Shield"
     }
   ]
 }

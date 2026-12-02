@@ -9,6 +9,7 @@ import {ScopeOverlay} from './ScopeOverlay';
 import {DeathReplay} from '../ui/PeekingFeedback';
 import {LegalNotice} from '../ui/LegalNotice';
 import {GameHUD} from '../ui/GameHUD';
+import {DamageOverlay} from './DamageOverlay';
 import {PatchNotes} from '../ui/PatchNotes';
 import {lazy,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react';
 import { Pause, Play, RotateCcw, Crosshair as CrosshairIcon, LogOut, AlertCircle } from 'lucide-react';
@@ -53,6 +54,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
     {preview?<><div className="range-shade"/><div className="range-caption"><span className="status-dot"/> 3D 훈련장 미리보기</div><div className="range-target-label"><CrosshairIcon size={14}/> 정밀 판정 · 고정 시간 간격</div>{error&&<p className="preview-error">{error}</p>}</>:<>
 
       <PatchNotes/><ExerciseHUD report={telemetry.exercise}/>
+      <DamageOverlay runtime={runtime.current} health={telemetry.health}/>
       <GameHUD runtime={runtime.current} settings={settings} telemetry={telemetry} mode={mode} weapon={weapon}/>
       {weapon==='operator'&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} state={telemetry.operatorState} zoomBinding={settings.operatorZoomBinding}/>}
       {(weapon!=='operator'||(telemetry.scopeAmount??0)<.1)&&<Crosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}

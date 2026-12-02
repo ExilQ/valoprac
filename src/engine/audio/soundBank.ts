@@ -39,7 +39,7 @@ export function renderSound(key:string,rate:number):Pcm[]|null{
     return null;
   }
   switch(a){
-    case 'feedback':return b==='headshot'||b==='body'||b==='whiz'||b==='lowammo'?[synthesizeFeedback(b,rate)]:b==='kill'||b==='hurt'?[synthesizeFeedback(b,rate,+(c??0)||0)]:null;
+    case 'feedback':return b==='headshot'||b==='body'||b==='whiz'||b==='lowammo'||b==='shieldbreak'?[synthesizeFeedback(b,rate)]:b==='kill'||b==='hurt'?[synthesizeFeedback(b,rate,+(c??0)||0)]:null;
     case 'step':return FLOORS.has(b)?[synthesizeFootstep(rate,+(c??0)||0,b as FootstepMaterial)]:null;
     case 'land':return FLOORS.has(b)?[synthesizeLanding(rate,b as FootstepMaterial)]:null;
     case 'impact':return ['wood','metal','masonry','glass'].includes(b)?[synthesizeImpactProfile(b as BulletImpactProfile,rate,c==='true')]:null;
@@ -55,7 +55,9 @@ export function renderSound(key:string,rate:number):Pcm[]|null{
 export function prefetchOrder(weapon:WeaponId,space:AcousticSpace):string[]{
   const gunKeys=(gun:GunId)=>[...Array.from({length:FIRE_VARIANTS},(_,v)=>`${gun}:fire:${v}`),...Array.from({length:THIRD_PERSON_VARIANTS},(_,v)=>`${gun}:fire3p:${v}`),`${gun}:equip`,`${gun}:reload`,...(gun==='operator'?[`${gun}:bolt`,`${gun}:scope`]:[])];
   const first=weapon!=='knife'?weapon:'rifleA';
-  const keys=[`ir:${space}`,...gunKeys(first),'feedback:headshot','feedback:body','feedback:kill:0','feedback:whiz','feedback:hurt:0','feedback:hurt:1','feedback:lowammo',
+  const keys=[`ir:${space}`,...gunKeys(first),'feedback:headshot','feedback:body','feedback:kill:0','feedback:whiz','feedback:hurt:0','feedback:hurt:1','feedback:hurt:2','feedback:shieldbreak','feedback:lowammo',
+    // 12.56: every enemy gun's distant variants early, so the first enemy shot is never silent.
+    ...WEAPON_ORDER.flatMap(g=>Array.from({length:THIRD_PERSON_VARIANTS},(_,v)=>`${g}:fire3p:${v}`)),
     ...SURFACE_FOOTSTEP_SOUND_PROFILES.flatMap(m=>[...Array.from({length:STEP_VARIANTS},(_,v)=>`step:${m}:${v}`),`land:${m}`]),
     ...['masonry','metal','wood','glass'].flatMap(k=>[`impact:${k}:false`,`impact:${k}:true`]),
     ...WEAPON_ORDER.filter(g=>g!==first).flatMap(gunKeys),
