@@ -1,4 +1,16 @@
 {
+  "12.55": {
+    "title": "Code audit pass 2: settings load weight, dead code and repository hygiene",
+    "description": "The second audit pass trimmed load weight on screens that need no 3D, removed unused code and took local files out of the repository. Training rules, replays and settings are unchanged.",
+    "changes": [
+      "The settings and cloud streaming screens no longer download the 3D engine (153 KB compressed). The footstep frame-rate comparison loads only when you press its button.",
+      "Result details and trend charts moved to their own module, so the history screen no longer pulls in the whole results screen.",
+      "23 unused variables and imports were removed, and the type check now fails whenever new unused code appears.",
+      "A bot state field that is part of the replay checksum was kept as is, so existing replays still verify.",
+      "Local development server data (.wrangler) that slipped into 12.54 was removed from the repository and is now ignored.",
+      "Accessibility checks (axe) found 0 violations on 8 screens in light and dark themes, there are 0 circular imports, and regression tests were added."
+    ]
+  },
   "12.54": {
     "title": "Code audit pass 1: security, isolation, first-load speed and link errors",
     "description": "A whole-codebase audit fixed dependency vulnerabilities, cross-origin isolation, security headers, redirect loops on several guide pages and first-load weight. Training rules and settings are unchanged.",

@@ -3,7 +3,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {writeFileSync} from 'node:fs';
 import {Crosshair} from '../components/Crosshair';
 import {DEFAULT_SETTINGS,sanitizeSettings,persistSettings,loadSettings} from '../config/settings';
-import {activeCrosshair,crosshairConfiguration,crosshairSettings,CROSSHAIR_PRESETS,defaultCrosshairAdvanced} from '../config/crosshair';
+import {activeCrosshair,crosshairConfiguration,crosshairSettings,CROSSHAIR_PRESETS} from '../config/crosshair';
 import {CROSSHAIR_CODE_LIMIT,CROSSHAIR_PROFILE_KEY,importCrosshairCode,exportCrosshairCode,loadCrosshairProfiles,saveCrosshairProfiles,MAX_CROSSHAIR_PROFILES} from '../config/crosshairCodes';
 import {sensitivityUnits} from '../engine/input/sensitivity';
 import {rotationCounts} from '../engine/input/zoomSensitivity';

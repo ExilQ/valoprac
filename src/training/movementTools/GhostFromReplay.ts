@@ -21,7 +21,6 @@ export interface MovementGhost {
 export interface MovementGhostPose {
  time:number;position:Vec3;speed:number;grounded:boolean;yaw:number;crouch:number;finished:boolean;
 }
-const copy=(v:Vec3):Vec3=>({x:v.x,y:v.y,z:v.z});
 function checkAbort(signal?:AbortSignal){if(signal?.aborted)throw new DOMException('고스트 준비를 취소했습니다.','AbortError');}
 const yieldTask=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
 function point(player:ReplayPlayer,startTick:number):MovementTracePoint {

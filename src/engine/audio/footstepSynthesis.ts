@@ -1,6 +1,5 @@
 import type {FootstepMaterial} from '../footsteps/Footsteps';
 import {Rng,band,biquad,envelope,fadeEdges,glideTone,matchLoudness,mixInto,modal,noise,normalize,samplesFor,scale,windowRms,type Mode} from './dsp';
-import type {Pcm} from './dsp';
 
 /* Original footsteps (12.24). A step is two contacts, heel then toe, about
  * 30-40 ms apart, each with a sole scuff, a small body thump and the floor's

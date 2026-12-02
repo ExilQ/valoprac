@@ -8,7 +8,7 @@ import {WEAPONS,adsFov as weaponFov} from '../config/weapons';
 import {Weapon} from '../engine/weapons/Weapon';
 import {angularGain,adsFov as inputFov} from '../engine/input/sensitivity';
 import {horizontalFov,verticalFovFromHorizontal,cameraVerticalFov} from '../engine/rendering/projection';
-import {emptyInput,type InputState} from '../engine/types';
+import {emptyInput} from '../engine/types';
 const dt=1/120;
 describe('09.01 tactical air acceleration uses actual slow/weapon request speed',()=>{
  for(const row of[

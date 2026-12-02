@@ -9,7 +9,7 @@ import {DefenderAI,intersectPlayerBody,type PlayerBody,type DefenderSector} from
 import {spreadDirection} from '../engine/weapons/trajectory';
 import {Target} from '../engine/targets/Target';
 import type {Obstacle} from '../engine/collision/environment';
-import type {Settings,GunId,WeaponId} from '../engine/types';
+import type {Settings,GunId} from '../engine/types';
 // These tests verify the calibration evidence recorded for the 12.35 rules
 // (acceleration-v10); reference-v11 behaviour is covered by its own tests.
 vi.mock('../engine/simulation/rules',async original=>({...await original<typeof import('../engine/simulation/rules')>(),CURRENT_SIMULATION_RULES:'acceleration-v10'}));

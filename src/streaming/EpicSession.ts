@@ -13,7 +13,7 @@ class ManagedPixelStreaming extends PixelStreaming {
 }
 export class EpicSession {
  readonly controller:StreamingController;private stream:ManagedPixelStreaming;private diagnostics=new StreamDiagnostics();private heartbeat=0;private watchdog=0;private disposed=false;private authorizationAt=Date.now();private maintaining=false;
- private constructor(private config:StreamingConfig,private lease:Lease,host:HTMLElement,initial:Initial,private callbacks:Callbacks){
+ private constructor(private config:StreamingConfig,private lease:Lease,host:HTMLElement,initial:Initial,callbacks:Callbacks){
   const c=new Config({useUrlParams:false,initialSettings:{[TextParameters.SignallingServerUrl]:validateSignalUrl(lease.signallingUrl,config),[Flags.AutoConnect]:false,[Flags.AutoPlayVideo]:true,[Flags.StartVideoMuted]:false,[Flags.HoveringMouseMode]:false,[Flags.MouseInput]:false,[Flags.KeyboardInput]:false,[Flags.TouchInput]:false,[Flags.GamepadInput]:false,[Flags.UseMic]:false,[Flags.UseCamera]:false,[Flags.WaitForStreamer]:true,[Flags.MatchViewportResolution]:false,[Flags.AFKDetection]:false,[NumericParameters.MaxReconnectAttempts]:0}});
   this.stream=new ManagedPixelStreaming(c,{videoElementParent:host});
   this.controller=new StreamingController(lease.id,initial.settings,initial.mode,initial.weapon,command=>this.stream.emitUIInteraction(command),{

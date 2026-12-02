@@ -1,4 +1,4 @@
-import type { ShotEvent,KillEvent,DirectionResponse,WeaponTotals,WeaponId } from '../engine/types';
+import type { ShotEvent,KillEvent,DirectionResponse,WeaponTotals } from '../engine/types';
 export interface MomentSnapshot {n:number;sum:number;squares:number;}
 export interface EngineTotals {
  shots:number;heads:number;bodies:number;limbs:number;eliminations:number;first:number;firstHits:number;firstHeads:number;early:number;brakes:number;

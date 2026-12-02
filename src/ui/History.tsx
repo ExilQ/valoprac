@@ -7,7 +7,7 @@ import { useApp } from '../app/store';
 import { MODES } from '../training/modes/modes';
 import {trainingTitle,scenarioTitleIsLiteral} from './trainingPresentation';
 import { clearHistory } from '../storage/history';
-import { ResultDetails, Trend } from './Results';
+import { ResultDetails, Trend } from './ResultDetails';
 import type { SessionData, Mode } from '../engine/types';
 function exportLocalHistory(history:SessionData[]){const rows=history.map(({replay,...session})=>({...session,replayAvailable:!!replay})),url=URL.createObjectURL(new Blob([JSON.stringify({schema:1,exportedAt:new Date().toISOString(),sessions:rows},null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='valoprac-training-history.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportForReviewLab(history: SessionData[]) {

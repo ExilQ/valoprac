@@ -7,7 +7,7 @@ import {playerVisibilitySamples} from '../../engine/tactical/DefenderAI';
 import {DEFENDER_STYLES,type DefenderPolicy,type PlayerTempo} from './defenderPolicy';
 import {scenarioEntryGate} from './entryGate';
 import {scenarioRoute} from './templates';
-import {MAX_SCENARIO_BOTS,MAX_SCENARIO_BYTES,SCENARIO_ROUTE_IDS,ScenarioError,type ScenarioDefinition,type ScenarioGeometryReport,type ScenarioRouteId} from './types';
+import {MAX_SCENARIO_BOTS,MAX_SCENARIO_BYTES,SCENARIO_ROUTE_IDS,ScenarioError,type ScenarioDefinition,type ScenarioGeometryReport} from './types';
 import type {Vec3} from '../../engine/types';
 
 const WEAPONS=['rifleA','rifleB','sheriff','operator'];
