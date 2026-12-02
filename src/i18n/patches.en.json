@@ -1,4 +1,14 @@
 {
+  "12.60": {
+    "title": "Code audit pass 3: deploy headroom, clearer errors and a weapon-motion fix",
+    "description": "Everything added in 12.56–12.59 was reviewed again. Rules, replays and settings are unchanged.",
+    "changes": [
+      "The site deploy had reached 95% of its size limit. The comparison screenshots on the explainer pages were re-compressed with no visible change (3.7 MB → 1.5 MB).",
+      "When a drill cannot be saved because storage is full or private browsing blocks it, you now get the reason and what to do instead of the browser's raw error.",
+      "The gun no longer jumps sideways when the view resets at once, such as a new duel round or a respawn.",
+      "Checked: no console errors on 11 screens, 0 accessibility violations, no memory growth over 40 seconds of play, and audio devices cleaned up."
+    ]
+  },
   "12.59": {
     "title": "Motion pass: weapon sway, bots that turn, and falling deaths",
     "description": "Your weapon now reacts to steps, turning and landings as in VALORANT, bots turn to face you while they move, and they fall when killed.",

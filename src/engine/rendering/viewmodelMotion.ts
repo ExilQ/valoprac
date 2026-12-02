@@ -17,6 +17,8 @@ export const VIEWMODEL_MOTION={
   stepLength:1.05,bobX:.0055,bobY:.0042,bobRoll:.012,runSpeed:5.4,
   strafeRoll:.045,strafeShift:.0035,
   landKick:.0045,landLimit:.022,airLift:.004,crouchDip:.011,
+  /** One-frame view change (rad) treated as a reset rather than a turn. */
+  viewJump:1.2,
   /** Share of the motion left at full ADS. */
   adsKeep:.12,
 } as const;
@@ -59,7 +61,11 @@ export class ViewmodelMotion {
     if(dt===0)return this.offset;
     // Turning: angular velocity → the gun trails behind the view.
     if(this.lastYaw===null){this.lastYaw=input.yaw;this.lastPitch=input.pitch;}
-    const yawRate=Math.atan2(Math.sin(input.yaw-this.lastYaw),Math.cos(input.yaw-this.lastYaw))/dt,pitchRate=(input.pitch-this.lastPitch)/dt;
+    let yawStep=Math.atan2(Math.sin(input.yaw-this.lastYaw),Math.cos(input.yaw-this.lastYaw)),pitchStep=input.pitch-this.lastPitch;
+    // A view reset (new round, respawn, replay seek) jumps the angle in one
+    // frame; that is not a turn, so it must not kick the gun.
+    if(Math.abs(yawStep)>M.viewJump||Math.abs(pitchStep)>M.viewJump){yawStep=0;pitchStep=0;}
+    const yawRate=yawStep/dt,pitchRate=pitchStep/dt;
     this.lastYaw=input.yaw;this.lastPitch=input.pitch;
     // Yaw grows when turning left; the gun lags to the right (+X) and rolls with the turn.
     const sx=this.swayX.step(clamp(yawRate*M.swayPerRad,M.swayLimit),dt),sy=this.swayY.step(clamp(-pitchRate*M.swayPerRad,M.swayLimit),dt);

@@ -62,6 +62,10 @@ describe('12.59 first-person weapon motion',()=>{
     const m=new ViewmodelMotion();const turning=run(m,20,{},.02).o;expect(turning.x).toBeGreaterThan(.004);
     const after=run(m,300,{yaw:.4}).o;expect(Math.abs(after.x)).toBeLessThan(1e-4);
   });
+  it('ignores a view reset instead of kicking the gun',()=>{
+    const m=new ViewmodelMotion();run(m,10,{});const o=m.update({dt:1/144,yaw:2.5,pitch:0,velocity:{x:0,y:0,z:0},grounded:true,crouch:0,ads:0});
+    expect(Math.abs(o.x)).toBeLessThan(1e-6);
+  });
   it('bobs by distance: running bobs more than walking, and ADS keeps only a little',()=>{
     const amp=(speed:number,ads=0)=>{const {xs}=run(new ViewmodelMotion(),600,{velocity:{x:0,y:0,z:-speed},ads});const tail=xs.slice(300);return Math.max(...tail)-Math.min(...tail);};
     const runAmp=amp(5.4),walkAmp=amp(2.6),adsAmp=amp(5.4,1);
