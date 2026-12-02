@@ -1,6 +1,6 @@
 import type { Settings,Mode,WeaponId,SessionData,ShotEvent,KillEvent,DirectionResponse,SessionSummary } from '../engine/types';
 import { summarize } from '../training/analytics/statistics';
-import type { AnalyticsSnapshot,EngineTotals,MomentSnapshot } from './analyticsSchema';
+import type { EngineTotals,MomentSnapshot } from './analyticsSchema';
 import type { EngineState } from './protocol';
 class BoundedList<T>{
  private items:(T|undefined)[];private head=0;size=0;

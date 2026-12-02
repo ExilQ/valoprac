@@ -69,7 +69,7 @@ export class RangeRenderer {
   readonly capabilities:GraphicsCapabilities;
   renderer:THREE.WebGLRenderer;scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(75,1,0.05,180);
   private weaponScene=new THREE.Scene();private weaponCamera=new THREE.PerspectiveCamera(55,1,.03,4);
-  private size=new THREE.Vector3();private color=new THREE.Color();private position=new THREE.Vector3();
+  private size=new THREE.Vector3();private position=new THREE.Vector3();
   private geometries=new Set<THREE.BufferGeometry>();private materials=new Set<THREE.Material>();private textures=new Set<THREE.Texture>();
   private architecture:THREE.Group|null=null;private defenderWeapons=new Map<WeaponId,THREE.InstancedMesh>();private heldMatrix=new THREE.Matrix4();private heldPose=new THREE.Object3D();
   /** Minimum preset: Lambert stand-ins for every PBR surface. */
@@ -86,10 +86,10 @@ export class RangeRenderer {
   /** 12.53 VALORANT-style travelling tracers (one instanced draw call). */
   private readonly tracerField=new TracerField();private readonly tracerOrigin=new THREE.Vector3();
   /** 12.53 spray recoil animation of the first-person weapon. */
-  private readonly viewRecoil=new ViewmodelRecoil();private weapon=new THREE.Group();private muzzle!:THREE.Mesh;
+  private readonly viewRecoil=new ViewmodelRecoil();private weapon=new THREE.Group();
   private effectNormal=new THREE.Vector3();private effectForward=new THREE.Vector3(0,0,1);
   private debrisGeometries={} as Record<keyof typeof SURFACE_PARTICLE_PROFILES,THREE.BufferGeometry>;
-  private lastRenderedShot=-1;private lastShotAt=-100;private previousViewYaw=0;private previousViewPitch=0;
+  private previousViewYaw=0;private previousViewPitch=0;
   private environmentTarget:THREE.WebGLRenderTarget|null=null;private sparks:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private sparkIndex=0;
   private entryMarker:THREE.Mesh|null=null;
   private visuals={} as Record<WeaponId,WeaponVisual>;private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
@@ -461,7 +461,7 @@ export class RangeRenderer {
     const particleGeometry=this.debrisGeometries['metal-sparks'];this.geometries.add(particleGeometry);const particleMaterial=new THREE.MeshBasicMaterial({color:0xffd7a4});this.materials.add(particleMaterial);
     for(let i=0;i<32;i++){const pm=particleMaterial.clone();this.materials.add(pm);const mesh=new THREE.Mesh(particleGeometry,pm);mesh.visible=false;this.scene.add(mesh);this.sparks.push({mesh,velocity:new THREE.Vector3(),until:0});}
   }
-  clearImpacts(){this.invalidate();this.tracerField.clear();this.viewRecoil.reset();this.shadowDirty=this.shadowForce=true;this.meleeSwing=null;this.lastMelee=null;this.previousViewYaw=this.simulation.viewYaw;this.previousViewPitch=this.simulation.viewPitch;this.adsBlend=0;this.lastShotAt=-100;this.lastRenderedShot=-1;this.gunSlide=0;for(const p of [...this.sparks,...this.shells])p.mesh.visible=false;for(const p of this.surfaceImpacts)p.visible=false;this.decalsDirty=true;for(const entry of this.impacts){entry.shot=null;entry.mesh.visible=false;}}
+  clearImpacts(){this.invalidate();this.tracerField.clear();this.viewRecoil.reset();this.shadowDirty=this.shadowForce=true;this.meleeSwing=null;this.lastMelee=null;this.previousViewYaw=this.simulation.viewYaw;this.previousViewPitch=this.simulation.viewPitch;this.adsBlend=0;this.gunSlide=0;for(const p of [...this.sparks,...this.shells])p.mesh.visible=false;for(const p of this.surfaceImpacts)p.visible=false;this.decalsDirty=true;for(const entry of this.impacts){entry.shot=null;entry.mesh.visible=false;}}
   private tacticalSurface(obstacle:Obstacle){
     const {family,tint,glass}=tacticalSurfaceStyle(obstacle,this.simulation.practiceMap);
     const pattern=obstacle.material||glass||obstacle.ramp||obstacle.kind==='cover'?{}:arenaPattern(this.simulation.practiceMap,false,this.patterns);
@@ -679,7 +679,7 @@ export class RangeRenderer {
   addShot(shot:ShotEvent){
     if(shot.lifeGeneration!==undefined&&shot.lifeGeneration!==this.simulation.lifeGeneration)return;
     this.penetrationEffects(shot.penetrationSegments??[]);const floor=floorImpactSurface(this.simulation.practiceMap,shot,this.simulation.rules);if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
-    this.lastShotAt=this.simulation.time;this.gunSlide=1;this.viewRecoil.shot(shot.weapon,shot.shotIndex,shot.magazineShot);
+    this.gunSlide=1;this.viewRecoil.shot(shot.weapon,shot.shotIndex,shot.magazineShot);
     if(shot.weapon!=='sheriff'&&this.settings.effectsQuality!=='low'){
       const shell=this.shells[this.shellIndex++%this.shells.length];shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);shell.until=this.simulation.time+0.8;shell.mesh.visible=true;
     }

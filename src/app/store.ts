@@ -2,7 +2,7 @@ import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
-import { loadSettings,loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
+import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';

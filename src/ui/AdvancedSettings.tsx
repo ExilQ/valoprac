@@ -2,18 +2,15 @@ import {GraphicsQuality} from './GraphicsQuality';
 import {OperatorScopeControls} from './OperatorScopeControls';
 import { useEffect, useState } from 'react';
 import { useApp } from '../app/store';
-import { GRAPHICS_PRESETS } from '../config/settings';
 import { WEAPONS,WEAPON_ORDER } from '../config/weapons';
 import { AUDIO_PROFILES,AUDIO_ACTIONS,type AudioAction } from '../config/audio';
 import { readAudioAssets,saveAudioAsset,deleteAudioAsset,type LocalAudioAsset } from '../storage/audioAssets';
-import { BINDING_ACTIONS,type Settings,type Quality } from '../engine/types';
-const quality:Record<Quality,string>={low:'낮음',medium:'보통',high:'높음',ultra:'최고'};
+import { BINDING_ACTIONS,type Settings } from '../engine/types';
 const actions:Record<AudioAction,string>={fire:'발사',reload:'재장전',equip:'장착',elimination:'제거 확인',bolt:'볼트 회복',scope:'스코프 조작'};
 const bindings:Record<typeof BINDING_ACTIONS[number],string>={forward:'앞으로',backward:'뒤로',left:'왼쪽',right:'오른쪽',walk:'걷기',crouch:'앉기',jump:'점프',reload:'재장전',weapons:'무기 선택'};
 export function AdvancedSettings({section='all'}:{section?:'all'|'graphics'|'controls'|'sensitivity'|'bindings'|'audio'}){
  const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings);const [assets,setAssets]=useState<LocalAudioAsset[]>([]),[authorized,setAuthorized]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{if(section==='all'||section==='audio')void readAudioAssets().then(setAssets).catch(()=>{});},[section]);
- const toggle=(key:'postProcessing'|'ambientOcclusion'|'premiumTheme',label:string)=><label className="practice-toggle"><span>{label}</span><input type="checkbox" checked={s[key]} onChange={e=>update({[key]:e.target.checked})}/></label>;
  const slider=(key:'adsSensitivity'|'scopeSensitivity25'|'scopeSensitivity5'|'firingVolume'|'handlingVolume'|'feedbackVolume',label:string,min:number,max:number)=><label className="range-field"><span>{label}<b>{s[key].toFixed(2)}</b></span><input type="range" aria-label={label} min={min} max={max} step="0.05" value={s[key]} onChange={e=>update({[key]:+e.target.value})}/></label>;
  return <div className="advanced-settings">{(section==='all'||section==='graphics')&&<GraphicsQuality/>}
  {(section==='all'||section==='controls'||section==='sensitivity'||section==='bindings')&&<section className="settings-card"><h3>{section==='sensitivity'?'정조준 감도와 스코프':section==='bindings'?'키 지정과 자세':'정조준과 키 설정'}</h3>{section!=='bindings'&&<>{slider('adsSensitivity','소총 1.25배 감도 배율',0.1,2)}{slider('scopeSensitivity25','오퍼레이터 2.5배 감도 배율',0.1,2)}{slider('scopeSensitivity5','오퍼레이터 5배 감도 배율',0.1,2)}<label className="practice-select">소총 정조준 방식<select aria-label="소총 정조준 방식" value={s.adsMode} onChange={e=>update({adsMode:e.target.value as Settings['adsMode']})}><option value="toggle">토글 · 다시 클릭할 때까지</option><option value="hold">누르고 유지</option></select></label>

@@ -1,31 +1,12 @@
 import {describe,expect,it} from 'vitest';
-import {existsSync,readFileSync,statSync} from 'node:fs';
-import {dirname,join,resolve} from 'node:path';
+import {readFileSync} from 'node:fs';
+import {staticGraph} from './staticGraph';
 import {PEEK_ZONES,activeAngles} from '../engine/tactical/complex';
 import {PEEK_ZONE_SUMMARY,activeAngleCount} from '../engine/tactical/peekZoneSummary';
 import {levelFor} from '../engine/tactical/levels';
 import {ENVIRONMENT} from '../engine/collision/environment';
 import {mapPlanFor} from '../ui/mapPlanData';
 import type {PeekScenario} from '../engine/types';
-
-/** Static (non-type, non-dynamic) imports reachable from an entry module. */
-function staticGraph(entry:string){
-  const root=resolve('.'),seen=new Set<string>(),external=new Map<string,string>(),queue=[resolve(entry)];
-  const find=(from:string,spec:string)=>{
-    if(!spec.startsWith('.')&&!spec.startsWith('@valoprac/'))return null;
-    const base=spec.startsWith('@valoprac/i18n/')?join(root,'src/i18n',spec.slice(15)):resolve(dirname(from),spec);
-    for(const ext of ['','.ts','.tsx','.js','/index.ts'])if(existsSync(base+ext)&&statSync(base+ext).isFile())return base+ext;
-    return null;
-  };
-  while(queue.length){
-    const file=queue.shift()!;if(seen.has(file))continue;seen.add(file);
-    const source=readFileSync(file,'utf8');
-    for(const m of source.matchAll(/(?:^|[;\n])\s*(?:import|export)\s+(?!type\b)(?:[^'"()]*?\sfrom\s*)?['"]([^'"]+)['"]/g)){
-      const target=find(file,m[1]);if(target)queue.push(target);else if(!m[1].startsWith('.'))external.set(m[1],file.slice(root.length+1));
-    }
-  }
-  return {files:seen,external};
-}
 
 describe('12.54 audit: first-load weight',()=>{
   it('keeps Three.js out of the app entry (menus, settings and maps load without the 3D engine)',()=>{
