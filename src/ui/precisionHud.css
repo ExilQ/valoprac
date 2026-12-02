@@ -121,6 +121,17 @@
 .game-stage .precision-hud .health-hud strong{font-family:var(--hud-display);font-size:20px;line-height:1.25;color:var(--readout-color)}
 .game-stage .precision-hud .health-hud small{font-size:12px;font-weight:450;color:var(--hud-muted)}
 .game-stage .precision-hud .health-hud-meter{height:4px;margin-top:4px;background:#ffffff32}
+/* 12.56 shield and hit flash. The shield number sits left of health, as in VALORANT. */
+.game-stage .precision-hud .health-hud{min-width:132px}
+.game-stage .precision-hud .health-hud-shield{display:inline-flex;align-items:center;gap:3px;font-family:var(--hud-display);font-size:13px;color:#d4ecff;font-variant-numeric:tabular-nums}
+.game-stage .precision-hud .health-hud-shield::before{content:"";width:9px;height:11px;background:currentColor;clip-path:polygon(50% 0,100% 18%,100% 55%,50% 100%,0 55%,0 18%)}
+.game-stage .precision-hud .health-hud[data-shield="broken"] .health-hud-shield{color:var(--hud-muted);opacity:.6}
+.game-stage .precision-hud .health-hud-shield-meter{height:2px;margin-top:3px}
+.game-stage .precision-hud .health-hud-shield-meter i{background:#cfe8ff}
+.game-stage .precision-hud .health-hud strong{font-variant-numeric:tabular-nums}
+.game-stage .precision-hud .health-hud strong.health-hud-hit{animation:health-hud-hit .45s ease-out}
+@keyframes health-hud-hit{0%{color:#ff4a4a;transform:scale(1.18)}100%{color:var(--readout-color);transform:none}}
+@media (prefers-reduced-motion:reduce){.game-stage .precision-hud .health-hud strong.health-hud-hit{animation:none}}
 .game-stage .precision-hud .game-bottom-center{position:static;inset:auto;transform:none;display:flex;justify-content:center;flex-wrap:wrap;gap:5px 12px;padding:5px 8px;font-size:12px;line-height:1.5;white-space:normal;background:var(--hud-panel);border:1px solid var(--hud-line);color:var(--hud-muted)}
 .game-stage .precision-hud .game-bottom-center span{display:inline-flex!important;gap:4px;align-items:center}
 .game-stage .precision-hud kbd{font-family:inherit;font-size:12px;padding:1px 3px;background:none;border:0;border-bottom:1px solid var(--hud-line);border-radius:0;box-shadow:none;color:var(--hud-ink)}

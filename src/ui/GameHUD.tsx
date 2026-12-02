@@ -13,6 +13,7 @@ import {trainingTitle,trainingTimed,scenarioTitleIsLiteral,trainingKeyLabel} fro
 import {FootstepHUD} from './FootstepHUD';
 import {GameplayDiagnostics} from './GameplayDiagnostics';
 import {LiveRecoil} from './LiveRecoil';
+import {VITALS,VITALS_TOTAL,displayVitals} from '../engine/combat/vitals';
 import './precisionHud.css';
 
 export type HudRuntime=Pick<Runtime,'simulation'|'input'>;
@@ -60,12 +61,16 @@ function Magazine({weapon,settings,telemetry}:{weapon:WeaponId;settings:Settings
  </div>;
 }
 
-function HealthGauge({health}:{health:number}) {
- const value=Math.min(150,Math.max(0,Math.round(health)));
- return <div className="health-hud" data-health-state={value<=50?'low':'ready'}>
-  <div><span>체력</span><strong>{value}<small> / 150</small></strong></div>
-  <div className="health-hud-meter" role="meter" aria-label="현재 체력" aria-valuemin={0} aria-valuemax={150} aria-valuenow={value}>
-   <i style={{width:`${value/150*100}%`}}/>
+/** 12.56 VALORANT-style vitals: shield (up to 50) beside health (up to 100). */
+function HealthGauge({health,lastHit}:{health:number;lastHit:number}) {
+ const total=Math.min(VITALS_TOTAL,Math.max(0,health)),{health:hp,shield}=displayVitals(total);
+ return <div className="health-hud" data-health-state={hp<=50?'low':'ready'} data-shield={shield>0?'up':'broken'}>
+  <div><span className="health-hud-shield" aria-label={`보호막 ${shield}`}>{shield}</span><span>체력</span><strong key={lastHit} className={lastHit?'health-hud-hit':undefined}>{hp}</strong></div>
+  <div className="health-hud-meter health-hud-shield-meter" role="meter" aria-label="보호막" aria-valuemin={0} aria-valuemax={VITALS.shield} aria-valuenow={shield}>
+   <i style={{width:`${shield/VITALS.shield*100}%`}}/>
+  </div>
+  <div className="health-hud-meter" role="meter" aria-label="현재 체력" aria-valuemin={0} aria-valuemax={VITALS.health} aria-valuenow={hp}>
+   <i style={{width:`${hp/VITALS.health*100}%`}}/>
   </div>
  </div>;
 }
@@ -114,6 +119,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     </div>
     <div className="kill-counter"><strong>{telemetry.exercise?.score??telemetry.score}</strong><small>{telemetry.exercise?.kind==='flash'?'회피 성공':'제거'}</small></div>
    </div>
+   {telemetry.duel&&<DuelHud live={telemetry.duel}/>}
    <MovementProfileStatus settings={settings} movement={movement}/>
    <GameplayDiagnostics runtime={runtime} placement="training"/>
   </div>
@@ -122,7 +128,6 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    <div className="hud-right-stack">
     {runtime?.simulation.practiceMap==='bunny'&&<HopFeedback compact h={runtime.simulation.movement.hopSnapshot()}/>}
     {runtime?.simulation.practiceMap==='wallbang'&&<WallbangFeedback simulation={runtime.simulation}/>}
-    {telemetry.duel&&<DuelHud live={telemetry.duel}/>}
     {telemetry.peeking&&<PeekingFeedback report={telemetry.peeking} compact showHealth={false} summary={settings.practiceHud?telemetry.summary:null}/>}
     {mode==='free'&&!telemetry.peeking&&settings.practiceHud&&telemetry.summary&&<details className="practice-stat-hud">
      <summary>사격 통계 <b>{telemetry.summary.hitAccuracy.toFixed(1)}%</b></summary>
@@ -142,7 +147,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    </div>
    <WeaponSlots weapon={weapon}/>
    <Magazine weapon={weapon} settings={settings} telemetry={telemetry}/>
-   {settings.combatMode==='gunfight'&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health}/>}
+   {(settings.combatMode==='gunfight'||!!telemetry.duel)&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health} lastHit={telemetry.lastDamage??0}/>}
   </div>
   <div className="hud-bottom-center">
    {settings.showControlHints&&<div className="game-bottom-center">

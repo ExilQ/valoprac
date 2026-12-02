@@ -21,6 +21,11 @@ interface GunRecipe {
   punch:{f0:number;f1:number;glide:number;decay:number;level:number};
   ring?:{modes:readonly Mode[];level:number};
   tail:{decay:number;level:number;cutoff:number};
+  /** 12.56 enemy (third-person) signature: what makes each gun identifiable
+   * from across the map. `crackHi` scales the crack's top band, `lowpass` is
+   * the final darkening, `mech` keeps the action audible, `slap` adds a
+   * weapon-specific mid "voice", `bolt` schedules distant bolt clacks (s). */
+  third:{crackHi:number;crackLevel:number;lowpass:number;mech:number;tail:number;slap:{freq:number;q:number;decay:number;level:number};bolt?:readonly number[]};
 }
 
 const m=(freq:number,decayMs:number,amp:number):Mode=>({freq,decay:decayMs/1000,amp});
@@ -29,23 +34,31 @@ export const GUN_RECIPES:Readonly<Record<GunId,GunRecipe>>={
   rifleA:{seconds:.62,seed:2303,drive:1.4,width:.55,
     mech:{modes:[m(2300,18,.5),m(3650,12,.35),m(5200,8,.25)],level:.3},
     crack:{lo:1700,hi:9500,decay:.02,level:1},body:{freq:720,q:.55,decay:.075,level:1},
-    punch:{f0:150,f1:55,glide:.02,decay:.06,level:.62},tail:{decay:.22,level:.3,cutoff:2800}},
+    punch:{f0:150,f1:55,glide:.02,decay:.06,level:.62},tail:{decay:.22,level:.3,cutoff:2800},
+    // Enemy Vandal: a heavy, chesty "thock" (low-mid slap) under a full crack.
+    third:{crackHi:.85,crackLevel:1,lowpass:11000,mech:0,tail:1.15,slap:{freq:340,q:1.1,decay:.05,level:.85}}},
   // Suppressed rifle: little crack, a soft "pfft" of air and a prominent bolt clack.
   rifleB:{seconds:.44,seed:2606,drive:1.15,width:.45,
     mech:{modes:[m(2600,15,.55),m(4100,10,.35),m(1500,26,.32)],level:.62},
     crack:{lo:3200,hi:12000,decay:.009,level:.38},body:{freq:1050,q:.75,decay:.045,level:1},
-    punch:{f0:125,f1:60,glide:.016,decay:.04,level:.42},tail:{decay:.12,level:.18,cutoff:2100}},
+    punch:{f0:125,f1:60,glide:.016,decay:.04,level:.42},tail:{decay:.12,level:.18,cutoff:2100},
+    // Enemy Phantom: a tight, higher "ptk" with the bolt clack still audible.
+    third:{crackHi:.7,crackLevel:.5,lowpass:9000,mech:.42,tail:.9,slap:{freq:1350,q:1.6,decay:.022,level:.7}}},
   // Heavy revolver: big blast, longer punch and a ringing frame.
   sheriff:{seconds:1.15,seed:101,drive:1.6,width:.6,
     mech:{modes:[m(1900,26,.6),m(3150,15,.4)],level:.32},
     crack:{lo:1500,hi:10500,decay:.026,level:1},body:{freq:520,q:.55,decay:.12,level:1},
     punch:{f0:160,f1:48,glide:.026,decay:.09,level:.68},
-    ring:{modes:[m(1150,150,.12),m(2330,110,.08),m(3470,80,.05)],level:.2},tail:{decay:.42,level:.36,cutoff:3200}},
+    ring:{modes:[m(1150,150,.12),m(2330,110,.08),m(3470,80,.05)],level:.2},tail:{decay:.42,level:.36,cutoff:3200},
+    third:{crackHi:.75,crackLevel:.85,lowpass:9500,mech:0,tail:1.3,slap:{freq:520,q:.9,decay:.06,level:.5}}},
   // Bolt-action sniper: massive low boom and a long rolling tail.
   operator:{seconds:1.8,seed:9017,drive:1.6,width:.65,
     mech:{modes:[m(1700,30,.5),m(2850,20,.35)],level:.26},
     crack:{lo:1200,hi:9000,decay:.034,level:1},body:{freq:480,q:.5,decay:.2,level:1.15},
-    punch:{f0:115,f1:36,glide:.04,decay:.15,level:.76},tail:{decay:.7,level:.45,cutoff:2400}},
+    punch:{f0:115,f1:36,glide:.04,decay:.15,level:.76},tail:{decay:.7,level:.45,cutoff:2400},
+    // Enemy Operator: a supersonic crack, a deep boom with a long roll and the
+    // bolt cycling afterwards, so a sniper is recognisable on its own.
+    third:{crackHi:1,crackLevel:1.2,lowpass:12000,mech:0,tail:1.5,slap:{freq:210,q:.8,decay:.12,level:.9},bolt:[.62,.86]}},
 };
 
 /** One gunshot. First person: stereo, with the mechanism up close. Third
@@ -67,10 +80,17 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
   const common=new Float32Array(length);
   // Every layer is normalised to unit peak first, so the recipe levels are
   // true relative levels regardless of how much filtering removed.
-  if(perspective==='first')mixInto(common,unit(modal(samplesFor(.06,rate),rate,r.mech.modes,rng,.0002,pitch)),r.mech.level,mechDelay,rate);
-  const crack=band(noise(samplesFor(r.crack.decay*6,rate),rng),rate,r.crack.lo*pitch,r.crack.hi*(perspective==='third'?.6:1));
+  const third=perspective==='third'?r.third:null;
+  if(!third||third.mech>0)mixInto(common,unit(modal(samplesFor(.06,rate),rate,r.mech.modes,rng,.0002,pitch)),third?third.mech:r.mech.level,mechDelay,rate);
+  const crack=band(noise(samplesFor(r.crack.decay*6,rate),rng),rate,r.crack.lo*pitch,Math.min(rate*.45,r.crack.hi*(third?third.crackHi:1)));
   for(let i=0;i<crack.length;i++)crack[i]*=envelope(i/rate,.0002,r.crack.decay);
-  mixInto(common,unit(crack),r.crack.level*(perspective==='third'?.7:1),.0015,rate);
+  mixInto(common,unit(crack),r.crack.level*(third?third.crackLevel:1),.0015,rate);
+  if(third){
+    const slap=biquad(noise(samplesFor(third.slap.decay*6,rate),rng),rate,'bandpass',third.slap.freq*pitch,third.slap.q);
+    for(let i=0;i<slap.length;i++)slap[i]*=envelope(i/rate,.0006,third.slap.decay);
+    mixInto(common,unit(slap),third.slap.level,.002,rate);
+    for(const at of third.bolt??[])if(at<r.seconds-.08)mixInto(common,unit(modal(samplesFor(.07,rate),rate,r.mech.modes,rng,.0003,pitch*.92)),.16,at,rate);
+  }
   const punch=glideTone(length,rate,r.punch.f0*pitch,r.punch.f1*pitch,r.punch.glide,r.punch.decay);
   const thump=biquad(noise(length,rng),rate,'lowpass',180,.9);for(let i=0;i<length;i++)thump[i]*=envelope(i/rate,.001,r.punch.decay*.6);
   mixInto(common,punch,r.punch.level,.0015,rate);mixInto(common,unit(thump),r.punch.level*.5,.0015,rate);
@@ -84,13 +104,13 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     mixInto(side,unit(body),r.body.level,.0015,rate);
     const tail=noise(length,ear);for(let i=0;i<length;i++)tail[i]*=envelope(i/rate,.012,r.tail.decay);
     band(tail,rate,120,r.tail.cutoff,1);sweepLowpass(tail,rate,t=>r.tail.cutoff*Math.exp(-t*3)+220);sweepLowpass(tail,rate,t=>r.tail.cutoff*Math.exp(-t*3)+220);
-    mixInto(side,unit(tail),r.tail.level*(perspective==='third'?1.4:1),.004,rate);
+    mixInto(side,unit(tail),r.tail.level*(third?third.tail:1),.004,rate);
     // Each ear gets its own body/tail noise; `width` sets how much of it is
     // ear-specific versus shared, so the transient and punch stay centred.
     const ch=new Float32Array(length),own=channels===2?r.width:0;
     for(let i=0;i<length;i++)ch[i]=common[i]+side[i]*(1-own)+side[i]*own;
     if(c===0)shared.set(side);else for(let i=0;i<length;i++)ch[i]=common[i]+shared[i]*(1-own)+side[i]*own;
-    if(perspective==='third')biquad(ch,rate,'lowpass',7500,.7);
+    if(third)biquad(ch,rate,'lowpass',Math.min(rate*.45,third.lowpass),.7);
     biquad(ch,rate,'highpass',28,.7);
     out.push(ch);
   }
@@ -198,11 +218,11 @@ export function synthesizeAction(weapon:GunId,action:AudioAction,rate:number,var
 
 /* ---------- hit and kill feedback ---------- */
 /** 12.53 adds incoming-fire cues: a bullet passing close by (whiz) and damage taken (hurt). */
-export type FeedbackSound='headshot'|'body'|'kill'|'whiz'|'hurt'|'lowammo';
+export type FeedbackSound='headshot'|'body'|'kill'|'whiz'|'hurt'|'lowammo'|'shieldbreak';
 /** Headshot: a bright, short metallic "dink" readable over gunfire.
  * Body hit: a dull, muffled thwack. Kill: a clean two-note confirm. */
 export function synthesizeFeedback(kind:FeedbackSound,rate:number,step=0):Pcm{
-  const rng=new Rng(kind==='headshot'?4410:kind==='body'?2205:kind==='whiz'?6150:kind==='hurt'?3170+step:kind==='lowammo'?5120:8820);
+  const rng=new Rng(kind==='headshot'?4410:kind==='body'?2205:kind==='whiz'?6150:kind==='hurt'?3170+step:kind==='lowammo'?5120:kind==='shieldbreak'?7340:8820);
   if(kind==='headshot'){
     const out=modal(samplesFor(.2,rate),rate,[m(2960,55,1),m(3075,48,.45),m(4410,38,.62),m(6230,26,.4),m(8120,16,.22)],rng,.0002);
     const tick=band(noise(samplesFor(.01,rate),rng),rate,3000,12000);for(let i=0;i<tick.length;i++)tick[i]*=envelope(i/rate,.0001,.0015);
@@ -239,8 +259,19 @@ export function synthesizeFeedback(kind:FeedbackSound,rate:number,step=0):Pcm{
     mixInto(out,unit(thud),.8,0,rate);
     const tick=band(noise(samplesFor(.02,rate),rng),rate,1400,4200);for(let i=0;i<tick.length;i++)tick[i]*=envelope(i/rate,.0002,.004);
     mixInto(out,unit(tick),.35,0,rate);
-    if(step>0)mixInto(out,modal(samplesFor(.16,rate),rate,[m(2380,60,1),m(3960,40,.5),m(5710,24,.3)],rng,.0002),.5,0,rate);
+    if(step===1)mixInto(out,modal(samplesFor(.16,rate),rate,[m(2380,60,1),m(3960,40,.5),m(5710,24,.3)],rng,.0002),.5,0,rate);
+    // 12.56: a hit the shield absorbed: a hollow plate knock over the thud.
+    if(step===2)mixInto(out,modal(samplesFor(.12,rate),rate,[m(820,45,1),m(1730,30,.55),m(2950,18,.3)],rng,.0002),.45,0,rate);
     biquad(out,rate,'highpass',40,.7);fadeEdges(out,rate,.0003,.03);return normalize([out],.6)[0];
+  }
+  if(kind==='shieldbreak'){
+    // 12.56 shield broken: a brittle crack, glassy fragments and a falling sweep.
+    const out=new Float32Array(samplesFor(.42,rate));
+    const crackle=band(noise(samplesFor(.05,rate),rng),rate,1800,9500);for(let i=0;i<crackle.length;i++)crackle[i]*=envelope(i/rate,.0001,.009);
+    mixInto(out,unit(crackle),1,0,rate);
+    for(const [at,f] of [[.006,3520],[.03,4180],[.058,2790],[.09,4960]] as const)mixInto(out,unit(modal(samplesFor(.14,rate),rate,[m(f,40,1),m(f*1.51,26,.5)],rng,.0002)),.42,at,rate);
+    mixInto(out,glideTone(samplesFor(.36,rate),rate,1400,320,.3,.16),.35,.01,rate);
+    biquad(out,rate,'highpass',180,.7);fadeEdges(out,rate,.0002,.06);return normalize([out],.6)[0];
   }
   // 12.53 kill confirm, layered like a game kill banner sound: a sharp snap, a
   // short metallic shing, the rising two-note chime and a low thump for weight.

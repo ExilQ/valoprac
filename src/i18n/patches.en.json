@@ -1,4 +1,18 @@
 {
+  "12.56": {
+    "title": "Clearer enemy gunfire, VALORANT-style health and shield, and hit effects",
+    "description": "Enemy Vandal, Phantom and Operator fire is now distinguishable at range, health 100 and shield 50 are shown separately, and getting hit shows direction, screen effects and sound. Rules and replays are unchanged.",
+    "changes": [
+      "Enemy gunfire is louder and clearer: gentler distance roll-off, less reverb for sharper direction, and less muffling through walls.",
+      "Fixed enemy shots fired from more than 35 m while out of sight being silent. Every enemy shot is now heard, shaped by distance and cover.",
+      "Each enemy gun has its own voice: the Vandal a heavy low thock, the Phantom a short suppressed snap with its bolt, the Operator a supersonic crack, a long roll and the bolt cycling.",
+      "Enemy gun sounds are prepared right after training starts, so the first enemy shot is never silent.",
+      "Health 100 and shield 50 are shown separately, as in VALORANT. The shield takes 66% of each hit first and breaks with a sound and a pale blue flash. The total stays 150, so rules and existing replays do not change.",
+      "When hit, a red arc around the crosshair points at the shooter and follows as you turn, the screen edge flashes red (harder for head and big hits) and the health number jolts. Hits absorbed by the shield sound duller.",
+      "At 30 health or less the screen edge pulses red slowly. Reduced-motion settings soften the effects.",
+      "The 1v1 duel score no longer overlaps the timer at the top."
+    ]
+  },
   "12.55": {
     "title": "Code audit pass 2: settings load weight, dead code and repository hygiene",
     "description": "The second audit pass trimmed load weight on screens that need no 3D, removed unused code and took local files out of the repository. Training rules, replays and settings are unchanged.",
