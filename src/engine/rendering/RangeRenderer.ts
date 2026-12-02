@@ -1,3 +1,5 @@
+import {ViewmodelMotion} from './viewmodelMotion';
+import {deathFall,DEATH_VISUAL_SECONDS} from './deathPose';
 import {cameraAspect,fovAspect} from '../../config/aspect';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {arenaPattern,loadArenaPatterns,type ArenaPatternSpec} from '../../config/arenaPatterns';
@@ -723,15 +725,22 @@ export class RangeRenderer {
     this.viewport={width,height,ratio,composer:this.composer};
   }
   private updateFov(){this.camera.fov=cameraVerticalFov(this.settings.fov,1,fovAspect(this.camera.aspect,this.settings));this.camera.updateProjectionMatrix();}
+  private readonly viewmodelMotion=new ViewmodelMotion();
+  private readonly deathBody=new THREE.Matrix4();private readonly deathUpper=new THREE.Matrix4();
   private updateCharacters(alpha:number){
     const s=this.simulation;
     for(let i=0;i<s.targets.length;i++){
-      const t=s.targets[i],death=THREE.MathUtils.clamp((s.time-t.deadAt)/0.4,0,1),dx=(t.previous.x+(t.position.x-t.previous.x)*alpha)-t.position.x,dz=(t.previous.z+(t.position.z-t.previous.z)*alpha)-t.position.z;
+      const t=s.targets[i],dx=(t.previous.x+(t.position.x-t.previous.x)*alpha)-t.position.x,dz=(t.previous.z+(t.position.z-t.previous.z)*alpha)-t.position.z;
+      // 12.59 death: the bot crumples away from you (knees give, it topples and
+      // folds at the waist), lies a moment, then sinks out. Purely visual: a
+      // dead bot has no hitboxes. `death` runs 0→1 over DEATH_VISUAL_SECONDS.
+      const dead=!t.active,age=s.time-t.deadAt,death=THREE.MathUtils.clamp(age/DEATH_VISUAL_SECONDS,0,1);
+      if(dead)deathFall(age,t.position.x+dx,t.position.y,t.position.z+dz,s.movement.position,t.scale,this.deathBody,this.deathUpper);
       for(let j=0;j<t.parts.length;j++){
         const p=t.parts[j],mesh=this.targetMeshes[i][j];mesh.visible=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;mesh.castShadow=this.settings.shadowQuality!=='off';mesh.matrix.copy(p.node.matrixWorld);
         mesh.matrix.elements[12]+=dx;mesh.matrix.elements[14]+=dz;
+        if(dead)mesh.matrix.premultiply(p.zone==='leg'?this.deathBody:this.deathUpper);
         mesh.matrix.scale(p.size);
-        if(!t.active){mesh.matrix.elements[13]-=death*0.85;mesh.matrix.scale(this.size.setScalar(1-death*0.45));}
         if(!mesh.visible)mesh.matrix.scale(this.size.setScalar(0));this.characterBatches!.setPartMatrix(i,j,mesh.matrix,mesh.visible);
       }
       this.renderedTargetPositions[i].set(t.position.x+dx,t.position.y,t.position.z+dz);
@@ -760,7 +769,11 @@ export class RangeRenderer {
       this.adsBlend=s.previousAdsAmount+(s.adsAmount-s.previousAdsAmount)*alpha;
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
       const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
-      poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,m.speed,swayX,swayY,this.weapon);
+      // 12.59: bob and sway come from ViewmodelMotion (springs, distance-timed steps, landing dip);
+      // the base pose keeps only aim, kick, equip and reload.
+      poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,0,0,0,this.weapon);
+      const motion=this.viewmodelMotion.update({dt:elapsed,yaw:s.viewYaw,pitch:s.viewPitch,velocity:m.velocity,grounded:m.grounded,crouch:m.crouch,ads:this.adsBlend});
+      this.weapon.position.x+=motion.x;this.weapon.position.y+=motion.y;this.weapon.position.z+=motion.z;this.weapon.rotation.x+=motion.pitch;this.weapon.rotation.y+=motion.yaw;this.weapon.rotation.z+=motion.roll;if(this.viewmodelMotion.settling)this.invalidate();void swayX;void swayY;
       if(s.weaponId!=='knife'){const r=this.viewRecoil.update(elapsed,w.recoil,this.adsBlend);this.weapon.position.x+=r.x;this.weapon.position.y+=r.y;this.weapon.position.z+=r.z;this.weapon.rotation.x+=r.pitch;this.weapon.rotation.y+=r.yaw;this.weapon.rotation.z+=r.roll;if(this.viewRecoil.settling)this.invalidate();}
       for(const id of WEAPON_ORDER){const v=this.visuals[id];v.root.visible=id===s.weaponId;if(id!==s.weaponId)continue;v.magazine.position.y=-0.06-reloadPose*0.18;v.cylinder.position.x=-reloadPose*0.09;v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;v.hammer.rotation.x=-this.gunSlide*0.45;v.sights.visible=id==='operator'||this.adsBlend>.1;v.animateBolt?.(s.weapon.boltProgress);v.muzzle.scale.setScalar(1-this.adsBlend*.5);v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';v.muzzle.rotation.z=w.magazineShot*1.7;v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';this.knife.root.visible=knife;if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;if(phase>=1)this.meleeSwing=null;this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}

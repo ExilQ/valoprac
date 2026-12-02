@@ -20,8 +20,9 @@ const foot=(knee:{matrixWorld:import('three').Matrix4},out:Vector3)=>out.set(0,-
 
 describe('12.58 VALORANT-style bot footwork',()=>{
   it('is the current body version and still accepts the clock-gait replays',()=>{
-    expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-4');
-    expect(FIELD_GEOMETRY_VERSIONS).toContain(CLOCK_GAIT_FIELD_GEOMETRY);
+    // 12.59 moved the current body to field-agent-5 (facing); 12.58 replays keep field-agent-4.
+    expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-5');
+    expect(FIELD_GEOMETRY_VERSIONS).toEqual(expect.arrayContaining([CLOCK_GAIT_FIELD_GEOMETRY,'field-agent-4']));
     expect(new Simulation('free','rifleA',DEFAULT_SETTINGS).characterGeometry).toBe(FIELD_CHARACTER_GEOMETRY);
   });
   it('plants each foot while the body runs over it (no skating)',()=>{
