@@ -13,7 +13,7 @@ export function SessionHighlights({session,onSeek}:{session:SessionData;onSeek?:
    <time dateTime={`PT${moment.timestamp}S`}>{highlightTime(moment.timestamp)}</time>
    <div><strong>{moment.title}</strong><p>{moment.reason}</p></div>
    <span className="session-highlight-metric">{highlightMetric(moment)}</span>
-   {onSeek&&<button type="button" aria-label={`${moment.title} ${highlightTime(moment.timestamp)} 다시 보기`} onClick={()=>onSeek(moment.timestamp,moment)}>이 순간 보기</button>}
+   {onSeek&&<button type="button" aria-label={`이 순간 보기 · ${moment.title} ${highlightTime(moment.timestamp)}`} onClick={()=>onSeek(moment.timestamp,moment)}>이 순간 보기</button>}
   </li>)}</ol>
  </section>;
 }

@@ -38,6 +38,8 @@ export default {
   if(url.pathname==='/api/gpu/grant')return plain(404,'이 주소에서는 제공하지 않는 기능입니다.',request.method);
   let path;try{path=decodeURIComponent(url.pathname);}catch{return plain(400,'잘못된 주소입니다.',request.method);}
   if(!['GET','HEAD'].includes(request.method))return plain(405,'허용하지 않는 요청입니다.',request.method,{Allow:'GET, HEAD'});
+  // Browsers and crawlers ask for /favicon.ico even when the page links an SVG icon.
+  if(path==='/favicon.ico')return new Response(null,{status:301,headers:{...SECURITY_HEADERS,Location:'/favicon.svg','Cache-Control':'public, max-age=86400'}});
   const documentRequest=(request.headers.get('accept')??'').includes('text/html')||request.headers.get('sec-fetch-dest')==='document';
   const hidden=path.split('/').some(part=>part.startsWith('.')||part==='_headers'||part==='_redirects');
   const asset=hidden?null:await env.ASSETS.fetch(request);

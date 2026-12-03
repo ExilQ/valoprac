@@ -172,3 +172,6 @@ body{font-size:14px;line-height:1.5}
 :root[data-theme] .precision-home :is(.utility-target-rule,.start-note){font-size:12px;color:var(--muted)}
 @media(min-width:1001px) and (max-height:800px){:root[data-theme] .precision-home .utility-task-description{min-height:0}}
 :root[data-theme] .patch-comparison-link{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+
+/* 12.62: long option names (duel bot styles) must not widen the page on phones. */
+:root[data-theme] .practice-select select{max-width:100%;min-width:0;text-overflow:ellipsis}
