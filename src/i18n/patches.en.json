@@ -1,4 +1,18 @@
 {
+  "12.63": {
+    "title": "Graphics deep pass: soft shadows, a new sky, first-person gun and hands",
+    "description": "Every map and quality level was rendered and analysed, and the most visible problems were fixed first. Hit rules, replays and settings are unchanged.",
+    "changes": [
+      "Shadow edges no longer stair-step. Shadow samples are now blended smoothly at the same cost.",
+      "On some maps (tactical, complex, long, wallbang, the drill maps and the 1v1 duel) shadows near the map edges were cut off. The shadow area is now fitted to the whole map from the sun's direction.",
+      "A new painted sky: a bright haze band at the horizon and a deeper blue above, the sun and its glow where the sun that casts the shadows really is, and soft cumulus clouds lit on the sun side. Cloud cover differs per map and looks the same every time (Minimum keeps the flat sky).",
+      "New first-person lighting for the gun and hands: a warm key light from above, a weak fill from the right and a rim light from behind bring out the gun's edges and shape, and the near stock no longer reads as one flat slab.",
+      "Gun edges are slightly rounder so they catch highlights, the Vandal and Phantom stocks gained a cheek rest and side recesses, and the Sheriff's metal is a little darker so it no longer reads as a bright grey block.",
+      "Smoother hands and arms (no faceted surfaces), and the tan gloves that looked like bare skin are now warm-grey tactical gloves. A dark oval 'lid' on the back of the wrist is gone.",
+      "Rifles sit 4 cm farther out and turned slightly more, so the muzzle points toward the crosshair (hit rules and recoil unchanged).",
+      "The 3D weapon view counted the hidden arms when framing, so the gun looked tiny; it now fills the view, and the floating sight pieces are hidden there. The iron sights you see when aiming now stand on legs down to the rail."
+    ]
+  },
   "12.62": {
     "title": "Code audit pass 4: fixes found by testing in a real browser",
     "description": "This time the review also ran every mode and page in real Chrome. Hit rules, replays and settings are unchanged.",

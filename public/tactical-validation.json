@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "release": "12.0.62",
-  "patchLabel": "12.62",
-  "generatedAt": "2026-12-03T10:49:42.889Z",
+  "release": "12.0.63",
+  "patchLabel": "12.63",
+  "generatedAt": "2026-12-03T12:14:20.967Z",
   "tests": {
-    "application": 1798,
+    "application": 1828,
     "broker": 28,
     "hosting": 41,
     "passed": true,
@@ -21,7 +21,7 @@
       "weapon": "rifleA",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.04583333333333333,
+      "maxCoverage": 0.05,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -39,7 +39,7 @@
       "weapon": "rifleB",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.046875,
+      "maxCoverage": 0.05,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -58,36 +58,36 @@
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 125,
       "events": 125,
-      "elapsedMs": 2.5244349999999827,
+      "elapsedMs": 3.2876420000000053,
       "dropped": 0,
-      "callbackP95": 0.027579000000002907,
+      "callbackP95": 0.036823000000026695,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 500,
       "events": 500,
-      "elapsedMs": 17.185455999999988,
+      "elapsedMs": 14.102953999999954,
       "dropped": 0,
-      "callbackP95": 0.026604000000020278,
+      "callbackP95": 0.022299000000032265,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 1000,
       "events": 1000,
-      "elapsedMs": 28.622315999999955,
+      "elapsedMs": 47.08172300000001,
       "dropped": 0,
-      "callbackP95": 0.010805000000004839,
+      "callbackP95": 0.01698799999996936,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 4000,
       "events": 4000,
-      "elapsedMs": 59.147892999999954,
+      "elapsedMs": 89.25765000000007,
       "dropped": 0,
-      "callbackP95": 0.006570999999951255,
+      "callbackP95": 0.011086999999974978,
       "physicalDeviceTest": false
     }
   ],

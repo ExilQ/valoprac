@@ -26,7 +26,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   root.add(sights,magazine,cylinder,hammer);
   const sheriff=id==='sheriff',phantom=id==='rifleB';
   const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
-  const steel=mat('steel',finish?.steel??(sheriff?0x77858a:phantom?0x344549:0x3e484d),finish?.roughness??.34),edge=mat('brushed-metal',finish?.edge??0x8d999b,.31),dark=mat('painted-metal',finish?.dark??0x1c282f,.51),polymer=mat('plastic',finish?.polymer??(phantom?0x2e4148:0x303e44),.83),rubber=mat('rubber',0x19252a,.95),brass=mat('steel',0x9c8863,.46,.82);
+  const steel=mat('steel',finish?.steel??(sheriff?0x5d6a70:phantom?0x344549:0x3e484d),finish?.roughness??.34),edge=mat('brushed-metal',finish?.edge??0x8d999b,.31),dark=mat('painted-metal',finish?.dark??0x1c282f,.51),polymer=mat('plastic',finish?.polymer??(phantom?0x2e4148:0x303e44),.83),rubber=mat('rubber',0x19252a,.95),brass=mat('steel',0x9c8863,.46,.82);
   // Kept for existing theme API; no decorative emissive stripes are used.
   const accent=mat('painted-metal',phantom?0x6e8c90:0xa79570,.49,.6);accent.emissive.set(0x000000);
   const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
@@ -36,10 +36,13 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     o.receiveShadow=false;
     parent.add(o);
     return o;};
-  const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0,bevel=.002,holes:[number,number][][]=[])=>{
+  // 12.63: 3.2 mm two-step bevels (was 2 mm, one step). The rounded edges catch
+  // the key and rim lights as thin highlights, which is most of what makes a
+  // hard-surface prop read as machined rather than cut from card.
+  const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0,bevel=.0032,holes:[number,number][][]=[])=>{
     const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
     for(const loop of holes){const hole=new T.Path();loop.forEach(([z,y],i)=>i?hole.lineTo(-z,y):hole.moveTo(-z,y));hole.closePath();s.holes.push(hole);}
-    const b=Math.min(bevel,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:1,curveSegments:2,steps:1});
+    const b=Math.min(bevel,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:b>.0012?2:1,curveSegments:2,steps:1});
     g.translate(0,0,-(width-b*2)/2);g.rotateY(Math.PI/2);const o=mesh(g,m,parent);o.position.x=offset;return o;
   };
   const plate=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=profile([[z-d/2,y-h/2],[z+d/2,y-h/2],[z+d/2,y+h/2],[z-d/2,y+h/2]],w,m,parent,x);
@@ -95,6 +98,10 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     for(const z of [-.566,-.546,-.448])tube(.0274,.003,0,.014,z,steel,root,24);
     plate(.036,.013,.18,0,-.003,.223,dark);
     profile([[.175,.018],[.314,.013],[.329,-.091],[.304,-.1],[.27,-.06],[.191,-.052]],.051,polymer).name="stock";
+    // 12.63 stock detail (see the Vandal branch): a short angled cheek pad and a
+    // single long lightening slot per side keep the Phantom's stock distinct.
+    plate(.036,.008,.096,0,.0205,.262,rubber).name='cheek riser';
+    for(const x of [-.0267,.0267])profile([[.2,.0],[.29,-.004],[.303,-.06],[.284,-.07],[.262,-.04],[.205,-.034]],.0024,dark,root,x,.0008);
     plate(.055,.112,.018,0,-.038,.331,rubber);
     profile([[.071,-.042],[.119,-.045],[.151,-.146],[.128,-.158],[.089,-.145],[.063,-.079]],.043,polymer);
     magazine.position.set(0,-.06,-.01);profile([[-.053,.019],[.018,.015],[.02,-.134],[.007,-.155],[-.047,-.151],[-.055,-.112]],.039,dark,magazine);plate(.044,.012,.072,0,-.15,-.017,steel,magazine);
@@ -112,6 +119,12 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     profile([[.125,.025],[.272,.018],[.322,-.006],[.319,-.104],[.296,-.105],[.248,-.056],[.138,-.056]],.049,polymer).name="stock";
     // The negative-space underside makes the stock read as a designed skeletal form.
     profile([[.167,-.041],[.264,-.042],[.289,-.088],[.306,-.087],[.282,-.024],[.167,-.02]],.028,dark);
+    // 12.63: the stock is the nearest part to the eye at the hip, so it gets the
+    // most surface detail: a rubber cheek riser on top and recessed side panels
+    // break up what read as one flat slab in the lower-right corner.
+    plate(.034,.009,.118,0,.0255,.205,rubber).name='cheek riser';
+    for(const x of [-.0262,.0262])profile([[.152,.01],[.255,.006],[.296,-.012],[.296,-.082],[.274,-.083],[.24,-.047],[.158,-.045]],.0026,dark,root,x,.0008);
+    plate(.051,.005,.006,0,-.004,.149,edge);
     plate(.054,.11,.019,0,-.044,.327,rubber);
     profile([[.067,-.046],[.112,-.047],[.144,-.147],[.119,-.16],[.081,-.15],[.055,-.08]],.042,polymer);
     magazine.position.set(0,-.06,-.01);
@@ -137,6 +150,9 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     for(let z=-.225;z<.075;z+=.022)plate(.031,.003,.008,0,.055,z,steel);
     // Open, narrow sight posts align with the real crosshair; no housing crosses the aim ray.
     for(const z of [-.33,.092])for(const x of [-.035,.035])plate(.0038,.025,.009,x,.1435,z,dark,sights);
+    // 12.63: each post now stands on a leg down to the rail / receiver (they
+    // floated 8 cm above it). Legs stay at x = ±35 mm, clear of the aim line.
+    for(const z of [-.33,.092])for(const x of [-.035,.035])plate(.0042,.064,.008,x,.078,z,dark,sights);
     for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,-.33,edge,sights);
     plate(.066,.003,.009,0,.112,-.33,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
   }

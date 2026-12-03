@@ -12,11 +12,14 @@ export const KNIFE_VIEW_ROOT={x:.17,y:-.15,z:-.46} as const;
  * screen; the firing hand's knuckles sit just above the bottom edge and the
  * support hand is visible on the fore-end (docs/VIEWMODEL_12.46.md).
  * `yaw` turns the muzzle slightly toward the crosshair, `roll` cants the top inward. */
-export const VIEWMODEL_HIP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{x:number;y:number;z:number;yaw:number;roll:number}>={
- rifleA:{x:.19,y:-.122,z:-.58,yaw:.1,roll:.1},
- rifleB:{x:.19,y:-.122,z:-.58,yaw:.1,roll:.1},
- sheriff:{x:.1,y:-.088,z:-.5,yaw:.07,roll:.08},
- operator:{x:.2,y:-.13,z:-.7,yaw:.09,roll:.1},
+export const VIEWMODEL_HIP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{x:number;y:number;z:number;yaw:number;roll:number;pitch:number}>={
+ // 12.63: rifles sit 4 cm farther out with the muzzle raised 3° (rear lowered),
+ // the way shooters frame a hip rifle: the near stock, which filled the
+ // lower-right quarter as one flat slab, now drops mostly below the frame.
+ rifleA:{x:.2,y:-.118,z:-.62,yaw:.16,roll:.1,pitch:.02},
+ rifleB:{x:.2,y:-.118,z:-.62,yaw:.16,roll:.1,pitch:.02},
+ sheriff:{x:.1,y:-.088,z:-.5,yaw:.07,roll:.08,pitch:0},
+ operator:{x:.2,y:-.13,z:-.7,yaw:.09,roll:.1,pitch:.03},
 };
 export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,reload:number,time:number,speed:number,swayX:number,swayY:number,out:{position:{set:(x:number,y:number,z:number)=>unknown};rotation:{set:(x:number,y:number,z:number)=>unknown}}){
  const b=id==='sheriff'?0:ads,lower=equip*equip*(3-2*equip);
@@ -34,9 +37,9 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
   // changing the gameplay camera, zoom, trajectory or authored hand anatomy.
   const h=VIEWMODEL_HIP.operator;
   out.position.set(h.x*(1-b)-swayX*.45*(1-b),h.y+(-.175-h.y)*b-swayY*.45*(1-b)+bob-lower*.3,h.z+(-.94-h.z)*b+kick*.028);
-  out.rotation.set(kick*.044-reload*.15+lower*.65,h.yaw*(1-b),-reload*.35+h.roll*(1-b));return;
+  out.rotation.set(kick*.044-reload*.15+lower*.65+h.pitch*(1-b),h.yaw*(1-b),-reload*.35+h.roll*(1-b));return;
  }
  const h=VIEWMODEL_HIP[id];
  out.position.set(h.x*(1-b)-swayX*.55*(1-b),h.y+(VIEWMODEL_ADS.y-h.y)*b-swayY*.55*(1-b)+bob-lower*.3,h.z+(VIEWMODEL_ADS.z-h.z)*b+kick*(id==='sheriff'?.068:.023));
- out.rotation.set(kick*(id==='sheriff'?.29:.03)*(1-b*.7)-reload*.17+lower*.65,h.yaw*(1-b),-reload*.44+h.roll*(1-b));
+ out.rotation.set(kick*(id==='sheriff'?.29:.03)*(1-b*.7)-reload*.17+lower*.65+h.pitch*(1-b),h.yaw*(1-b),-reload*.44+h.roll*(1-b));
 }
