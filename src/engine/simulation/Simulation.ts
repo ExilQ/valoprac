@@ -1,3 +1,5 @@
+import {square} from '../math/deterministic';
+import {bindMathMode,CURRENT_MATH_MODE,enterPortableMath,exitPortableMath,type MathMode} from '../math/deterministic';
 import {validateSessionOptions,type SimulationOptions} from '../../training/platform/SessionOptions';
 import {Exercises} from '../../training/exercises/Exercises';
 import {compileScenario,selectScenarioPlacements} from '../../training/scenarios/compile';
@@ -49,14 +51,21 @@ export const DETAIL_LIMIT=2048;
 const DEG=Math.PI/180;
 /** audio-v8: the push-off of a jump, heard like a footstep. */
 export interface JumpSoundEvent extends FootstepEvent {kind:'jump';}
-export class Simulation {
+/** The simulation proper. Use `Simulation`, which runs it under its math mode. */
+class SimulationCore {
   readonly options:SimulationOptions;readonly scenario:CompiledScenario|null;exercise:Exercises|null=null;readonly movementPractice=new MovementPractice();private practiceBounds:readonly number[]=[];
   readonly renderedTargets=new RenderedTargets();private pendingFireFrame:RenderedTargetFrame|undefined;private pendingFireStamp:number|null=null;
   captureFireView(stamp:number){this.pendingFireStamp=stamp;this.pendingFireFrame=this.renderedTargets.copyForShot(stamp);}
   clearFireView(){this.pendingFireFrame=undefined;this.pendingFireStamp=null;}
   defenders:DefenderAI|null=null;lifeGeneration=0;private retrySignature='';
   /** 12.53 1:1 duel: round recorder and the time the next round starts. */
-  duel:DuelRecorder|null=null;private duelResetAt:number|null=null;private duelBriefed=false;onDuelRound?:()=>void;private readonly duelEye=new Vector3();private readonly duelView=new Vector3();private readonly duelHead=new Vector3();
+  duel:DuelRecorder|null=null;
+  private duelResetAt:number|null=null;
+  private duelBriefed=false;
+  onDuelRound?:()=>void;
+  private readonly duelEye=new Vector3();
+  private readonly duelView=new Vector3();
+  private readonly duelHead=new Vector3();
   clearMovementInput(){this.movement.clearJumpInput();}
  get scopeZoom(){return this.weaponId==='operator'?this.weapon.scopeZoom:1+(this.weapon.profile.adsZoom-1)*this.adsAmount;}
  get scopeLevel(){return this.weaponId==='operator'?this.weapon.scopeLevel:0;}
@@ -68,13 +77,29 @@ export class Simulation {
   /** audio-v8 jump push-off sounds (display journal; bots hear them through `hear`). */
   onJump:((event:JumpSoundEvent)=>void)|null=null;jumpSounds:JumpSoundEvent[]=[];jumpSoundEvents=0;silentJumps=0;
 
-  operatorStats={scopedShots:0,scopedHits:0,unscopedShots:0,unscopedHits:0,holdingSeconds:0,scopeTransitions:0,recoverySamples:0,recoverySum:0,highGroundShots:0,highGroundHits:0,missedRecoverySeconds:0};private operatorLastShot:number|null=null;
+  operatorStats={scopedShots:0,scopedHits:0,unscopedShots:0,unscopedHits:0,holdingSeconds:0,scopeTransitions:0,recoverySamples:0,recoverySum:0,highGroundShots:0,highGroundHits:0,missedRecoverySeconds:0};
+  private operatorLastShot:number|null=null;
   private emptySummary=summarize([],[],[],{samples:0,onHead:0,errorSquared:0});
-  stats=new LifetimeStats();ads=false;adsAmount=0;previousAdsAmount=0;weapons:Record<WeaponId,Weapon>;time=0;ticks=0;running=false;completed=false;movement=new Movement();braking=new Braking();weapon:Weapon;
+  stats=new LifetimeStats();
+  ads=false;
+  adsAmount=0;
+  previousAdsAmount=0;
+  weapons:Record<WeaponId,Weapon>;
+  time=0;
+  ticks=0;
+  running=false;
+  completed=false;
+  movement=new Movement();
+  braking=new Braking();
+  weapon:Weapon;
   yaw=0;pitch=0;targets:Target[]=[];shots:ShotEvent[]=[];kills:KillEvent[]=[];reactions:DirectionResponse[]=[];
   tracking={samples:0,onHead:0,errorSquared:0};lastHitAt=-100;lastHit='miss';lastEarlyAt=-100;lastShotAt=-100;
   origin=new Vector3();direction=new Vector3();ray=new Ray();hit:HitResult={zone:'miss',target:null,point:new Vector3(),distance:150};
-  private exposureLabels:string[]=[];private readyAt=(id:number)=>(this.targets[id]?.spawnAt??0)+BOT_DIFFICULTY[this.settings.botDifficulty].reaction;private rng:SeededRandom;private targetPoint=new Vector3();private targetDirection=new Vector3();
+  private exposureLabels:string[]=[];
+  private readyAt=(id:number)=>(this.targets[id]?.spawnAt??0)+BOT_DIFFICULTY[this.settings.botDifficulty].reaction;
+  private rng:SeededRandom;
+  private targetPoint=new Vector3();
+  private targetDirection=new Vector3();
   onShot:((shot:ShotEvent)=>void)|null=null;onKill:(()=>void)|null=null;onFinish:(()=>void)|null=null;
   /** Knife attacks: readiness, last attack and a presentation callback. Melee never creates a ShotEvent. */
   meleeReadyAt=0;meleeSerial=0;lastMelee:MeleeEvent|null=null;onMelee:((event:MeleeEvent)=>void)|null=null;
@@ -82,34 +107,67 @@ export class Simulation {
   private pendingBrakeShot:ShotEvent|null=null;
   private physicsTransitions:{time:number;profile:string;preset:string|null}[]=[];
   constructor(public mode:Mode,public weaponId:WeaponId,public settings:Settings,options:SimulationOptions={},readonly rules:SimulationRulesId=CURRENT_SIMULATION_RULES,
-    readonly characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY){
+    readonly characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,
+    /** 12.61: new sessions (current rules) run on portable math; historical rule sets and replays recorded before keep 'native'. */
+    readonly math:MathMode=defaultMathFor(rules)){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
     if(this.scenario)this.weaponId=this.scenario.weapon;
     this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),bindings:{...settings.bindings}};
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
-    this.practiceMap=mode==='free'?settings.practiceMap:'range';this.settings.practiceMap=this.practiceMap;this.obstacles=obstaclesFor(this.practiceMap);this.movement.obstacles=this.obstacles;this.movement.configurePhysics(this.settings,0);
+    this.practiceMap=mode==='free'?settings.practiceMap:'range';
+    this.settings.practiceMap=this.practiceMap;
+    this.obstacles=obstaclesFor(this.practiceMap);
+    this.movement.obstacles=this.obstacles;
+    this.movement.configurePhysics(this.settings,0);
     this.physicsTransitions.push({time:0,profile:this.movement.profile.id,preset:this.movement.profile.preset});
     this.footsteps=new Footsteps(footstepProfile(this.settings));this.footsteps.onStep=e=>{
       if(this.rules==='legacy-v2')e.material=this.practiceMap==='complex'?zoneAt(e.position)?.material:undefined;
       else{e.surfaceId=resolveGroundSurface(this.practiceMap,this.obstacles,e.position,this.rules,this.movement.profile);e.material=SURFACES[e.surfaceId].footstepSoundProfile;}
       this.hearing?.hear(e);this.angles?.hear(e);this.defenders?.hear(e);this.onFootstep?.(e);
     };
-    this.landings.resetEncounter(this.movement);this.landings.onLanding=e=>{if(this.rules!=='legacy-v2'){e.surfaceId=resolveGroundSurface(this.practiceMap,this.obstacles,e.position,this.rules,this.movement.profile);e.material=SURFACES[e.surfaceId].footstepSoundProfile;}this.hearing?.hear(e);this.angles?.hear(e);this.defenders?.hear(e);this.onLanding?.(e);};
+    this.landings.resetEncounter(this.movement);
+    this.landings.onLanding=e=>{if(this.rules!=='legacy-v2'){e.surfaceId=resolveGroundSurface(this.practiceMap,this.obstacles,e.position,this.rules,this.movement.profile);
+      e.material=SURFACES[e.surfaceId].footstepSoundProfile;}
+      this.hearing?.hear(e);
+      this.angles?.hear(e);
+      this.defenders?.hear(e);
+      this.onLanding?.(e);};
     if(this.practiceMap==='tactical'){this.movement.position.set(-7,0,13);this.movement.previous.copy(this.movement.position);}
 
-    this.level=levelFor(this.practiceMap);this.exposureLabels=this.level?.angles.map(a=>a.label)??[];if(this.level){this.yaw=this.level.entryYaw??0;this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);this.movement.previous.copy(this.movement.position);}
+    this.level=levelFor(this.practiceMap);
+    this.exposureLabels=this.level?.angles.map(a=>a.label)??[];
+    if(this.level){this.yaw=this.level.entryYaw??0;
+      this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
+      this.movement.previous.copy(this.movement.position);}
     this.tap=new TapDrill(settings.drill);
-    const profiles=weaponProfilesFor(usesCurrentWeapons(rules));this.weapons=Object.fromEntries(EQUIP_ORDER.map((id,i)=>[id,new Weapon(profiles[id],settings.seed+i*907)])) as Record<WeaponId,Weapon>;this.weapon=this.weapons[weaponId];this.configureAmmo();this.rng=new SeededRandom(settings.seed^0xF91);
+    const profiles=weaponProfilesFor(usesCurrentWeapons(rules));
+    this.weapons=Object.fromEntries(EQUIP_ORDER.map((id,i)=>[id,new Weapon(profiles[id],settings.seed+i*907)])) as Record<WeaponId,Weapon>;
+    this.weapon=this.weapons[weaponId];
+    this.configureAmmo();
+    this.rng=new SeededRandom(settings.seed^0xF91);
     for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:MODES[mode].count);i++){
-      const behavior=mode==='tracking'||mode==='free'||settings.drill==='stopMoving'?settings.behavior:'stationary';const t=new Target(i,behavior,new SeededRandom(settings.seed+i*139+1),this.characterGeometry);this.targets.push(t);if(this.practiceMap!=='tactical')this.spawn(t);if(mode==='free'){t.enabled=i<Math.min(settings.targetCount,settings.behavior==='peek'?1:12)&&!settings.analysisWall;t.active=t.enabled;}
+      const behavior=mode==='tracking'||mode==='free'||settings.drill==='stopMoving'?settings.behavior:'stationary';
+      const t=new Target(i,behavior,new SeededRandom(settings.seed+i*139+1),this.characterGeometry);
+      this.targets.push(t);
+      if(this.practiceMap!=='tactical')this.spawn(t);
+      if(mode==='free'){t.enabled=i<Math.min(settings.targetCount,settings.behavior==='peek'?1:12)&&!settings.analysisWall;
+        t.active=t.enabled;}
     }
     this.exposure=new Exposure(this.targets.length);
     const drillKind=(courseFor(this.practiceMap) as {drill?:import('../../config/mapCourses').FundamentalsDrillKind}|undefined)?.drill;
-    if(this.level&&!this.scenario&&drillKind){this.drill=new FundamentalsDrill(drillKind,this.level,this.targets,new SeededRandom(settings.seed^0xD411));this.drill.onRoundReset=()=>this.restartDrillRound();this.drill.reset(this.time);}
-    if(this.level&&!this.scenario&&!this.drill&&this.practiceMap!=='complex'){this.angles=new AngleTraining(this.level,this.targets,new SeededRandom(settings.seed^0xA661),this.settings);this.resetTargets();}
-    if(!this.scenario&&this.practiceMap==='complex'){const zone=zoneForScenario(settings.peekScenario);if(zone){this.movement.position.set(zone.entry.x,zone.entry.y,zone.entry.z);this.movement.previous.copy(this.movement.position);this.yaw=zone.center.z>0?Math.PI:0;}this.resetTargets();this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level!.spawn,settings.seed,activeAngles(settings.peekScenario).slice(0,settings.targetCount));}
+    if(this.level&&!this.scenario&&drillKind){this.drill=new FundamentalsDrill(drillKind,this.level,this.targets,new SeededRandom(settings.seed^0xD411));
+      this.drill.onRoundReset=()=>this.restartDrillRound();
+      this.drill.reset(this.time);}
+    if(this.level&&!this.scenario&&!this.drill&&this.practiceMap!=='complex'){this.angles=new AngleTraining(this.level,this.targets,new SeededRandom(settings.seed^0xA661),this.settings);
+      this.resetTargets();}
+    if(!this.scenario&&this.practiceMap==='complex'){const zone=zoneForScenario(settings.peekScenario);
+      if(zone){this.movement.position.set(zone.entry.x,zone.entry.y,zone.entry.z);
+      this.movement.previous.copy(this.movement.position);
+      this.yaw=zone.center.z>0?Math.PI:0;}
+      this.resetTargets();
+      this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level!.spawn,settings.seed,activeAngles(settings.peekScenario).slice(0,settings.targetCount));}
     if(this.practiceMap==='tactical'){this.hearing=new TacticalHearing(this.targets,new SeededRandom(settings.seed^0xF007));this.resetTargets();}
     if(this.level&&!this.scenario&&!this.drill&&this.level.angles.length&&this.practiceMap!=='complex')this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level.spawn,settings.seed,this.level.angles);
     const minX=Math.min(...this.obstacles.map(o=>o.box.min.x)),minZ=Math.min(...this.obstacles.map(o=>o.box.min.z));
@@ -163,7 +221,10 @@ export class Simulation {
    * so the player cannot pre-aim the exact same pixel every time. */
   private respawnBot(t:Target){
     // Angle-only maps reuse their own spawn, which also resets the bot's memory.
-    if(!this.defenders&&this.angles){this.angles.spawn(t,this.time,this.rules);if(!t.active&&t.enabled){const a=this.level!.angles[t.id];t.spawn(a.position.x,a.position.z,this.time,a.position.y);}return;}
+    if(!this.defenders&&this.angles){this.angles.spawn(t,this.time,this.rules);
+      if(!t.active&&t.enabled){const a=this.level!.angles[t.id];
+      t.spawn(a.position.x,a.position.z,this.time,a.position.y);}
+      return;}
     const post=this.practiceMap==='complex'?activeAngles(this.settings.peekScenario).slice(0,this.settings.targetCount)[t.id]:this.level?.angles[t.id];
     if(!post){t.enabled=false;return;}
     const options=[post.position,...(post.alternatives??[])].filter(p=>standingSpace(this.obstacles,p,.4));
@@ -177,7 +238,10 @@ export class Simulation {
   /** Footstep audibility threshold for this tick. audio-v8 scales it with the
    * held weapon's run speed, so walking is silent with every weapon (knife
    * walking is 3.24 m/s, above the rifle-based 2.7 m/s). */
-  get footstepAudibleVelocity(){const base=this.footsteps.profile.audibleVelocity;if(!usesAudioRules(this.rules))return base;const reference=this.movement.weaponSpeedReference;return base*(this.weapon.profile.movementSpeed??reference)/reference;}
+  get footstepAudibleVelocity(){const base=this.footsteps.profile.audibleVelocity;
+    if(!usesAudioRules(this.rules))return base;
+    const reference=this.movement.weaponSpeedReference;
+    return base*(this.weapon.profile.movementSpeed??reference)/reference;}
   /** audio-v8: a jump pushes off audibly, unless the player was already
    * crouched (depth at takeoff >= silentTakeoffCrouch). */
   private emitJumpSound(){
@@ -225,16 +289,44 @@ export class Simulation {
   get bulletYaw(){return this.yaw+this.weapon.recoil.yaw*DEG;}
   get bulletPitch(){return this.pitch+this.weapon.recoil.pitch*DEG;}
   viewDirection(out:Vector3){const y=this.viewYaw,p=this.viewPitch;return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
+  /** One fixed 1/120 s tick. The phases run in this exact order; replay checksums depend on it. */
   step(dt:number,input:InputState){
     if(!this.running||this.completed)return;
     this.ticks++;this.time=this.ticks*dt;
-    // 12.53 duel: between rounds the player is frozen; then both sides reset.
-    if(this.duel&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt){this.duelResetAt=null;this.resetEncounter();this.duelBriefed=false;this.duel.roundStarted(this.time);this.onDuelRound?.();}else input=emptyInput();}
+    input=this.stepRoundGate(input);
     this.currentInput=input;
+    this.stepAim(dt,input);
+    this.stepMovement(dt,input);
+    this.settlePendingBrakeShot();
+    this.stepTargets(dt);
+    if(this.stepCombat(dt))return;
+    this.stepWeapons(dt,input);
+    input.jump=false;input.jumpPresses=0;input.reload=false;input.firePresses=0;input.scopePresses=0;input.zoomPresses=0;
+    this.exercise?.afterStep(this,dt);
+    const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
+    if(this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit){this.completed=true;this.running=false;this.onFinish?.();}
+  }
+  /** Duel: between rounds the player is frozen, then both sides reset. */
+  private stepRoundGate(input:InputState):InputState{
+    // 12.53 duel: between rounds the player is frozen; then both sides reset.
+    if(this.duel&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt){this.duelResetAt=null;
+      this.resetEncounter();
+      this.duelBriefed=false;
+      this.duel.roundStarted(this.time);
+      this.onDuelRound?.();}else input=emptyInput();}
+    return input;
+  }
+  /** Scope, ADS state and the ADS blend. */
+  private stepAim(dt:number,input:InputState){
     this.weapon.configureScope(this.settings);this.weapon.updateScope(this.time,dt,input);
     const wasAds=this.ads;this.ads=(this.weaponId==='operator'?this.weapon.ads:input.ads&&this.weapon.profile.adsZoom>1)&&this.weapon.reloadingUntil===null&&this.time>=this.weapon.equipUntil;
-    if(wasAds!==this.ads){this.adsChangedAt=this.time;if(this.weaponId==='operator'&&this.ads)this.operatorStats.scopeTransitions++;}if(this.weaponId==='operator'&&this.ads&&this.movement.speed<.1&&this.movement.grounded)this.operatorStats.holdingSeconds+=dt;
+    if(wasAds!==this.ads){this.adsChangedAt=this.time;
+      if(this.weaponId==='operator'&&this.ads)this.operatorStats.scopeTransitions++;}
+    if(this.weaponId==='operator'&&this.ads&&this.movement.speed<.1&&this.movement.grounded)this.operatorStats.holdingSeconds+=dt;
     this.previousAdsAmount=this.adsAmount;this.adsAmount+=(Number(this.ads)-this.adsAmount)*(1-Math.exp(-Math.log(10)/Math.max(.04,this.weapon.profile.adsTransition)*dt));
+  }
+  /** Movement, map transfers, scenario gates, landings, braking state, footsteps. */
+  private stepMovement(dt:number,input:InputState){
     this.movement.setWeaponContext(this.weaponId,this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference,this.ads);
     this.movement.speedModifier=(this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference)/this.movement.weaponSpeedReference*(this.ads?this.weapon.profile.adsMoveModifier:1);
     const movementYaw=input.movementYaw??this.yaw;
@@ -262,6 +354,9 @@ export class Simulation {
     }if(this.movement.speed<=.035&&this.movement.grounded){this.stoppedAt??=this.time;}else this.stoppedAt=null;
     this.footsteps.step(this.movement,input.walk,dt,this.time,this.footstepAudibleVelocity);
     if(this.movement.jumpCount>jumpsBefore&&usesAudioRules(this.rules))this.emitJumpSound();
+  }
+  /** Completes the braking record of the last shot once the stop is known. */
+  private settlePendingBrakeShot(){
     const pending=this.pendingBrakeShot,b=this.braking;
     if(pending&&pending.releaseTime===b.releaseTime){
       pending.brakingKind=b.kind;
@@ -269,6 +364,9 @@ export class Simulation {
       if(b.fullDuration!==null)pending.decelerationDuration=b.fullDuration;
       if(pending.thresholdDelta!==null&&pending.decelerationDuration!==null){this.stats.settleBrake(pending);this.pendingBrakeShot=null;}
     }else if(pending){this.stats.settleBrake(pending);this.pendingBrakeShot=null;}
+  }
+  /** Exercises, drills, facing and every bot's own step. */
+  private stepTargets(dt:number){
     this.exercise?.beforeTargets(this,dt);
     if(this.drill){this.origin.copy(this.movement.position);this.origin.y+=this.movement.eyeHeight;this.drill.step({time:this.time,eye:this.origin,direction:this.viewDirection(this.direction)},dt);}
     // 12.59 (field-agent-5): bots turn to face the player; defenders face their aim instead (DefenderAI).
@@ -276,18 +374,45 @@ export class Simulation {
     for(const t of this.targets){if(this.drill)break;t.difficulty=this.settings.botDifficulty;if(!t.enabled)continue;
       if(this.mode==='free'&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
       if(!t.active&&this.botsReturn&&this.time-t.deadAt>=this.settings.botRespawnDelay)this.respawnBot(t);
-      if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>(this.mode==='free'?this.settings.spawnInterval:0.55))this.spawn(t);if(this.defenders)continue;if(this.angles)this.angles.step(t,this.time,dt);else if(this.hearing)this.hearing.step(t,this.time,dt);else {t.step(this.time,dt);if(!standingSpace(this.obstacles,t.position,.4*t.scale)){t.position.copy(t.previous);t.velocity.set(0,0,0);t.direction*=-1;t.updatePose(this.time);}}
+      if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>(this.mode==='free'?this.settings.spawnInterval:0.55))this.spawn(t);
+      if(this.defenders)continue;
+      if(this.angles)this.angles.step(t,this.time,dt);else if(this.hearing)this.hearing.step(t,this.time,dt);else {t.step(this.time,dt);
+        if(!standingSpace(this.obstacles,t.position,.4*t.scale)){t.position.copy(t.previous);
+        t.velocity.set(0,0,0);
+        t.direction*=-1;
+        t.updatePose(this.time);}}
     }
+  }
+  /** Exercise hooks after the bots, defender AI and exposure. */
+  /** Returns true when the player died this tick, which ends the tick here. */
+  private stepCombat(dt:number):boolean{
     this.exercise?.afterTargets(this,dt);
-    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;this.exposure.values[i]=value;this.exposure.max=Math.max(this.exposure.max,value);}if(this.duel)this.sampleDuel();if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}}else if(this.defenders.death){const d=this.defenders.death;this.exposure.death={bot:d.bot,angle:`${d.weapon} · ${d.region}`,duration:d.duration,time:d.time,player:d.player,defender:d.defender};this.exposure.deaths=this.defenders.report.deaths;this.running=false;return;}}
-    if(this.level&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,this.readyAt,this.rules);if(this.exposure.death){this.running=false;return;}}
-    this.currentInput=input;if(this.weaponId==='knife')this.stepKnife(input);else{const originalAds=input.ads;input.ads=this.ads;this.weapon.step(this.time,dt,input,this.fireShot);input.ads=originalAds;}this.clearFireView();
+    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});
+      for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;
+      this.exposure.values[i]=value;
+      this.exposure.max=Math.max(this.exposure.max,value);}
+      if(this.duel)this.sampleDuel();
+      if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);
+      this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}}else if(this.defenders.death){const d=this.defenders.death;
+      this.exposure.death={bot:d.bot,angle:`${d.weapon} · ${d.region}`,duration:d.duration,time:d.time,player:d.player,defender:d.defender};
+      this.exposure.deaths=this.defenders.report.deaths;
+      this.running=false;
+      return true;}}
+    if(this.level&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,this.readyAt,this.rules);
+      if(this.exposure.death){this.running=false;
+      return true;}}
+    return false;
+  }
+  /** The equipped weapon fires/recovers; holstered weapons recover; tracking samples. */
+  private stepWeapons(dt:number,input:InputState){
+    this.currentInput=input;
+    if(this.weaponId==='knife')this.stepKnife(input);else{const originalAds=input.ads;
+      input.ads=this.ads;
+      this.weapon.step(this.time,dt,input,this.fireShot);
+      input.ads=originalAds;}
+    this.clearFireView();
     for(const id of WEAPON_ORDER){if(id!==this.weaponId){const w=this.weapons[id];w.recoil.recover(dt,w.profile,this.time-w.lastShot);w.bloom=Math.max(0,w.bloom-w.profile.bloomRecovery*dt);}}
     if(this.mode==='tracking'||this.mode==='free')this.sampleTracking();
-    input.jump=false;input.jumpPresses=0;input.reload=false;input.firePresses=0;input.scopePresses=0;input.zoomPresses=0;
-    this.exercise?.afterStep(this,dt);
-    const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
-    if(this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit){this.completed=true;this.running=false;this.onFinish?.();}
   }
   private fireShot=()=>{
     const frame=this.pendingFireStamp!==null?this.pendingFireFrame:this.renderedTargets.forShot();
@@ -305,10 +430,15 @@ export class Simulation {
     const t=this.hit.target,b=this.braking,shown=t&&frame?poseForTarget(t,frame):undefined,targetPosition=t?(shown?.position??t.position):null;
     const episode=b.active&&!b.shotRecorded&&b.releaseTime!==null;
     let angularError:number|null=null;
-    if(t){headPositionInFrame(t,frame,this.targetPoint);this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();angularError=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;}
+    if(t){headPositionInFrame(t,frame,this.targetPoint);
+      this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();
+      angularError=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;}
     else if(this.mode==='spray'){this.targetDirection.set(0,1.64,-30).sub(this.origin).normalize();angularError=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;}
     if(angularError===null){
-      for(const candidate of this.targets){if(!headPositionInFrame(candidate,frame,this.targetPoint))continue;this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();const error=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;angularError=angularError===null?error:Math.min(angularError,error);}
+      for(const candidate of this.targets){if(!headPositionInFrame(candidate,frame,this.targetPoint))continue;
+        this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();
+        const error=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;
+        angularError=angularError===null?error:Math.min(angularError,error);}
     }
     const s:ShotEvent={timestamp:this.time,lifeGeneration:this.lifeGeneration,targetPoseSource:frame?'rendered-frame':'simulation',renderedFrameTime:frame?.submittedAt,inputTime:this.pendingFireStamp??undefined,weapon:this.weaponId as GunId,damage:damageAt(w.profile,this.hit.zone,this.hit.distance)*(this.hit.penetrationScale??1),penetratedLayers:this.hit.penetratedLayers??0,penetrationSegments:this.hit.segments??[],penetrationStop:this.hit.stopReason,ads:this.ads,scopeZoom:this.scopeZoom,recoveryUntil:this.time+1/w.profile.fireRate,accuracyState:!m.grounded?'airborne':this.time-m.landedAt<(this.weaponId==='operator'?.225:.09)?'landing':(this.weaponId==='operator'?m.speed<=5.13*.72*.15:m.accurate)?(m.crouch>0.5?'crouching':'stationary'):m.crouch>0.5?'crouchMoving':this.braking.active?'braking':this.currentInput.walk?'walking':'running',horizontalDirection:w.recoil.horizontalDirection,shotIndex:w.shotIndex,magazineShot:w.magazineShot,firstShot:first,
       adsTransition:this.ads?this.time-this.adsChangedAt:undefined,targetElevation:targetPosition?targetPosition.y-m.position.y:undefined,stoppedFor:this.stoppedAt===null?0:this.time-this.stoppedAt,position:{x:m.position.x,y:m.position.y,z:m.position.z},velocity:{x:m.velocity.x,y:m.velocity.y,z:m.velocity.z},direction:{x:this.direction.x,y:this.direction.y,z:this.direction.z},aim:{yaw:this.yaw,pitch:this.pitch},
@@ -316,16 +446,50 @@ export class Simulation {
       playerCompensation:{pitch:compensationPitch,yaw:compensationYaw},accurate:reference?m.accurate&&this.time-m.landedAt>=VALORANT_REFERENCE.landing.seconds&&(this.weaponId!=='operator'||this.ads&&w.scopeAmount>.98):this.weaponId==='operator'?this.ads&&w.scopeAmount>.98&&m.grounded&&m.speed<=5.13*.72*.15&&this.time-m.landedAt>=.225:m.accurate,releaseTime:episode?b.releaseTime:null,thresholdDelta:episode&&b.thresholdTime!==null?this.time-b.thresholdTime:null,brakingKind:episode?b.kind:null,initialSpeed:episode?b.initialSpeed:null,brakingDuration:episode?b.duration:null,decelerationDuration:episode?b.fullDuration:null,
       movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError};
     if(episode){b.shotRecorded=true;if(s.thresholdDelta===null||s.decelerationDuration===null)this.pendingBrakeShot=s;else this.stats.settleBrake(s);}
-    if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));if(s.ads){o.scopedShots++;o.scopedHits+=hit;}else{o.unscopedShots++;o.unscopedHits+=hit;}if(this.operatorLastShot!==null){o.recoverySamples++;o.recoverySum+=this.time-this.operatorLastShot;}this.operatorLastShot=this.time;if(!hit)o.missedRecoverySeconds+=1/w.profile.fireRate;if((s.targetElevation??0)>.4){o.highGroundShots++;o.highGroundHits+=hit;}}
-    this.defenders?.shot(s);this.hearGunfire();this.tap.shot(s,b.initialVX);this.stats.shot(s);this.shots.push(s);this.duel?.shot(s);if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);this.lastShotAt=this.time;
+    if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));
+      if(s.ads){o.scopedShots++;
+      o.scopedHits+=hit;}else{o.unscopedShots++;
+      o.unscopedHits+=hit;}
+      if(this.operatorLastShot!==null){o.recoverySamples++;
+      o.recoverySum+=this.time-this.operatorLastShot;}
+      this.operatorLastShot=this.time;
+      if(!hit)o.missedRecoverySeconds+=1/w.profile.fireRate;
+      if((s.targetElevation??0)>.4){o.highGroundShots++;
+      o.highGroundHits+=hit;}}
+    this.defenders?.shot(s);
+    this.hearGunfire();
+    this.tap.shot(s,b.initialVX);
+    this.stats.shot(s);
+    this.shots.push(s);
+    this.duel?.shot(s);
+    if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);
+    this.lastShotAt=this.time;
     if(!m.accurate)this.lastEarlyAt=this.time;
-    if(t){if(!t.reactionRecorded&&this.time-t.changeAt>=0&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});if(this.reactions.length>256)this.reactions.shift();t.reactionRecorded=true;}this.lastHitAt=this.time;this.lastHit=s.hit;t.health-=s.damage??0;const rule=this.mode==='free'?this.settings.eliminationRule:'head';if(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0){
+    if(t){if(!t.reactionRecorded&&this.time-t.changeAt>=0&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});
+      if(this.reactions.length>256)this.reactions.shift();
+      t.reactionRecorded=true;}
+      this.lastHitAt=this.time;
+      this.lastHit=s.hit;
+      t.health-=s.damage??0;
+      const rule=this.mode==='free'?this.settings.eliminationRule:'head';
+      if(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0){
       this.eliminateTarget(t);
     }t.shotsReceived++;}
     this.onShot?.(s);
   };
   private eliminateTarget(t:Target){
-    const kill={timestamp:this.time,targetId:t.id,generation:t.generation,elapsed:this.time-t.spawnAt,firstShot:t.shotsReceived===0};this.kills.push(kill);this.stats.kill(kill);if(this.kills.length>256)this.kills.shift();t.eliminate(this.time);this.angles?.eliminated(t.id);this.drill?.eliminated(t,this.time);this.defenders?.eliminated(t.id);if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);this.onKill?.();
+    const kill={timestamp:this.time,targetId:t.id,generation:t.generation,elapsed:this.time-t.spawnAt,firstShot:t.shotsReceived===0};
+    this.kills.push(kill);
+    this.stats.kill(kill);
+    if(this.kills.length>256)this.kills.shift();
+    t.eliminate(this.time);
+    this.angles?.eliminated(t.id);
+    this.drill?.eliminated(t,this.time);
+    this.defenders?.eliminated(t.id);
+    if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);
+      this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
+    if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);
+    this.onKill?.();
   }
   /** Hold primary fire to keep slashing; secondary fire (the scope input) stabs.
    * Both wait for the equip animation and the previous attack's recovery. */
@@ -386,12 +550,28 @@ export class Simulation {
     const hit=castShot(this.ray,this.targets,this.hit,this.obstacles,frame),onHead=hit.zone==='head';
     for(const t of this.targets){if(!headPositionInFrame(t,frame,this.targetPoint))continue;this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();
       const angle=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1));nearestError=Math.min(nearestError,angle/DEG);
-      if(onHead&&hit.target===t&&!t.reactionRecorded&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});t.reactionRecorded=true;if(this.reactions.length>256)this.reactions.shift();}
+      if(onHead&&hit.target===t&&!t.reactionRecorded&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});
+        t.reactionRecorded=true;
+        if(this.reactions.length>256)this.reactions.shift();}
     }
-    if(Number.isFinite(nearestError)){this.tracking.samples++;this.tracking.errorSquared+=nearestError**2;if(onHead)this.tracking.onHead++;}
+    if(Number.isFinite(nearestError)){this.tracking.samples++;this.tracking.errorSquared+=square(nearestError);if(onHead)this.tracking.onHead++;}
   }
-  configureAmmo(){for(const id of WEAPON_ORDER){const w=this.weapons[id];if(usesReferenceRules(this.rules))w.holdBloomWhileFiring=true;else delete w.holdBloomWhileFiring;w.infiniteReserve=this.settings.infiniteReserve;w.autoReload=this.settings.autoReload;if(this.settings.infiniteMagazine){w.infiniteMagazine=true;w.ammo=w.profile.magazine;w.reloadingUntil=null;}else delete w.infiniteMagazine;}}
-  switchWeapon(id:WeaponId){this.clearFireView();if(id===this.weaponId)return;this.meleeReadyAt=0;const old=this.weapon;old.reloadingUntil=null;this.weaponId=id;this.weapon=this.weapons[id];this.ads=false;this.weapon.equip(this.time);}
+  configureAmmo(){for(const id of WEAPON_ORDER){const w=this.weapons[id];
+    if(usesReferenceRules(this.rules))w.holdBloomWhileFiring=true;else delete w.holdBloomWhileFiring;
+    w.infiniteReserve=this.settings.infiniteReserve;
+    w.autoReload=this.settings.autoReload;
+    if(this.settings.infiniteMagazine){w.infiniteMagazine=true;
+    w.ammo=w.profile.magazine;
+    w.reloadingUntil=null;}else delete w.infiniteMagazine;}}
+  switchWeapon(id:WeaponId){this.clearFireView();
+    if(id===this.weaponId)return;
+    this.meleeReadyAt=0;
+    const old=this.weapon;
+    old.reloadingUntil=null;
+    this.weaponId=id;
+    this.weapon=this.weapons[id];
+    this.ads=false;
+    this.weapon.equip(this.time);}
   configure(patch:Partial<Settings>){
     const targetChange=['targetCount','targetSize','targetSpeed','targetDistance','spawnInterval','behavior','analysisWall','peekScenario','randomDefenders','defenderWeapon','botMovement'].some(k=>k in patch&&(patch as unknown as Record<string,unknown>)[k]!== (this.settings as unknown as Record<string,unknown>)[k]);
     const bufferChanged=patch.jumpBufferMs!==undefined&&patch.jumpBufferMs!==this.settings.jumpBufferMs;
@@ -403,9 +583,40 @@ export class Simulation {
       if(this.currentInput){Object.assign(this.currentInput,emptyInput());delete this.currentInput.movementYaw;delete this.currentInput.jumpRequestedAt;}
       this.physicsTransitions.push({time:this.time,profile:this.movement.profile.id,preset:this.movement.profile.preset});if(this.physicsTransitions.length>32)this.physicsTransitions.shift();
     }else if(bufferChanged)this.movement.clearJumpInput();
-    this.settings.practiceMap=this.practiceMap;this.footsteps.configure(footstepProfile(this.settings));this.configureAmmo();this.weapon.configureScope(this.settings);if(this.mode==='free'&&targetChange)this.resetTargets();
+    this.settings.practiceMap=this.practiceMap;
+    this.footsteps.configure(footstepProfile(this.settings));
+    this.configureAmmo();
+    this.weapon.configureScope(this.settings);
+    if(this.mode==='free'&&targetChange)this.resetTargets();
   }
-  resetTargets(){this.clearFireView();this.renderedTargets.clear();if(this.drill){this.drill.reset(this.time);return;}if(this.exercise){this.exercise.resetTargets(this);return;}if(this.scenario){this.applyScenarioTargets();return;}if(this.practiceMap==='complex'){const sectors=activeAngles(this.settings.peekScenario).slice(0,this.settings.targetCount);for(const t of this.targets){const a=sectors[t.id];t.enabled=!!a;t.active=!!a;if(!a)continue;const base=this.settings.randomDefenders&&a.alternatives?.length?a.alternatives[Math.floor(this.rng.next()*a.alternatives.length)]:a.position;const jitter=this.settings.randomDefenders?this.rng.range(-a.jitter,a.jitter):0;t.scale=1;t.spawn(base.x+jitter,base.z,this.time,base.y);}this.defenders?.setSectors(sectors);this.defenders?.retry();this.exposure?.reset();return;}this.exposure?.reset();this.angles?.reset();for(const t of this.targets){if(this.mode==='free'){t.behavior=this.settings.behavior;t.enabled=t.id<Math.min(this.settings.targetCount,this.hearing?5:this.settings.behavior==='peek'?1:12)&&!(this.settings.analysisWall&&!this.hearing);}if(this.angles)t.enabled=t.id<this.level!.angles.length;if(t.enabled)this.spawn(t);else t.active=false;}this.defenders?.retry();}
+  resetTargets(){this.clearFireView();
+    this.renderedTargets.clear();
+    if(this.drill){this.drill.reset(this.time);
+    return;}
+    if(this.exercise){this.exercise.resetTargets(this);
+    return;}
+    if(this.scenario){this.applyScenarioTargets();
+    return;}
+    if(this.practiceMap==='complex'){const sectors=activeAngles(this.settings.peekScenario).slice(0,this.settings.targetCount);
+    for(const t of this.targets){const a=sectors[t.id];
+    t.enabled=!!a;
+    t.active=!!a;
+    if(!a)continue;
+    const base=this.settings.randomDefenders&&a.alternatives?.length?a.alternatives[Math.floor(this.rng.next()*a.alternatives.length)]:a.position;
+    const jitter=this.settings.randomDefenders?this.rng.range(-a.jitter,a.jitter):0;
+    t.scale=1;
+    t.spawn(base.x+jitter,base.z,this.time,base.y);}
+    this.defenders?.setSectors(sectors);
+    this.defenders?.retry();
+    this.exposure?.reset();
+    return;}
+    this.exposure?.reset();
+    this.angles?.reset();
+    for(const t of this.targets){if(this.mode==='free'){t.behavior=this.settings.behavior;
+    t.enabled=t.id<Math.min(this.settings.targetCount,this.hearing?5:this.settings.behavior==='peek'?1:12)&&!(this.settings.analysisWall&&!this.hearing);}
+    if(this.angles)t.enabled=t.id<this.level!.angles.length;
+    if(t.enabled)this.spawn(t);else t.active=false;}
+    this.defenders?.retry();}
   retryTactical(){
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
@@ -438,8 +649,36 @@ export class Simulation {
     this.duel!.sample({time:this.time,weapon:this.weaponId,eye:{x:this.duelEye.x,y:this.duelEye.y,z:this.duelEye.z},view:{x:this.duelView.x,y:this.duelView.y,z:this.duelView.z},
       playerSpeed:Math.hypot(m.velocity.x,m.velocity.z),reloading:this.weapon.reloadingUntil!==null,bot,sees,health:this.defenders?.health??150});
   }
-  resetStatistics(){this.tap=new TapDrill(this.settings.drill);this.stats=new LifetimeStats();for(const key of Object.keys(this.operatorStats) as (keyof typeof this.operatorStats)[])this.operatorStats[key]=0;this.operatorLastShot=null;this.shots.length=0;this.kills.length=0;this.reactions.length=0;this.tracking={samples:0,onHead:0,errorSquared:0};this.pendingBrakeShot=null;}
+  resetStatistics(){this.tap=new TapDrill(this.settings.drill);
+    this.stats=new LifetimeStats();
+    for(const key of Object.keys(this.operatorStats) as (keyof typeof this.operatorStats)[])this.operatorStats[key]=0;
+    this.operatorLastShot=null;
+    this.shots.length=0;
+    this.kills.length=0;
+    this.reactions.length=0;
+    this.tracking={samples:0,onHead:0,errorSquared:0};
+    this.pendingBrakeShot=null;}
   hudSummary(){return this.stats.apply(this.emptySummary,this.pendingBrakeShot);}
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
   snapshot():SessionData{return {duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
+}
+
+let constructingMath:MathMode|null=null;
+function defaultMathFor(rules:SimulationRulesId):MathMode{return rules===CURRENT_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
+// Every method and getter runs under the instance's math mode; while the
+// constructor (and its field initialisers) runs, the mode being built is used.
+bindMathMode(SimulationCore,instance=>instance.math??constructingMath??CURRENT_MATH_MODE);
+
+/**
+ * 12.61: a simulation whose every step, method and construction runs under
+ * its math mode (engine/math/deterministic.ts), so a portable session gives
+ * the same result on Chrome, Firefox and Safari.
+ */
+export class Simulation extends SimulationCore {
+  constructor(...args:ConstructorParameters<typeof SimulationCore>){
+    const mode:MathMode=args[6]??defaultMathFor(args[4]??CURRENT_SIMULATION_RULES),outer=constructingMath;
+    constructingMath=mode;
+    if(mode!=='native')enterPortableMath(mode==='chromium');
+    try{super(...args);}finally{if(mode!=='native')exitPortableMath();constructingMath=outer;}
+  }
 }

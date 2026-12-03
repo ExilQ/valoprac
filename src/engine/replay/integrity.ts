@@ -1,9 +1,10 @@
+import type {MathMode} from '../math/deterministic';
 import {TRAINING_RULES} from '../simulation/trainingRules';
 import {AUDIO_RULES} from '../simulation/audioRules';
 import {CONSISTENCY_RULES,RECOVERY_GROUND_ACCELERATION} from '../simulation/consistencyRules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {courseFor,HISTORICAL_COURSE_TITLES} from '../../config/mapCourses';
-import {GAME_VERSION} from '../../aim/types';
+import {GAME_VERSION} from '../../config/version';
 import {MOVEMENT_PHYSICS_VERSION,MATERIALS_MOVEMENT_PHYSICS_VERSION,AIR_STEERING_MOVEMENT_PHYSICS_VERSION,VALORANT_BUNNY_HOP,VALORANT_AIR_STEERING,VALORANT_PHYSICS,CS2_PHYSICS,SOURCE_CLASSIC_PHYSICS} from '../../config/movement';
 import {WEAPONS,LEGACY_WEAPONS,WEAPON_ORDER} from '../../config/weapons';
 /** Firearm profiles in their original key order. The knife (12.21) is excluded
@@ -28,7 +29,12 @@ import {LEGACY_REPLAY_SIMULATION_VERSION,MATERIALS_REPLAY_SIMULATION_VERSION,AIR
 
 /** Non-cryptographic reproducibility checksum. It never authenticates an online
  * score: verification always re-executes the complete compatible simulation. */
-export function integrityHash(value:unknown){const text=JSON.stringify(value),length=text.length;let a=2166136261,b=5381;for(let i=0;i<length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}return(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');}
+export function integrityHash(value:unknown){const text=JSON.stringify(value),length=text.length;
+  let a=2166136261,b=5381;
+  for(let i=0;i<length;i++){const c=text.charCodeAt(i);
+  a=Math.imul(a^c,16777619);
+  b=Math.imul(b,33)^c;}
+  return(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');}
 const commonOmit=new Set(['onAction','onStep','onLanding','onFootstep','onShot','onKill','onFinish','root','upper','head','leftHip','rightHip','leftKnee','rightKnee','leftArm','rightArm','parts','node','inverse','collision','obstacles','settings','targets','profile','head','ray','hit','sectors','characterGeometry','gaitPhase','gaitClock','bodyYaw','lookYaw']);
 function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unknown {
  if(value===null||typeof value==='string'||typeof value==='boolean')return value;
@@ -56,7 +62,9 @@ function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unk
 /** Menu music (12.38) never affects the simulation, so it stays out of the
  * checksum: the same session hashes the same whatever track was playing. */
 const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance'] as const;
-function withoutPresentation(settings:Simulation['settings']){const copy:Record<string,unknown>={...settings};for(const k of PRESENTATION_ONLY)delete copy[k];return copy as unknown as Simulation['settings'];}
+function withoutPresentation(settings:Simulation['settings']){const copy:Record<string,unknown>={...settings};
+  for(const k of PRESENTATION_ONLY)delete copy[k];
+  return copy as unknown as Simulation['settings'];}
 export function deterministicState(s:Simulation){
  const raw=s as unknown as Record<string,unknown>,frame=s.renderedTargets.latest;
  const legacy=s.rules===LEGACY_SIMULATION_RULES,serialize=(v:unknown)=>state(v,0,new Set<object>(),legacy),profile={...s.movement.profile};
@@ -77,7 +85,8 @@ export function deterministicState(s:Simulation){
  // 12.27 renamed the tactical courses. Rules v2-v5 replays keep the title they
  // were recorded with inside the checksum state.
  const historical=!usesCurrentWeapons(s.rules)?HISTORICAL_COURSE_TITLES[s.practiceMap]:undefined;
- if(historical)for(const key of ['angles','drill'] as const){const level=(result as Record<string,unknown>)[key] as {level?:{title?:unknown}}|undefined;if(level?.level&&typeof level.level.title==='string')level.level.title=historical;}
+ if(historical)for(const key of ['angles','drill'] as const){const level=(result as Record<string,unknown>)[key] as {level?:{title?:unknown}}|undefined;
+   if(level?.level&&typeof level.level.title==='string')level.level.title=historical;}
  return result;
 }
 export function simulationChecksum(s:Simulation){return integrityHash(deterministicState(s));}
@@ -86,24 +95,28 @@ export function replayOutcome(s:Simulation):ReplayOutcome{return{checksum:simula
  * Legacy playback still executes the real engine with explicit retained rules. */
 const LEGACY_COMPATIBILITY=Object.freeze({gameVersion:'10.0.0',simulationVersion:LEGACY_REPLAY_SIMULATION_VERSION,movementVersion:'dual-movement-1.1.0',projectionVersion:'horizontal-angular-division-1',calibrationFingerprint:'b9c4ab53c0512d05'});
 export function replayCompatibility(rules:SimulationRulesId=CURRENT_SIMULATION_RULES,
- characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,mapId?:string){
+ characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,mapId?:string,math:MathMode='native'){
  if(rules===LEGACY_SIMULATION_RULES)return{...LEGACY_COMPATIBILITY};
  const surfaces=Object.entries(SURFACES).map(([id,s])=>({id,collisionFriction:s.collisionFriction,penetrationResistance:s.penetrationResistance,penetrationRetention:s.penetrationRetention,opaque:!!s.opaque,blocksSight:s.blocksSight,footstepSoundProfile:s.footstepSoundProfile}));
  const maps=['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang'].map(id=>({id,obstacles:obstaclesFor(id).map(o=>({min:o.box.min.toArray(),max:o.box.max.toArray(),kind:o.kind,ramp:o.ramp,material:o.material,surfaceId:o.surfaceId,groundSurfaceId:o.groundSurfaceId}))}));
  const materials=rules===MATERIALS_SIMULATION_RULES,steering=rules===AIR_STEERING_SIMULATION_RULES,bunnyHop=rules===BUNNY_HOP_SIMULATION_RULES,weaponsV6=rules===WEAPONS_SIMULATION_RULES,trainingV7=rules===TRAINING_SIMULATION_RULES,audioV8=rules===AUDIO_SIMULATION_RULES,consistencyV9=rules===CONSISTENCY_SIMULATION_RULES,accelerationV10=rules===ACCELERATION_SIMULATION_RULES,referenceV11=rules===REFERENCE_SIMULATION_RULES,brakingV12=rules===BRAKING_SIMULATION_RULES;
  const course=mapId?courseFor(mapId):undefined;
  const ground={base:BASE_GROUND_SURFACE,themed:THEMED_FLOOR_SURFACES,rangeMat:RANGE_MAT_SURFACE,complex:PEEK_ZONES.map(z=>({bounds:z.bounds,center:z.center,material:z.material}))};
- const characterIdentity=characterGeometry!==LEGACY_CHARACTER_GEOMETRY?{characterGeometryVersion:characterGeometry}:{};
+ const characterIdentity={...(characterGeometry!==LEGACY_CHARACTER_GEOMETRY?{characterGeometryVersion:characterGeometry}:{}),...(math==='portable-1'?{mathVersion:'portable-1' as const}:{})};
  return{...characterIdentity,gameVersion:GAME_VERSION,simulationVersion:materials?MATERIALS_REPLAY_SIMULATION_VERSION:steering?AIR_STEERING_REPLAY_SIMULATION_VERSION:bunnyHop?BUNNY_HOP_REPLAY_SIMULATION_VERSION:weaponsV6?WEAPONS_REPLAY_SIMULATION_VERSION:trainingV7?TRAINING_REPLAY_SIMULATION_VERSION:audioV8?AUDIO_REPLAY_SIMULATION_VERSION:consistencyV9?CONSISTENCY_REPLAY_SIMULATION_VERSION:accelerationV10?ACCELERATION_REPLAY_SIMULATION_VERSION:referenceV11?REFERENCE_REPLAY_SIMULATION_VERSION:brakingV12?BRAKING_REPLAY_SIMULATION_VERSION:REPLAY_SIMULATION_VERSION,movementVersion:materials?MATERIALS_MOVEMENT_PHYSICS_VERSION:steering?AIR_STEERING_MOVEMENT_PHYSICS_VERSION:MOVEMENT_PHYSICS_VERSION,projectionVersion:PROJECTION_CALIBRATION.version,calibrationFingerprint:integrityHash({...(!materials&&!steering?{tacticalBunnyHop:VALORANT_BUNNY_HOP}:{}),...(materials?{}:{tacticalAirSteering:VALORANT_AIR_STEERING}),...(course?{courseRules:1,entryYaw:course.entryYaw,coursePlan:course.rows,cell:course.cell,height:course.height,wall:course.wall,floor:course.floor,...('drill' in course?{drill:course.drill,drillVersion:1}:{})}:{}),...(usesTrainingRules(rules)?{trainingRules:TRAINING_RULES}:{}),...(usesAudioRules(rules)?{audioRules:AUDIO_RULES}:{}),...(usesConsistencyRules(rules)?{consistencyRules:CONSISTENCY_RULES}:{}),...(usesRecoveryAcceleration(rules)?{groundAcceleration:RECOVERY_GROUND_ACCELERATION}:{}),...(usesReferenceRules(rules)?{valorantReference:VALORANT_REFERENCE}:{}),...(usesBrakingRules(rules)?{crouchReference:CROUCH_REFERENCE}:{}),weapons:usesCurrentWeapons(rules)?FIREARM_PROFILES:LEGACY_FIREARM_PROFILES,physics:[VALORANT_PHYSICS,CS2_PHYSICS,SOURCE_CLASSIC_PHYSICS],bot:HELD_ANGLE_TIMING_CALIBRATION,surfaces,maps,ground,penetrationWeapons:PENETRATION_WEAPONS,footsteps:FOOTSTEP_BASELINE,...characterIdentity}),simulationRules:rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION,inputVersion:REPLAY_INPUT_VERSION,weaponVersion:REPLAY_WEAPON_VERSION};
 }
 export function replayRulesFor(header:ReplayHeader):SimulationRulesId {
- const rules=header.simulationVersion===LEGACY_REPLAY_SIMULATION_VERSION?LEGACY_SIMULATION_RULES:header.simulationVersion===MATERIALS_REPLAY_SIMULATION_VERSION?MATERIALS_SIMULATION_RULES:header.simulationVersion===AIR_STEERING_REPLAY_SIMULATION_VERSION?AIR_STEERING_SIMULATION_RULES:header.simulationVersion===BUNNY_HOP_REPLAY_SIMULATION_VERSION?BUNNY_HOP_SIMULATION_RULES:header.simulationVersion===WEAPONS_REPLAY_SIMULATION_VERSION?WEAPONS_SIMULATION_RULES:header.simulationVersion===TRAINING_REPLAY_SIMULATION_VERSION?TRAINING_SIMULATION_RULES:header.simulationVersion===AUDIO_REPLAY_SIMULATION_VERSION?AUDIO_SIMULATION_RULES:header.simulationVersion===CONSISTENCY_REPLAY_SIMULATION_VERSION?CONSISTENCY_SIMULATION_RULES:header.simulationVersion===ACCELERATION_REPLAY_SIMULATION_VERSION?ACCELERATION_SIMULATION_RULES:header.simulationVersion===REFERENCE_REPLAY_SIMULATION_VERSION?REFERENCE_SIMULATION_RULES:header.simulationVersion===BRAKING_REPLAY_SIMULATION_VERSION?BRAKING_SIMULATION_RULES:CURRENT_SIMULATION_RULES,expected=replayCompatibility(rules,replayCharacterGeometry(header),header.map);
+ const rules=header.simulationVersion===LEGACY_REPLAY_SIMULATION_VERSION?LEGACY_SIMULATION_RULES:header.simulationVersion===MATERIALS_REPLAY_SIMULATION_VERSION?MATERIALS_SIMULATION_RULES:header.simulationVersion===AIR_STEERING_REPLAY_SIMULATION_VERSION?AIR_STEERING_SIMULATION_RULES:header.simulationVersion===BUNNY_HOP_REPLAY_SIMULATION_VERSION?BUNNY_HOP_SIMULATION_RULES:header.simulationVersion===WEAPONS_REPLAY_SIMULATION_VERSION?WEAPONS_SIMULATION_RULES:header.simulationVersion===TRAINING_REPLAY_SIMULATION_VERSION?TRAINING_SIMULATION_RULES:header.simulationVersion===AUDIO_REPLAY_SIMULATION_VERSION?AUDIO_SIMULATION_RULES:header.simulationVersion===CONSISTENCY_REPLAY_SIMULATION_VERSION?CONSISTENCY_SIMULATION_RULES:header.simulationVersion===ACCELERATION_REPLAY_SIMULATION_VERSION?ACCELERATION_SIMULATION_RULES:header.simulationVersion===REFERENCE_REPLAY_SIMULATION_VERSION?REFERENCE_SIMULATION_RULES:header.simulationVersion===BRAKING_REPLAY_SIMULATION_VERSION?BRAKING_SIMULATION_RULES:CURRENT_SIMULATION_RULES,expected=replayCompatibility(rules,replayCharacterGeometry(header),header.map,replayMath(header));
  for(const key of Object.keys(expected) as (keyof typeof expected)[])if(header[key]!==expected[key])throw new ReplayError('현재 게임·물리·보정 버전과 호환되지 않는 리플레이입니다.');
  // A simulation-2 file cannot opt into new mechanics through optional metadata.
- if(rules===LEGACY_SIMULATION_RULES&&(header.simulationRules!==undefined&&header.simulationRules!==rules||header.materialPhysicsVersion!==undefined||header.inputVersion!==undefined||header.weaponVersion!==undefined||header.characterGeometryVersion!==undefined))throw new ReplayError('현재 게임·물리·보정 버전과 호환되지 않는 리플레이입니다.');
+ if(rules===LEGACY_SIMULATION_RULES&&(header.simulationRules!==undefined&&header.simulationRules!==rules||header.materialPhysicsVersion!==undefined||header.inputVersion!==undefined||header.weaponVersion!==undefined||header.characterGeometryVersion!==undefined||header.mathVersion!==undefined))throw new ReplayError('현재 게임·물리·보정 버전과 호환되지 않는 리플레이입니다.');
  return rules;
 }
 
+/** 12.61: the math the recording ran on. Pre-12.61 files used the browser's own Math. */
+export function replayMath(header:ReplayHeader):MathMode {
+ return header.mathVersion??'native';
+}
 export function replayCharacterGeometry(header:ReplayHeader):CharacterGeometryVersion {
  return header.characterGeometryVersion??LEGACY_CHARACTER_GEOMETRY;
 }
