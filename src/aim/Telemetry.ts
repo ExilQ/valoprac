@@ -7,7 +7,30 @@ export class MouseTelemetry {
   if(!Number.isFinite(t)||!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(yaw)||!Number.isFinite(pitch)||!Number.isFinite(tx)||!Number.isFinite(ty)||!Number.isFinite(radius))return;
   if(t<this.last){this.reordered++;t=this.last;}this.last=t;
   if(this.count===this.capacity){this.overflow++;return;}
-  const i=this.count++*COLS,d=this.data;if(kind===0)this.inputEvents++;d[i]=t;d[i+1]=dx;d[i+2]=dy;d[i+3]=yaw;d[i+4]=pitch;d[i+5]=tx;d[i+6]=ty;d[i+7]=radius;d[i+8]=kind;d[i+9]=delay;d[i+10]=deltaYaw;d[i+11]=deltaPitch;d[i+12]=this.count;d[i+13]=px;d[i+14]=py;d[i+15]=pz;d[i+16]=targetX;d[i+17]=targetY;d[i+18]=targetZ;d[i+19]=speed;d[i+20]=recoil;d[i+21]=ads;
+  const i=this.count++*COLS,d=this.data;
+  if(kind===0)this.inputEvents++;
+  d[i]=t;
+  d[i+1]=dx;
+  d[i+2]=dy;
+  d[i+3]=yaw;
+  d[i+4]=pitch;
+  d[i+5]=tx;
+  d[i+6]=ty;
+  d[i+7]=radius;
+  d[i+8]=kind;
+  d[i+9]=delay;
+  d[i+10]=deltaYaw;
+  d[i+11]=deltaPitch;
+  d[i+12]=this.count;
+  d[i+13]=px;
+  d[i+14]=py;
+  d[i+15]=pz;
+  d[i+16]=targetX;
+  d[i+17]=targetY;
+  d[i+18]=targetZ;
+  d[i+19]=speed;
+  d[i+20]=recoil;
+  d[i+21]=ads;
  }
  snapshot(){return this.data.slice(0,this.count*COLS);}
  get bytes(){return this.data.byteLength;}

@@ -36,9 +36,22 @@ export function combatMissAttribution(shot:ShotEvent,aimHit:boolean|null){
  return causes;
 }
 export class CombatCapture implements InputObserver {
- private telemetry=new MouseTelemetry(8192);private point=new Vector3();private target:Target|null=null;private generation=0;private began=0;private lastShot=-100;private count=0;private disposed=false;private issues=new Set<string>();private pending=new Set<Promise<unknown>>();
+ private telemetry=new MouseTelemetry(8192);
+ private point=new Vector3();
+ private target:Target|null=null;
+ private generation=0;
+ private began=0;
+ private lastShot=-100;
+ private count=0;
+ private disposed=false;
+ private issues=new Set<string>();
+ private pending=new Set<Promise<unknown>>();
  private movementModel='';
- private syncMovementModel(now:number){const model=movementModelIdentity(this.simulation.settings);if(model!==this.movementModel){this.movementModel=model;this.telemetry.clear();this.issues.clear();this.began=now;}}
+ private syncMovementModel(now:number){const model=movementModelIdentity(this.simulation.settings);
+   if(model!==this.movementModel){this.movementModel=model;
+   this.telemetry.clear();
+   this.issues.clear();
+   this.began=now;}}
  private session=globalThis.crypto?.randomUUID?.()??`combat-${Date.now()}`;
  constructor(private simulation:Simulation,private rawMode:()=>string,private assessment?:CombatAssessmentContext,private rawRequest:()=>RawRequest=()=> 'unverified'){}
  frame(now:number){
@@ -48,7 +61,12 @@ export class CombatCapture implements InputObserver {
  }
  private choose(now:number){
   const s=this.simulation,m=s.movement;let best:Target|null=null,error=Infinity;
-  for(const t of s.targets){if(!t.active||!t.enabled||!combatTargetPoint(s,t,now,this.point))continue;this.point.sub(m.position);this.point.y-=m.eyeHeight;const yaw=Math.atan2(this.point.x,-this.point.z),pitch=Math.atan2(this.point.y,Math.hypot(this.point.x,this.point.z)),e=(yaw+s.viewYaw)**2+(pitch-s.viewPitch)**2;if(e<error){best=t;error=e;}}
+  for(const t of s.targets){if(!t.active||!t.enabled||!combatTargetPoint(s,t,now,this.point))continue;
+    this.point.sub(m.position);
+    this.point.y-=m.eyeHeight;
+    const yaw=Math.atan2(this.point.x,-this.point.z),pitch=Math.atan2(this.point.y,Math.hypot(this.point.x,this.point.z)),e=(yaw+s.viewYaw)**2+(pitch-s.viewPitch)**2;
+    if(e<error){best=t;
+    error=e;}}
   if(best!==this.target||best?.generation!==this.generation){this.target=best;this.generation=best?.generation??0;this.began=now;this.telemetry.clear();this.issues.clear();}
  }
  sample(kind:0|1,dx:number,dy:number,stamp:number,received:number,beforeYaw:number,beforePitch:number){

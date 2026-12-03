@@ -19,7 +19,8 @@ const CATEGORY:Record<GunId,string>={rifleA:'자동 소총',rifleB:'소음 소�
 const PURPOSE:Record<GunId,string>={rifleA:'거리에 흔들리지 않는 첫 발을 연습하세요.',rifleB:'짧은 연사와 이동 뒤 멈추는 타이밍을 익히세요.',sheriff:'한 번의 조준과 한 발의 정확도에 집중하세요.',operator:'스코프 조준과 볼트 회복 사이의 판단을 연습하세요.'};
 const decimal=(value:number)=>Number.isInteger(value)?String(value):value.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
 const zoomLabel=(id:WeaponId)=>id==='operator'?'2.5 / 5배':WEAPONS[id].adsZoom>1?`${decimal(WEAPONS[id].adsZoom)}배`:'미지원';
-const distanceLabel=(id:WeaponId,index:number)=>{const values=WEAPONS[id].damage,lower=index===0?0:values[index-1].maxDistance,upper=values[index].maxDistance;return Number.isFinite(upper)?`${lower}–${decimal(upper)}미터`:`${lower}미터 이상`;};
+const distanceLabel=(id:WeaponId,index:number)=>{const values=WEAPONS[id].damage,lower=index===0?0:values[index-1].maxDistance,upper=values[index].maxDistance;
+  return Number.isFinite(upper)?`${lower}–${decimal(upper)}미터`:`${lower}미터 이상`;};
 
 /** The inventory changes only the existing equipped-weapon state. */
 export function WeaponSelection({compact=false}:{compact?:boolean}) {
@@ -35,7 +36,8 @@ export function WeaponSelection({compact=false}:{compact?:boolean}) {
   {!compact&&<header className="view-title weapon-utility-heading"><p className="eyebrow">훈련 장비</p><h1>무기 선택</h1><p>조준 방식과 훈련 목적에 맞춰 선택하세요. 장착은 바로 적용됩니다.</p></header>}
   <div className="inventory-layout weapon-utility-layout">
    <div className="weapon-inventory"><div className="weapon-inventory-caption"><span>사용할 무기</span><span>1 주무기 · 2 보조 · 3 칼</span></div><div className="weapon-card-grid weapon-inventory-list" role="group" aria-label="무기 선택">
-    {WEAPON_ORDER.map(id=>{const item=WEAPONS[id],active=equipped===id;return <button type="button" className={`weapon-card${active?' selected':''}`} aria-pressed={active} aria-label={`${item.name} 선택`} onClick={()=>choose(id)} key={id}>
+    {WEAPON_ORDER.map(id=>{const item=WEAPONS[id],active=equipped===id;
+      return <button type="button" className={`weapon-card${active?' selected':''}`} aria-pressed={active} aria-label={`${item.name} 선택`} onClick={()=>choose(id)} key={id}>
      <span className="weapon-row-index" aria-hidden="true">{slotOf(id)}</span><span className="weapon-row-art"><WeaponSilhouette id={id}/></span>
      <span className="weapon-row-info"><span className="weapon-row-category">{CATEGORY[id]}</span><strong>{item.name}</strong><span className="weapon-row-summary">{item.magazine}발 · {zoomLabel(id)==='미지원'?'정조준 없음':`정조준 ${zoomLabel(id)}`}</span></span>
      <span className="weapon-row-marker">{active?<><Check size={16} aria-hidden="true"/><span>장착</span></>:<span>선택</span>}</span>
@@ -45,7 +47,8 @@ export function WeaponSelection({compact=false}:{compact?:boolean}) {
     <div className="weapon-sheet-art" style={swatches}><WeaponSilhouette id={selected}/><span>{finish.title}</span></div>
     <button type="button" className="secondary-button" aria-expanded={inspect} onClick={()=>setInspect(value=>!value)}>{inspect?'3D 무기 보기 닫기':'무기 3D로 보기'}</button>
     {inspect&&<Suspense fallback={<p role="status">3D 무기를 불러오는 중입니다.</p>}><WeaponInspect weapon={selected} finish={finishId}/></Suspense>}
-    <fieldset className="weapon-finishes"><legend>무기 스킨</legend>{(Object.keys(WEAPON_FINISHES) as (keyof typeof WEAPON_FINISHES)[]).map(id=><label key={id}><input type="radio" name={finishGroup} checked={id===finishId} onChange={()=>{try{setFinishes(equipWeaponFinish(selected,id));setFinishMessage('');}catch{setFinishMessage('무기 스킨을 저장하지 못했습니다.');}}}/><i aria-hidden="true" style={{background:color(WEAPON_FINISHES[id].steel),borderColor:color(WEAPON_FINISHES[id].edge)}}/>{WEAPON_FINISHES[id].title}</label>)}</fieldset>
+    <fieldset className="weapon-finishes"><legend>무기 스킨</legend>{(Object.keys(WEAPON_FINISHES) as (keyof typeof WEAPON_FINISHES)[]).map(id=><label key={id}><input type="radio" name={finishGroup} checked={id===finishId} onChange={()=>{try{setFinishes(equipWeaponFinish(selected,id));
+      setFinishMessage('');}catch{setFinishMessage('무기 스킨을 저장하지 못했습니다.');}}}/><i aria-hidden="true" style={{background:color(WEAPON_FINISHES[id].steel),borderColor:color(WEAPON_FINISHES[id].edge)}}/>{WEAPON_FINISHES[id].title}</label>)}</fieldset>
     {finishMessage&&<p className="inline-notice" role="status">{finishMessage}</p>}
     <p className="weapon-sheet-purpose">{PURPOSE[selected]}</p>
     <dl className="weapon-utility-specs"><div><dt>발사 속도</dt><dd>{decimal(weapon.fireRate)}<small>발/초</small></dd></div><div><dt>탄창</dt><dd>{weapon.magazine}<small>발</small></dd></div><div><dt>정조준</dt><dd className="weapon-zoom-value">{selected==='operator'?'2.5 · 5':weapon.adsZoom>1?decimal(weapon.adsZoom):'없음'}{weapon.adsZoom>1&&<small>배</small>}</dd></div><div><dt>비조준 초탄 산포</dt><dd>{decimal(weapon.firstSpread)}<small>도</small></dd></div></dl>

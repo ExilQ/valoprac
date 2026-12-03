@@ -48,7 +48,8 @@ export class ReplayTransport {
  dispose(){this.pause();++this.seekEpoch;this.pending?.abort();this.pending=null;this.seeking=false;}
 }
 
-export function replayTime(seconds:number){const tenths=Math.round((Number.isFinite(seconds)?Math.max(0,seconds):0)*10);return`${Math.floor(tenths/600).toString().padStart(2,'0')}:${((tenths%600)/10).toFixed(1).padStart(4,'0')}`;}
+export function replayTime(seconds:number){const tenths=Math.round((Number.isFinite(seconds)?Math.max(0,seconds):0)*10);
+  return`${Math.floor(tenths/600).toString().padStart(2,'0')}:${((tenths%600)/10).toFixed(1).padStart(4,'0')}`;}
 
 /** The timeline has a fixed DOM budget. Keep significant state events first,
  * then distribute shot markers through the remaining capacity. */

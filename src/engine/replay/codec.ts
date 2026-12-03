@@ -16,6 +16,8 @@ export async function encodeReplay(recording:ReplayRecording):Promise<Uint8Array
 export async function decodeReplay(bytes:Uint8Array):Promise<ReplayRecording>{
  if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>MAX_REPLAY_COMPRESSED_BYTES||bytes[0]!==31||bytes[1]!==139)throw new ReplayError('유효한 gzip 리플레이 파일이 아니거나2MB 한도를 넘습니다.');
  if(typeof DecompressionStream==='undefined')throw new ReplayError('이 브라우저는 리플레이 압축 해제를 지원하지 않습니다.');
- try{const input=Uint8Array.from(bytes),plain=await boundedStream(new Blob([input]).stream().pipeThrough(new DecompressionStream('gzip')),MAX_REPLAY_DECOMPRESSED_BYTES),raw:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));validateReplay(raw);return raw;}
+ try{const input=Uint8Array.from(bytes),plain=await boundedStream(new Blob([input]).stream().pipeThrough(new DecompressionStream('gzip')),MAX_REPLAY_DECOMPRESSED_BYTES),raw:unknown=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+   validateReplay(raw);
+   return raw;}
  catch(error){if(error instanceof ReplayError)throw error;throw new ReplayError('리플레이 파일이 손상됐거나 지원하는 형식이 아닙니다.');}
 }

@@ -34,7 +34,8 @@ export function PatchNotes(){
    </header>
    <div className="patch-notes-toolbar">
     <nav className="patch-notes-filters" aria-label="패치 규모">
-     {filters.map(value=><button key={value} aria-pressed={size===value} onClick={()=>{setSize(value);resetScroll();}}>{value==='all'?'전체':sizeLabels[value]}<span>{filterPatchEntries(value).length}</span></button>)}
+     {filters.map(value=><button key={value} aria-pressed={size===value} onClick={()=>{setSize(value);
+       resetScroll();}}>{value==='all'?'전체':sizeLabels[value]}<span>{filterPatchEntries(value).length}</span></button>)}
     </nav>
     <label className="patch-notes-search">
      <Search size={17} aria-hidden="true"/><span className="patch-notes-sr-only">패치노트 검색</span>
@@ -43,7 +44,8 @@ export function PatchNotes(){
    </div>
    <div ref={content} className="patch-notes-content" role="region" aria-label="업데이트 목록" tabIndex={0}>
     <p className="patch-notes-count" role="status">{query.trim()?`검색 결과 ${visible.length}개`:`${visible.length}개의 업데이트 · 최신순`}</p>
-    {visible.length===0?<div className="patch-notes-empty"><Search size={26} aria-hidden="true"/><h3>검색 결과가 없어요</h3><p>다른 단어나 버전 번호로 찾아보세요.</p><button onClick={()=>{setQuery('');setSize('all');}}>모든 업데이트 보기</button></div>:
+    {visible.length===0?<div className="patch-notes-empty"><Search size={26} aria-hidden="true"/><h3>검색 결과가 없어요</h3><p>다른 단어나 버전 번호로 찾아보세요.</p><button onClick={()=>{setQuery('');
+      setSize('all');}}>모든 업데이트 보기</button></div>:
      visible.map(entry=><details className={`patch-note${entry.version===latest.version?' patch-note-latest':''}`} key={entry.version} open={entry.version===latest.version||Boolean(query.trim())}>
       <summary>
        <span className="patch-note-heading">

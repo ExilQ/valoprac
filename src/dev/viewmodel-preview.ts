@@ -24,7 +24,12 @@ let renderer:RangeRenderer|null=null,sim:Simulation|null=null;
    const r=renderer as unknown as {renderer:THREE.WebGLRenderer;weaponScene:THREE.Scene;weapon:THREE.Object3D;weaponCamera:THREE.PerspectiveCamera};
    const cam=new THREE.PerspectiveCamera(closeup.fov??40,r.weaponCamera.aspect,.005,4);r.weapon.updateMatrixWorld(true);
    cam.position.copy(r.weapon.localToWorld(new THREE.Vector3(...closeup.from)));cam.lookAt(r.weapon.localToWorld(new THREE.Vector3(...closeup.to)));
-   const bg=r.weaponScene.background;r.weaponScene.background=new THREE.Color(0x8fa3ab);r.renderer.setRenderTarget(null);r.renderer.autoClear=true;r.renderer.render(r.weaponScene,cam);r.weaponScene.background=bg;
+   const bg=r.weaponScene.background;
+   r.weaponScene.background=new THREE.Color(0x8fa3ab);
+   r.renderer.setRenderTarget(null);
+   r.renderer.autoClear=true;
+   r.renderer.render(r.weaponScene,cam);
+   r.weaponScene.background=bg;
   }
   status.textContent=`${weapon}${ads?' ADS':''}${strafe?' strafe':''}${reload?` reload ${reload}s`:''}${fire?` fire ${fire}s`:''}`;return true;
  },

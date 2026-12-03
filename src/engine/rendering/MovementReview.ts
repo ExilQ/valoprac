@@ -32,5 +32,13 @@ export class MovementReview {
   this.ghostPath.visible=settings.enabled&&settings.showGhost&&!!ghost;this.marker.visible=settings.enabled&&settings.showGhost&&!!pose;
   if(pose){this.marker.position.set(pose.position.x,pose.position.y,pose.position.z);this.marker.rotation.y=pose.yaw;this.marker.scale.y=1-.3*pose.crouch;}
  }
- dispose(){this.root.removeFromParent();this.pathGeometry.dispose();this.ghostGeometry.dispose();this.pathMaterial.dispose();this.ghostLineMaterial.dispose();this.ghostMaterial.dispose();this.bodyGeometry.dispose();this.headGeometry.dispose();this.root.clear();}
+ dispose(){this.root.removeFromParent();
+   this.pathGeometry.dispose();
+   this.ghostGeometry.dispose();
+   this.pathMaterial.dispose();
+   this.ghostLineMaterial.dispose();
+   this.ghostMaterial.dispose();
+   this.bodyGeometry.dispose();
+   this.headGeometry.dispose();
+   this.root.clear();}
 }

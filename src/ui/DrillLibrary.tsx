@@ -40,7 +40,8 @@ export function DrillLibrary({ onStart, onEdit }: {
         {drill.lastPlayed > 0 && <small>최근 훈련 {new Date(drill.lastPlayed).toLocaleDateString()}</small>}
       </div>
       {pendingDelete === drill.code
-        ? <div className="scenario-route-actions"><span>보관함에서 삭제할까요?</span><button type="button" onClick={() => { change(drill, null); setPendingDelete(null); }}>삭제 확인</button><button type="button" onClick={() => setPendingDelete(null)}>취소</button></div>
+        ? <div className="scenario-route-actions"><span>보관함에서 삭제할까요?</span><button type="button" onClick={() => { change(drill, null);
+          setPendingDelete(null); }}>삭제 확인</button><button type="button" onClick={() => setPendingDelete(null)}>취소</button></div>
         : <div className="scenario-route-actions">
           <button type="button" className="secondary-button" aria-pressed={drill.favorite} onClick={() => change(drill, { favorite: !drill.favorite })}>즐겨찾기</button>
           <button type="button" className="secondary-button" onClick={() => open(drill, true)}>편집</button>

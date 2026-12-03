@@ -5,8 +5,23 @@ import type {WeaponId} from '../types';
  * One colored geometry per weapon keeps an entire defender class to one draw. */
 export function defenderWeaponGeometry(id:WeaponId){
  const parts:T.BufferGeometry[]=[];
- const add=(source:T.BufferGeometry,color:number,x=0,y=0,z=0,rx=0)=>{source.rotateX(rx);source.translate(x,y,z);const g=source.index?source.toNonIndexed():source;const c=new T.Color(color),colors=new Float32Array(g.getAttribute('position').count*3);for(let i=0;i<colors.length;i+=3){colors[i]=c.r;colors[i+1]=c.g;colors[i+2]=c.b;}g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g);if(g!==source)source.dispose();};
- const profile=(points:[number,number][],width:number,color:number)=>{const shape=new T.Shape();points.forEach(([z,y],i)=>i?shape.lineTo(z,y):shape.moveTo(z,y));shape.closePath();const geo=new T.ExtrudeGeometry(shape,{depth:width-.003,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0015,bevelSegments:1,steps:1,curveSegments:1});geo.translate(0,0,-(width-.003)/2);geo.rotateY(-Math.PI/2);add(geo,color);};
+ const add=(source:T.BufferGeometry,color:number,x=0,y=0,z=0,rx=0)=>{source.rotateX(rx);
+   source.translate(x,y,z);
+   const g=source.index?source.toNonIndexed():source;
+   const c=new T.Color(color),colors=new Float32Array(g.getAttribute('position').count*3);
+   for(let i=0;i<colors.length;i+=3){colors[i]=c.r;
+   colors[i+1]=c.g;
+   colors[i+2]=c.b;}
+   g.setAttribute('color',new T.BufferAttribute(colors,3));
+   parts.push(g);
+   if(g!==source)source.dispose();};
+ const profile=(points:[number,number][],width:number,color:number)=>{const shape=new T.Shape();
+   points.forEach(([z,y],i)=>i?shape.lineTo(z,y):shape.moveTo(z,y));
+   shape.closePath();
+   const geo=new T.ExtrudeGeometry(shape,{depth:width-.003,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0015,bevelSegments:1,steps:1,curveSegments:1});
+   geo.translate(0,0,-(width-.003)/2);
+   geo.rotateY(-Math.PI/2);
+   add(geo,color);};
  const tube=(r:number,length:number,y:number,z:number,color:number)=>add(new T.CylinderGeometry(r,r,length,10),color,0,y,z,Math.PI/2);
  // 12.46: three values (steel, polymer, near-black) so the receiver, stock and
  // magazine separate at range instead of one grey stick; the pistol grip stays
@@ -34,7 +49,16 @@ export function defenderWeaponGeometry(id:WeaponId){
   if(!operator){add(new T.BoxGeometry(.006,.026,.01),dark,0,.06,.37);add(new T.BoxGeometry(.018,.018,.012),dark,0,.055,-.09);}
   tube(.011,operator?.48:.24,.008,operator?.67:.5,steel);tube(.015,.04,.008,operator?.92:.64,edge);
   if(id==='rifleB')tube(.022,.17,.008,.6,dark);
-  if(operator){tube(.022,.24,.1,.06,steel);tube(.03,.07,.1,.21,dark);tube(.024,.04,.1,-.08,dark);add(new T.BoxGeometry(.026,.045,.11),polymer,0,.058,.065);add(new T.CylinderGeometry(.007,.007,.05,8),dark,.04,.0,-.03);}
+  if(operator){tube(.022,.24,.1,.06,steel);
+    tube(.03,.07,.1,.21,dark);
+    tube(.024,.04,.1,-.08,dark);
+    add(new T.BoxGeometry(.026,.045,.11),polymer,0,.058,.065);
+    add(new T.CylinderGeometry(.007,.007,.05,8),dark,.04,.0,-.03);}
  }
- const merged=mergeGeometries(parts,false);for(const p of parts)p.dispose();if(!merged)throw Error('Defender silhouette attributes must merge');merged.computeBoundingBox();merged.computeBoundingSphere();return merged;
+ const merged=mergeGeometries(parts,false);
+ for(const p of parts)p.dispose();
+ if(!merged)throw Error('Defender silhouette attributes must merge');
+ merged.computeBoundingBox();
+ merged.computeBoundingSphere();
+ return merged;
 }

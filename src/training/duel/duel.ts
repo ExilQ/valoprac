@@ -111,7 +111,14 @@ export class DuelRecorder {
   /** The player died (round lost). */
   playerKilled(time:number){this.endRound('loss',time);}
   /** Called when the next round starts. */
-  roundStarted(time:number){this.betweenUntil=null;this.round++;this.roundStart=time;this.roundShots=this.roundHits=this.roundHeads=this.roundContacts=0;this.firstShooter=null;this.firstContactAt=null;this.seen=false;this.contact=null;}
+  roundStarted(time:number){this.betweenUntil=null;
+    this.round++;
+    this.roundStart=time;
+    this.roundShots=this.roundHits=this.roundHeads=this.roundContacts=0;
+    this.firstShooter=null;
+    this.firstContactAt=null;
+    this.seen=false;
+    this.contact=null;}
   private closeContact(time:number){if(this.contact){this.contact.end=time;this.contact=null;}}
   private endRound(result:'win'|'loss',time:number){
     if(this.betweenUntil!==null)return;

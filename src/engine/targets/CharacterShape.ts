@@ -21,7 +21,11 @@ export function characterPartShape(index:number,version:CharacterGeometryVersion
  for(let t=0;t<count;t++){
   while(region+1<regions.length&&t*3>=regions[region].start+regions[region].count)region++;
   triangleZones.push(regions[region].zone);
-  const box=new Box3();for(let corner=0;corner<3;corner++){const i=t*3+corner;box.expandByPoint(a.fromBufferAttribute(position,indices?indices.getX(i):i));}bounds.push(box);centers.push(box.getCenter(new Vector3()));
+  const box=new Box3();
+  for(let corner=0;corner<3;corner++){const i=t*3+corner;
+    box.expandByPoint(a.fromBufferAttribute(position,indices?indices.getX(i):i));}
+  bounds.push(box);
+  centers.push(box.getCenter(new Vector3()));
  }
  const build=(triangles:number[]):Node=>{
   bvhNodes++;const box=new Box3(),centerBox=new Box3();for(const t of triangles){box.union(bounds[t]);centerBox.expandByPoint(centers[t]);}

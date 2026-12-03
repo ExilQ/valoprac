@@ -221,7 +221,14 @@ export default function ScenarioMapPreview({definition,selected,detailed,motionT
       orbit.dispose();
       scene.remove(overlay);
       disposePreviewGeometry(scene);
-      path.geometry.dispose();gateLine.geometry.dispose();headGuide.geometry.dispose();motionPath.geometry.dispose();dotGeometry.dispose();ringGeometry.dispose();partGeometry.forEach(geometry=>geometry.dispose());surfaces.dispose();
+      path.geometry.dispose();
+      gateLine.geometry.dispose();
+      headGuide.geometry.dispose();
+      motionPath.geometry.dispose();
+      dotGeometry.dispose();
+      ringGeometry.dispose();
+      partGeometry.forEach(geometry=>geometry.dispose());
+      surfaces.dispose();
       for(const material of [blocked,cover,ground,playerMaterial,defenderMaterial,selectedMaterial,alternateMaterial,pathMaterial,gateMaterial,guideMaterial,motionMaterial,motionMarkMaterial,uniform])material.dispose();
     };
   },[level,detailed]);

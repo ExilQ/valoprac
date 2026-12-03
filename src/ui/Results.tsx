@@ -9,7 +9,8 @@ import { trainingTitle, scenarioTitleIsLiteral } from './trainingPresentation';
 import './analytics.css';
 export {Trend,ResultDetails} from './ResultDetails';
 import {Trend,ResultDetails} from './ResultDetails';
-export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.start),menu=useApp(x=>x.menu),history=useApp(x=>x.history),notice=useApp(x=>x.notice),setTab=useApp(x=>x.setTab),startSession=useApp(x=>x.startSession);if(!session)return null;
+export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.start),menu=useApp(x=>x.menu),history=useApp(x=>x.history),notice=useApp(x=>x.notice),setTab=useApp(x=>x.setTab),startSession=useApp(x=>x.startSession);
+  if(!session)return null;
   const scenario=sessionScenario(session);
   const comparison=scenarioComparisonKey(session);
   const related=history.filter(record=>comparison!==null

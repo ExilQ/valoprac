@@ -22,7 +22,12 @@ if(query.has('suite')){
  const settings={...DEFAULT_SETTINGS,hudScale:Number(query.get('scale')??1),recoilAnalysis:true,brakingHud:true,practiceHud:true,footstepHud:true,soundMinimap:true,inputDiagnostics:true,physicsDiagnostics:true,drill:'tapAD' as const};
  const task=query.get('task'),scenario=task==='scenario'?{...createScenario('sequential'),title:'사용자가 직접 정한 아주 긴 전술 훈련 시나리오 제목 '.repeat(3).slice(0,64)}:null;
  const options=scenario?{scenario}:task==='flash'?{exercise:{...DEFAULT_FLASH_OPTIONS}}:{};
- const simulation=new Simulation('free','rifleA',{...settings,analysisWall:true},options);simulation.running=true;for(let i=0;i<300;i++){simulation.step(1/120,{...emptyInput(),fire:true,jump:i===0,jumpHeld:i<3});if(task==='flash'&&simulation.exercise?.currentCue)break;}simulation.running=false;const canvas=document.createElement('canvas'),input=new BrowserInput(canvas,simulation,()=>{},()=>{}),runtime={simulation,input};
+ const simulation=new Simulation('free','rifleA',{...settings,analysisWall:true},options);
+ simulation.running=true;
+ for(let i=0;i<300;i++){simulation.step(1/120,{...emptyInput(),fire:true,jump:i===0,jumpHeld:i<3});
+   if(task==='flash'&&simulation.exercise?.currentCue)break;}
+ simulation.running=false;
+ const canvas=document.createElement('canvas'),input=new BrowserInput(canvas,simulation,()=>{},()=>{}),runtime={simulation,input};
  window.addEventListener('pagehide',()=>input.dispose(),{once:true});const telemetry={...INITIAL_TELEMETRY,time:simulation.time,summary:simulation.summary(),exercise:simulation.exercise?.snapshot()};
  createRoot(document.getElementById('root')!).render(<div className="game-stage" style={{'--hud-scale':settings.hudScale,background:query.get('backdrop')==='light'?'#e5e7dc':'#172932'} as React.CSSProperties}><GameHUD runtime={runtime} settings={settings} telemetry={telemetry} mode="free" weapon={(query.get('weapon')??'rifleA') as import('../engine/types').WeaponId}/><Crosshair settings={settings}/><ExerciseHUD report={simulation.exercise?.snapshot()}/><span style={{position:'absolute',bottom:0,left:0,color:'#fff'}}>개발용 고정 상태 · 실제 경기 기록 아님</span></div>);
 }

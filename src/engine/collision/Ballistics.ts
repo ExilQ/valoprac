@@ -5,12 +5,32 @@ import {ENVIRONMENT,type Obstacle} from './environment';
 import {staticBroadphaseFor} from './StaticBroadphase';
 import {LEGACY_SIMULATION_RULES,type SimulationRulesId} from '../simulation/rules';
 import {PENETRATION_MATERIALS,PENETRATION_WEAPONS,materialFor,type SurfaceMaterial} from '../../config/penetration';
-export interface PenetrationSegment {obstacle:number;material:SurfaceMaterial;entry:Vec3;exit:Vec3;entryNormal:Vec3;exitNormal:Vec3;thickness:number;resistance:number;cost:number;damageBefore:number;damageAfter:number;penetrated:boolean;inside:boolean;
+export interface PenetrationSegment {obstacle:number;
+  material:SurfaceMaterial;
+  entry:Vec3;
+  exit:Vec3;
+  entryNormal:Vec3;
+  exitNormal:Vec3;
+  thickness:number;
+  resistance:number;
+  cost:number;
+  damageBefore:number;
+  damageAfter:number;
+  penetrated:boolean;
+  inside:boolean;
  /** Current traversal intervals can split inside a solid or end at a target.
   * False suppresses a fabricated surface event; omitted keeps legacy effects. */
  entrySurface?:boolean;exitSurface?:boolean;
 }
-export interface BallisticTrace {zone:HitZone;point:Vector3;distance:number;damageScale:number;penetrationScale:number;penetratedLayers:number;segments:PenetrationSegment[];stopReason:'target'|'range'|'material'|'capacity'|'layers'|'floor';remainingPower:number;}
+export interface BallisticTrace {zone:HitZone;
+  point:Vector3;
+  distance:number;
+  damageScale:number;
+  penetrationScale:number;
+  penetratedLayers:number;
+  segments:PenetrationSegment[];
+  stopReason:'target'|'range'|'material'|'capacity'|'layers'|'floor';
+  remainingPower:number;}
 export interface BallisticTarget {distance:number;zone:HitZone;point:Vec3;}
 interface Interval {index:number;start:number;end:number;normalIn:Vector3;normalOut:Vector3;inside:boolean;material:SurfaceMaterial;physicalEnd?:number;}
 const EPS=1e-7;
@@ -26,7 +46,21 @@ export function obstacleRayInterval(ray:Ray,obstacle:Obstacle,index=0,rules:Simu
  // vectors are materialized only for a real interval, never for rejected boxes.
  for(let plane=0,n=r?7:6;plane<n;plane++){
   let x=0,y=0,z=0,limit=0;
-  switch(plane){case 0:x=1;limit=b.max.x;break;case 1:x=-1;limit=-b.min.x;break;case 2:y=1;limit=b.max.y;break;case 3:y=-1;limit=-b.min.y;break;case 4:z=1;limit=b.max.z;break;case 5:z=-1;limit=-b.min.z;break;default:if(r!.axis==='x')x=-slope;else z=-slope;y=1;limit=intercept;}
+  switch(plane){case 0:x=1;
+    limit=b.max.x;
+    break;case 1:x=-1;
+    limit=-b.min.x;
+    break;case 2:y=1;
+    limit=b.max.y;
+    break;case 3:y=-1;
+    limit=-b.min.y;
+    break;case 4:z=1;
+    limit=b.max.z;
+    break;case 5:z=-1;
+    limit=-b.min.z;
+    break;default:if(r!.axis==='x')x=-slope;else z=-slope;
+    y=1;
+    limit=intercept;}
   const side=limit-x*ray.origin.x-y*ray.origin.y-z*ray.origin.z,denom=x*ray.direction.x+y*ray.direction.y+z*ray.direction.z;
   if(side< -EPS)inside=false;
   if(Math.abs(denom)<1e-12){if(side< -EPS)return null;continue;}
@@ -55,12 +89,20 @@ export function traceBallisticRay(ray:Ray,profile:WeaponProfile,target:Ballistic
  const inRange=!!target&&target.distance<=maxDistance,requestedLimit=Math.min(maxDistance,target?.distance??maxDistance),floorFirst=floor>EPS&&floor<requestedLimit;
  const config=PENETRATION_WEAPONS[profile.penetration??'medium'],limit=floorFirst?floor:requestedLimit,trace:BallisticTrace={zone:floorFirst?'wall':inRange?target!.zone:'miss',point:new Vector3().copy(ray.origin).addScaledVector(ray.direction,limit),distance:limit,damageScale:1,penetrationScale:1,penetratedLayers:0,segments:[],stopReason:floorFirst?'floor':inRange?'target':'range',remainingPower:config.power};
  const index=staticBroadphaseFor(obstacles);if(index)index.queryRay(ray,limit,candidates);
- const intervals:Interval[]=[];for(let j=0,n=index?candidates.length:obstacles.length;j<n;j++){const i=index?candidates[j]:j,hit=obstacleRayInterval(ray,obstacles[i],i,rules);if(hit&&hit.start<limit-EPS){if(rules!=='legacy-v2')hit.physicalEnd=hit.end;hit.end=Math.min(hit.end,limit);intervals.push(hit);}}
+ const intervals:Interval[]=[];
+ for(let j=0,n=index?candidates.length:obstacles.length;j<n;j++){const i=index?candidates[j]:j,hit=obstacleRayInterval(ray,obstacles[i],i,rules);
+   if(hit&&hit.start<limit-EPS){if(rules!=='legacy-v2')hit.physicalEnd=hit.end;
+   hit.end=Math.min(hit.end,limit);
+   intervals.push(hit);}}
  const boundaries=[...new Set(intervals.flatMap(i=>[i.start,i.end]))].sort((a,b)=>a-b);let lastMaterial:SurfaceMaterial|null=null,lastEnd=-Infinity;
  for(let k=0;k<boundaries.length-1;k++){
   const a=boundaries[k],b=boundaries[k+1];if(b-a<EPS||a>=limit)continue;
   if(floor>EPS&&floor<=a+EPS){trace.zone='wall';trace.distance=floor;trace.point.copy(ray.origin).addScaledVector(ray.direction,floor);trace.stopReason='floor';return trace;}
-  const mid=(a+b)/2;let material:Interval|null=null;for(const i of intervals)if(i.start<=mid&&i.end>=mid&&(!material||PENETRATION_MATERIALS[i.material].resistance>PENETRATION_MATERIALS[material.material].resistance))material=i;if(!material){lastMaterial=null;continue;}
+  const mid=(a+b)/2;
+  let material:Interval|null=null;
+  for(const i of intervals)if(i.start<=mid&&i.end>=mid&&(!material||PENETRATION_MATERIALS[i.material].resistance>PENETRATION_MATERIALS[material.material].resistance))material=i;
+  if(!material){lastMaterial=null;
+    continue;}
   // Overlapping collision volumes charge the greatest resistance, not a sum
   // of duplicate architecture boxes. Opaque inserts cannot hide inside wood.
   const definition=PENETRATION_MATERIALS[material.material];

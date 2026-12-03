@@ -10,7 +10,12 @@ export function createSurfaceShowcase(surfaces:SurfaceMaterialLibrary){
   VISUAL_MATERIAL_IDS.forEach((id,index)=>{
     const definition=VISUAL_MATERIALS[id],sample=new T.Group();sample.name=definition.label;sample.position.set((index%5-2)*2.1,0,-Math.floor(index/5)*2.3);sample.userData.visualMaterialId=id;
     const material=surfaces.material(id);
-    const add=(geometry:T.BufferGeometry,x:number,y:number,z:number)=>{writeWorldScaleUV(geometry,definition.metersPerTile);geometries.push(geometry);const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;sample.add(mesh);};
+    const add=(geometry:T.BufferGeometry,x:number,y:number,z:number)=>{writeWorldScaleUV(geometry,definition.metersPerTile);
+      geometries.push(geometry);
+      const mesh=new T.Mesh(geometry,material);
+      mesh.position.set(x,y,z);
+      mesh.castShadow=mesh.receiveShadow=true;
+      sample.add(mesh);};
     add(new T.BoxGeometry(1.6,.08,1.7),0,.04,0);
     add(new T.BoxGeometry(.7,1,.12),-.4,.58,-.32);
     add(new T.SphereGeometry(.34,24,16),.4,.42,.15);

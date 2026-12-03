@@ -1,7 +1,23 @@
 import type {Settings,GunId} from '../engine/types';
 export interface CrosshairLine {enabled:boolean;opacity:number;length:number;thickness:number;gap:number;}
-export interface CrosshairDesign {color:string;outline:boolean;outlineThickness:number;outlineOpacity:number;centerDot:boolean;centerSize:number;centerOpacity:number;inner:CrosshairLine;outer:CrosshairLine;}
-export interface CrosshairExtras {outline:boolean;outlineThickness:number;outlineOpacity:number;centerDot:boolean;centerSize:number;centerOpacity:number;innerEnabled:boolean;innerOpacity:number;outer:CrosshairLine;}
+export interface CrosshairDesign {color:string;
+  outline:boolean;
+  outlineThickness:number;
+  outlineOpacity:number;
+  centerDot:boolean;
+  centerSize:number;
+  centerOpacity:number;
+  inner:CrosshairLine;
+  outer:CrosshairLine;}
+export interface CrosshairExtras {outline:boolean;
+  outlineThickness:number;
+  outlineOpacity:number;
+  centerDot:boolean;
+  centerSize:number;
+  centerOpacity:number;
+  innerEnabled:boolean;
+  innerOpacity:number;
+  outer:CrosshairLine;}
 export interface CrosshairAdvanced {version:1;primary:CrosshairExtras;adsMode:'dot'|'primary'|'custom';ads:CrosshairDesign;weaponVisibility:Record<GunId,boolean>;}
 export interface CrosshairConfiguration {version:1;primary:CrosshairDesign;adsMode:CrosshairAdvanced['adsMode'];ads:CrosshairDesign;weaponVisibility:Record<GunId,boolean>;}
 const line=(enabled=true):CrosshairLine=>({enabled,opacity:1,length:7,thickness:2,gap:5});
@@ -11,8 +27,10 @@ const object=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==='object'&&
 const number=(v:unknown,fallback:number,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
 const bool=(v:unknown,fallback:boolean)=>typeof v==='boolean'?v:fallback;
 const color=(v:unknown,fallback:string)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():fallback;
-function sanitizeLine(raw:unknown,base:CrosshairLine):CrosshairLine{const o=object(raw);return{enabled:bool(o.enabled,base.enabled),opacity:number(o.opacity,base.opacity,0,1),length:number(o.length,base.length,0,20),thickness:number(o.thickness,base.thickness,1,6),gap:number(o.gap,base.gap,0,20)};}
-export function sanitizeCrosshairDesign(raw:unknown,base=DEFAULT_CROSSHAIR_DESIGN):CrosshairDesign{const o=object(raw);return{color:color(o.color,base.color),outline:bool(o.outline,base.outline),outlineThickness:number(o.outlineThickness,base.outlineThickness,0,3),outlineOpacity:number(o.outlineOpacity,base.outlineOpacity,0,1),centerDot:bool(o.centerDot,base.centerDot),centerSize:number(o.centerSize,base.centerSize,1,10),centerOpacity:number(o.centerOpacity,base.centerOpacity,0,1),inner:sanitizeLine(o.inner,base.inner),outer:sanitizeLine(o.outer,base.outer)};}
+function sanitizeLine(raw:unknown,base:CrosshairLine):CrosshairLine{const o=object(raw);
+  return{enabled:bool(o.enabled,base.enabled),opacity:number(o.opacity,base.opacity,0,1),length:number(o.length,base.length,0,20),thickness:number(o.thickness,base.thickness,1,6),gap:number(o.gap,base.gap,0,20)};}
+export function sanitizeCrosshairDesign(raw:unknown,base=DEFAULT_CROSSHAIR_DESIGN):CrosshairDesign{const o=object(raw);
+  return{color:color(o.color,base.color),outline:bool(o.outline,base.outline),outlineThickness:number(o.outlineThickness,base.outlineThickness,0,3),outlineOpacity:number(o.outlineOpacity,base.outlineOpacity,0,1),centerDot:bool(o.centerDot,base.centerDot),centerSize:number(o.centerSize,base.centerSize,1,10),centerOpacity:number(o.centerOpacity,base.centerOpacity,0,1),inner:sanitizeLine(o.inner,base.inner),outer:sanitizeLine(o.outer,base.outer)};}
 export function sanitizeCrosshairAdvanced(raw:unknown):CrosshairAdvanced{
  const o=object(raw),d=defaultCrosshairAdvanced(),p=object(o.primary),v=object(o.weaponVisibility);
  return{version:1,primary:{outline:bool(p.outline,d.primary.outline),outlineThickness:number(p.outlineThickness,1,0,3),outlineOpacity:number(p.outlineOpacity,.75,0,1),centerDot:bool(p.centerDot,true),centerSize:number(p.centerSize,1,1,10),centerOpacity:number(p.centerOpacity,1,0,1),innerEnabled:bool(p.innerEnabled,true),innerOpacity:number(p.innerOpacity,1,0,1),outer:sanitizeLine(p.outer,d.primary.outer)},adsMode:['dot','primary','custom'].includes(String(o.adsMode))?o.adsMode as CrosshairAdvanced['adsMode']:'dot',ads:sanitizeCrosshairDesign(o.ads,d.ads),weaponVisibility:{rifleA:bool(v.rifleA,true),rifleB:bool(v.rifleB,true),sheriff:bool(v.sheriff,true),operator:bool(v.operator,true)}};

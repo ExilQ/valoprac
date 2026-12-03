@@ -13,7 +13,10 @@ export class GroundContacts {
   // A zero-thickness floor ring has no back layer: avoid its redundant back-face
   // pass. Both faces still display when the inspection camera goes below it.
   ringMaterial.forceSinglePass=true;
-  const n=32,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4,r=Math.hypot(x/(n-1)*2-1,y/(n-1)*2-1);data[i]=data[i+1]=data[i+2]=0;data[i+3]=Math.round(Math.max(0,1-r)**2*125);}
+  const n=32,data=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4,r=Math.hypot(x/(n-1)*2-1,y/(n-1)*2-1);
+    data[i]=data[i+1]=data[i+2]=0;
+    data[i+3]=Math.round(Math.max(0,1-r)**2*125);}
   const tex=new DataTexture(data,n,n);tex.needsUpdate=true;texture(tex);
   const shadowGeometry=new PlaneGeometry(1.5,1.1),shadowMaterial=new MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});
   geometry(ringGeometry);geometry(shadowGeometry);material(ringMaterial);material(shadowMaterial);ringGeometry.computeBoundingSphere();shadowGeometry.computeBoundingSphere();

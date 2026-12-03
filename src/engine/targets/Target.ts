@@ -17,7 +17,18 @@ export class Target {
   upper=new Object3D();leftHip=new Object3D();rightHip=new Object3D();leftKnee=new Object3D();rightKnee=new Object3D();
   leftArm=new Object3D();rightArm=new Object3D();
   private hitResult:{zone:HitZone;distance:number}={zone:'miss',distance:Infinity};
-  difficulty:'easy'|'normal'|'hard'='normal';enabled=true;scale=1;speedMultiplier=1;health=150;position=new Vector3();velocity=new Vector3();active=true;deadAt=-100;spawnAt=0;generation=0;shotsReceived=0;
+  difficulty:'easy'|'normal'|'hard'='normal';
+  enabled=true;
+  scale=1;
+  speedMultiplier=1;
+  health=150;
+  position=new Vector3();
+  velocity=new Vector3();
+  active=true;
+  deadAt=-100;
+  spawnAt=0;
+  generation=0;
+  shotsReceived=0;
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
   /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
    * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
@@ -57,7 +68,26 @@ export class Target {
     const p:HitPart={zone,node,shape,size,inverse:new Matrix4(),box:new Box3(new Vector3(-w/2,-h/2,-d/2),new Vector3(w/2,h/2,d/2)),sphere:new Sphere(new Vector3(),w/2)};
     this.parts.push(p);return p;
   }
-  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);this.previous.copy(this.position);this.anchor.copy(this.position);this.active=true;this.spawnAt=time;this.gaitPhase=0;this.gaitClock=time;this.bodyYaw=this.lookYaw??0;this.generation++;this.shotsReceived=0;this.health=150;this.phase=this.rng.range(0,6.28);this.nextChange=time+this.rng.range(0.65,1.5);this.direction=this.rng.next()>0.5?1:-1;this.directionZ=0;this.velocity.set(0,0,0);this.crouch=0;this.changeAt=this.behavior==='appearing'?time:-100;this.reactionRecorded=this.behavior!=='appearing';this.updatePose(time);}
+  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);
+    this.previous.copy(this.position);
+    this.anchor.copy(this.position);
+    this.active=true;
+    this.spawnAt=time;
+    this.gaitPhase=0;
+    this.gaitClock=time;
+    this.bodyYaw=this.lookYaw??0;
+    this.generation++;
+    this.shotsReceived=0;
+    this.health=150;
+    this.phase=this.rng.range(0,6.28);
+    this.nextChange=time+this.rng.range(0.65,1.5);
+    this.direction=this.rng.next()>0.5?1:-1;
+    this.directionZ=0;
+    this.velocity.set(0,0,0);
+    this.crouch=0;
+    this.changeAt=this.behavior==='appearing'?time:-100;
+    this.reactionRecorded=this.behavior!=='appearing';
+    this.updatePose(time);}
   eliminate(time:number){this.active=false;this.deadAt=time;}
   step(time:number,dt:number){
     this.previous.copy(this.position);if(!this.active)return;
@@ -66,7 +96,11 @@ export class Target {
     const moving=pattern!=='stationary'&&pattern!=='appearing';
     const span=this.behavior==='mixed'?2.4:pattern==='short'?.85:pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
     if(moving&&(time>=this.nextChange||Math.abs(this.position.x-this.anchor.x)>span&&this.velocity.x*this.direction>0)){
-      this.direction*=-1;const complexity=BOT_DIFFICULTY[this.difficulty].complexity;this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));this.changeAt=time;this.reactionRecorded=false;
+      this.direction*=-1;
+      const complexity=BOT_DIFFICULTY[this.difficulty].complexity;
+      this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));
+      this.changeAt=time;
+      this.reactionRecorded=false;
       if(['random','reactive','mixed'].includes(this.behavior))this.directionZ=this.rng.range(-.6,.6);
       if(this.behavior==='mixed')this.phase=this.rng.range(0,6);
     }
@@ -76,7 +110,15 @@ export class Target {
     const targetCrouch=pattern==='crouch'&&this.nextChange-time<.35?1:0;
     this.crouch+=Math.sign(targetCrouch-this.crouch)*Math.min(Math.abs(targetCrouch-this.crouch),dt*8);
     desired*=1+(MOVEMENT.crouchModifier-1)*this.crouch;
-    this.velocity.x=approachVelocity(this.velocity.x,desired,dt);let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed:0;if(Math.abs(this.position.z-this.anchor.z)>1&&desiredZ*(this.position.z-this.anchor.z)>0){this.directionZ*=-1;desiredZ*=-1;}this.velocity.z=approachVelocity(this.velocity.z,desiredZ,dt);const speed=Math.hypot(this.velocity.x,this.velocity.z),cap=MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier));if(speed>cap&&speed>0)this.velocity.multiplyScalar(cap/speed);this.position.x+=this.velocity.x*dt;this.position.z+=this.velocity.z*dt;
+    this.velocity.x=approachVelocity(this.velocity.x,desired,dt);
+    let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed:0;
+    if(Math.abs(this.position.z-this.anchor.z)>1&&desiredZ*(this.position.z-this.anchor.z)>0){this.directionZ*=-1;
+      desiredZ*=-1;}
+    this.velocity.z=approachVelocity(this.velocity.z,desiredZ,dt);
+    const speed=Math.hypot(this.velocity.x,this.velocity.z),cap=MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier));
+    if(speed>cap&&speed>0)this.velocity.multiplyScalar(cap/speed);
+    this.position.x+=this.velocity.x*dt;
+    this.position.z+=this.velocity.z*dt;
     this.updatePose(time);
   }
   updatePose(time:number){
@@ -94,7 +136,9 @@ export class Target {
     const dt=Math.min(.05,Math.max(0,time-this.gaitClock));this.gaitClock=time;
     let vx=this.velocity.x,vz=this.velocity.z;
     if(usesBodyFacing(this.characterGeometry)){
-      if(this.lookYaw!==null){const delta=Math.atan2(Math.sin(this.lookYaw-this.bodyYaw),Math.cos(this.lookYaw-this.bodyYaw)),turn=BODY_TURN_RATE*dt;this.bodyYaw+=Math.max(-turn,Math.min(turn,delta));this.bodyYaw=Math.atan2(Math.sin(this.bodyYaw),Math.cos(this.bodyYaw));}
+      if(this.lookYaw!==null){const delta=Math.atan2(Math.sin(this.lookYaw-this.bodyYaw),Math.cos(this.lookYaw-this.bodyYaw)),turn=BODY_TURN_RATE*dt;
+        this.bodyYaw+=Math.max(-turn,Math.min(turn,delta));
+        this.bodyYaw=Math.atan2(Math.sin(this.bodyYaw),Math.cos(this.bodyYaw));}
       // The gait works in the body's own axes: +Z forward, +X to its side.
       const c=Math.cos(this.bodyYaw),s=Math.sin(this.bodyYaw),wx=vx,wz=vz;vx=wx*c-wz*s;vz=wx*s+wz*c;
     }
@@ -115,7 +159,11 @@ export class Target {
       const p=this.parts[i];if(matrices){if(!matrices[i])continue;model.copy(matrices[i]);}else model.copy(p.node.matrixWorld).scale(p.size);
       modelInverse.copy(model).invert();localRay.copy(ray).applyMatrix4(modelInverse);
       const hit=intersectCharacterPart(localRay,i,localHit,this.characterGeometry);
-      if(hit){worldHit.copy(localHit).applyMatrix4(model);const d=ray.origin.distanceTo(worldHit);if(d<distance-1e-6||(Math.abs(d-distance)<1e-6&&hit.zone==='head')){distance=d;zone=hit.zone;out.copy(worldHit);}}
+      if(hit){worldHit.copy(localHit).applyMatrix4(model);
+        const d=ray.origin.distanceTo(worldHit);
+        if(d<distance-1e-6||(Math.abs(d-distance)<1e-6&&hit.zone==='head')){distance=d;
+        zone=hit.zone;
+        out.copy(worldHit);}}
     }this.hitResult.zone=zone;this.hitResult.distance=distance;return Number.isFinite(distance)?this.hitResult:null;
   }
 }

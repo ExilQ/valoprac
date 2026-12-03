@@ -6,7 +6,13 @@ export class TapDrill {
  constructor(public drill:Drill){}
  shot(s:ShotEvent,initialVX:number){if(!['tapAD','tapDA','release','wide','repeat','stopMoving'].includes(this.drill))return;
   const expected=this.drill==='tapAD'?-1:this.drill==='tapDA'?1:0,direction=expected===0||Math.sign(initialVX)===expected,kind=this.drill==='release'?s.brakingKind==='neutral':s.brakingKind==='opposite',valid=s.releaseTime!==null&&(s.initialSpeed??0)>2;
-  const ok=valid&&direction&&kind&&s.accurate&&s.hit==='head';this.stats.attempts++;this.stats.successes+=Number(ok);this.stats.early+=Number(!s.accurate);this.stats.wrongDirection+=Number(!direction);this.stats.lastSpeed=Math.hypot(s.velocity.x,s.velocity.z);this.stats.lastWindow=s.thresholdDelta;
+  const ok=valid&&direction&&kind&&s.accurate&&s.hit==='head';
+  this.stats.attempts++;
+  this.stats.successes+=Number(ok);
+  this.stats.early+=Number(!s.accurate);
+  this.stats.wrongDirection+=Number(!direction);
+  this.stats.lastSpeed=Math.hypot(s.velocity.x,s.velocity.z);
+  this.stats.lastWindow=s.thresholdDelta;
   this.last=!valid?'충분히 이동하고 제동한 뒤 발사하세요.':!direction?'이번 과제의 시작 방향을 확인하세요.':!kind?this.drill==='release'?'반대 키 대신 이동 키를 놓아 제동하세요.':'진행 반대 방향 키를 짧게 눌러 제동하세요.':!s.accurate?'너무 이른 발사 · 실제 속도가 아직 높습니다.':s.hit!=='head'?'제동 성공 · 머리 조준을 확인하세요.':'톡브레이킹 헤드샷 성공';
  }
 }

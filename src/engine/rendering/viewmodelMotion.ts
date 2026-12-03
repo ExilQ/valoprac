@@ -51,7 +51,12 @@ export class ViewmodelMotion {
   private phase=0;private lastYaw:number|null=null;private lastPitch=0;private wasGrounded=true;private fallSpeed=0;
   readonly offset:ViewmodelOffset={x:0,y:0,z:0,pitch:0,yaw:0,roll:0};
 
-  reset(){for(const s of [this.swayX,this.swayY,this.roll,this.tiltRoll,this.tiltX,this.vertical,this.moving])s.reset();this.phase=0;this.lastYaw=null;this.wasGrounded=true;this.fallSpeed=0;Object.assign(this.offset,{x:0,y:0,z:0,pitch:0,yaw:0,roll:0});}
+  reset(){for(const s of [this.swayX,this.swayY,this.roll,this.tiltRoll,this.tiltX,this.vertical,this.moving])s.reset();
+    this.phase=0;
+    this.lastYaw=null;
+    this.wasGrounded=true;
+    this.fallSpeed=0;
+    Object.assign(this.offset,{x:0,y:0,z:0,pitch:0,yaw:0,roll:0});}
 
   /** True while any part is still moving (the renderer keeps drawing). */
   get settling(){return Math.abs(this.swayX.speed)+Math.abs(this.swayY.speed)+Math.abs(this.vertical.speed)+Math.abs(this.tiltRoll.speed)+Math.abs(this.moving.speed)>1e-4||Math.abs(this.offset.x)+Math.abs(this.offset.y)+Math.abs(this.offset.roll)>1e-4;}

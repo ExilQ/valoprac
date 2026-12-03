@@ -25,7 +25,14 @@ export class Exercises {
  get currentCue(){return this.active?cueCopy(this.active):null;}
  initialize(ctx:ExerciseContext){
   this.startTime=ctx.time;this.elapsed=0;this.done=false;this.initialized=true;
-  this.appearances=0;this.escaped=0;this.firstTargetAt=null;this.nextTargetAt=null;this.events=[];this.active=null;this.nextCueId=1;this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
+  this.appearances=0;
+  this.escaped=0;
+  this.firstTargetAt=null;
+  this.nextTargetAt=null;
+  this.events=[];
+  this.active=null;
+  this.nextCueId=1;
+  this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
   this.hideTargets(ctx);
   if(this.options.kind==='warmup')this.spawn(ctx);
   else this.nextCueAt=ctx.time+this.rng.range(.8,1.3);
@@ -65,7 +72,8 @@ export class Exercises {
  }
  afterStep(ctx:ExerciseContext,_dt:number){
   if(!this.initialized)this.initialize(ctx);
-  this.elapsed=Math.max(0,Math.min(this.options.durationSeconds,ctx.time-this.startTime));this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
+  this.elapsed=Math.max(0,Math.min(this.options.durationSeconds,ctx.time-this.startTime));
+  this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
   if(this.done)return;
   if(this.options.kind==='warmup'){
    if(ctx.targets[0]&&!ctx.targets[0].active)this.scheduleTarget(ctx);

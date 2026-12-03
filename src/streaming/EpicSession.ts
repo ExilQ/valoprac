@@ -12,7 +12,14 @@ class ManagedPixelStreaming extends PixelStreaming {
  dispose(){this.inputs(false);try{this.disconnect();}finally{this._webRtcController.videoPlayer.destroy();}}
 }
 export class EpicSession {
- readonly controller:StreamingController;private stream:ManagedPixelStreaming;private diagnostics=new StreamDiagnostics();private heartbeat=0;private watchdog=0;private disposed=false;private authorizationAt=Date.now();private maintaining=false;
+ readonly controller:StreamingController;
+ private stream:ManagedPixelStreaming;
+ private diagnostics=new StreamDiagnostics();
+ private heartbeat=0;
+ private watchdog=0;
+ private disposed=false;
+ private authorizationAt=Date.now();
+ private maintaining=false;
  private constructor(private config:StreamingConfig,private lease:Lease,host:HTMLElement,initial:Initial,callbacks:Callbacks){
   const c=new Config({useUrlParams:false,initialSettings:{[TextParameters.SignallingServerUrl]:validateSignalUrl(lease.signallingUrl,config),[Flags.AutoConnect]:false,[Flags.AutoPlayVideo]:true,[Flags.StartVideoMuted]:false,[Flags.HoveringMouseMode]:false,[Flags.MouseInput]:false,[Flags.KeyboardInput]:false,[Flags.TouchInput]:false,[Flags.GamepadInput]:false,[Flags.UseMic]:false,[Flags.UseCamera]:false,[Flags.WaitForStreamer]:true,[Flags.MatchViewportResolution]:false,[Flags.AFKDetection]:false,[NumericParameters.MaxReconnectAttempts]:0}});
   this.stream=new ManagedPixelStreaming(c,{videoElementParent:host});
@@ -53,9 +60,13 @@ export class EpicSession {
  }
  private async maintainLease(){
   if(this.disposed||this.maintaining)return;this.maintaining=true;
-  try{const renewal=Date.now()-this.authorizationAt>=300000?await EpicSession.allocationGrant(AbortSignal.timeout(10000)):null;if(this.disposed)return;await this.request('POST',`/sessions/${this.lease.id}/heartbeat`,renewal?.token);if(renewal)this.authorizationAt=Date.now();}finally{this.maintaining=false;}
+  try{const renewal=Date.now()-this.authorizationAt>=300000?await EpicSession.allocationGrant(AbortSignal.timeout(10000)):null;
+    if(this.disposed)return;
+    await this.request('POST',`/sessions/${this.lease.id}/heartbeat`,renewal?.token);
+    if(renewal)this.authorizationAt=Date.now();}finally{this.maintaining=false;}
  }
- private async request(method:string,path:string,grant?:string){const r=await fetch(`${this.config.allocatorUrl}${path}`,{method,headers:{Authorization:`Bearer ${this.lease.token}`,...(grant?{'X-Valoprac-Grant':grant}:{})},keepalive:method==='DELETE',signal:AbortSignal.timeout(10000),credentials:'omit'});if(!r.ok)throw new Error('GPU 세션 응답 오류');}
+ private async request(method:string,path:string,grant?:string){const r=await fetch(`${this.config.allocatorUrl}${path}`,{method,headers:{Authorization:`Bearer ${this.lease.token}`,...(grant?{'X-Valoprac-Grant':grant}:{})},keepalive:method==='DELETE',signal:AbortSignal.timeout(10000),credentials:'omit'});
+   if(!r.ok)throw new Error('GPU 세션 응답 오류');}
  configure(settings:Settings,mode:Mode){this.controller.configure(settings,mode);}
  selectWeapon(weapon:WeaponId){this.controller.selectWeapon(weapon);}
  command(type:CommandKind,payload:Record<string,unknown>={}){return this.controller.command(type,payload);}
@@ -65,5 +76,11 @@ export class EpicSession {
  partial(){return this.controller.partial();}
  reconnect(){this.controller.pause();this.controller.transportLost();this.stream.reconnect();}
  latencyTest(){if(this.controller.isReady)this.stream.requestLatencyTest();}
- dispose(){if(this.disposed)return;this.disposed=true;this.controller.dispose();window.clearInterval(this.heartbeat);window.clearInterval(this.watchdog);this.stream.removeResponseEventListener('valoprac');try{this.stream.dispose();}finally{void this.request('DELETE',`/sessions/${this.lease.id}`).catch(()=>{});}}
+ dispose(){if(this.disposed)return;
+   this.disposed=true;
+   this.controller.dispose();
+   window.clearInterval(this.heartbeat);
+   window.clearInterval(this.watchdog);
+   this.stream.removeResponseEventListener('valoprac');
+   try{this.stream.dispose();}finally{void this.request('DELETE',`/sessions/${this.lease.id}`).catch(()=>{});}}
 }

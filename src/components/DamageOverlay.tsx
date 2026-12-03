@@ -39,7 +39,12 @@ export function DamageOverlay({runtime,health}:{runtime:Pick<Runtime,'damage'|'s
       // Repeated hits from the same direction refresh one arc instead of stacking.
       const same=active.find(a=>Math.hypot(a.event.origin.x-event.origin.x,a.event.origin.z-event.origin.z)<1.5);
       if(same){same.event=event;same.at=now;same.node.dataset.head=String(event.head);}
-      else{const node=document.createElement('span');node.className='damage-indicator';node.dataset.head=String(event.head);node.setAttribute('aria-hidden','true');host.append(node);active.push({event,at:now,node});}
+      else{const node=document.createElement('span');
+        node.className='damage-indicator';
+        node.dataset.head=String(event.head);
+        node.setAttribute('aria-hidden','true');
+        host.append(node);
+        active.push({event,at:now,node});}
       flashLevel=Math.max(flashStrength(event),now-flashAt<DAMAGE_EFFECT.flash?flashLevel*(1-(now-flashAt)/DAMAGE_EFFECT.flash):0);flashAt=now;
       if(event.shieldBroken)shieldAt=now;
       if(!frame)frame=requestAnimationFrame(draw);

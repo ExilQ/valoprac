@@ -1,6 +1,15 @@
 import type { WeaponId, GunId, HitZone, KnifeSkinId } from '../engine/types';
 export interface WeaponProfile {
-  id:WeaponId; name:string; kind:'vandal'|'phantom'|'sheriff'|'operator'|'knife'; fireMode:'auto'|'semi'|'bolt'|'melee'; fireRate:number; adsFireRate:number; adsZoom:number; equipTime:number; reserve:number;adsTransition:number;
+  id:WeaponId;
+  name:string;
+  kind:'vandal'|'phantom'|'sheriff'|'operator'|'knife';
+  fireMode:'auto'|'semi'|'bolt'|'melee';
+  fireRate:number;
+  adsFireRate:number;
+  adsZoom:number;
+  equipTime:number;
+  reserve:number;
+  adsTransition:number;
   movementSpeed?:number;penetration?:'high'|'medium'|'low';
   magazine:number; reloadTime:number; firstSpread:number; movementSpread:number;walkingSpread?:number;
   /** Total no-bloom hip-fire half-cone at full crouch movement speed, in degrees. */
@@ -83,5 +92,6 @@ export const KNIFE_SKINS:readonly KnifeSkin[]=[
   {id:'obsidian',name:'흑요석 송곳니',style:'fantasy',description:'용암 균열이 빛나는 흑요석'}
 ];
 export const KNIFE_SKIN_IDS=KNIFE_SKINS.map(s=>s.id);
-export function damageAt(profile:WeaponProfile,zone:HitZone,distance:number){const d=profile.damage.find(d=>distance<=d.maxDistance)??profile.damage[profile.damage.length-1];return zone==='head'?d.head:zone==='leg'?d.leg:zone==='torso'||zone==='arm'?d.body:0;}
+export function damageAt(profile:WeaponProfile,zone:HitZone,distance:number){const d=profile.damage.find(d=>distance<=d.maxDistance)??profile.damage[profile.damage.length-1];
+  return zone==='head'?d.head:zone==='leg'?d.leg:zone==='torso'||zone==='arm'?d.body:0;}
 export {horizontalFov as adsFov} from '../engine/rendering/projection';

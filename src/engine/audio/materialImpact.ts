@@ -14,7 +14,9 @@ export function synthesizeImpactProfile(kind:BulletImpactProfile,sampleRate:numb
  if(kind==='masonry'){
   mixInto(out,glideTone(out.length,rate,210,120,.01,.02),.5,0,rate);
   // Falling grit: short, sparse grains that thin out and fade.
-  for(let k=0;k<16;k++){const t=.004+Math.pow(rng.next(),1.6)*.16,grain=band(noise(samplesFor(.006,rate),rng),rate,1500,6500);for(let i=0;i<grain.length;i++)grain[i]*=envelope(i/rate,.0003,.0012);mixInto(out,grain,.55*Math.exp(-t*14),t,rate);}
+  for(let k=0;k<16;k++){const t=.004+Math.pow(rng.next(),1.6)*.16,grain=band(noise(samplesFor(.006,rate),rng),rate,1500,6500);
+    for(let i=0;i<grain.length;i++)grain[i]*=envelope(i/rate,.0003,.0012);
+    mixInto(out,grain,.55*Math.exp(-t*14),t,rate);}
  }else if(kind==='metal'){
   const pitch=rng.range(.96,1.04),ping=modal(out.length,rate,[{freq:2140*pitch,decay:.085,amp:1},{freq:3470*pitch,decay:.06,amp:.6},{freq:5610*pitch,decay:.04,amp:.35},{freq:8220*pitch,decay:.022,amp:.2}],rng,.0002);
   mixInto(out,ping,.75,.001,rate);

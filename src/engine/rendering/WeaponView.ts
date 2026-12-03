@@ -18,21 +18,36 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   if(id==='operator')return createOperatorVisual(geometry,material,createArms,surfaceLibrary,finish);
   const surfaces=surfaceLibrary??new SurfaceMaterialLibrary();
   const root=new T.Group(),sights=new T.Group(),magazine=new T.Group(),cylinder=new T.Group(),hammer=new T.Group();
-  root.name=`VALOPRAC ${id} original viewmodel`;sights.name="open sight posts";magazine.name="magazine";cylinder.name="revolver cylinder";hammer.name="hammer";root.add(sights,magazine,cylinder,hammer);
+  root.name=`VALOPRAC ${id} original viewmodel`;
+  sights.name="open sight posts";
+  magazine.name="magazine";
+  cylinder.name="revolver cylinder";
+  hammer.name="hammer";
+  root.add(sights,magazine,cylinder,hammer);
   const sheriff=id==='sheriff',phantom=id==='rifleB';
   const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
   const steel=mat('steel',finish?.steel??(sheriff?0x77858a:phantom?0x344549:0x3e484d),finish?.roughness??.34),edge=mat('brushed-metal',finish?.edge??0x8d999b,.31),dark=mat('painted-metal',finish?.dark??0x1c282f,.51),polymer=mat('plastic',finish?.polymer??(phantom?0x2e4148:0x303e44),.83),rubber=mat('rubber',0x19252a,.95),brass=mat('steel',0x9c8863,.46,.82);
   // Kept for existing theme API; no decorative emissive stripes are used.
   const accent=mat('painted-metal',phantom?0x6e8c90:0xa79570,.49,.6);accent.emissive.set(0x000000);
-  const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);const o=new T.Mesh(geometry(g),m);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;};
+  const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
+    if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);
+    const o=new T.Mesh(geometry(g),m);
+    o.castShadow=false;
+    o.receiveShadow=false;
+    parent.add(o);
+    return o;};
   const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0,bevel=.002,holes:[number,number][][]=[])=>{
     const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
     for(const loop of holes){const hole=new T.Path();loop.forEach(([z,y],i)=>i?hole.lineTo(-z,y):hole.moveTo(-z,y));hole.closePath();s.holes.push(hole);}
     const b=Math.min(bevel,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:1,curveSegments:2,steps:1});
     g.translate(0,0,-(width-b*2)/2);g.rotateY(Math.PI/2);const o=mesh(g,m,parent);o.position.x=offset;return o;
   };
-  const plate=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=profile([[z-d/2,y-h/2],[z+d/2,y-h/2],[z+d/2,y+h/2],[z-d/2,y+h/2]],w,m,parent,x);return o;};
-  const tube=(r:number,l:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root,n=16)=>{const o=mesh(new T.CylinderGeometry(r,r,l,n,1),m,parent);o.rotation.x=Math.PI/2;o.position.set(x,y,z);return o;};
+  const plate=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=profile([[z-d/2,y-h/2],[z+d/2,y-h/2],[z+d/2,y+h/2],[z-d/2,y+h/2]],w,m,parent,x);
+    return o;};
+  const tube=(r:number,l:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root,n=16)=>{const o=mesh(new T.CylinderGeometry(r,r,l,n,1),m,parent);
+    o.rotation.x=Math.PI/2;
+    o.position.set(x,y,z);
+    return o;};
   const fastener=(x:number,y:number,z:number,r=.003)=>{const o=mesh(new T.CylinderGeometry(r,r,.002,8),dark);o.rotation.z=Math.PI/2;o.position.set(x,y,z);};
   const triggerGuard=(z:number,y:number,width:number)=>{
     const curve=new T.CatmullRomCurve3([new T.Vector3(0,y+.017,z+.027),new T.Vector3(0,y-.016,z+.015),new T.Vector3(0,y-.021,z-.029),new T.Vector3(0,y+.009,z-.042)]);
@@ -51,7 +66,15 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     // Radially scalloped longitudinal cylinder wall; chambers and extractor appear on rear face.
     const vertices:number[]=[],indices:number[]=[],n=60,half=.043;
     for(const z of [-half,half])for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=.043-.0035*Math.pow(Math.max(0,Math.cos(a*6)),4);vertices.push(Math.sin(a)*r,Math.cos(a)*r,z);}
-    for(let i=0;i<n;i++){const j=(i+1)%n;indices.push(i,j,n+i,j,n+j,n+i);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();mesh(g,mat('steel',0x53646c,.32),cylinder);tube(.04,.003,0,0,.044,edge,cylinder,24);tube(.013,.006,0,0,.047,dark,cylinder,12);
+    for(let i=0;i<n;i++){const j=(i+1)%n;
+      indices.push(i,j,n+i,j,n+j,n+i);}
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    mesh(g,mat('steel',0x53646c,.32),cylinder);
+    tube(.04,.003,0,0,.044,edge,cylinder,24);
+    tube(.013,.006,0,0,.047,dark,cylinder,12);
     for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.027,y=Math.cos(a)*.027;tube(.008,.004,x,y,.047,dark,cylinder,12);tube(.006,.004,x,y,.049,brass,cylinder,12);}
     profile([[.049,-.033],[.083,-.027],[.108,-.084],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.048,polymer);
     for(const x of [-.025,.025])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
@@ -64,14 +87,21 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     // Compact monolithic receiver and tapered ventilated shroud, unlike the Vandal's split construction.
     profile([[-.184,.043],[.104,.043],[.151,.019],[.147,-.042],[.07,-.051],[-.108,-.039],[-.184,-.015]],.063,steel).name="receiver";
     profile([[-.383,.029],[-.185,.042],[-.173,-.015],[-.358,-.02],[-.384,-.006]],.056,polymer);
-    tube(.014,.07,0,.014,-.406,steel).name="barrel";tube(.027,.174,0,.014,-.505,dark,root,24).name="suppressor";tube(.029,.012,0,.014,-.421,steel,root,24);tube(.024,.008,0,.014,-.596,edge,root,24);tube(.015,.009,0,.014,-.601,dark);
+    tube(.014,.07,0,.014,-.406,steel).name="barrel";
+    tube(.027,.174,0,.014,-.505,dark,root,24).name="suppressor";
+    tube(.029,.012,0,.014,-.421,steel,root,24);
+    tube(.024,.008,0,.014,-.596,edge,root,24);
+    tube(.015,.009,0,.014,-.601,dark);
     for(const z of [-.566,-.546,-.448])tube(.0274,.003,0,.014,z,steel,root,24);
     plate(.036,.013,.18,0,-.003,.223,dark);
     profile([[.175,.018],[.314,.013],[.329,-.091],[.304,-.1],[.27,-.06],[.191,-.052]],.051,polymer).name="stock";
     plate(.055,.112,.018,0,-.038,.331,rubber);
     profile([[.071,-.042],[.119,-.045],[.151,-.146],[.128,-.158],[.089,-.145],[.063,-.079]],.043,polymer);
     magazine.position.set(0,-.06,-.01);profile([[-.053,.019],[.018,.015],[.02,-.134],[.007,-.155],[-.047,-.151],[-.055,-.112]],.039,dark,magazine);plate(.044,.012,.072,0,-.15,-.017,steel,magazine);
-    for(const x of [-.030,.030]){profile([[-.158,.031],[.072,.031],[.1,.017],[.092,-.014],[-.141,-.017]],.003,polymer,root,x,.0006);for(let z=-.344;z<-.215;z+=.026)plate(.003,.012,.013,x,.007,z,dark);plate(.003,.012,.06,x,.015,-.05,dark);fastener(x,.006,.063);}
+    for(const x of [-.030,.030]){profile([[-.158,.031],[.072,.031],[.1,.017],[.092,-.014],[-.141,-.017]],.003,polymer,root,x,.0006);
+      for(let z=-.344;z<-.215;z+=.026)plate(.003,.012,.013,x,.007,z,dark);
+      plate(.003,.012,.06,x,.015,-.05,dark);
+      fastener(x,.006,.063);}
     triggerGuard(.033,-.069,.003);
   }else{
     // Long automatic rifle: faceted upper, separate gas tube, slender barrel and swept magazine.
@@ -84,8 +114,14 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     profile([[.167,-.041],[.264,-.042],[.289,-.088],[.306,-.087],[.282,-.024],[.167,-.02]],.028,dark);
     plate(.054,.11,.019,0,-.044,.327,rubber);
     profile([[.067,-.046],[.112,-.047],[.144,-.147],[.119,-.16],[.081,-.15],[.055,-.08]],.042,polymer);
-    magazine.position.set(0,-.06,-.01);profile([[-.064,.02],[.009,.015],[.018,-.064],[.043,-.139],[.027,-.162],[-.034,-.157],[-.055,-.093]],.041,dark,magazine);profile([[-.037,-.149],[.028,-.153],[.037,-.143],[.039,-.159],[.023,-.174],[-.038,-.168]],.045,steel,magazine);
-    for(const x of [-.034,.034]){profile([[-.131,.026],[.084,.026],[.096,.008],[.076,-.024],[-.128,-.024]],.003,dark,root,x,.0005);plate(.002,.013,.08,x,.002,-.02,steel);for(let z=-.307;z<-.19;z+=.027)plate(.003,.015,.014,x*.75,.01,z,dark);fastener(x,.012,.081);fastener(x,-.022,-.11);}
+    magazine.position.set(0,-.06,-.01);
+    profile([[-.064,.02],[.009,.015],[.018,-.064],[.043,-.139],[.027,-.162],[-.034,-.157],[-.055,-.093]],.041,dark,magazine);
+    profile([[-.037,-.149],[.028,-.153],[.037,-.143],[.039,-.159],[.023,-.174],[-.038,-.168]],.045,steel,magazine);
+    for(const x of [-.034,.034]){profile([[-.131,.026],[.084,.026],[.096,.008],[.076,-.024],[-.128,-.024]],.003,dark,root,x,.0005);
+      plate(.002,.013,.08,x,.002,-.02,steel);
+      for(let z=-.307;z<-.19;z+=.027)plate(.003,.015,.014,x*.75,.01,z,dark);
+      fastener(x,.012,.081);
+      fastener(x,-.022,-.11);}
     triggerGuard(.028,-.069,.003);
   }
   if(!sheriff){
@@ -106,7 +142,10 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   }
   const arms=createArms(root,id as 'rifleA'|'rifleB'|'sheriff',geometry,material,surfaces);
   const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));
-  const muzzle=mesh(new T.ConeGeometry(.019,sheriff?.065:.085,6),flash);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,sheriff?.031:phantom?.014:.005,sheriff?-.326:phantom?-.637:-.624);muzzle.visible=false;
+  const muzzle=mesh(new T.ConeGeometry(.019,sheriff?.065:.085,6),flash);
+  muzzle.rotation.x=-Math.PI/2;
+  muzzle.position.set(0,sheriff?.031:phantom?.014:.005,sheriff?-.326:phantom?-.637:-.624);
+  muzzle.visible=false;
   // Batch static details within their existing articulated parent. Local-space
   // transforms keep magazines, sights, cylinder and hammer independently animated.
   // Named major forms stay inspectable; skinned arms and muzzle stay separate.
@@ -123,5 +162,6 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
       for(const part of list){parent.remove(part);part.geometry.dispose();}
     }
   }
-  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
+  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},dispose(){arms.dispose();
+    if(!surfaceLibrary)surfaces.dispose();}};
 }

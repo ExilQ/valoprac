@@ -34,7 +34,11 @@ function validTotals(t:unknown):t is EngineTotals {
  if(!['elimination','brake','deceleration','speed','timing','angular'].every(k=>moment(t[k]))||!object(t.comparison)||!object(t.weapons)||!object(t.tracking))return false;
  for(const key of ['neutral','opposite']){const c=t.comparison[key];if(!object(c)||!moment(c.duration)||!moment(c.timing)||!count(c.heads))return false;}
  let totalShots=0,totalHits=0,totalHeads=0;
- for(const key of ['rifleA','rifleB','sheriff',...(t.weapons.operator!==undefined?['operator']:[])]){const w=t.weapons[key];if(!object(w)||!['shots','hits','heads'].every(k=>count(w[k]))||!numberKeys(w,['recoilSquared','spreadSum'])||(w.recoilSquared as number)<0||(w.spreadSum as number)<0||(w.heads as number)>(w.hits as number)||(w.hits as number)>(w.shots as number))return false;totalShots+=w.shots as number;totalHits+=w.hits as number;totalHeads+=w.heads as number;}
+ for(const key of ['rifleA','rifleB','sheriff',...(t.weapons.operator!==undefined?['operator']:[])]){const w=t.weapons[key];
+   if(!object(w)||!['shots','hits','heads'].every(k=>count(w[k]))||!numberKeys(w,['recoilSquared','spreadSum'])||(w.recoilSquared as number)<0||(w.spreadSum as number)<0||(w.heads as number)>(w.hits as number)||(w.hits as number)>(w.shots as number))return false;
+   totalShots+=w.shots as number;
+   totalHits+=w.hits as number;
+   totalHeads+=w.heads as number;}
  return totalShots===t.shots&&totalHeads===t.heads&&totalHits===(t.heads as number)+(t.bodies as number)+(t.limbs as number)&&count(t.tracking.samples)&&count(t.tracking.onHead)&&t.tracking.onHead<=t.tracking.samples&&finite(t.tracking.errorSquared)&&t.tracking.errorSquared>=0;
 }
 export function parseAnalytics(raw:unknown):AnalyticsSnapshot|null {

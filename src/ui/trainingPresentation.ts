@@ -47,7 +47,9 @@ export function trainingMapTitle(s:Pick<Settings,'practiceMap'>){
  if(s.practiceMap==='wallbang')return '재질 관통 사격장';
  return courseFor(s.practiceMap)?.title??LEVEL_SPECS[s.practiceMap as keyof typeof LEVEL_SPECS].title;
 }
-export function trainingTimed(mode:Mode,s:Pick<Settings,'practiceMap'|'peekingTimed'>,options?:SimulationOptions){if(options?.exercise)return true;if(options?.scenario)return options.scenario.rules.duration!==null;return mode!=='free'||s.practiceMap==='complex'&&s.peekingTimed;}
+export function trainingTimed(mode:Mode,s:Pick<Settings,'practiceMap'|'peekingTimed'>,options?:SimulationOptions){if(options?.exercise)return true;
+  if(options?.scenario)return options.scenario.rules.duration!==null;
+  return mode!=='free'||s.practiceMap==='complex'&&s.peekingTimed;}
 
 export function scenarioTitleIsLiteral(options?:SimulationOptions){const d=options?.scenario;return !!d&&d.title!==SCENARIO_ROUTE_TITLES[d.routeId];}
 

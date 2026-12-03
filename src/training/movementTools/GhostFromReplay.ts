@@ -45,7 +45,11 @@ export async function buildMovementGhost(recording:ReplayRecording,segment:Movem
  for(let tick=startTick+1;tick<=endTick;tick++){
   checkAbort(options.signal);player.advanceToTick(tick);const sample=point(player,startTick),p={x:sample[1],y:sample[2],z:sample[3]};
   distance+=Math.hypot(p.x-previous.x,p.z-previous.z);peakSpeed=Math.max(peakSpeed,sample[4]);peakY=Math.max(peakY,p.y);
-  const serial=player.simulation.movement.landingSerial;if(serial>lastLandingSerial){landing={...p,y:player.simulation.movement.supportHeight};landings+=serial-lastLandingSerial;}lastLandingSerial=serial;previous=p;
+  const serial=player.simulation.movement.landingSerial;
+  if(serial>lastLandingSerial){landing={...p,y:player.simulation.movement.supportHeight};
+    landings+=serial-lastLandingSerial;}
+  lastLandingSerial=serial;
+  previous=p;
   if(sampleTicks.has(tick))samples.push(sample);
   if((tick-startTick)%32===0)await yieldTask();
  }
@@ -53,7 +57,13 @@ export async function buildMovementGhost(recording:ReplayRecording,segment:Movem
  const actual=endTick===recording.ticks?replayOutcome(player.simulation):null;
  const sourceFinalVerified=!!actual&&player.ended&&player.mismatches.length===0&&(['checksum','score','shots','hits','deaths','tick','time'] as const).every(key=>actual[key]===recording.final[key]);
  const ghost:MovementGhost={source:{gameVersion:recording.header.gameVersion,simulationVersion:recording.header.simulationVersion,map:recording.header.map,physics:recording.header.physics,seed:recording.header.seed},segment:{startTick,endTick},duration:(endTick-startTick)/HZ,samples,distance,peakSpeed,peakHeight:Math.max(0,peakY-origin.y),origin,landing,landings,sourceFinalVerified};
- for(const sample of samples)Object.freeze(sample);Object.freeze(samples);Object.freeze(ghost.source);Object.freeze(ghost.segment);Object.freeze(ghost.origin);if(ghost.landing)Object.freeze(ghost.landing);return Object.freeze(ghost);
+ for(const sample of samples)Object.freeze(sample);
+ Object.freeze(samples);
+ Object.freeze(ghost.source);
+ Object.freeze(ghost.segment);
+ Object.freeze(ghost.origin);
+ if(ghost.landing)Object.freeze(ghost.landing);
+ return Object.freeze(ghost);
 }
 
 /** Interpolation changes only the translucent inspection marker, never physics. */
