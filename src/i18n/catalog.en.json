@@ -16400,6 +16400,16 @@
       "id": "msg_51076a29f238",
       "source": "크롬 기준 수학으로 재현",
       "en": "reproduced with Chromium math"
+    },
+    {
+      "id": "msg_ba044580a16e",
+      "source": "상세 분석",
+      "en": "Detailed analysis"
+    },
+    {
+      "id": "msg_796a1b3ec9f5",
+      "source": "VALOPRAC 전술 사격 훈련장 · 훈련장 홈",
+      "en": "VALOPRAC tactical practice range · Training home"
     }
   ]
 }

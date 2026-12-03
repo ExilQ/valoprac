@@ -1,4 +1,16 @@
 {
+  "12.62": {
+    "title": "Code audit pass 4: fixes found by testing in a real browser",
+    "description": "This time the review also ran every mode and page in real Chrome. Hit rules, replays and settings are unchanged.",
+    "changes": [
+      "Removed a security-header error (the unrecognised 'bluetooth' feature) that Chrome logged on every page.",
+      "/favicon.ico, which browsers and search engines request automatically, returned 404; it now points to the site icon.",
+      "On phones, the duel bot-style menu on the Maps page ran off the screen and made the page scroll sideways. Fixed.",
+      "Screen readers and voice control: the top logo button, the Review Lab logo and the 'View this moment' button now have names that match their visible text, and the heading order on the results and Unreal Engine pages is fixed.",
+      "The site build now works where only python3 (not python) is installed.",
+      "Checked in real Chrome: opening and closing all 8 training modes 3 times (24 sessions) leaves memory flat (14.6 → 15.5 → 15.5 MB) with zero errors, all 81 pages link correctly, and replay verification passes even with another browser's style of math."
+    ]
+  },
   "12.61": {
     "title": "Fixing the code weaknesses: the same replay in every browser, smaller functions",
     "description": "Each weakness found in the 12.60 code assessment was verified and fixed. Hit rules, feel and settings are unchanged.",
