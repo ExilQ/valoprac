@@ -7,10 +7,13 @@ import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {emptyInput,type Mode,type Settings} from '../engine/types';
 
 /**
- * 12.61 behaviour pins. These checksums were produced by the production code
- * before Simulation.step was split into phases (and match it exactly), so any
- * future refactor that changes behaviour, including the early exit when the
- * player dies, fails here. Native math keeps them independent of portable.ts.
+ * 12.61 behaviour pins. The checksums equal those of the production code
+ * before Simulation.step was split into phases (checked under native math on
+ * Node 22, where portable math is bit-identical), so any refactor that changes
+ * behaviour, including the early exit when the player dies, fails here.
+ * They run under portable math: CI's Node 24 produced a different native
+ * checksum for the duel case, which is exactly the engine dependence that
+ * portable math removes.
  */
 const CASES:[string,Mode,Partial<Settings>,string][]=[
   ['range','free',{targetCount:5,behavior:'random'},'13ef1b295e6c6bbd'],
@@ -31,7 +34,7 @@ const CASES:[string,Mode,Partial<Settings>,string][]=[
 
 describe('12.61 refactors keep the simulation bit-identical',()=>{
   for(const [label,mode,patch,expected] of CASES)it(label,()=>{
-    const sim=new Simulation(mode,'rifleA',sanitizeSettings({...DEFAULT_SETTINGS,...patch} as Settings),{},undefined,undefined,'native');
+    const sim=new Simulation(mode,'rifleA',sanitizeSettings({...DEFAULT_SETTINGS,...patch} as Settings),{},undefined,undefined,'portable-1');
     sim.running=true;const input=emptyInput();const push=label.endsWith('push');
     for(let i=0;i<120*25;i++){
       input.strafe=push?0:(i>>6)%2?1:-1;input.forward=push?1:(i>>8)%4===0?1:0;
