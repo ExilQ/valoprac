@@ -27,7 +27,12 @@ interface GripSpec {
 }
 
 /** Shared first-person palette (gun hands and the knife hand). */
-export const GLOVE_TINT=0x5f4a37,SLEEVE_TINT=0x3c5661;
+// 12.63: warm-grey tactical gloves. The old tan leather read as bare skin
+// under the brighter viewmodel key light; a desaturated warm grey separates
+// from the blue-grey gun by hue and from the teal sleeve by value.
+export const GLOVE_TINT=0x4d463f,SLEEVE_TINT=0x3c5661;
+/** Ring resolution of arms and fingers, and authored-ring subdivision (12.63). */
+export const ARM_RADIAL_SEGMENTS=18,FINGER_RADIAL_SEGMENTS=12,ARM_RING_SUBDIVISION=3;
 const v=(a:[number,number,number])=>new T.Vector3(...a);
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
@@ -84,7 +89,19 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const root=addBone(elbow,null),wrist=addBone(wristAt,root),palm=addBone(palmAt,wrist);
   const positions:number[]=[],normals:number[]=[],skinIndices:number[]=[],skinWeights:number[]=[],indices:number[]=[],groups:{start:number;count:number;materialIndex:number}[]=[];
   // Elliptical rings; `flat` orients the thin axis (palms, finger pads).
-  const loft=(points:T.Vector3[],radii:[number,number][],boneIds:number[],materialIndex:number,flat?:T.Vector3,n=12)=>{
+  const loft=(authored:T.Vector3[],authoredRadii:[number,number][],authoredBones:number[],materialIndex:number,flat?:T.Vector3,n=ARM_RADIAL_SEGMENTS)=>{
+   // 12.63: rings between the authored ones follow a Catmull-Rom curve, with
+   // radii eased and skin weights split between the neighbouring bones, so the
+   // forearm, palm and fingers bend smoothly instead of as 4–6 faceted tubes.
+   const points:T.Vector3[]=[],radii:[number,number][]=[],bonePairs:[number,number,number][]=[];
+   const curve=authored.length>2?new T.CatmullRomCurve3(authored,false,'centripetal'):null;
+   for(let r=0;r<authored.length;r++){
+    const steps=r<authored.length-1?ARM_RING_SUBDIVISION:1;
+    for(let s=0;s<steps;s++){const t=s/steps,ease=t*t*(3-2*t),next=Math.min(r+1,authored.length-1);
+     points.push(curve&&s>0?curve.getPoint((r+t)/(authored.length-1)):authored[r].clone().lerp(authored[next],t));
+     radii.push([authoredRadii[r][0]+(authoredRadii[next][0]-authoredRadii[r][0])*ease,authoredRadii[r][1]+(authoredRadii[next][1]-authoredRadii[r][1])*ease]);
+     bonePairs.push([authoredBones[r],authoredBones[next],t]);}
+   }
    const start=positions.length/3,indexStart=indices.length;
    for(let r=0;r<points.length;r++){
     const tangent=points[Math.min(r+1,points.length-1)].clone().sub(points[Math.max(0,r-1)]).normalize();
@@ -93,8 +110,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     for(let j=0;j<n;j++){const a=j/n*Math.PI*2,d=w.clone().multiplyScalar(Math.cos(a)*radii[r][0]).addScaledVector(u,Math.sin(a)*radii[r][1]);
       positions.push(...points[r].clone().add(d).toArray());
       normals.push(...d.normalize().toArray());
-      skinIndices.push(boneIds[r],0,0,0);
-      skinWeights.push(1,0,0,0);}
+      const [b0,b1,t]=bonePairs[r];
+      if(b0===b1)skinIndices.push(b0,0,0,0),skinWeights.push(1,0,0,0);else skinIndices.push(b0,b1,0,0),skinWeights.push(1-t,t,0,0);}
    }
    for(let r=0;r<points.length-1;r++)for(let j=0;j<n;j++){const a=start+r*n+j,b=start+r*n+(j+1)%n,c=a+n,d=b+n;indices.push(a,b,c,b,d,c);}
    for(let j=1;j<n-1;j++){indices.push(start,start+j+1,start+j);const last=start+(points.length-1)*n;indices.push(last,last+j,last+j+1);}
@@ -106,11 +123,16 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // Sleeve with a rolled cuff, then the glove's padded gauntlet over it.
   loft([at(-.25),at(.3),at(.6),at(.7),at(.75),at(.84)],[[.04,.044],[.034,.038],[.029,.032],[.031,.034],[.03,.033],[.022,.025]],[0,0,0,0,0,0],0);
   // Flared glove cuff over the sleeve end (no sleeve cap shows), then the wrist strap.
-  loft([at(.76),at(.8),at(.88),at(.93),wristAt],[[.034,.037],[.035,.038],[.031,.034],[.024,.027],[.021,.024]],[0,0,1,1,1],1);
+  // 12.63: the cuff tapers into the back of the hand so its end cap sits inside
+  // the palm (it ended at the wrist and showed as a dark elliptical lid).
+  loft([at(.76),at(.8),at(.88),at(.93),wristAt,wristAt.clone().lerp(palmAt,.35)],[[.034,.037],[.035,.038],[.031,.034],[.024,.027],[.021,.022],[.012,.011]],[0,0,1,1,1,1],1);
   // Palm: wrist to the knuckle line, flattened across the palm normal.
   const knuckles=[0,1,2,3].map(f=>around((f-1.5)*.0198,spec.wrap[0],spec.radius+.013));
   const knuckleMid=knuckles[1].clone().add(knuckles[2]).multiplyScalar(.5);
-  loft([wristAt,wristAt.clone().lerp(palmAt,.55),palmAt,knuckleMid],[[.024,.019],[.035,.02],[.042,.021],[.041,.017]],[1,1,2,2],1,side);
+  // 12.63: the palm starts inside the glove cuff (and narrower than it). It used
+  // to start exactly where the cuff ended, with a differently oriented ellipse,
+  // so its end cap showed as a dark lid on the back of the wrist.
+  loft([at(.9),wristAt,wristAt.clone().lerp(palmAt,.55),palmAt,knuckleMid],[[.016,.015],[.022,.018],[.035,.02],[.042,.021],[.041,.017]],[1,1,1,2,2],1,side);
   // Knuckle ridge: a low padded bar across the back of the hand.
   loft([knuckles[0].clone().addScaledVector(axis,-.006),knuckles[3].clone().addScaledVector(axis,.006)],[[.0105,.0105],[.0105,.0105]],[2,2],1);
   const fingers:T.Bone[]=[];
@@ -131,7 +153,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     points=[knuckles[f],around(along,a0+span*.38,d),around(along,a0+span*.72,d),around(along,a0+span,d*.97)];radii=[[.0108,.0104],[.0104,.0099],[.0097,.0092],[.0084,.0079]];
    }
    const finger=addBone(points[0],palm),joint=addBone(points[2],finger);fingers.push(finger);
-   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,[bi,bi,ji,ji],1,undefined,10);
+   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,[bi,bi,ji,ji],1,undefined,FINGER_RADIAL_SEGMENTS);
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));

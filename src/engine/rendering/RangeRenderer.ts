@@ -4,7 +4,7 @@ import {cameraAspect,fovAspect} from '../../config/aspect';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {arenaPattern,loadArenaPatterns,type ArenaPatternSpec} from '../../config/arenaPatterns';
 import {arenaLight,arenaPalette} from '../../config/arenaAppearance';
-import {arenaSky} from './ArenaAtmosphere';
+import {arenaSky,DEFAULT_CLOUDS,SKY_CLOUDS,skySeed} from './ArenaAtmosphere';
 import {arenaGroundPaint} from './ArenaGroundPaint';
 import {floorImpactSurface,floorImpactSurfaceAt} from '../collision/floorImpact';
 import {SURFACES,SURFACE_PARTICLE_PROFILES,type SurfaceId} from '../../config/surfaces';
@@ -38,6 +38,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
+import {VIEWMODEL_LIGHTS,viewmodelLights} from './ViewmodelLighting';
+import {applyShadowFit,fitDirectionalShadow,shadowCoverage} from './ShadowFit';
 import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,UE_FILMIC_EXPOSURE,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
@@ -146,9 +148,9 @@ export class RangeRenderer {
     this.capabilities=detectGraphicsCapabilities(this.renderer.getContext());
     settings={...settings,...automaticGraphicsPatch(settings,this.capabilities.recommendLow,this.capabilities.kind)};this.settings=settings;
     this.materialLibrary=new SurfaceMaterialLibrary({quality:settings.textureQuality,anisotropy:this.renderer.capabilities.getMaxAnisotropy(),scalarLow:this.capabilities.kind==='software'});
-    const light=arenaLight(simulation.practiceMap),sky=arenaSky(light.zenith,light.horizon);
-    this.textures.add(sky);
-    this.scene.background=sky;this.skyTexture=sky;
+    const light=arenaLight(simulation.practiceMap);
+    // The painted sky is built on first use (after the sun is placed), never on Minimum.
+    this.scene.background=this.flatSky;
     // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
     this.flatSky.set(light.horizon).lerp(new THREE.Color(light.zenith),.35);
     this.renderer.info.autoReset=false;
@@ -156,7 +158,9 @@ export class RangeRenderer {
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.toneMapping=THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure=this.baseExposure=light.exposure;
-    this.renderer.shadowMap.type=THREE.PCFShadowMap;
+    // 12.63: PCF soft blends its taps bilinearly; plain PCF summed hard
+    // nearest-texel tests, so shadow edges stair-stepped at texel size.
+    this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     this.renderer.setClearColor(light.horizon);
     this.renderer.setPixelRatio(renderPixelRatio(window.devicePixelRatio,settings.renderScale,host.clientWidth,host.clientHeight));
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
@@ -187,6 +191,7 @@ export class RangeRenderer {
     this.buildEntryMarker();
     this.shadowProxyAllowed=options.shadowProxy!==false;
     this.batchStaticArchitecture();
+    this.fitSunShadow();
     this.syncMetalEnvironment();
     this.applySettings(settings);
     this.observer=new ResizeObserver(()=>{this.resize();this.needsDraw=true;});this.observer.observe(host);this.resize();
@@ -579,11 +584,8 @@ export class RangeRenderer {
     this.weaponCamera.add(this.weapon);
     this.weaponScene.add(this.weaponCamera);
     this.weaponScene.environment=this.scene.environment;
-    this.weaponScene.environmentIntensity=.8;
-    this.weaponScene.add(new THREE.HemisphereLight(0xddefff,0x506565,2.4));
-    const light=new THREE.DirectionalLight(0xffead4,3);
-    light.position.set(-3,5,4);
-    this.weaponScene.add(light);
+    this.weaponScene.environmentIntensity=VIEWMODEL_LIGHTS.environment;
+    for(const light of viewmodelLights())this.weaponScene.add(light);
     const finishes=loadWeaponFinishes();
     for(const id of WEAPON_ORDER){
       const finish=finishes[id];
@@ -693,6 +695,24 @@ export class RangeRenderer {
     this.sun.shadow.camera.bottom=-span;
     this.sun.shadow.camera.far=220;
     this.sun.shadow.camera.updateProjectionMatrix();
+  }
+  /** 12.63 painted sky with the sun where the shadows say it is (ArenaAtmosphere.ts). */
+  private paintedSky(){
+    if(this.skyTexture)return this.skyTexture;
+    const map=this.simulation.practiceMap,light=arenaLight(map);
+    const toSun=this.sun.position.clone().sub(this.sun.target.position);
+    const sky=this.skyTexture=arenaSky(light.zenith,light.horizon,{sun:toSun,sunColor:light.sun,clouds:SKY_CLOUDS[map]??DEFAULT_CLOUDS,seed:skySeed(map)});
+    this.textures.add(sky);return sky;
+  }
+  /** Light-space fit of the sun's shadow camera to everything that casts or receives shadows (ShadowFit.ts). */
+  shadowTexelMetres=0;
+  private fitSunShadow(){
+    const skip=new Set(this.captureDynamic??[]),statics=this.scene.children.filter(child=>!skip.has(child)&&(child as THREE.Mesh).isMesh);
+    const coverage=shadowCoverage(this.simulation.level?.bounds??null,this.simulation.obstacles,statics);
+    if(coverage.isEmpty())return;
+    this.sun.updateMatrixWorld();this.sun.target.updateMatrixWorld();
+    const fit=fitDirectionalShadow(this.sun.getWorldPosition(new THREE.Vector3()),this.sun.target.getWorldPosition(new THREE.Vector3()),coverage);
+    this.shadowTexelMetres=applyShadowFit(this.sun.shadow.camera,fit,this.sun.shadow.mapSize.x||2048);
   }
   private buildPolish(){
     if(this.simulation.practiceMap==='range')this.buildRangePolish();
@@ -873,7 +893,7 @@ export class RangeRenderer {
     for(const id of WEAPON_ORDER)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
-    this.scene.background=minimum?this.flatSky:this.skyTexture;
+    this.scene.background=minimum?this.flatSky:this.paintedSky();
     if(minimum)this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});else this.dynamicResolution.reset();
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
     const skyAo=look.enabled&&!!this.captureDynamic;
