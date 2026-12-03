@@ -94,7 +94,13 @@ export function bakeSkyOcclusion(obstacles:readonly Obstacle[],bounds?:readonly 
   // filtering at wall bases does not bleed black.
   const fill=(field:Float32Array,fallback:number)=>{const out=new Float32Array(field.length);
     for(let j=0;j<height;j++)for(let i=0;i<width;i++){let v=field[j*width+i];
-      if(v<0){let s=0,n=0;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const ii=i+x,jj=j+y;if(ii<0||jj<0||ii>=width||jj>=height)continue;const w=field[jj*width+ii];if(w>=0){s+=w;n++;}}v=n?s/n:fallback;}
+      if(v<0){let s=0,n=0;
+        for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const ii=i+x,jj=j+y;
+        if(ii<0||jj<0||ii>=width||jj>=height)continue;
+        const w=field[jj*width+ii];
+        if(w>=0){s+=w;
+        n++;}}
+        v=n?s/n:fallback;}
       out[j*width+i]=v;}return out;};
   const sky=fill(visibility,.5),sunField=blur(fill(sunlit,0),width,height,Math.round(1.5/SKY_AO_TEXEL));
   const data=new Uint8Array(width*height*2);let sunSum=0;
@@ -126,7 +132,11 @@ export class SkyOcclusion {
     const bake=this.bake=bakeSkyOcclusion(obstacles,bounds,sun);
     if(bounce)this.uniforms.valopracBounce.value.set(bounce.r,bounce.g,bounce.b);
     const texture=this.texture=new THREE.DataTexture(bake.data,bake.width,bake.height,THREE.RGFormat,THREE.UnsignedByteType);
-    texture.unpackAlignment=1;texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;texture.colorSpace=THREE.NoColorSpace;texture.needsUpdate=true;
+    texture.unpackAlignment=1;
+    texture.magFilter=texture.minFilter=THREE.LinearFilter;
+    texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;
+    texture.colorSpace=THREE.NoColorSpace;
+    texture.needsUpdate=true;
     this.uniforms.valopracSkyAo.value=texture;
     const [x,z,w,d]=bake.bounds;this.uniforms.valopracSkyAoBounds.value.set(x,z,w,d);
     // Walls read occlusion 30 cm and sunlit floor 1.2 m in front of them.

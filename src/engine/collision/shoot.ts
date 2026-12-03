@@ -31,7 +31,15 @@ export function castWeaponShot(ray:Ray,targets:Target[],out:HitResult,profile:We
  let nearest=150,zone:HitZone='miss',selected:Target|null=null;const point=new Vector3();
  for(const target of targets){const hit=intersectTarget(target,ray,targetPoint,frame);if(hit&&hit.distance<nearest){nearest=hit.distance;zone=hit.zone;selected=target;point.copy(targetPoint);}}
  const trace=traceBallisticRay(ray,profile,selected?{zone,distance:nearest,point}:null,obstacles,150,rules);
- out.zone=trace.zone;out.target=trace.zone==='wall'||trace.zone==='miss'?null:selected;out.point.copy(trace.point);out.distance=trace.distance;out.penetrationScale=trace.damageScale;out.penetratedLayers=trace.penetratedLayers;out.segments=trace.segments;out.stopReason=trace.stopReason;return out;
+ out.zone=trace.zone;
+ out.target=trace.zone==='wall'||trace.zone==='miss'?null:selected;
+ out.point.copy(trace.point);
+ out.distance=trace.distance;
+ out.penetrationScale=trace.damageScale;
+ out.penetratedLayers=trace.penetratedLayers;
+ out.segments=trace.segments;
+ out.stopReason=trace.stopReason;
+ return out;
 }
 /** Compatibility entry: Operator now follows the same material traversal. */
 export function castOperatorShot(ray:Ray,targets:Target[],out:HitResult,obstacles:Obstacle[]=ENVIRONMENT,frame?:RenderedTargetFrame,rules:SimulationRulesId=LEGACY_SIMULATION_RULES){return castWeaponShot(ray,targets,out,WEAPONS.operator,obstacles,frame,rules);}

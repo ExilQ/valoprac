@@ -1,6 +1,7 @@
+import {engineMatchesPortableMath,type MathMode} from '../math/deterministic';
 import {Matrix4,Vector3} from 'three';
 import {Simulation} from '../simulation/Simulation';
-import {replayRulesFor,replayCharacterGeometry,replayOutcome,simulationChecksum} from './integrity';
+import {replayRulesFor,replayCharacterGeometry,replayMath,replayOutcome,simulationChecksum} from './integrity';
 import type {SimulationRulesId} from '../simulation/rules';
 import {validateReplay} from './validation';
 import {REPLAY_FIXED_DT,ReplayError,unpackInput,type ReplayCommand,type ReplayProgress,type ReplayRecording,type ReplayVerification} from './types';
@@ -23,8 +24,11 @@ export class ReplayPlayer {
  simulation:Simulation;private cursor=0;private checkpointCursor=0;private generation=0;
  readonly mismatches:ReplayVerification['mismatches']=[];
  readonly rules:SimulationRulesId;
- constructor(readonly recording:ReplayRecording){validateReplay(recording);this.rules=replayRulesFor(recording.header);this.simulation=this.create();}
- private create(){const i=this.recording.header.initial,s=new Simulation(i.mode,i.weapon,structuredClone(i.settings),structuredClone(i.options),this.rules,replayCharacterGeometry(this.recording.header));if(i.attached)s.renderedTargets.attach();return s;}
+ /** `math` overrides the recorded math mode (used to emulate Chromium for pre-12.61 files). */
+ constructor(readonly recording:ReplayRecording,private readonly math?:MathMode){validateReplay(recording);this.rules=replayRulesFor(recording.header);this.simulation=this.create();}
+ private create(){const i=this.recording.header.initial,s=new Simulation(i.mode,i.weapon,structuredClone(i.settings),structuredClone(i.options),this.rules,replayCharacterGeometry(this.recording.header),this.math??replayMath(this.recording.header));
+   if(i.attached)s.renderedTargets.attach();
+   return s;}
  get time(){return this.simulation.time;}
  get ended(){return this.cursor>=this.recording.commands.length;}
  get events(){return this.recording.events;}
@@ -39,7 +43,9 @@ export class ReplayPlayer {
   case 12:s.trainingAction(structuredClone(c[1]));break;
  }}
  private one(){const c=this.recording.commands[this.cursor];this.execute(c);this.cursor++;
-  while(this.checkpointCursor<this.recording.checkpoints.length&&this.recording.checkpoints[this.checkpointCursor].command===this.cursor){const expected=this.recording.checkpoints[this.checkpointCursor++],actual=simulationChecksum(this.simulation);if(actual!==expected.checksum||expected.tick!==this.simulation.ticks){this.mismatches.push({command:this.cursor,tick:this.simulation.ticks,expected:expected.checksum,actual});throw new ReplayError(`리플레이 무결성 검사가 ${this.simulation.time.toFixed(2)}초에서 일치하지 않습니다.`);}}
+  while(this.checkpointCursor<this.recording.checkpoints.length&&this.recording.checkpoints[this.checkpointCursor].command===this.cursor){const expected=this.recording.checkpoints[this.checkpointCursor++],actual=simulationChecksum(this.simulation);
+    if(actual!==expected.checksum||expected.tick!==this.simulation.ticks){this.mismatches.push({command:this.cursor,tick:this.simulation.ticks,expected:expected.checksum,actual});
+    throw new ReplayError(`리플레이 무결성 검사가 ${this.simulation.time.toFixed(2)}초에서 일치하지 않습니다.`);}}
  }
  advanceToTick(tick:number):ReplayProgress{
   if(!Number.isFinite(tick))throw new ReplayError('유효한 리플레이 시점이 아닙니다.');const target=Math.max(0,Math.min(this.recording.ticks,Math.floor(tick)));
@@ -60,8 +66,21 @@ export class ReplayPlayer {
   }return this.progress();
  }
  async verify(options:{signal?:AbortSignal}={}):Promise<ReplayVerification>{
-  const player=new ReplayPlayer(this.recording);try{await player.seek(this.recording.duration,options);}catch(error){if((error as Error).name==='AbortError')throw error;if(!player.mismatches.length)throw error;}
-  const actual=replayOutcome(player.simulation),expected=this.recording.final;if(actual.checksum!==expected.checksum&&!player.mismatches.length)player.mismatches.push({command:player.cursor,tick:actual.tick,expected:expected.checksum,actual:actual.checksum});
+  const result=await this.verifyWith(this.math,options);
+  // A pre-12.61 file ran on the recording browser's own Math. Almost all were
+  // recorded in Chromium, whose Math the portable functions reproduce bit for
+  // bit, so a browser with different Math can still check them that way.
+  if(!result.passed&&!this.math&&replayMath(this.recording.header)==='native'&&!engineMatchesPortableMath()){
+   const emulated=await this.verifyWith('chromium',options);if(emulated.passed)return{...emulated,chromiumMath:true};
+  }
+  return result;
+ }
+ private async verifyWith(math:MathMode|undefined,options:{signal?:AbortSignal}):Promise<ReplayVerification>{
+  const player=new ReplayPlayer(this.recording,math);
+  try{await player.seek(this.recording.duration,options);}catch(error){if((error as Error).name==='AbortError')throw error;
+    if(!player.mismatches.length)throw error;}
+  const actual=replayOutcome(player.simulation),expected=this.recording.final;
+  if(actual.checksum!==expected.checksum&&!player.mismatches.length)player.mismatches.push({command:player.cursor,tick:actual.tick,expected:expected.checksum,actual:actual.checksum});
   return{passed:player.ended&&!player.mismatches.length&&actual.score===expected.score&&actual.shots===expected.shots&&actual.hits===expected.hits&&actual.deaths===expected.deaths,mismatches:player.mismatches.slice(),checksum:actual.checksum,score:actual.score,shots:actual.shots,hits:actual.hits,deaths:actual.deaths};
  }
  cancel(){this.generation++;}

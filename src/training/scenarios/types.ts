@@ -27,6 +27,15 @@ export interface ScenarioGeometryReport {
  routeId:ScenarioRouteId;routeSamples:number;maxSimultaneousThreats:number;newlyExposed:{index:number;bots:string[]}[];revealed:string[];spawnThreats:string[];navigationSamples:number;
 }
 export interface CompiledScenario {
- definition:ScenarioDefinition;settingsPatch:Partial<Settings>;sectors:AngleSector[];spawn:Vec3;yaw:number;pitch:number;weapon:WeaponId;entryGate:import('./entryGate').ScenarioEntryGate|null;route:Vec3[];geometry:ScenarioGeometryReport;
+ definition:ScenarioDefinition;
+ settingsPatch:Partial<Settings>;
+ sectors:AngleSector[];
+ spawn:Vec3;
+ yaw:number;
+ pitch:number;
+ weapon:WeaponId;
+ entryGate:import('./entryGate').ScenarioEntryGate|null;
+ route:Vec3[];
+ geometry:ScenarioGeometryReport;
 }
 export class ScenarioError extends Error {constructor(message:string){super(message);this.name='ScenarioError';}}

@@ -31,7 +31,10 @@ export class InputCommandBuffer {
   const integrate=(until:number)=>{const length=Math.max(0,until-this.cursor);forward+=this.current.forward*length;strafe+=this.current.strafe*length;this.cursor=until;};
   // If the first render begins after lock acquisition, include queued pre-frame
   // pulse area once. Clamping below prevents a delayed frame magnifying intent.
-  while(this.commands.length&&this.commands[0].time<=end+EPS){const command=this.commands.shift()!;integrate(Math.max(this.cursor,Math.min(end,command.time)));if(command.kind==='axes')this.current=axes(command.axes);else if(command.kind==='yaw')this.current.yaw=command.yaw;else if(jumps.length<64)jumps.push(command.requestedAt);this.processed++;}
+  while(this.commands.length&&this.commands[0].time<=end+EPS){const command=this.commands.shift()!;
+    integrate(Math.max(this.cursor,Math.min(end,command.time)));
+    if(command.kind==='axes')this.current=axes(command.axes);else if(command.kind==='yaw')this.current.yaw=command.yaw;else if(jumps.length<64)jumps.push(command.requestedAt);
+    this.processed++;}
   integrate(end);
   return{...this.current,forward:Math.max(-1,Math.min(1,forward/dt)),strafe:Math.max(-1,Math.min(1,strafe/dt)),jumpTimes:jumps};
  }

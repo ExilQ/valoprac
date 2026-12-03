@@ -24,7 +24,13 @@ function documentLanguage(){if(typeof document!=='undefined')document.documentEl
 async function loadEnglish(){
  if(catalog)return;if(!request)request=Promise.all([import('./catalog.en.json'),import('./patches.en.json')]).then(([module,patches])=>{
   patchTranslations=patches.default;entries=module.default.entries;catalog=new Map();trie={next:new Map()};
-  for(const entry of entries){catalog.set(entry.source,entry.en);let node=trie;for(const c of entry.source){let child=node.next.get(c);if(!child){child={next:new Map()};node.next.set(c,child);}node=child;}node.text=entry.en;}
+  for(const entry of entries){catalog.set(entry.source,entry.en);
+    let node=trie;
+    for(const c of entry.source){let child=node.next.get(c);
+    if(!child){child={next:new Map()};
+    node.next.set(c,child);}
+    node=child;}
+    node.text=entry.en;}
  }).finally(()=>{request=null;});await request;
 }
 /** Language changes affect presentation only; no game settings or state reset. */
@@ -43,7 +49,12 @@ export function translateText(value:string):string{
  const match=value.match(/^(\s*)([\s\S]*?)(\s*)$/)!;
  const exact=catalog.get(match[2]);if(exact!==undefined)return match[1]+exact+match[3];
  let output='';for(let index=0;index<value.length;){let node=trie,last:string|undefined,end=index;
-  for(let cursor=index;cursor<value.length;cursor++){const next=node.next.get(value[cursor]);if(!next)break;node=next;const embeddedSingle=cursor===index&&(HANGUL.test(value[index-1]??'')||HANGUL.test(value[cursor+1]??''));if(node.text!==undefined&&!embeddedSingle){last=node.text;end=cursor+1;}}
+  for(let cursor=index;cursor<value.length;cursor++){const next=node.next.get(value[cursor]);
+    if(!next)break;
+    node=next;
+    const embeddedSingle=cursor===index&&(HANGUL.test(value[index-1]??'')||HANGUL.test(value[cursor+1]??''));
+    if(node.text!==undefined&&!embeddedSingle){last=node.text;
+    end=cursor+1;}}
   if(last!==undefined){output+=last;index=end;}else output+=value[index++];
  }
  if(HANGUL.test(output)&&missing.size<2000)missing.add(value.slice(0,1000));

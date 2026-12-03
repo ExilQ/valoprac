@@ -65,7 +65,13 @@ const BLADES:Record<KnifeSkinId,BladeShape>={
  * rest (camera space). `pinky` is the handle axis toward the little finger,
  * `elbow` the direction from the fist toward the elbow, `roll` turns the fist
  * about the handle axis, `at` moves the fist from KNIFE_VIEW_ROOT. */
-export interface KnifeGripPose {mount:{p:[number,number,number];flip:boolean};pinky:[number,number,number];elbow:[number,number,number];roll:number;at:[number,number,number];fingers:'wrap'|'ring';thumb:'wrap'|'spine'|'cap';}
+export interface KnifeGripPose {mount:{p:[number,number,number];flip:boolean};
+  pinky:[number,number,number];
+  elbow:[number,number,number];
+  roll:number;
+  at:[number,number,number];
+  fingers:'wrap'|'ring';
+  thumb:'wrap'|'spine'|'cap';}
 export const KNIFE_GRIP_POSES:Record<KnifeGrip,KnifeGripPose>={
   // Blade up-left out of the index side, edge toward the target, point
   // canted toward the crosshair; forearm from the lower right.
@@ -82,17 +88,28 @@ export const KNIFE_GRIP_POSES:Record<KnifeGrip,KnifeGripPose>={
 };
 const v3=(a:readonly number[])=>new T.Vector3(a[0],a[1],a[2]);
 /** Rotation taking the hand frame H to camera space at rest. */
-export function knifeRestRotation(g:KnifeGripPose){const z=v3(g.pinky).normalize(),y=v3(g.elbow).addScaledVector(z,-v3(g.elbow).dot(z)).normalize(),x=new T.Vector3().crossVectors(y,z);return new T.Quaternion().setFromAxisAngle(z,g.roll).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)));}
+export function knifeRestRotation(g:KnifeGripPose){const z=v3(g.pinky).normalize(),y=v3(g.elbow).addScaledVector(z,-v3(g.elbow).dot(z)).normalize(),x=new T.Vector3().crossVectors(y,z);
+  return new T.Quaternion().setFromAxisAngle(z,g.roll).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)));}
 
 export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaceLibrary?:SurfaceMaterialLibrary,initial:KnifeSkinId='field'):KnifeVisual{
   const surfaces=surfaceLibrary??new SurfaceMaterialLibrary();
   // root (viewmodel placement) > arm (fist centre, grip orientation, animated)
   // > hand meshes, forearm and mount (knife in the fist) > spin (draw flourish).
-  const root=new T.Group(),arm=new T.Group(),mount=new T.Group(),spin=new T.Group();root.name='VALOPRAC knife viewmodel';arm.name='knife arm';mount.name='knife grip mount';spin.name='knife draw flourish';
+  const root=new T.Group(),arm=new T.Group(),mount=new T.Group(),spin=new T.Group();
+  root.name='VALOPRAC knife viewmodel';
+  arm.name='knife arm';
+  mount.name='knife grip mount';
+  spin.name='knife draw flourish';
   root.add(arm);arm.add(mount);mount.add(spin);
   const mat=(family:VisualMaterialId,tint:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint,roughness,metalness})) as T.MeshStandardMaterial;
   const glow=(color:number,intensity:number,opacity=1)=>material(new T.MeshStandardMaterial({color:0x0b1416,emissive:color,emissiveIntensity:intensity,roughness:.35,metalness:.1,transparent:opacity<1,opacity,depthWrite:opacity>=1})) as T.MeshStandardMaterial;
-  const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Object3D)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);const o=new T.Mesh(geometry(g),m);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;};
+  const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Object3D)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
+    if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);
+    const o=new T.Mesh(geometry(g),m);
+    o.castShadow=false;
+    o.receiveShadow=false;
+    parent.add(o);
+    return o;};
   const extrude=(points:Point[],depth:number,m:T.Material,parent:T.Object3D,bevel=.0011)=>{
     const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
     const b=Math.min(bevel,depth*.3),g=new T.ExtrudeGeometry(s,{depth:Math.max(.0004,depth-b*2),bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:1,curveSegments:6,steps:1});
@@ -103,7 +120,10 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     const strip:Point[]=[...points,...points.slice().reverse().map(([z,y]):Point=>[z,y-Math.sign(y)*.0032])];
     return extrude(strip,depth,m,parent,.0004);
   };
-  const tube=(r0:number,r1:number,length:number,z:number,m:T.Material,parent:T.Object3D,y=0,segments=14)=>{const o=mesh(new T.CylinderGeometry(r1,r0,length,segments,1),m,parent);o.rotation.x=Math.PI/2;o.position.set(0,y,z+length/2);return o;};
+  const tube=(r0:number,r1:number,length:number,z:number,m:T.Material,parent:T.Object3D,y=0,segments=14)=>{const o=mesh(new T.CylinderGeometry(r1,r0,length,segments,1),m,parent);
+    o.rotation.x=Math.PI/2;
+    o.position.set(0,y,z+length/2);
+    return o;};
   const ring=(radius:number,thickness:number,z:number,m:T.Material,parent:T.Object3D,y=0)=>{const o=mesh(new T.TorusGeometry(radius,thickness,6,18),m,parent);o.position.set(0,y,z);return o;};
   const box=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Object3D)=>{const o=mesh(new T.BoxGeometry(w,h,d),m,parent);o.position.set(x,y,z);return o;};
 
@@ -167,7 +187,10 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // hand frame H around the handle axis (z). Grip-specific parts are toggled.
   const sleeve=mat('fabric',SLEEVE_TINT),glove=mat('rubber',GLOVE_TINT,.82);
   const hand=new T.Group();hand.name='knife hand';arm.add(hand);
-  const capsule=(r:number,l:number,from:T.Vector3,to:T.Vector3,parent:T.Object3D)=>{const d=to.clone().sub(from),o=mesh(new T.CapsuleGeometry(r,Math.max(.001,d.length()-2*r),4,10),glove,parent);o.position.copy(from).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o;};
+  const capsule=(r:number,l:number,from:T.Vector3,to:T.Vector3,parent:T.Object3D)=>{const d=to.clone().sub(from),o=mesh(new T.CapsuleGeometry(r,Math.max(.001,d.length()-2*r),4,10),glove,parent);
+    o.position.copy(from).addScaledVector(d,.5);
+    o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+    return o;};
   // Palm and back of the hand: a flattened block behind the fingers on the
   // forearm (+y) side of the handle, knuckles toward +x.
   const palm=mesh(new T.BoxGeometry(.026,.05,.074,1,1,1),glove,hand);palm.position.set(.006,.028,.044);
@@ -191,7 +214,11 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   const WRIST_H=new T.Vector3(.008,.05,.05),wristCam=new T.Vector3(),elbowRest=new T.Vector3(),elbowCam=new T.Vector3(),armDir=new T.Vector3(),fistRest=new T.Vector3(),UP=new T.Vector3(0,1,0);
 
   /** Blade tip in knife-local space for each design. */
-  const TIPS:Record<KnifeSkinId,T.Vector3>=Object.fromEntries((Object.keys(BLADES) as KnifeSkinId[]).map(id=>{const o=BLADES[id].outline;if(!o.length)return[id,new T.Vector3(0,.0035,-.188)];let tip=o[0];for(const p of o)if(p[0]<tip[0])tip=p;return[id,new T.Vector3(0,tip[1],tip[0])];})) as Record<KnifeSkinId,T.Vector3>;
+  const TIPS:Record<KnifeSkinId,T.Vector3>=Object.fromEntries((Object.keys(BLADES) as KnifeSkinId[]).map(id=>{const o=BLADES[id].outline;
+    if(!o.length)return[id,new T.Vector3(0,.0035,-.188)];
+    let tip=o[0];
+    for(const p of o)if(p[0]<tip[0])tip=p;
+    return[id,new T.Vector3(0,tip[1],tip[0])];})) as Record<KnifeSkinId,T.Vector3>;
 
   /** Attack keys: phase, the blade tip's screen position `at` = [x, y, depth
    * offset] (x, y in half screen widths from the crosshair, so [0,0] is on the
@@ -256,7 +283,10 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     get grip(){return grip;},
     setSkin(skin){current=skins.has(skin)?skin:'field';grip=KNIFE_GRIPS[current];for(const [id,g] of skins)g.visible=id===current;applyGrip();},
     showAll(all){for(const [id,g] of skins)g.visible=all||id===current;},
-    tip(out){arm.updateMatrix();spin.updateMatrix();mount.updateMatrix();return out.copy(TIPS[current]).applyMatrix4(spin.matrix).applyMatrix4(mount.matrix).applyMatrix4(arm.matrix).add(root.position);},
+    tip(out){arm.updateMatrix();
+      spin.updateMatrix();
+      mount.updateMatrix();
+      return out.copy(TIPS[current]).applyMatrix4(spin.matrix).applyMatrix4(mount.matrix).applyMatrix4(arm.matrix).add(root.position);},
     animate(time,speed,attack,draw=0){
       // Rest grip, then the attack keys (if any) blended in camera space.
       let q=qa.copy(rest);da.copy(restAt);

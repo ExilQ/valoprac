@@ -55,7 +55,12 @@ import {subscribeLocale,translateText} from '../../i18n/locale';
 const DEG=Math.PI/180;
 interface Impact {mesh:THREE.Mesh;shot:ShotEvent|null}
 export interface ShaderPreparationReport {revision:number;milliseconds:number;programs:number;method:'parallel'|'synchronous';disposed:boolean;}
-export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gpu'|'ready'|'failed'|'disposed';revision:number;requestedRevision:number;elapsedMs:number;completedPrograms:number|null;totalPrograms:number;}
+export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gpu'|'ready'|'failed'|'disposed';
+  revision:number;
+  requestedRevision:number;
+  elapsedMs:number;
+  completedPrograms:number|null;
+  totalPrograms:number;}
 /** Layer of the merged static shadow casters: in the shadow pass only. */
 export const SHADOW_PROXY_LAYER=7;
 /** 12.39: the sun's shadow map is redrawn only when a caster moved, at most this often. */
@@ -83,7 +88,14 @@ export class RangeRenderer {
    * shades every pixel before any geometry; a clear colour costs nothing). */
   private readonly dynamicResolution=new DynamicResolution({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/60});
   private skyTexture:THREE.Texture|null=null;private readonly flatSky=new THREE.Color();
-  private characterBatches:CharacterBatches|null=null;private targetBatches:CharacterBatchObject[]=[];private targetMeshes:THREE.Mesh[][]=[];private targetMatrices:THREE.Matrix4[][]=[];private renderedTargetPositions:THREE.Vector3[]=[];private groundContacts!:GroundContacts;private impacts:Impact[]=[];private impactIndex=0;
+  private characterBatches:CharacterBatches|null=null;
+  private targetBatches:CharacterBatchObject[]=[];
+  private targetMeshes:THREE.Mesh[][]=[];
+  private targetMatrices:THREE.Matrix4[][]=[];
+  private renderedTargetPositions:THREE.Vector3[]=[];
+  private groundContacts!:GroundContacts;
+  private impacts:Impact[]=[];
+  private impactIndex=0;
   private decalBatch:THREE.InstancedMesh|null=null;private decalsDirty=true;private effectUp=new THREE.Vector3(0,1,0);
   private surfaceImpacts:THREE.Mesh[]=[];private surfaceImpactIndex=0;
   /** 12.53 VALORANT-style travelling tracers (one instanced draw call). */
@@ -95,7 +107,16 @@ export class RangeRenderer {
   private previousViewYaw=0;private previousViewPitch=0;
   private environmentTarget:THREE.WebGLRenderTarget|null=null;private sparks:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private sparkIndex=0;
   private entryMarker:THREE.Mesh|null=null;
-  private visuals={} as Record<WeaponId,WeaponVisual>;private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
+  private visuals={} as Record<WeaponId,WeaponVisual>;
+  private sun!:THREE.DirectionalLight;
+  private readonly enemyRim=createEnemyRim(loadEnemyHighlight());
+  private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);
+    this.needsDraw=true;};
+  private composer:EffectComposer|null=null;
+  private bloom:UnrealBloomPass|null=null;
+  private ao:GTAOPass|null=null;
+  private adsBlend=0;
+  private settingsKey='';
   private materialLibrary!:SurfaceMaterialLibrary;
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
   /** 12.51 High/Ultra arena reflection capture (see UnrealLook.ts). */
@@ -130,18 +151,44 @@ export class RangeRenderer {
     this.scene.background=sky;this.skyTexture=sky;
     // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
     this.flatSky.set(light.horizon).lerp(new THREE.Color(light.zenith),.35);
-    this.renderer.info.autoReset=false;this.renderer.shadowMap.autoUpdate=false;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NeutralToneMapping;this.renderer.toneMappingExposure=this.baseExposure=light.exposure;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.setClearColor(light.horizon);this.renderer.setPixelRatio(renderPixelRatio(window.devicePixelRatio,settings.renderScale,host.clientWidth,host.clientHeight));
+    this.renderer.info.autoReset=false;
+    this.renderer.shadowMap.autoUpdate=false;
+    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.toneMapping=THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure=this.baseExposure=light.exposure;
+    this.renderer.shadowMap.type=THREE.PCFShadowMap;
+    this.renderer.setClearColor(light.horizon);
+    this.renderer.setPixelRatio(renderPixelRatio(window.devicePixelRatio,settings.renderScale,host.clientWidth,host.clientHeight));
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
     this.scene.environmentIntensity=this.baseEnvironmentIntensity=light.environmentIntensity;this.ensureEnvironment(settings.graphicsPreset);
     this.scene.fog=new THREE.Fog(light.horizon,light.fogNear,light.fogFar);this.camera.rotation.order='YXZ';this.scene.add(this.camera);
     this.scene.add(new THREE.HemisphereLight(light.ambient,light.ground,light.ambientIntensity));
-    const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);sun.position.set(-8,14,8);sun.target.position.set(0,0,-16);this.scene.add(sun,sun.target);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;sun.shadow.camera.near=1;sun.shadow.camera.far=65;sun.shadow.bias=-0.00025;sun.shadow.normalBias=0.025;sun.shadow.radius=2;
+    const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);
+    sun.position.set(-8,14,8);
+    sun.target.position.set(0,0,-16);
+    this.scene.add(sun,sun.target);
+    sun.shadow.camera.left=-18;
+    sun.shadow.camera.right=18;
+    sun.shadow.camera.top=26;
+    sun.shadow.camera.bottom=-26;
+    sun.shadow.camera.near=1;
+    sun.shadow.camera.far=65;
+    sun.shadow.bias=-0.00025;
+    sun.shadow.normalBias=0.025;
+    sun.shadow.radius=2;
     const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();
     // Targets, bots, decals and shells stay out of the High/Ultra reflection capture
     // (static architecture merged later by batchStaticArchitecture stays in).
-    this.captureDynamic=this.scene.children.filter(child=>!beforeDynamic.has(child));this.buildPolish();this.buildGroundPaint();this.buildEntryMarker();this.shadowProxyAllowed=options.shadowProxy!==false;this.batchStaticArchitecture();this.syncMetalEnvironment();this.applySettings(settings);
+    this.captureDynamic=this.scene.children.filter(child=>!beforeDynamic.has(child));
+    this.buildPolish();
+    this.buildGroundPaint();
+    this.buildEntryMarker();
+    this.shadowProxyAllowed=options.shadowProxy!==false;
+    this.batchStaticArchitecture();
+    this.syncMetalEnvironment();
+    this.applySettings(settings);
     this.observer=new ResizeObserver(()=>{this.resize();this.needsDraw=true;});this.observer.observe(host);this.resize();
     // A browser may reject WebGL construction entirely. Subscribe only after
     // initialization succeeds so failed attempts do not retain the renderer.
@@ -185,7 +232,10 @@ export class RangeRenderer {
         this.preparationPhase='warming';this.warmRenderPaths();this.preparationPhase='gpu';
         await this.waitForWarmDraw(revision,start);
       }catch(error){if(this.mounted){this.preparationPhase='failed';throw error;}break;}
-      if(this.mounted&&revision===this.materialRevision){this.preparedRevision=revision;this.preparationPhase='ready';this.completedPrograms=this.renderer.info.programs?.length??0;this.preparationReport={revision,milliseconds:performance.now()-start,programs:this.renderer.info.programs?.length??0,method:parallel?'parallel':'synchronous',disposed:false};}
+      if(this.mounted&&revision===this.materialRevision){this.preparedRevision=revision;
+        this.preparationPhase='ready';
+        this.completedPrograms=this.renderer.info.programs?.length??0;
+        this.preparationReport={revision,milliseconds:performance.now()-start,programs:this.renderer.info.programs?.length??0,method:parallel?'parallel':'synchronous',disposed:false};}
     }
     return {...this.preparationReport,disposed:!this.mounted};
   }
@@ -193,7 +243,9 @@ export class RangeRenderer {
     const gl=this.renderer.getContext(),extension=gl.getExtension('KHR_parallel_shader_compile');if(!extension)return;
     while(this.mounted&&revision===this.materialRevision){
       if(gl.isContextLost())throw new Error('Graphics context lost during shader preparation');
-      const programs=this.renderer.info.programs??[];this.completedPrograms=programs.reduce((count,program)=>count+Number(!program.program||!!gl.getProgramParameter(program.program,extension.COMPLETION_STATUS_KHR)),0);const pending=this.completedPrograms<programs.length;
+      const programs=this.renderer.info.programs??[];
+      this.completedPrograms=programs.reduce((count,program)=>count+Number(!program.program||!!gl.getProgramParameter(program.program,extension.COMPLETION_STATUS_KHR)),0);
+      const pending=this.completedPrograms<programs.length;
       if(!pending)return;if(performance.now()-start>45000)throw new Error('Shader preparation did not complete within45seconds');
       await new Promise<void>(resolve=>setTimeout(resolve,8));
     }
@@ -224,7 +276,14 @@ export class RangeRenderer {
     try{
       if(!this.canvasWarmHidden){this.canvasVisibility=this.canvas.style.visibility;this.canvas.style.visibility='hidden';this.canvasWarmHidden=true;}
       this.updateCharacters(1);
-      this.weapon.visible=true;for(const id of WEAPON_ORDER)this.visuals[id].root.visible=true;if(this.knife){this.knife.root.visible=true;this.knife.showAll(true);}for(const mesh of representatives){mesh.visible=true;mesh.frustumCulled=false;}this.decalsDirty=true;this.updateSurfaceDecals();
+      this.weapon.visible=true;
+      for(const id of WEAPON_ORDER)this.visuals[id].root.visible=true;
+      if(this.knife){this.knife.root.visible=true;
+        this.knife.showAll(true);}
+      for(const mesh of representatives){mesh.visible=true;
+        mesh.frustumCulled=false;}
+      this.decalsDirty=true;
+      this.updateSurfaceDecals();
       this.scene.updateMatrixWorld(true);this.weaponScene.updateMatrixWorld(true);this.renderer.setRenderTarget(probe);
       // The shadow map no longer updates every frame (12.39), so request one
       // pass here; otherwise its depth shaders compile on the first real frame.
@@ -233,12 +292,22 @@ export class RangeRenderer {
       // Regular offscreen targets use linear output in Three. Also warm the
       // actual default framebuffer's sRGB variant while the canvas is hidden;
       // otherwise the first visible frame can compile a second shader set.
-      this.renderer.setRenderTarget(null);for(const id of WEAPON_ORDER)this.visuals[id].root.visible=id===this.simulation.weaponId;if(this.knife){this.knife.showAll(false);this.knife.root.visible=this.simulation.weaponId==='knife';}
+      this.renderer.setRenderTarget(null);
+      for(const id of WEAPON_ORDER)this.visuals[id].root.visible=id===this.simulation.weaponId;
+      if(this.knife){this.knife.showAll(false);
+        this.knife.root.visible=this.simulation.weaponId==='knife';}
       this.renderer.render(this.scene,this.camera);this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);
       if(this.composer){this.composer.renderToScreen=true;this.composer.render(0);}
     }finally{
       if(this.composer&&composerScreen!==undefined)this.composer.renderToScreen=composerScreen;
-      this.weapon.visible=weaponVisible;WEAPON_ORDER.forEach((id,i)=>{this.visuals[id].root.visible=weaponVisibility[i];});if(this.knife){this.knife.showAll(false);this.knife.root.visible=this.simulation.weaponId==='knife';}representatives.forEach((mesh,i)=>{mesh.visible=effectVisibility[i];mesh.frustumCulled=effectCulling[i];});this.decalsDirty=true;this.updateSurfaceDecals();
+      this.weapon.visible=weaponVisible;
+      WEAPON_ORDER.forEach((id,i)=>{this.visuals[id].root.visible=weaponVisibility[i];});
+      if(this.knife){this.knife.showAll(false);
+        this.knife.root.visible=this.simulation.weaponId==='knife';}
+      representatives.forEach((mesh,i)=>{mesh.visible=effectVisibility[i];
+        mesh.frustumCulled=effectCulling[i];});
+      this.decalsDirty=true;
+      this.updateSurfaceDecals();
       this.renderer.autoClear=previousClear;this.renderer.setRenderTarget(previousTarget);probe.dispose();
     }
   }
@@ -248,7 +317,13 @@ export class RangeRenderer {
     // Minimum draws Lambert only (no reflections anywhere): build no probe.
     if(quality==='minimum'){this.scene.environment=null;this.weaponScene.environment=null;this.syncMetalEnvironment();return;}
     const size={low:32,medium:64,high:128,ultra:128}[quality];
-    if(size!==this.environmentSize){const probe=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(this.renderer);let next:THREE.WebGLRenderTarget;try{next=pmrem.fromScene(probe,.04,.1,100,{size});}finally{probe.dispose();pmrem.dispose();}this.environmentTarget?.dispose();this.environmentTarget=next;this.environmentSize=size;}
+    if(size!==this.environmentSize){const probe=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(this.renderer);
+      let next:THREE.WebGLRenderTarget;
+      try{next=pmrem.fromScene(probe,.04,.1,100,{size});}finally{probe.dispose();
+      pmrem.dispose();}
+      this.environmentTarget?.dispose();
+      this.environmentTarget=next;
+      this.environmentSize=size;}
     let environment=this.environmentTarget?.texture??null,energy=1;
     // High/Ultra: Unreal-style reflection capture of the real arena, once the
     // static map exists (the first call runs before it is built).
@@ -256,7 +331,9 @@ export class RangeRenderer {
     if(look.enabled&&this.captureDynamic){
       if(this.captureSize!==look.captureSize){this.captureTarget?.dispose();this.captureTarget=null;this.captureSize=look.captureSize;
         const probe=new RoomEnvironment();
-        try{const capture=captureArena(this.renderer,this.scene,this.capturePosition(),look.captureSize,this.captureDynamic,probe);this.captureTarget=capture.target;this.captureEnergy=capture.energyScale;}
+        try{const capture=captureArena(this.renderer,this.scene,this.capturePosition(),look.captureSize,this.captureDynamic,probe);
+          this.captureTarget=capture.target;
+          this.captureEnergy=capture.energyScale;}
         catch{this.captureTarget=null;this.captureEnergy=1;}finally{probe.dispose();}}
       if(this.captureTarget){environment=this.captureTarget.texture;energy=this.captureEnergy;}
     }
@@ -304,7 +381,9 @@ export class RangeRenderer {
     // Weapon and knife views keep their own environment (and intensity) on Low.
     const intensity=fallback?this.scene.environmentIntensity:1,viewmodel=new Set<THREE.Material>();
     this.weaponScene.traverse(o=>{const m=(o as THREE.Mesh).material;if(m)for(const x of Array.isArray(m)?m:[m])viewmodel.add(x);});
-    for(const m of this.materials)if(m instanceof THREE.MeshStandardMaterial&&m.userData.surfaceMaterialManaged&&m.metalness>=.5&&!viewmodel.has(m)){m.envMapIntensity=intensity;if(m.envMap!==fallback){m.envMap=fallback;m.needsUpdate=true;}}
+    for(const m of this.materials)if(m instanceof THREE.MeshStandardMaterial&&m.userData.surfaceMaterialManaged&&m.metalness>=.5&&!viewmodel.has(m)){m.envMapIntensity=intensity;
+      if(m.envMap!==fallback){m.envMap=fallback;
+      m.needsUpdate=true;}}
   }
   get materialMemory(){return this.materialLibrary.stats();}
   get characterRendering(){return this.characterBatches?.getStats()??null;}
@@ -314,7 +393,21 @@ export class RangeRenderer {
   /** 12.52: a box standing on the floor is sunk by its bevel radius into the floor
    *  slab, so its rounded bottom edge cannot leave a lit gap under the wall
    *  (sunlight leaked through that 3.5 cm tunnel at every wall base). */
-  private box(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,finishes?:readonly BoxFinish[]){const r=Math.min(.035,Math.min(w,h,d)*.12);if(Math.abs(y-h/2)<.01&&r>0&&(finishes||Math.min(w,h,d)>.09)){h+=r;y-=r/2;}const g=finishes||Math.min(w,h,d)>.09?architecturalBox(w,h,d,r,finishes):new THREE.BoxGeometry(w,h,d);this.geometries.add(g);const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.updateMatrix();const family=material.userData.visualMaterialId as VisualMaterialId|undefined;if(family)writeWorldScaleUV(g,material.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile,m.matrix);m.castShadow=true;m.receiveShadow=true;m.userData.staticRange=true;this.scene.add(m);return m;}
+  private box(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,finishes?:readonly BoxFinish[]){const r=Math.min(.035,Math.min(w,h,d)*.12);
+    if(Math.abs(y-h/2)<.01&&r>0&&(finishes||Math.min(w,h,d)>.09)){h+=r;
+    y-=r/2;}
+    const g=finishes||Math.min(w,h,d)>.09?architecturalBox(w,h,d,r,finishes):new THREE.BoxGeometry(w,h,d);
+    this.geometries.add(g);
+    const m=new THREE.Mesh(g,material);
+    m.position.set(x,y,z);
+    m.updateMatrix();
+    const family=material.userData.visualMaterialId as VisualMaterialId|undefined;
+    if(family)writeWorldScaleUV(g,material.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile,m.matrix);
+    m.castShadow=true;
+    m.receiveShadow=true;
+    m.userData.staticRange=true;
+    this.scene.add(m);
+    return m;}
   private obstacleBox(obstacle:Obstacle,material:THREE.MeshStandardMaterial){
     const {x:w,y:h,z:d}=obstacle.box.getSize(this.size);
     const {x,y,z}=obstacle.box.getCenter(this.position);
@@ -355,9 +448,21 @@ export class RangeRenderer {
     for(let x=-10;x<=10;x+=5){this.box(0.06,0.015,35,x,0.013,-10,metal);}
     this.box(21,0.08,0.06,0,0.014,0,accent);this.box(0.06,0.015,28,0,0.013,-14,accent);
     this.box(18,3.9,0.08,0,2,-29.94,this.material(0x557783,.92,'painted-concrete'));
-    const points:THREE.Vector3[]=[];for(let x=-9;x<=9;x+=0.5){points.push(new THREE.Vector3(x,0.1,-29.885),new THREE.Vector3(x,3.9,-29.885));}for(let y=0.1;y<=3.9;y+=0.5){points.push(new THREE.Vector3(-9,y,-29.885),new THREE.Vector3(9,y,-29.885));}
-    const geometry=new THREE.BufferGeometry().setFromPoints(points);this.geometries.add(geometry);const mat=new THREE.LineBasicMaterial({color:0xb5d4cb,transparent:true,opacity:0.36});this.materials.add(mat);this.scene.add(new THREE.LineSegments(geometry,mat));
-    for(const radius of [0.07,0.3,0.65,1.1]){const g=new THREE.RingGeometry(radius-0.009,radius,64);this.geometries.add(g);const m=new THREE.MeshBasicMaterial({color:0xe7dcab,side:THREE.DoubleSide});this.materials.add(m);const ring=new THREE.Mesh(g,m);ring.position.set(0,1.64,-29.87);this.scene.add(ring);}
+    const points:THREE.Vector3[]=[];
+    for(let x=-9;x<=9;x+=0.5){points.push(new THREE.Vector3(x,0.1,-29.885),new THREE.Vector3(x,3.9,-29.885));}
+    for(let y=0.1;y<=3.9;y+=0.5){points.push(new THREE.Vector3(-9,y,-29.885),new THREE.Vector3(9,y,-29.885));}
+    const geometry=new THREE.BufferGeometry().setFromPoints(points);
+    this.geometries.add(geometry);
+    const mat=new THREE.LineBasicMaterial({color:0xb5d4cb,transparent:true,opacity:0.36});
+    this.materials.add(mat);
+    this.scene.add(new THREE.LineSegments(geometry,mat));
+    for(const radius of [0.07,0.3,0.65,1.1]){const g=new THREE.RingGeometry(radius-0.009,radius,64);
+      this.geometries.add(g);
+      const m=new THREE.MeshBasicMaterial({color:0xe7dcab,side:THREE.DoubleSide});
+      this.materials.add(m);
+      const ring=new THREE.Mesh(g,m);
+      ring.position.set(0,1.64,-29.87);
+      this.scene.add(ring);}
     this.addSign('01',-10,3.4,-29.82,1.2);this.addSign('머리만 유효',0,4.5,-29.82,2.6);
     for(const [label,z] of [['10 미터',-5],['20 미터',-15],['30 미터',-25]] as const)this.addSign(label,-10.7,0.025,z,1.6,true);
     // Simple faux skylight strips use emissive materials with no dynamic shadow cost.
@@ -376,11 +481,28 @@ export class RangeRenderer {
     this.entryMarker=marker;
     this.scene.add(marker);
   }
-  private addSign(text:string,x:number,y:number,z:number,width:number,floor=false,reverse=false){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');if(!ctx)return;
+  private addSign(text:string,x:number,y:number,z:number,width:number,floor=false,reverse=false){const canvas=document.createElement('canvas');
+    canvas.width=512;
+    canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;this.textures.add(texture);
-    const paint=()=>{ctx.clearRect(0,0,512,128);ctx.fillStyle='#fff3cd';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 48px sans-serif';ctx.fillText(translateText(text),256,64,490);texture.needsUpdate=true;};
+    const paint=()=>{ctx.clearRect(0,0,512,128);
+      ctx.fillStyle='#fff3cd';
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.font='600 48px sans-serif';
+      ctx.fillText(translateText(text),256,64,490);
+      texture.needsUpdate=true;};
     paint();this.localizedSigns.push(paint);
-    const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});this.materials.add(material);const g=new THREE.PlaneGeometry(width,width/4);this.geometries.add(g);const mesh=new THREE.Mesh(g,material);mesh.position.set(x,y,z);if(floor)mesh.rotation.x=-Math.PI/2;else if(reverse)mesh.rotation.y=Math.PI;this.scene.add(mesh);
+    const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});
+    this.materials.add(material);
+    const g=new THREE.PlaneGeometry(width,width/4);
+    this.geometries.add(g);
+    const mesh=new THREE.Mesh(g,material);
+    mesh.position.set(x,y,z);
+    if(floor)mesh.rotation.x=-Math.PI/2;else if(reverse)mesh.rotation.y=Math.PI;
+    this.scene.add(mesh);
   }
   private buildTargets(){
     // The canonical animated surface matrices remain the hit-registration input.
@@ -417,7 +539,15 @@ export class RangeRenderer {
   private buildDefenderWeapons(){
     if(!this.simulation.defenders)return;
     const material=this.materialLibrary.material('painted-metal',{tint:0xffffff,vertexColors:true});this.materials.add(material);
-    for(const id of WEAPON_ORDER){const geometry=defenderWeaponGeometry(id);writeWorldScaleUV(geometry,VISUAL_MATERIALS['painted-metal'].metersPerTile);this.geometries.add(geometry);const batch=new THREE.InstancedMesh(geometry,material,this.simulation.targets.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.frustumCulled=false;batch.name=`${id} defender equipment`;this.scene.add(batch);this.defenderWeapons.set(id,batch);}
+    for(const id of WEAPON_ORDER){const geometry=defenderWeaponGeometry(id);
+      writeWorldScaleUV(geometry,VISUAL_MATERIALS['painted-metal'].metersPerTile);
+      this.geometries.add(geometry);
+      const batch=new THREE.InstancedMesh(geometry,material,this.simulation.targets.length);
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      batch.frustumCulled=false;
+      batch.name=`${id} defender equipment`;
+      this.scene.add(batch);
+      this.defenderWeapons.set(id,batch);}
   }
   private defenderWeaponPoses=new Map<string,Float32Array>();private defenderWeaponsMoved=false;
   private updateDefenderWeapons(alpha:number){
@@ -427,8 +557,16 @@ export class RangeRenderer {
       for(const t of this.simulation.targets){const memory=ai.memories[t.id];
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
         const slot=equipped++;
-        const pose=(memory as {pose?:number}).pose??.35;this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);const pitch=memory.motor.pitch+memory.motor.compensationPitch+memory.gun.recoil.pitch*DEG;this.heldPose.rotation.set((1-pose)*.75-pitch*pose,memory.motor.compensationYaw+memory.gun.recoil.yaw*DEG,0);this.heldPose.scale.setScalar(1);this.heldPose.updateMatrix();
-        this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);batch.setMatrixAt(slot,this.heldMatrix);
+        const pose=(memory as {pose?:number}).pose??.35;
+        this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
+        const pitch=memory.motor.pitch+memory.motor.compensationPitch+memory.gun.recoil.pitch*DEG;
+        this.heldPose.rotation.set((1-pose)*.75-pitch*pose,memory.motor.compensationYaw+memory.gun.recoil.yaw*DEG,0);
+        this.heldPose.scale.setScalar(1);
+        this.heldPose.updateMatrix();
+        this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+        this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
+        this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
+        batch.setMatrixAt(slot,this.heldMatrix);
       }
       // Upload only when a held weapon moved: an unchanged pose needs no buffer write or shadow pass.
       const array=batch.instanceMatrix.array as Float32Array,previous=this.defenderWeaponPoses.get(id),length=equipped*16;
@@ -438,7 +576,14 @@ export class RangeRenderer {
     }
   }
   private buildWeapon(){
-    this.weaponCamera.add(this.weapon);this.weaponScene.add(this.weaponCamera);this.weaponScene.environment=this.scene.environment;this.weaponScene.environmentIntensity=.8;this.weaponScene.add(new THREE.HemisphereLight(0xddefff,0x506565,2.4));const light=new THREE.DirectionalLight(0xffead4,3);light.position.set(-3,5,4);this.weaponScene.add(light);
+    this.weaponCamera.add(this.weapon);
+    this.weaponScene.add(this.weaponCamera);
+    this.weaponScene.environment=this.scene.environment;
+    this.weaponScene.environmentIntensity=.8;
+    this.weaponScene.add(new THREE.HemisphereLight(0xddefff,0x506565,2.4));
+    const light=new THREE.DirectionalLight(0xffead4,3);
+    light.position.set(-3,5,4);
+    this.weaponScene.add(light);
     const finishes=loadWeaponFinishes();
     for(const id of WEAPON_ORDER){
       const finish=finishes[id];
@@ -455,16 +600,46 @@ export class RangeRenderer {
   addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;
     // Slashes in quick succession run the three-swing combo; a stab or a pause restarts it.
     this.meleeSwing=this.lastMelee={kind:e.kind,start:e.timestamp,combo:nextKnifeCombo(this.lastMelee,e.kind,e.timestamp)};
-    if(e.hit==='wall'&&e.impact&&this.settings.effectsQuality!=='low'){for(let i=0;i<3;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];p.mesh.position.set(e.impact.x,e.impact.y,e.impact.z);(p.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffd7a4);p.mesh.geometry=this.debrisGeometries['metal-sparks'];p.mesh.scale.setScalar(.8);p.velocity.set((i-1)*.35,.5+i*.15,.3);p.until=this.simulation.time+.16;p.mesh.visible=true;}}
+    if(e.hit==='wall'&&e.impact&&this.settings.effectsQuality!=='low'){for(let i=0;i<3;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
+      p.mesh.position.set(e.impact.x,e.impact.y,e.impact.z);
+      (p.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffd7a4);
+      p.mesh.geometry=this.debrisGeometries['metal-sparks'];
+      p.mesh.scale.setScalar(.8);
+      p.velocity.set((i-1)*.35,.5+i*.15,.3);
+      p.until=this.simulation.time+.16;
+      p.mesh.visible=true;}}
   }
   private buildShells(){
     const g=new THREE.CylinderGeometry(0.008,0.008,0.03,6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
     for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
-    this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),'glass-shards':new THREE.TetrahedronGeometry(.014,0)};for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
-    const particleGeometry=this.debrisGeometries['metal-sparks'];this.geometries.add(particleGeometry);const particleMaterial=new THREE.MeshBasicMaterial({color:0xffd7a4});this.materials.add(particleMaterial);
-    for(let i=0;i<32;i++){const pm=particleMaterial.clone();this.materials.add(pm);const mesh=new THREE.Mesh(particleGeometry,pm);mesh.visible=false;this.scene.add(mesh);this.sparks.push({mesh,velocity:new THREE.Vector3(),until:0});}
+    this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
+    for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
+    const particleGeometry=this.debrisGeometries['metal-sparks'];
+    this.geometries.add(particleGeometry);
+    const particleMaterial=new THREE.MeshBasicMaterial({color:0xffd7a4});
+    this.materials.add(particleMaterial);
+    for(let i=0;i<32;i++){const pm=particleMaterial.clone();
+      this.materials.add(pm);
+      const mesh=new THREE.Mesh(particleGeometry,pm);
+      mesh.visible=false;
+      this.scene.add(mesh);
+      this.sparks.push({mesh,velocity:new THREE.Vector3(),until:0});}
   }
-  clearImpacts(){this.invalidate();this.tracerField.clear();this.viewRecoil.reset();this.shadowDirty=this.shadowForce=true;this.meleeSwing=null;this.lastMelee=null;this.previousViewYaw=this.simulation.viewYaw;this.previousViewPitch=this.simulation.viewPitch;this.adsBlend=0;this.gunSlide=0;for(const p of [...this.sparks,...this.shells])p.mesh.visible=false;for(const p of this.surfaceImpacts)p.visible=false;this.decalsDirty=true;for(const entry of this.impacts){entry.shot=null;entry.mesh.visible=false;}}
+  clearImpacts(){this.invalidate();
+    this.tracerField.clear();
+    this.viewRecoil.reset();
+    this.shadowDirty=this.shadowForce=true;
+    this.meleeSwing=null;
+    this.lastMelee=null;
+    this.previousViewYaw=this.simulation.viewYaw;
+    this.previousViewPitch=this.simulation.viewPitch;
+    this.adsBlend=0;
+    this.gunSlide=0;
+    for(const p of [...this.sparks,...this.shells])p.mesh.visible=false;
+    for(const p of this.surfaceImpacts)p.visible=false;
+    this.decalsDirty=true;
+    for(const entry of this.impacts){entry.shot=null;
+    entry.mesh.visible=false;}}
   private tacticalSurface(obstacle:Obstacle){
     const {family,tint,glass}=tacticalSurfaceStyle(obstacle,this.simulation.practiceMap);
     const pattern=obstacle.material||glass||obstacle.ramp||obstacle.kind==='cover'?{}:arenaPattern(this.simulation.practiceMap,false,this.patterns);
@@ -474,7 +649,8 @@ export class RangeRenderer {
   }
   private buildTactical(){
     const style=arenaPalette(this.simulation.practiceMap);
-    const trim=this.material(style.trim,.68,'painted-metal'),floor=this.material(style.floor,.96,style.floorFamily,arenaPattern(this.simulation.practiceMap,true,this.patterns)),light=new THREE.MeshBasicMaterial({color:style.accent});this.materials.add(light);
+    const trim=this.material(style.trim,.68,'painted-metal'),floor=this.material(style.floor,.96,style.floorFamily,arenaPattern(this.simulation.practiceMap,true,this.patterns)),light=new THREE.MeshBasicMaterial({color:style.accent});
+    this.materials.add(light);
     const b=this.simulation.level?.bounds??[-24,-24,48,48];this.box(b[2],.15,b[3],b[0]+b[2]/2,-.075,b[1]+b[3]/2,floor);
     for(const obstacle of this.simulation.obstacles){
       if(!obstacle.ramp){this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
@@ -495,25 +671,48 @@ export class RangeRenderer {
         for(const dx of [-1,1])this.box(.08,.035,2,p.x+dx,.019,p.z,light);
       }
     }else for(const x of [-17,-7,7,17])for(const z of [-17,-3,12,19])this.box(1.5,.015,.06,x,.015,z,light);
-    if(!course&&this.simulation.level&&this.simulation.practiceMap!=='complex'){const l=this.simulation.level;this.addSign(l.title,l.spawn.x+2,.025,l.spawn.z,3,true);for(let i=0;i<l.angles.length;i++){const a=l.angles[i];this.addSign(a.label,l.route[i*3+2].x,3,-.38,3);const x=l.route[i*3+2].x;this.addSign(`${i+1} →`,x,.025,5,1.5,true);this.box(2.9,.08,.08,x,4.8,-.5,light);this.box(.06,4.6,.09,x-1.5,2.3,-.5,trim);this.box(.06,4.6,.09,x+1.5,2.3,-.5,trim);for(let z=-4;z>l.angles[i].position.z;z-=5)this.box(2,.04,.15,x,5.2,z,light);}}else if(!course&&this.simulation.practiceMap!=='complex')this.addSign('코너 피킹 · 발소리 훈련장',-7,.025,16,4,true);
-    if(this.simulation.practiceMap==='complex'){for(const zone of PEEK_ZONES){this.addSign(`${zone.id} / ${zone.name}`,zone.center.x-6,4.1,Math.sign(zone.center.z)*7.93,3.6,false,zone.center.z>0);this.addSign(`${zone.id} →`,zone.center.x-6,.045,zone.entry.z,2,true);}this.scene.fog=new THREE.Fog(arenaLight('complex').horizon,65,160);}
+    if(!course&&this.simulation.level&&this.simulation.practiceMap!=='complex'){const l=this.simulation.level;
+      this.addSign(l.title,l.spawn.x+2,.025,l.spawn.z,3,true);
+      for(let i=0;i<l.angles.length;i++){const a=l.angles[i];
+      this.addSign(a.label,l.route[i*3+2].x,3,-.38,3);
+      const x=l.route[i*3+2].x;
+      this.addSign(`${i+1} →`,x,.025,5,1.5,true);
+      this.box(2.9,.08,.08,x,4.8,-.5,light);
+      this.box(.06,4.6,.09,x-1.5,2.3,-.5,trim);
+      this.box(.06,4.6,.09,x+1.5,2.3,-.5,trim);
+      for(let z=-4;z>l.angles[i].position.z;z-=5)this.box(2,.04,.15,x,5.2,z,light);}}else if(!course&&this.simulation.practiceMap!=='complex')this.addSign('코너 피킹 · 발소리 훈련장',-7,.025,16,4,true);
+    if(this.simulation.practiceMap==='complex'){for(const zone of PEEK_ZONES){this.addSign(`${zone.id} / ${zone.name}`,zone.center.x-6,4.1,Math.sign(zone.center.z)*7.93,3.6,false,zone.center.z>0);
+      this.addSign(`${zone.id} →`,zone.center.x-6,.045,zone.entry.z,2,true);}
+      this.scene.fog=new THREE.Fog(arenaLight('complex').horizon,65,160);}
     this.sun.shadow.camera.left=-30;this.sun.shadow.camera.right=30;this.sun.shadow.camera.top=36;this.sun.shadow.camera.bottom=-30;this.sun.shadow.camera.updateProjectionMatrix();
     const centerX=b[0]+b[2]/2,centerZ=b[1]+b[3]/2,span=Math.max(b[2],b[3])*.64;
     this.sun.position.set(centerX-35,65,centerZ+38);this.sun.target.position.set(centerX,0,centerZ);
-    this.sun.shadow.camera.left=-span;this.sun.shadow.camera.right=span;this.sun.shadow.camera.top=span;this.sun.shadow.camera.bottom=-span;this.sun.shadow.camera.far=220;this.sun.shadow.camera.updateProjectionMatrix();
+    this.sun.shadow.camera.left=-span;
+    this.sun.shadow.camera.right=span;
+    this.sun.shadow.camera.top=span;
+    this.sun.shadow.camera.bottom=-span;
+    this.sun.shadow.camera.far=220;
+    this.sun.shadow.camera.updateProjectionMatrix();
   }
   private buildPolish(){
     if(this.simulation.practiceMap==='range')this.buildRangePolish();
     this.buildObstacleFinishes();
     this.buildArchitecturalLayers();
-    if(this.simulation.practiceMap!=='range'){this.architecture=tacticalArchitecture(this.simulation.practiceMap,this.simulation.obstacles,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},t=>{this.textures.add(t);return t;},this.materialLibrary,this.patterns);this.scene.add(this.architecture);}
+    if(this.simulation.practiceMap!=='range'){this.architecture=tacticalArchitecture(this.simulation.practiceMap,this.simulation.obstacles,g=>{this.geometries.add(g);
+      return g;},m=>{this.materials.add(m);
+      return m;},t=>{this.textures.add(t);
+      return t;},this.materialLibrary,this.patterns);
+      this.scene.add(this.architecture);}
   }
   private buildRangePolish(){
     const style=arenaPalette('range');
     const concrete=this.material(style.wall,.92,style.wallFamily),paint=this.material(style.trim,.7,'painted-metal'),rubber=this.material(0x6c8a8e,.97,'rubber',arenaPattern('range',true,this.patterns)),edge=this.material(style.coverPanel,.65,'aluminum');
     this.surfaceMaterials.push(concrete,rubber);concrete.userData.surface='concrete';rubber.userData.surface='rubber';
     this.box(23.8,0.012,9.4,0,-0.004,5,rubber);this.box(24,0.26,0.4,0,0.13,9.7,paint);
-    for(const x of [-11.85,11.85]){this.box(0.12,1.15,39,x,0.58,-10,concrete);this.box(0.13,0.045,39,x,1.2,-10,edge);for(let z=7;z>-30;z-=4){this.box(0.16,2.6,0.11,x,2.75,z,paint);this.box(0.05,0.08,1.8,x+(x<0?0.03:-0.03),2.3,z-1,edge);}}
+    for(const x of [-11.85,11.85]){this.box(0.12,1.15,39,x,0.58,-10,concrete);
+      this.box(0.13,0.045,39,x,1.2,-10,edge);
+      for(let z=7;z>-30;z-=4){this.box(0.16,2.6,0.11,x,2.75,z,paint);
+      this.box(0.05,0.08,1.8,x+(x<0?0.03:-0.03),2.3,z-1,edge);}}
     const glow=new THREE.MeshStandardMaterial({color:0xc4d7cc,emissive:0x81958b,emissiveIntensity:0.12,roughness:0.8});this.materials.add(glow);
     for(const x of [-10.9,10.9])this.box(0.04,0.022,34,x,0.025,-12,glow);
     for(let z=3;z>-29;z-=6){this.box(24,0.15,0.17,0,5.3,z,paint);this.box(24,0.018,0.08,0,5.2,z,glow);}
@@ -535,14 +734,25 @@ export class RangeRenderer {
     this.scene.add(mesh);
   }
   private archMaterials=new Map<string,THREE.MeshStandardMaterial>();
-  private archMaterial(key:string,color:number,roughness:number){let m=this.archMaterials.get(key);if(!m){const family:VisualMaterialId=/metal|trim|frame/.test(key)?'painted-metal':/base|concrete/.test(key)?'raw-concrete':/warm/.test(key)?'wood':'painted-concrete';m=this.materialLibrary.material(family,{tint:color,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});this.materials.add(m);m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1;this.archMaterials.set(key,m);}return m;}
+  private archMaterial(key:string,color:number,roughness:number){let m=this.archMaterials.get(key);
+    if(!m){const family:VisualMaterialId=/metal|trim|frame/.test(key)?'painted-metal':/base|concrete/.test(key)?'raw-concrete':/warm/.test(key)?'wood':'painted-concrete';
+    m=this.materialLibrary.material(family,{tint:color,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    this.materials.add(m);
+    m.polygonOffset=true;
+    m.polygonOffsetFactor=-1;
+    m.polygonOffsetUnits=-1;
+    this.archMaterials.set(key,m);}
+    return m;}
   private buildArchitecturalLayers(){
     const style=arenaPalette(this.simulation.practiceMap);
     const frame=this.archMaterial('metal',style.trim,.63),inset=this.archMaterial('inset',style.coverPanel,.8),warm=this.archMaterial('warm',style.accent,.88);
     if(this.simulation.practiceMap==='range'){
       // High clerestory openings and paired ribs compose an original training
       // campus. All new forms are above combat height or outside the play area.
-      for(const x of [-11.98,11.98])for(let z=3;z>-29;z-=6){this.box(.025,1.08,3.6,x,3.4,z,inset);this.box(.04,.055,3.75,x,2.84,z,frame);this.box(.04,.055,3.75,x,3.96,z,frame);for(const k of [-1,0,1])this.box(.05,1.12,.045,x,3.4,z+k,frame);}
+      for(const x of [-11.98,11.98])for(let z=3;z>-29;z-=6){this.box(.025,1.08,3.6,x,3.4,z,inset);
+        this.box(.04,.055,3.75,x,2.84,z,frame);
+        this.box(.04,.055,3.75,x,3.96,z,frame);
+        for(const k of [-1,0,1])this.box(.05,1.12,.045,x,3.4,z+k,frame);}
       for(let z=3;z>-29;z-=6){this.box(23.9,.06,.42,0,5.43,z,warm);this.box(23.9,.08,.08,0,5.31,z-.24,frame);}
       this.addSign('VALOPRAC  /  전술 훈련 시설',0,4.6,-29.8,8);
     }else{
@@ -590,8 +800,32 @@ export class RangeRenderer {
   }
   private batchStaticArchitecture(){
     this.scene.updateMatrixWorld(true);const groups=new Map<string,{material:THREE.Material;list:THREE.Mesh[];palette:boolean}>();
-    for(const child of this.scene.children){if(!(child instanceof THREE.Mesh)||!child.userData.staticRange||Array.isArray(child.material))continue;const signature=colorBatchSignature(child.material),key=signature??child.material.uuid;const group=groups.get(key)??{material:child.material,list:[] as THREE.Mesh[],palette:signature!==null};group.list.push(child);groups.set(key,group);}
-    for(const {material,list,palette} of groups.values()){if(list.length<2)continue;const merged=mergeStaticArchitecture(list,'world',palette);if(!merged)continue;let surface=material;if(palette){const family=material.userData.visualMaterialId as VisualMaterialId|undefined;const source=material as THREE.MeshStandardMaterial;const tinted=family?this.materialLibrary.material(family,{tint:0xffffff,vertexColors:true,roughness:source.roughness,metalness:source.metalness,normalStrength:source.normalScale.x,surfacePattern:source.userData.surfacePattern,metersPerTile:source.userData.surfaceMetersPerTile,polygonOffset:source.polygonOffset,polygonOffsetFactor:source.polygonOffsetFactor,polygonOffsetUnits:source.polygonOffsetUnits}):material.clone() as THREE.MeshStandardMaterial;tinted.color.setHex(0xffffff);tinted.vertexColors=true;surface=tinted;this.materials.add(surface);}this.geometries.add(merged);merged.computeBoundingSphere();const mesh=new THREE.Mesh(merged,surface);mesh.name='batched structural palette';mesh.castShadow=true;mesh.receiveShadow=true;this.scene.add(mesh);for(const item of list){this.scene.remove(item);this.geometries.delete(item.geometry);item.geometry.dispose();}}
+    for(const child of this.scene.children){if(!(child instanceof THREE.Mesh)||!child.userData.staticRange||Array.isArray(child.material))continue;
+      const signature=colorBatchSignature(child.material),key=signature??child.material.uuid;
+      const group=groups.get(key)??{material:child.material,list:[] as THREE.Mesh[],palette:signature!==null};
+      group.list.push(child);
+      groups.set(key,group);}
+    for(const {material,list,palette} of groups.values()){if(list.length<2)continue;
+      const merged=mergeStaticArchitecture(list,'world',palette);
+      if(!merged)continue;
+      let surface=material;
+      if(palette){const family=material.userData.visualMaterialId as VisualMaterialId|undefined;
+      const source=material as THREE.MeshStandardMaterial;
+      const tinted=family?this.materialLibrary.material(family,{tint:0xffffff,vertexColors:true,roughness:source.roughness,metalness:source.metalness,normalStrength:source.normalScale.x,surfacePattern:source.userData.surfacePattern,metersPerTile:source.userData.surfaceMetersPerTile,polygonOffset:source.polygonOffset,polygonOffsetFactor:source.polygonOffsetFactor,polygonOffsetUnits:source.polygonOffsetUnits}):material.clone() as THREE.MeshStandardMaterial;
+      tinted.color.setHex(0xffffff);
+      tinted.vertexColors=true;
+      surface=tinted;
+      this.materials.add(surface);}
+      this.geometries.add(merged);
+      merged.computeBoundingSphere();
+      const mesh=new THREE.Mesh(merged,surface);
+      mesh.name='batched structural palette';
+      mesh.castShadow=true;
+      mesh.receiveShadow=true;
+      this.scene.add(mesh);
+      for(const item of list){this.scene.remove(item);
+      this.geometries.delete(item.geometry);
+      item.geometry.dispose();}}
   }
   applySettings(settings:Settings){
     this.invalidate();this.shadowDirty=this.shadowForce=true;
@@ -623,7 +857,13 @@ export class RangeRenderer {
         // blends half-resolution occlusion over the full-resolution image.
         // (SSAO re-rendered the beauty image as well and replaced it with its
         // own half-resolution copy.)
-        if(settings.ambientOcclusion){const ao=this.ao=new GTAOPass(this.scene,this.camera,1,1);ao.updateGtaoMaterial({radius:.6,distanceExponent:1.5,thickness:1,scale:1,samples:8});ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});ao.blendIntensity=.85;const fullSize=ao.setSize.bind(ao);ao.setSize=(width:number,height:number)=>fullSize(Math.max(1,Math.ceil(width/2)),Math.max(1,Math.ceil(height/2)));this.composer.addPass(ao);}
+        if(settings.ambientOcclusion){const ao=this.ao=new GTAOPass(this.scene,this.camera,1,1);
+          ao.updateGtaoMaterial({radius:.6,distanceExponent:1.5,thickness:1,scale:1,samples:8});
+          ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});
+          ao.blendIntensity=.85;
+          const fullSize=ao.setSize.bind(ao);
+          ao.setSize=(width:number,height:number)=>fullSize(Math.max(1,Math.ceil(width/2)),Math.max(1,Math.ceil(height/2)));
+          this.composer.addPass(ao);}
         if(settings.postProcessing){this.bloom=new UnrealBloomPass(new THREE.Vector2(1,1),0.12,0.3,1.4);this.composer.addPass(this.bloom);}
         const weaponPass=new RenderPass(this.weaponScene,this.weaponCamera);weaponPass.clear=false;weaponPass.clearDepth=true;this.composer.addPass(weaponPass);
         const output=this.output=new OutputPass();if(look.vignette>0)addUnrealVignette(output,look.vignette);this.composer.addPass(output);
@@ -651,8 +891,22 @@ export class RangeRenderer {
   }this.composer=null;this.ao=null;this.bloom=null;this.output=null;}
   private buildImpacts(){
     const geo=new THREE.SphereGeometry(0.022,6,4);this.geometries.add(geo);const mat=new THREE.MeshBasicMaterial({color:0xc0ff98});this.materials.add(mat);
-    const decal=new THREE.CircleGeometry(.025,8);this.geometries.add(decal);for(let i=0;i<96;i++){const material=new THREE.MeshBasicMaterial({color:0x303530,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});this.materials.add(material);const mesh=new THREE.Mesh(decal,material);mesh.visible=false;this.surfaceImpacts.push(mesh);}
-    const surfaceMaterial=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});this.materials.add(surfaceMaterial);this.decalBatch=new THREE.InstancedMesh(decal,surfaceMaterial,96);this.decalBatch.name='pooled surface decals';this.decalBatch.frustumCulled=false;this.decalBatch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.decalBatch.setColorAt(0,new THREE.Color(0xffffff));this.decalBatch.count=0;this.scene.add(this.decalBatch);
+    const decal=new THREE.CircleGeometry(.025,8);
+    this.geometries.add(decal);
+    for(let i=0;i<96;i++){const material=new THREE.MeshBasicMaterial({color:0x303530,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+      this.materials.add(material);
+      const mesh=new THREE.Mesh(decal,material);
+      mesh.visible=false;
+      this.surfaceImpacts.push(mesh);}
+    const surfaceMaterial=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    this.materials.add(surfaceMaterial);
+    this.decalBatch=new THREE.InstancedMesh(decal,surfaceMaterial,96);
+    this.decalBatch.name='pooled surface decals';
+    this.decalBatch.frustumCulled=false;
+    this.decalBatch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.decalBatch.setColorAt(0,new THREE.Color(0xffffff));
+    this.decalBatch.count=0;
+    this.scene.add(this.decalBatch);
     for(let i=0;i<160;i++){const mesh=new THREE.Mesh(geo,mat);mesh.visible=false;this.scene.add(mesh);this.impacts.push({mesh,shot:null});}
     this.scene.add(this.tracerField.mesh);
   }
@@ -667,7 +921,15 @@ export class RangeRenderer {
     (mesh.material as THREE.MeshBasicMaterial).color.setHex(profile.decalColor);mesh.scale.setScalar(exit?1.5:1);mesh.visible=true;this.decalsDirty=true;
     if(this.settings.effectsQuality!=='low'){
       const count=Math.min(profile.count,exit?4:3);
-      for(let i=0;i<count;i++){const particle=this.sparks[this.sparkIndex++%this.sparks.length];particle.mesh.geometry=this.debrisGeometries[definition.particleProfile];particle.mesh.position.copy(mesh.position);(particle.mesh.material as THREE.MeshBasicMaterial).color.setHex(profile.color);particle.mesh.scale.setScalar(exit?1.15:1);particle.mesh.rotation.set(i*.7,thickness*.5,i*1.1);particle.velocity.set(n.x*(.4+i*.16)+(i-1)*.12,n.y*.7+.3+i*.12,n.z*(.4+i*.16)).multiplyScalar(profile.speed);particle.until=this.simulation.time+profile.lifetime;particle.mesh.visible=true;}
+      for(let i=0;i<count;i++){const particle=this.sparks[this.sparkIndex++%this.sparks.length];
+        particle.mesh.geometry=this.debrisGeometries[definition.particleProfile];
+        particle.mesh.position.copy(mesh.position);
+        (particle.mesh.material as THREE.MeshBasicMaterial).color.setHex(profile.color);
+        particle.mesh.scale.setScalar(exit?1.15:1);
+        particle.mesh.rotation.set(i*.7,thickness*.5,i*1.1);
+        particle.velocity.set(n.x*(.4+i*.16)+(i-1)*.12,n.y*.7+.3+i*.12,n.z*(.4+i*.16)).multiplyScalar(profile.speed);
+        particle.until=this.simulation.time+profile.lifetime;
+        particle.mesh.visible=true;}
     }
   }
   private penetrationEffects(segments:PenetrationSegment[]){
@@ -677,20 +939,44 @@ export class RangeRenderer {
     }
   }
   addDefenderShot(shot:{origin:Vec3;impact:Vec3;segments?:PenetrationSegment[]}){
-    this.penetrationEffects(shot.segments??[]);const floor=floorImpactSurfaceAt(this.simulation.practiceMap,shot.impact,this.simulation.rules);if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);this.tracerField.fire(shot.origin,shot.impact,this.simulation.time,'enemy');this.invalidate();
+    this.penetrationEffects(shot.segments??[]);
+    const floor=floorImpactSurfaceAt(this.simulation.practiceMap,shot.impact,this.simulation.rules);
+    if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
+    this.tracerField.fire(shot.origin,shot.impact,this.simulation.time,'enemy');
+    this.invalidate();
   }
   addShot(shot:ShotEvent){
     if(shot.lifeGeneration!==undefined&&shot.lifeGeneration!==this.simulation.lifeGeneration)return;
-    this.penetrationEffects(shot.penetrationSegments??[]);const floor=floorImpactSurface(this.simulation.practiceMap,shot,this.simulation.rules);if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
+    this.penetrationEffects(shot.penetrationSegments??[]);
+    const floor=floorImpactSurface(this.simulation.practiceMap,shot,this.simulation.rules);
+    if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
     this.gunSlide=1;this.viewRecoil.shot(shot.weapon,shot.shotIndex,shot.magazineShot);
     if(shot.weapon!=='sheriff'&&this.settings.effectsQuality!=='low'){
-      const shell=this.shells[this.shellIndex++%this.shells.length];shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);shell.until=this.simulation.time+0.8;shell.mesh.visible=true;
+      const shell=this.shells[this.shellIndex++%this.shells.length];
+      shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);
+      shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);
+      shell.until=this.simulation.time+0.8;
+      shell.mesh.visible=true;
     }
-    if(!floor&&shot.hit!=='miss'&&(shot.hit!=='wall'||!shot.penetrationSegments?.length)&&this.settings.effectsQuality!=='low'){const count=this.settings.effectsQuality==='ultra'?6:this.settings.effectsQuality==='high'?4:2;for(let i=0;i<count;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];p.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.02);(p.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffd7a4);p.mesh.geometry=this.debrisGeometries['metal-sparks'];p.mesh.scale.setScalar(1);p.velocity.set(((shot.magazineShot+i*7)%9-4)*0.24,0.4+i*0.12,0.5+(i%3)*0.2);p.until=this.simulation.time+0.18;p.mesh.visible=true;}}
-    if(shot.hit==='wall'&&!shot.penetrationSegments?.length&&!floor){const entry=this.impacts[this.impactIndex++%this.impacts.length];entry.shot=shot;entry.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.015);entry.mesh.visible=true;}
+    if(!floor&&shot.hit!=='miss'&&(shot.hit!=='wall'||!shot.penetrationSegments?.length)&&this.settings.effectsQuality!=='low'){const count=this.settings.effectsQuality==='ultra'?6:this.settings.effectsQuality==='high'?4:2;
+      for(let i=0;i<count;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
+      p.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.02);
+      (p.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffd7a4);
+      p.mesh.geometry=this.debrisGeometries['metal-sparks'];
+      p.mesh.scale.setScalar(1);
+      p.velocity.set(((shot.magazineShot+i*7)%9-4)*0.24,0.4+i*0.12,0.5+(i%3)*0.2);
+      p.until=this.simulation.time+0.18;
+      p.mesh.visible=true;}}
+    if(shot.hit==='wall'&&!shot.penetrationSegments?.length&&!floor){const entry=this.impacts[this.impactIndex++%this.impacts.length];
+      entry.shot=shot;
+      entry.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.015);
+      entry.mesh.visible=true;}
     // Tracer from the viewmodel muzzle's screen position (projected into the world).
     const muzzle=this.visuals?.[shot.weapon as keyof typeof this.visuals]?.muzzle;
-    if(muzzle){this.camera.updateMatrixWorld();this.weaponCamera.updateMatrixWorld();this.weapon.updateMatrixWorld(true);muzzleTracerOrigin(muzzle,this.weaponCamera,this.camera,undefined,this.tracerOrigin);}
+    if(muzzle){this.camera.updateMatrixWorld();
+      this.weaponCamera.updateMatrixWorld();
+      this.weapon.updateMatrixWorld(true);
+      muzzleTracerOrigin(muzzle,this.weaponCamera,this.camera,undefined,this.tracerOrigin);}
     else this.tracerOrigin.set(shot.position.x,shot.position.y+this.simulation.movement.eyeHeight-.12,shot.position.z);
     this.tracerField.fire(this.tracerOrigin,shot.impact,this.simulation.time,'player');
   }
@@ -737,7 +1023,10 @@ export class RangeRenderer {
       const dead=!t.active,age=s.time-t.deadAt,death=THREE.MathUtils.clamp(age/DEATH_VISUAL_SECONDS,0,1);
       if(dead)deathFall(age,t.position.x+dx,t.position.y,t.position.z+dz,s.movement.position,t.scale,this.deathBody,this.deathUpper);
       for(let j=0;j<t.parts.length;j++){
-        const p=t.parts[j],mesh=this.targetMeshes[i][j];mesh.visible=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;mesh.castShadow=this.settings.shadowQuality!=='off';mesh.matrix.copy(p.node.matrixWorld);
+        const p=t.parts[j],mesh=this.targetMeshes[i][j];
+        mesh.visible=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;
+        mesh.castShadow=this.settings.shadowQuality!=='off';
+        mesh.matrix.copy(p.node.matrixWorld);
         mesh.matrix.elements[12]+=dx;mesh.matrix.elements[14]+=dz;
         if(dead)mesh.matrix.premultiply(p.zone==='leg'?this.deathBody:this.deathUpper);
         mesh.matrix.scale(p.size);
@@ -760,7 +1049,12 @@ export class RangeRenderer {
       this.camera.position.set(zone.entry.x+2,3.1,sign*10.4);this.camera.lookAt(zone.center.x+2,1.5+zone.vertical*.45,zone.center.z);
     }else if(s.level?.entryYaw!==undefined){
       this.camera.position.set(s.level.spawn.x,2.6,s.level.spawn.z);this.camera.rotation.set(-.035,s.level.entryYaw,0,'YXZ');
-    }else if(s.level){this.camera.position.set(s.level.spawn.x,3.8,8);const focus=s.level.angles[1]?.position??s.level.route[Math.min(3,s.level.route.length-1)]??s.level.spawn;this.camera.lookAt(focus.x,focus.y+1.5,focus.z);}else if(s.practiceMap==='tactical'){this.camera.position.set(-7,3.8,18);this.camera.lookAt(-7,1.05,0);}else{this.camera.position.set(3.6,2.3,6.5);this.camera.lookAt(0,1.05,-16);}this.weapon.visible=false;}
+    }else if(s.level){this.camera.position.set(s.level.spawn.x,3.8,8);
+      const focus=s.level.angles[1]?.position??s.level.route[Math.min(3,s.level.route.length-1)]??s.level.spawn;
+      this.camera.lookAt(focus.x,focus.y+1.5,focus.z);}else if(s.practiceMap==='tactical'){this.camera.position.set(-7,3.8,18);
+      this.camera.lookAt(-7,1.05,0);}else{this.camera.position.set(3.6,2.3,6.5);
+      this.camera.lookAt(0,1.05,-16);}
+    this.weapon.visible=false;}
     else{
       this.camera.position.lerpVectors(m.previous,m.position,alpha);this.camera.position.y+=m.previousEyeHeight+(m.eyeHeight-m.previousEyeHeight)*alpha;
       // Mouse rotation is applied directly at render cadence; no extra look smoothing.
@@ -773,23 +1067,74 @@ export class RangeRenderer {
       // the base pose keeps only aim, kick, equip and reload.
       poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,0,0,0,this.weapon);
       const motion=this.viewmodelMotion.update({dt:elapsed,yaw:s.viewYaw,pitch:s.viewPitch,velocity:m.velocity,grounded:m.grounded,crouch:m.crouch,ads:this.adsBlend});
-      this.weapon.position.x+=motion.x;this.weapon.position.y+=motion.y;this.weapon.position.z+=motion.z;this.weapon.rotation.x+=motion.pitch;this.weapon.rotation.y+=motion.yaw;this.weapon.rotation.z+=motion.roll;if(this.viewmodelMotion.settling)this.invalidate();void swayX;void swayY;
-      if(s.weaponId!=='knife'){const r=this.viewRecoil.update(elapsed,w.recoil,this.adsBlend);this.weapon.position.x+=r.x;this.weapon.position.y+=r.y;this.weapon.position.z+=r.z;this.weapon.rotation.x+=r.pitch;this.weapon.rotation.y+=r.yaw;this.weapon.rotation.z+=r.roll;if(this.viewRecoil.settling)this.invalidate();}
-      for(const id of WEAPON_ORDER){const v=this.visuals[id];v.root.visible=id===s.weaponId;if(id!==s.weaponId)continue;v.magazine.position.y=-0.06-reloadPose*0.18;v.cylinder.position.x=-reloadPose*0.09;v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;v.hammer.rotation.x=-this.gunSlide*0.45;v.sights.visible=id==='operator'||this.adsBlend>.1;v.animateBolt?.(s.weapon.boltProgress);v.muzzle.scale.setScalar(1-this.adsBlend*.5);v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';v.muzzle.rotation.z=w.magazineShot*1.7;v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
-      if(this.knife){const knife=s.weaponId==='knife';this.knife.root.visible=knife;if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;if(phase>=1)this.meleeSwing=null;this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
+      this.weapon.position.x+=motion.x;
+      this.weapon.position.y+=motion.y;
+      this.weapon.position.z+=motion.z;
+      this.weapon.rotation.x+=motion.pitch;
+      this.weapon.rotation.y+=motion.yaw;
+      this.weapon.rotation.z+=motion.roll;
+      if(this.viewmodelMotion.settling)this.invalidate();
+      void swayX;
+      void swayY;
+      if(s.weaponId!=='knife'){const r=this.viewRecoil.update(elapsed,w.recoil,this.adsBlend);
+        this.weapon.position.x+=r.x;
+        this.weapon.position.y+=r.y;
+        this.weapon.position.z+=r.z;
+        this.weapon.rotation.x+=r.pitch;
+        this.weapon.rotation.y+=r.yaw;
+        this.weapon.rotation.z+=r.roll;
+        if(this.viewRecoil.settling)this.invalidate();}
+      for(const id of WEAPON_ORDER){const v=this.visuals[id];
+        v.root.visible=id===s.weaponId;
+        if(id!==s.weaponId)continue;
+        v.magazine.position.y=-0.06-reloadPose*0.18;
+        v.cylinder.position.x=-reloadPose*0.09;
+        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;
+        v.hammer.rotation.x=-this.gunSlide*0.45;
+        v.sights.visible=id==='operator'||this.adsBlend>.1;
+        v.animateBolt?.(s.weapon.boltProgress);
+        v.muzzle.scale.setScalar(1-this.adsBlend*.5);
+        v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
+        v.muzzle.rotation.z=w.magazineShot*1.7;
+        v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
+      if(this.knife){const knife=s.weaponId==='knife';
+        this.knife.root.visible=knife;
+        if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;
+        if(phase>=1)this.meleeSwing=null;
+        this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
       this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75);this.previousViewYaw=s.viewYaw;this.previousViewPitch=s.viewPitch;
     }
     const inspection=this.inspectionCamera;
-    if(inspection){this.camera.position.set(inspection.position.x,inspection.position.y,inspection.position.z);this.camera.lookAt(inspection.target.x,inspection.target.y,inspection.target.z);this.weapon.visible=false;}
+    if(inspection){this.camera.position.set(inspection.position.x,inspection.position.y,inspection.position.z);
+      this.camera.lookAt(inspection.target.x,inspection.target.y,inspection.target.z);
+      this.weapon.visible=false;}
     if(this.architecture)updateTacticalArchitecture(this.architecture,this.camera.position,this.settings.graphicsPreset==='minimum'?'low':this.settings.graphicsPreset);
-    const zoom=preview?1:s.weaponId==='operator'?s.scopeZoom:1+(s.weapon.profile.adsZoom-1)*this.adsBlend;const vf=cameraVerticalFov(inspection?.fov??this.settings.fov,inspection?1:zoom,inspection?this.camera.aspect:fovAspect(this.camera.aspect,this.settings));if(Math.abs(this.camera.fov-vf)>0.001){this.camera.fov=vf;this.camera.updateProjectionMatrix();}
+    const zoom=preview?1:s.weaponId==='operator'?s.scopeZoom:1+(s.weapon.profile.adsZoom-1)*this.adsBlend;
+    const vf=cameraVerticalFov(inspection?.fov??this.settings.fov,inspection?1:zoom,inspection?this.camera.aspect:fovAspect(this.camera.aspect,this.settings));
+    if(Math.abs(this.camera.fov-vf)>0.001){this.camera.fov=vf;
+      this.camera.updateProjectionMatrix();}
     this.updateCharacters(alpha);
     if(this.tracerField.update(s.time,this.viewport.width||1920,this.viewport.height||1080))this.invalidate();
-    for(const shell of this.shells){if(!shell.mesh.visible)continue;if(s.time>=shell.until){shell.mesh.visible=false;continue;}const dt=s.running?Math.min(elapsed,0.05):0;shell.velocity.y-=9.8*dt;shell.mesh.position.addScaledVector(shell.velocity,dt);shell.mesh.rotation.x+=dt*12;shell.mesh.rotation.z+=dt*8;}
-    for(const p of this.sparks){if(!p.mesh.visible)continue;if(s.time>=p.until){p.mesh.visible=false;continue;}const dt=s.running?Math.min(elapsed,0.05):0;p.velocity.y-=5*dt;p.mesh.position.addScaledVector(p.velocity,dt);}
+    for(const shell of this.shells){if(!shell.mesh.visible)continue;
+      if(s.time>=shell.until){shell.mesh.visible=false;
+      continue;}
+      const dt=s.running?Math.min(elapsed,0.05):0;
+      shell.velocity.y-=9.8*dt;
+      shell.mesh.position.addScaledVector(shell.velocity,dt);
+      shell.mesh.rotation.x+=dt*12;
+      shell.mesh.rotation.z+=dt*8;}
+    for(const p of this.sparks){if(!p.mesh.visible)continue;
+      if(s.time>=p.until){p.mesh.visible=false;
+      continue;}
+      const dt=s.running?Math.min(elapsed,0.05):0;
+      p.velocity.y-=5*dt;
+      p.mesh.position.addScaledVector(p.velocity,dt);}
     this.updateSurfaceDecals();
     if(this.settings.graphicsPreset==='minimum'&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
-    if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleRecheck+=Math.max(0,elapsed);if(this.simpleRecheck>=1){this.simpleRecheck=0;this.simpleMaterials.apply([this.scene,this.weaponScene],true);}}
+    if(this.simpleMaterials.active){this.simpleMaterials.sync();
+      this.simpleRecheck+=Math.max(0,elapsed);
+      if(this.simpleRecheck>=1){this.simpleRecheck=0;
+      this.simpleMaterials.apply([this.scene,this.weaponScene],true);}}
     // Moving characters refresh the shadow map at most SHADOW_REFRESH_HZ; a
     // settings or scene change refreshes it at once.
     this.shadowAge+=Math.max(0,elapsed);
@@ -805,5 +1150,48 @@ export class RangeRenderer {
     if(this.canvasWarmHidden){this.canvas.style.visibility=this.canvasVisibility;this.canvasWarmHidden=false;}
   }
   get calls(){return this.renderer.info.render.calls;}
-  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);this.knife?.dispose();this.knife=null;this.simpleMaterials.apply([this.scene,this.weaponScene],false);this.simpleMaterials.dispose();this.mounted=false;this.unsubscribeLocale?.();this.localizedSigns.length=0;this.observer.disconnect();this.disposeComposer();this.tracerField.dispose();this.skyOcclusion?.dispose();this.skyOcclusion=null;this.captureTarget?.dispose();this.captureTarget=null;this.environmentTarget?.dispose();this.groundContacts.dispose();this.characterBatches?.dispose();this.characterBatches=null;this.decalBatch?.dispose();this.decalBatch=null;for(const batch of this.defenderWeapons.values())batch.dispose();this.sun.shadow.map?.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();this.materialLibrary.dispose();for(const t of this.textures)t.dispose();const skeletons=new Set<THREE.Skeleton>();this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});for(const skeleton of skeletons)skeleton.dispose();this.renderer.renderLists.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.scene.clear();this.weaponScene.clear();this.geometries.clear();this.materials.clear();this.textures.clear();this.archMaterials.clear();this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.surfaceMaterials.length=0;this.defenderWeapons.clear();}
+  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
+    if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
+    this.knife?.dispose();
+    this.knife=null;
+    this.simpleMaterials.apply([this.scene,this.weaponScene],false);
+    this.simpleMaterials.dispose();
+    this.mounted=false;
+    this.unsubscribeLocale?.();
+    this.localizedSigns.length=0;
+    this.observer.disconnect();
+    this.disposeComposer();
+    this.tracerField.dispose();
+    this.skyOcclusion?.dispose();
+    this.skyOcclusion=null;
+    this.captureTarget?.dispose();
+    this.captureTarget=null;
+    this.environmentTarget?.dispose();
+    this.groundContacts.dispose();
+    this.characterBatches?.dispose();
+    this.characterBatches=null;
+    this.decalBatch?.dispose();
+    this.decalBatch=null;
+    for(const batch of this.defenderWeapons.values())batch.dispose();
+    this.sun.shadow.map?.dispose();
+    for(const g of this.geometries)g.dispose();
+    for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();
+    this.materialLibrary.dispose();
+    for(const t of this.textures)t.dispose();
+    const skeletons=new Set<THREE.Skeleton>();
+    this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});
+    for(const skeleton of skeletons)skeleton.dispose();
+    this.renderer.renderLists.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+    this.scene.clear();
+    this.weaponScene.clear();
+    this.geometries.clear();
+    this.materials.clear();
+    this.textures.clear();
+    this.archMaterials.clear();
+    this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;
+    this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.surfaceMaterials.length=0;
+    this.defenderWeapons.clear();}
 }

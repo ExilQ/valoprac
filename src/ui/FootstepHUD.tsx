@@ -14,7 +14,11 @@ export function FootstepHUD({simulation:s,settings}:{simulation:Simulation|null;
  const latest=(list:readonly {timestamp:number}[])=>list.length?list[list.length-1].timestamp:-100,lastLanding=latest(s.landings.recent()),lastJump=latest(s.jumpSounds??[]);
  const sound=s.time-f.lastAudibleAt<.22?'발소리 발생':s.time-lastLanding<.22&&s.time>=lastLanding?'착지 소리':s.time-lastJump<.22&&s.time>=lastJump?'점프 소리':null,flash=sound!==null,audible=s.footstepAudibleVelocity,bounds=s.level?.bounds??(s.practiceMap==='tactical'?[-24,-24,48,48]:[-13,-31,26,42]);
  const eye={x:s.movement.position.x,y:s.movement.position.y+s.movement.eyeHeight,z:s.movement.position.z},head=new Vector3(),debug=settings.botDiagnostics,learning=settings.combatMode==='learning';
- const visibleTargets=s.targets.filter(t=>{if(!t.active||!t.enabled)return false;if(debug||learning)return true;t.headPosition(head);const dx=head.x-eye.x,dz=head.z-eye.z,distance=Math.hypot(dx,dz);return (-Math.sin(s.viewYaw)*dx-Math.cos(s.viewYaw)*dz)/Math.max(.0001,distance)>=Math.cos(settings.fov*Math.PI/360)&&visibleBetween(s.obstacles,eye,head);});
+ const visibleTargets=s.targets.filter(t=>{if(!t.active||!t.enabled)return false;
+   if(debug||learning)return true;
+   t.headPosition(head);
+   const dx=head.x-eye.x,dz=head.z-eye.z,distance=Math.hypot(dx,dz);
+   return (-Math.sin(s.viewYaw)*dx-Math.cos(s.viewYaw)*dz)/Math.max(.0001,distance)>=Math.cos(settings.fov*Math.PI/360)&&visibleBetween(s.obstacles,eye,head);});
  const percent=Math.round(f.footstepAccumulation*100),risk=!flash&&(f.footstepAccumulation>=p.threshold*.75||f.nextEligibleMeters<.35);
  return <aside className="footstep-hud" aria-label="발소리 훈련 정보">
   {settings.soundMinimap&&<section className="hearing-map">

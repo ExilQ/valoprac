@@ -41,11 +41,21 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   o.updateMatrix();const mat=Array.isArray(o.material)?o.material[0]:o.material,family=mat.userData.visualMaterialId as VisualMaterialId|undefined;
   writeWorldScaleUV(o.geometry,family?(mat.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile):1,o.matrix);
  };
- const mesh=(geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number)=>{const o=new T.Mesh(g(geo),mat);o.position.set(x,y,z);o.castShadow=detail===0;o.receiveShadow=true;o.userData.artDetail=detail;o.userData.artChunk=chunk;finishUV(o);root.add(o);return o;};
+ const mesh=(geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number)=>{const o=new T.Mesh(g(geo),mat);
+   o.position.set(x,y,z);
+   o.castShadow=detail===0;
+   o.receiveShadow=true;
+   o.userData.artDetail=detail;
+   o.userData.artChunk=chunk;
+   finishUV(o);
+   root.add(o);
+   return o;};
  const block=(w:number,h:number,d:number,x:number,y:number,z:number,mat:T.Material)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z);
  const profile=(pts:[number,number][],depth:number,x:number,y:number,z:number,mat:T.Material,bevel=.012)=>{
   const shape=new T.Shape();pts.forEach(([px,py],i)=>i?shape.lineTo(px,py):shape.moveTo(px,py));shape.closePath();
-  const geo=new T.ExtrudeGeometry(shape,{depth:Math.max(.004,depth-bevel*2),bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1,steps:1,curveSegments:1});geo.translate(0,0,-Math.max(.004,depth-bevel*2)/2);return mesh(geo,mat,x,y,z);
+  const geo=new T.ExtrudeGeometry(shape,{depth:Math.max(.004,depth-bevel*2),bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1,steps:1,curveSegments:1});
+  geo.translate(0,0,-Math.max(.004,depth-bevel*2)/2);
+  return mesh(geo,mat,x,y,z);
  };
  const themeAt=(x:number,z:number):Theme=>map==='complex'?(PEEK_ZONES.find(q=>Math.abs(q.center.x-x)<12.1&&Math.sign(q.center.z)===Math.sign(z))?.theme??'facility'):(course?.style??OLD_THEMES[map]??'facility');
  const doorway=(x:number,z:number,w:number,theme:Theme,openingHeight=3.2)=>{
@@ -90,7 +100,8 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   const floorFamily=SURFACES[baseGroundSurface('complex',zone.center)].visualMaterialId;
   const floorTint=new T.Color(arenaPalette(map,theme).floor);
   const floor=surface(floorFamily,floorTint.getHex(),undefined,arenaPattern(map,true,patterns)),[floorX,floorZ,floorWidth,floorDepth]=zone.bounds??[x-12,Math.min(sign*8,sign*38),24,30];
-  const finish=block(floorWidth,.004,floorDepth,floorX+floorWidth/2,.002,floorZ+floorDepth/2,floor);finish.userData.floorFinish={zoneId:zone.id,surfaceId:baseGroundSurface('complex',zone.center),visualMaterialId:floorFamily,bounds:[floorX,floorZ,floorWidth,floorDepth],top:.004};
+  const finish=block(floorWidth,.004,floorDepth,floorX+floorWidth/2,.002,floorZ+floorDepth/2,floor);
+  finish.userData.floorFinish={zoneId:zone.id,surfaceId:baseGroundSurface('complex',zone.center),visualMaterialId:floorFamily,bounds:[floorX,floorZ,floorWidth,floorDepth],top:.004};
   doorway(frontDoorX,sign*8,3,theme);doorway(zone.exit.x,sign*38,3,theme,zone.id==='F'?4.2:3.2);
   // The opaque plaque is physically supported by the crown, entirely above jump/head height.
   profile([[-2,-.45],[2,-.45],[2,.35],[1.88,.48],[-1.88,.48],[-2,.35]],.1,frontDoorX,4.1,sign*8,color);
@@ -177,7 +188,9 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
     drum(radius,radius,.43,6.16,metal);dish(radius,6.59,cap);drum(.09,.03,.5,6.59+radius,metal);break;
    case 'lotus':
     drum(radius*.7,radius*.89,.55,6.16,cap,8);
-    for(let i=0;i<8;i++){const a=i*Math.PI/4,petal=mesh(new T.SphereGeometry(.58,8,6),warm,x+Math.sin(a)*radius*.43,7.2,z+Math.cos(a)*radius*.43);petal.scale.set(.55,1.7,.65);petal.rotation.set(.48*Math.cos(a),0,-.48*Math.sin(a));}
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,petal=mesh(new T.SphereGeometry(.58,8,6),warm,x+Math.sin(a)*radius*.43,7.2,z+Math.cos(a)*radius*.43);
+      petal.scale.set(.55,1.7,.65);
+      petal.rotation.set(.48*Math.cos(a),0,-.48*Math.sin(a));}
     break;
    case 'marquee':
     for(const dx of [-1.15,1.15])block(.16,2.4,.16,x+dx,7.36,z,metal);
@@ -249,7 +262,8 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
  }
  root.updateMatrixWorld(true);const sourceMeshes=root.children.length;
  const batches=new Map<string,{material:T.Material;meshes:T.Mesh[];detail:number;chunk:string}>(),batchMaterials=new Map<string,T.Material>();
- const materialKey=(mat:T.Material)=>{const standard=mat as T.MeshStandardMaterial;return JSON.stringify([mat.type,standard.roughness,standard.metalness,standard.map?.uuid,standard.normalMap?.uuid,standard.normalScale?.toArray(),standard.emissive?.getHex(),standard.emissiveIntensity,mat.transparent,mat.opacity,mat.side,mat.depthWrite,mat.depthTest,mat.polygonOffset,mat.polygonOffsetFactor,mat.polygonOffsetUnits]);};
+ const materialKey=(mat:T.Material)=>{const standard=mat as T.MeshStandardMaterial;
+   return JSON.stringify([mat.type,standard.roughness,standard.metalness,standard.map?.uuid,standard.normalMap?.uuid,standard.normalScale?.toArray(),standard.emissive?.getHex(),standard.emissiveIntensity,mat.transparent,mat.opacity,mat.side,mat.depthWrite,mat.depthTest,mat.polygonOffset,mat.polygonOffsetFactor,mat.polygonOffsetUnits]);};
  for(const child of root.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)){
   // Palette tints become constant linear vertex colors. Materials with identical
   // PBR/texture state can then share a draw while retaining every authored color.
@@ -263,7 +277,10 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
    else {const cloned=child.material.clone() as T.MeshStandardMaterial;cloned.color.setHex(0xffffff);cloned.vertexColors=true;material=m(cloned);}
    batchMaterials.set(signature,material);
   }
-  const key=`${cell}:${child.userData.artDetail}:${signature}`;const batch=batches.get(key)??{material,meshes:[] as T.Mesh[],detail:child.userData.artDetail,chunk:cell};batch.meshes.push(child);batches.set(key,batch);
+  const key=`${cell}:${child.userData.artDetail}:${signature}`;
+  const batch=batches.get(key)??{material,meshes:[] as T.Mesh[],detail:child.userData.artDetail,chunk:cell};
+  batch.meshes.push(child);
+  batches.set(key,batch);
  }
  for(const batch of batches.values()){
   const merged=mergeStaticArchitecture(batch.meshes,'world',true);if(!merged)continue;
@@ -281,5 +298,7 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
  * present at every preset. Distance culling only affects finishes above combat. */
 export function updateTacticalArchitecture(root:T.Group,position:T.Vector3,quality:Quality){
  const maxDistance=quality==='ultra'?110:quality==='high'?85:65,maxSq=maxDistance*maxDistance;
- for(const child of root.children){if(!(child instanceof T.Mesh)||child.userData.artDetail!==1)continue;const sphere=child.geometry.boundingSphere;child.visible=quality!=='low'&&(!sphere||sphere.center.distanceToSquared(position)<=maxSq);}
+ for(const child of root.children){if(!(child instanceof T.Mesh)||child.userData.artDetail!==1)continue;
+   const sphere=child.geometry.boundingSphere;
+   child.visible=quality!=='low'&&(!sphere||sphere.center.distanceToSquared(position)<=maxSq);}
 }

@@ -127,7 +127,11 @@ export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
  target.addEventListener('input',input,{passive:true});
  target.addEventListener('change',change,{passive:true});
  return()=>{
-  disposed=true;if(idleTimer)clearTimeout(idleTimer);target.removeEventListener('click',click);target.removeEventListener('pointerover',hover as EventListener);target.removeEventListener('pointerout',out as EventListener);
+  disposed=true;
+  if(idleTimer)clearTimeout(idleTimer);
+  target.removeEventListener('click',click);
+  target.removeEventListener('pointerover',hover as EventListener);
+  target.removeEventListener('pointerout',out as EventListener);
   target.removeEventListener('input',input);target.removeEventListener('change',change);
   for(const voice of voices){try{voice.source.stop();}catch{/* Already ended. */}voice.source.disconnect();voice.gain.disconnect();}
   voices.clear();if(context)void context.close().catch(()=>{});

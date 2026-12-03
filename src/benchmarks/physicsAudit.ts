@@ -11,7 +11,18 @@ export const TAKEOFFS:readonly Takeoff[]=['still','run','strafe','diagonal','bac
 export const AIR_ACTIONS:readonly AirAction[]=['none','crouch','crouchThenStand','stand','walk','ads','release','switch','scope'];
 export const PHYSICS_WEAPONS:readonly WeaponId[]=['rifleA','sheriff','operator','knife'];
 const LANE_YAW:Record<string,number>={strafe:Math.PI/2,diagonal:Math.PI/4,backward:Math.PI};
-export interface JumpCase {weapon:WeaponId;takeoff:Takeoff;air:AirAction;groundSpeed:number;takeoffSpeed:number;minAir:number;maxAir:number;landingSpeed:number;impact:number|null;landingSounds:number;jumpSounds:number;airtime:number;}
+export interface JumpCase {weapon:WeaponId;
+  takeoff:Takeoff;
+  air:AirAction;
+  groundSpeed:number;
+  takeoffSpeed:number;
+  minAir:number;
+  maxAir:number;
+  landingSpeed:number;
+  impact:number|null;
+  landingSounds:number;
+  jumpSounds:number;
+  airtime:number;}
 const r=(v:number)=>Math.round(v*1e4)/1e4;
 export function jumpCase(weapon:WeaponId,takeoff:Takeoff,air:AirAction,rules?:SimulationRulesId):JumpCase{
  const s=new Simulation('free',weapon,{...structuredClone(DEFAULT_SETTINGS),practiceMap:'range' as never,behavior:'stationary',targetCount:1},{},rules);
@@ -60,7 +71,10 @@ export function groundPath(weapon:WeaponId,from:GroundState,to:GroundState,rules
  for(let n=0;n<90;n++)step({});
  const scoped=weapon==='operator';
  // The Operator scope cycles 2.5x, 5x, off with each press: press until the state matches.
- const go=(g:GroundState,ticks:number)=>{const wantScope=scoped&&(g==='ads'||g==='adsWalk');for(let n=0;n<ticks;n++){const i=groundInput(g);if(scoped&&n%12===0&&n<48&&s.ads!==wantScope)i.scopePresses=1;step(i);}};
+ const go=(g:GroundState,ticks:number)=>{const wantScope=scoped&&(g==='ads'||g==='adsWalk');
+   for(let n=0;n<ticks;n++){const i=groundInput(g);
+   if(scoped&&n%12===0&&n<48&&s.ads!==wantScope)i.scopePresses=1;
+   step(i);}};
  go(from,120);if(switchTo){s.switchWeapon(switchTo);for(let n=0;n<90;n++)step(groundInput(from));}go(to,150);
  return r(s.movement.speed);
 }

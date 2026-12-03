@@ -72,7 +72,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   s.bindings={...DEFAULT_SETTINGS.bindings};
   if(o.bindings&&typeof o.bindings==='object'){
     const b=o.bindings as Record<string,unknown>;const proposed={...s.bindings};
-    for(const k of Object.keys(proposed) as (keyof Settings['bindings'])[]){const v=b[k];if(typeof v==='string'&&/^(Key[A-Z]|Digit[05-9]|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(v))proposed[k]=v;}
+    for(const k of Object.keys(proposed) as (keyof Settings['bindings'])[]){const v=b[k];
+      if(typeof v==='string'&&/^(Key[A-Z]|Digit[05-9]|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(v))proposed[k]=v;}
     if(new Set(Object.values(proposed)).size===Object.keys(proposed).length)s.bindings=proposed;
   }
   // 3.x stored no revision and used CtrlLeft + Hold as its defaults. Revision 1
@@ -114,7 +115,8 @@ export function loadSettings(storage?:Pick<Storage,'getItem'>&Partial<Pick<Stora
     return settings;
   }catch{return sanitizeSettings(null);}
 }
-export function persistSettings(settings:Settings,storage?:Pick<Storage,'setItem'>):boolean{try{(storage??localStorage).setItem(SETTINGS_KEY,JSON.stringify(sanitizeSettings(settings)));return true;}catch{return false;}}
+export function persistSettings(settings:Settings,storage?:Pick<Storage,'setItem'>):boolean{try{(storage??localStorage).setItem(SETTINGS_KEY,JSON.stringify(sanitizeSettings(settings)));
+  return true;}catch{return false;}}
 
 /**
  * Presets follow competitive-shooter practice: clarity and frame rate first.

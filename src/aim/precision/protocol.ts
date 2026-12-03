@@ -5,7 +5,14 @@ import {candidates,makePlan} from '../experiments';
 import {summarizeBlocks,precisionReport} from '../statistics';
 import {calibrationFromSettings,constrainSensitivityCandidates,SCOPED_PROJECTION_MODEL} from './calibration';
 
-export interface PrecisionPlanOptions {mode:PrecisionMode;stage:PrecisionStage;records:AimRecord[];seed?:number;protocolId?:string;evaluationMode?:EvaluationMode;adsMultiplier?:number;weapon?:WeaponId;}
+export interface PrecisionPlanOptions {mode:PrecisionMode;
+  stage:PrecisionStage;
+  records:AimRecord[];
+  seed?:number;
+  protocolId?:string;
+  evaluationMode?:EvaluationMode;
+  adsMultiplier?:number;
+  weapon?:WeaponId;}
 export const PRECISION_TASKS:Record<PrecisionMode,readonly AimTask[]>={quick:['small','micro','reactive'],precision:TASKS,longitudinal:TASKS};
 const STAGE_SEEDS:Record<PrecisionStage,number>={baseline:0,coarse:104729,fine:209759,heldout:314159,retention:419431};
 export const estimatePrecisionMinutes=(mode:PrecisionMode)=>mode==='quick'?{min:5,max:8}:mode==='precision'?{min:20,max:40}:{min:20,max:40};
@@ -14,7 +21,9 @@ export function protocolEligibility(records:AimRecord[],base:number,mode:Precisi
  const relevant=records.filter(r=>r.meta.algorithm===AIM_VERSION&&r.meta.renderer==='angular-canvas'&&r.meta.protocol===mode&&!!protocolId&&r.meta.protocolId===protocolId&&(r.meta.evaluationMode??'hip')===evaluationMode);
  const complete=(stage:PrecisionStage)=>{
   const source=relevant.filter(r=>r.meta.stage===stage),blocks=summarizeBlocks(source),rounds=new Map<string,Set<AimTask>>();
-  for(const b of blocks.filter(b=>Math.abs(b.sensitivity-base)<1e-7)){const key=`${b.session}|${b.round}|${b.compatibility}`,set=rounds.get(key)??new Set<AimTask>();set.add(b.task);rounds.set(key,set);}
+  for(const b of blocks.filter(b=>Math.abs(b.sensitivity-base)<1e-7)){const key=`${b.session}|${b.round}|${b.compatibility}`,set=rounds.get(key)??new Set<AimTask>();
+    set.add(b.task);
+    rounds.set(key,set);}
   return [...rounds.values()].filter(set=>tasks.every(t=>set.has(t))).length>=required;
  };
  const baseline=complete('baseline'),coarse=complete('coarse'),fine=complete('fine'),heldout=complete('heldout');
@@ -65,7 +74,13 @@ export function createPrecisionPlan(setup:AimSetup,settings:Settings,options:Pre
    radius:b.radius*(options.stage==='heldout'?.85:1),amplitude:b.amplitude*(options.stage==='heldout'?1.12:1)}));
  }
  if(options.mode==='quick')for(const block of next.blocks)if(!trackingTask(block.task))block.trials=4;
- next.protocol=options.mode;next.protocolId=options.protocolId??globalThis.crypto.randomUUID();next.stage=options.stage;next.evaluationMode=options.evaluationMode??'hip';next.weapon=options.weapon;next.scopeZoom=next.evaluationMode==='operator-5'?5:next.evaluationMode==='operator-2.5'?2.5:next.evaluationMode==='rifle-ads'?1.25:1;next.adsMultiplier=options.adsMultiplier??zoomSensitivityMultiplier(settings,next.scopeZoom);
+ next.protocol=options.mode;
+ next.protocolId=options.protocolId??globalThis.crypto.randomUUID();
+ next.stage=options.stage;
+ next.evaluationMode=options.evaluationMode??'hip';
+ next.weapon=options.weapon;
+ next.scopeZoom=next.evaluationMode==='operator-5'?5:next.evaluationMode==='operator-2.5'?2.5:next.evaluationMode==='rifle-ads'?1.25:1;
+ next.adsMultiplier=options.adsMultiplier??zoomSensitivityMultiplier(settings,next.scopeZoom);
  if(options.stage==='heldout'||options.stage==='retention')next.alternative=values.find(v=>Math.abs(v-base)>1e-7)??base;
  return next;
 }

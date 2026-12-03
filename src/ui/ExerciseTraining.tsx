@@ -17,7 +17,9 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
   <button className="back-button" onClick={()=>setMessage(clearExerciseBests()?'이 브라우저의 1분 과제 최고 기록을 지웠습니다.':'최고 기록을 지우지 못했습니다.')}>1분 과제 최고 기록 지우기</button>{message&&<p role="status">{message}</p>}
  </Panel>;
 }
-export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cue=report?.flash?.active;if(!cue)return null;return <aside className="flash-turn-cue" role="status"><b>회피 신호 · 시야를 돌리세요</b><span>{cue.maximumTurnDegrees.toFixed(0)}° 회전 · 남은 {Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2)}초</span></aside>;}
+export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cue=report?.flash?.active;
+  if(!cue)return null;
+  return <aside className="flash-turn-cue" role="status"><b>회피 신호 · 시야를 돌리세요</b><span>{cue.maximumTurnDegrees.toFixed(0)}° 회전 · 남은 {Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2)}초</span></aside>;}
 export function ExerciseResults({session,onRetry,onDetails,onExit}:{session:SessionData;onRetry:()=>void;onDetails?:()=>void;onExit:()=>void}){
  const report=session.exercise,[best,setBest]=useState<{score:number|null;improved:boolean;saved:boolean}>({score:null,improved:false,saved:true});
  useEffect(()=>{setBest(recordExerciseBest(session));},[session.id]);if(!report)return null;

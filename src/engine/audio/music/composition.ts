@@ -6,7 +6,13 @@ export interface NoteEvent{inst:Instrument;/** Beat within the bar (0..4). */bea
 export type SectionName='intro'|'a'|'b'|'break';
 export interface Section{name:SectionName;bars:number}
 export interface SectionInfo{name:SectionName;bar:number;bars:number;/** How many times the loop has repeated. */pass:number;last:boolean}
-export interface Tone{wave:OscillatorType;cutoff:number;attack:number;release:number;detune?:number;q?:number;/** Bass only: per-note filter sweep (false = static bus filter, cheaper). */sweep?:boolean}
+export interface Tone{wave:OscillatorType;
+  cutoff:number;
+  attack:number;
+  release:number;
+  detune?:number;
+  q?:number;
+  sweep?:boolean}
 export interface TrackSound{pad:Tone;keys:Tone;stab:Tone;arp:Tone;lead:Tone;bass:Tone;
   /** Reverb and echo send per instrument (0..1). */reverb:Partial<Record<Instrument,number>>;delay:Partial<Record<Instrument,number>>;
   /** Continuous vinyl hiss level (0 = none). */hiss:number}

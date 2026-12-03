@@ -10,7 +10,16 @@ export class Braking {
     const neutral=input.strafe===0&&input.forward===0;
     const reversed=input.strafe*this.previousInputX+input.forward*this.previousInputZ<0;
     if(movement.grounded&&had&&(neutral||reversed)&&movement.speed>threshold){
-      this.releaseTime=time;this.thresholdTime=null;this.windowEnd=null;this.stopTime=null;this.initialVX=movement.velocity.x;this.initialVZ=movement.velocity.z;this.initialSpeed=movement.speed;this.kind=reversed?'opposite':'neutral';this.active=true;this.shotRecorded=false;
+      this.releaseTime=time;
+      this.thresholdTime=null;
+      this.windowEnd=null;
+      this.stopTime=null;
+      this.initialVX=movement.velocity.x;
+      this.initialVZ=movement.velocity.z;
+      this.initialSpeed=movement.speed;
+      this.kind=reversed?'opposite':'neutral';
+      this.active=true;
+      this.shotRecorded=false;
     }
     if(this.active&&this.thresholdTime===null&&!neutral&&x*movement.velocity.x+z*movement.velocity.z<0)this.kind='opposite';
     if(this.active&&this.thresholdTime===null&&movement.grounded&&movement.speed<=threshold)this.thresholdTime=time;

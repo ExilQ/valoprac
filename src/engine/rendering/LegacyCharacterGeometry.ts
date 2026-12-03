@@ -6,7 +6,12 @@ import type {CharacterHitRegion} from './CharacterGeometry';
 // Frozen geometry for recordings made before the field agent was introduced.
 const SOURCES:THREE.BufferGeometry[]=[];
 const COLORS={cloth:0x596979,vest:0x334653,trim:0x94a7ac,boot:0x293941,skin:0xeab69b,mask:0x566b76,visor:0x273d49,head:0xda8c72};
-function tint(g:THREE.BufferGeometry,color:number){const c=new THREE.Color(color),a=new Float32Array(g.getAttribute('position').count*3);for(let i=0;i<a.length;i+=3){a[i]=c.r;a[i+1]=c.g;a[i+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g;}
+function tint(g:THREE.BufferGeometry,color:number){const c=new THREE.Color(color),a=new Float32Array(g.getAttribute('position').count*3);
+  for(let i=0;i<a.length;i+=3){a[i]=c.r;
+  a[i+1]=c.g;
+  a[i+2]=c.b;}
+  g.setAttribute('color',new THREE.BufferAttribute(a,3));
+  return g;}
 function torso(top:number,bottom:number,depth:number){
   const outline=[[-.34,-.5],[-.5,-.3],[-.5,.3],[-.34,.5],[.34,.5],[.5,.3],[.5,-.3],[.34,-.5]];
   const v:number[]=[],indices:number[]=[];
@@ -18,7 +23,14 @@ function torso(top:number,bottom:number,depth:number){
 function buildCharacterPartGeometry(index:number){
   const parts:THREE.BufferGeometry[]=[],regions:CharacterHitRegion[]=[];let offset=0;
   const defaultZone:HitZone=index===0?'head':index<3?'torso':index<7?'arm':'leg';
-  const add=(g:THREE.BufferGeometry,c:number,x=0,y=0,z=0,zone:HitZone=defaultZone)=>{g.translate(x,y,z);const p=g.toNonIndexed();p.deleteAttribute('uv');const count=p.getAttribute('position').count;regions.push({start:offset,count,zone});offset+=count;parts.push(tint(p,c));g.dispose();};
+  const add=(g:THREE.BufferGeometry,c:number,x=0,y=0,z=0,zone:HitZone=defaultZone)=>{g.translate(x,y,z);
+    const p=g.toNonIndexed();
+    p.deleteAttribute('uv');
+    const count=p.getAttribute('position').count;
+    regions.push({start:offset,count,zone});
+    offset+=count;
+    parts.push(tint(p,c));
+    g.dispose();};
   const box=(w:number,h:number,d:number,c:number,x=0,y=0,z=0)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z);
   if(index===0){
     const g=new THREE.SphereGeometry(.5,16,12);g.scale(.83,1,.9);add(g,COLORS.head);

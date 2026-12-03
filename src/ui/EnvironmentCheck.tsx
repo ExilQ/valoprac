@@ -30,7 +30,12 @@ export function EnvironmentCheck({runtime,telemetry}:{runtime:EnvironmentRuntime
   setCadence(EMPTY_FRAME_DELIVERY);
   // rAF's supplied timestamp identifies the rendering opportunity. A queued
   // callback can arrive later after a stall; sample actual callback arrival.
-  const tick=()=>{if(!active)return;sampler.record(performance.now(),document.visibilityState==='visible');if(sampler.samples>=120){setCadence(sampler.snapshot());return;}raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);
+  const tick=()=>{if(!active)return;
+    sampler.record(performance.now(),document.visibilityState==='visible');
+    if(sampler.samples>=120){setCadence(sampler.snapshot());
+    return;}
+    raf=requestAnimationFrame(tick);};
+  raf=requestAnimationFrame(tick);
   timer=window.setTimeout(()=>{cancelAnimationFrame(raf);if(active)setCadence(sampler.snapshot());},2200);
   const n=navigator as Navigator&{getBattery?:()=>Promise<{charging:boolean;level:number}>};
   if(n.getBattery)void n.getBattery().then(b=>{if(active)setSupport(s=>({...s,battery:{status:'available',charging:typeof b.charging==='boolean'?b.charging:null,level:Number.isFinite(b.level)?b.level:null}}));}).catch(()=>{if(active)setSupport(s=>({...s,battery:{status:'unavailable',charging:null,level:null}}));});

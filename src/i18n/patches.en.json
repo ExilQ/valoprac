@@ -1,4 +1,16 @@
 {
+  "12.61": {
+    "title": "Fixing the code weaknesses: the same replay in every browser, smaller functions",
+    "description": "Each weakness found in the 12.60 code assessment was verified and fixed. Hit rules, feel and settings are unchanged.",
+    "changes": [
+      "New replays now play back identically in Chrome, Safari and Firefox. Trig, exponent and log calls inside the simulation, whose last digits can differ between browsers, now use one calculation that gives the same bits everywhere (bit-for-bit equal to Chrome).",
+      "Older replays are still verified the way they were recorded. If that fails in a browser other than Chrome, they are checked once more with Chrome's math, and the result says 'reproduced with Chromium math'.",
+      "The simulation tick, the replay checker and the aim analysis, each hundreds of lines in one function, are now split into steps. 14 scenarios, including deaths, confirm the results are bit-for-bit the same as before, and are pinned as tests.",
+      "166 files that packed several statements onto one line were reflowed with line breaks only (lines over 200 characters: 2,651 → 2,037). Each file's syntax tree was checked to be unchanged, and a test now fails if long lines grow again.",
+      "The game version moved from the aim-analysis module to the config module, so the replay code no longer depends on aim analysis.",
+      "Measurements show the catch-up spiral is not a real risk: a tick takes about 0.1 ms, roughly 1/80 of the 8.3 ms budget."
+    ]
+  },
   "12.60": {
     "title": "Code audit pass 3: deploy headroom, clearer errors and a weapon-motion fix",
     "description": "Everything added in 12.56–12.59 was reviewed again. Rules, replays and settings are unchanged.",

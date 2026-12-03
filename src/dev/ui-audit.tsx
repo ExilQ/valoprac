@@ -12,11 +12,17 @@ import '../ui/styles.css';import '../ui/tokens.css';import '../ui/tactical.css';
 import '../ui/patchNotes.css';import '../ui/interfaceRefinement.css';
 initializeTheme();
 const originalRangeRender=RangeRenderer.prototype.render;
-RangeRenderer.prototype.render=function(...args){const result=originalRangeRender.apply(this,args);if(this.preparationReady&&this.renderer.info.render.calls>0){(window as any).precisionRangeDrawReady=true;(window as any).precisionRangeRenderer=this;}return result;};
+RangeRenderer.prototype.render=function(...args){const result=originalRangeRender.apply(this,args);
+  if(this.preparationReady&&this.renderer.info.render.calls>0){(window as any).precisionRangeDrawReady=true;
+  (window as any).precisionRangeRenderer=this;}
+  return result;};
 const query=new URLSearchParams(location.search),kind=query.get('case')??'main';
 if(query.get('theme')==='dark')setThemePreference('dark');
 const simulation=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),seed:1947,targetCount:1,targetSpeed:.5});simulation.running=true;
-for(let tick=0;tick<1440;tick++){const t=simulation.targets[0];if(t.active){const head=t.headPosition(new Vector3()),d=head.sub(simulation.movement.position).sub(new Vector3(0,simulation.movement.eyeHeight,0)),gain=simulation.settings.sensitivity*simulation.settings.degreesPerCount;simulation.look(-(Math.atan2(-d.x,-d.z)-simulation.viewYaw)*180/Math.PI/gain,-(Math.atan2(d.y,Math.hypot(d.x,d.z))-simulation.viewPitch)*180/Math.PI/gain);}simulation.step(1/120,{...emptyInput(),fire:tick%20===0,firePresses:tick%20===0?1:0});}
+for(let tick=0;tick<1440;tick++){const t=simulation.targets[0];
+  if(t.active){const head=t.headPosition(new Vector3()),d=head.sub(simulation.movement.position).sub(new Vector3(0,simulation.movement.eyeHeight,0)),gain=simulation.settings.sensitivity*simulation.settings.degreesPerCount;
+  simulation.look(-(Math.atan2(-d.x,-d.z)-simulation.viewYaw)*180/Math.PI/gain,-(Math.atan2(d.y,Math.hypot(d.x,d.z))-simulation.viewPitch)*180/Math.PI/gain);}
+  simulation.step(1/120,{...emptyInput(),fire:tick%20===0,firePresses:tick%20===0?1:0});}
 simulation.running=false;const session={...simulation.snapshot(),id:'precision-utility-visual-fixture',createdAt:Date.UTC(2026,10,4,12)};
 const tab=kind==='settings'?'settings':kind==='weapons'?'weapons':kind==='lab'?'aim':kind==='history'?'history':kind==='tools'?'tools':'training';
 history.replaceState(null,'',tab==='training'?'/':tab==='history'?'/statistics.html':tab==='weapons'?'/weapons.html':tab==='aim'?'/aim.html':tab==='settings'?'/settings.html':'/tools.html');

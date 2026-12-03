@@ -68,7 +68,10 @@ export function architecturalBox(width:number,height:number,depth:number,bevel=.
   [sx*(half[0]-r),sy*half[1],sz*(half[2]-r)],
   [sx*(half[0]-r),sy*(half[1]-r),sz*half[2]]
  ]);
- const geometry=new BufferGeometry();geometry.setAttribute('position',new Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ const geometry=new BufferGeometry();
+ geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+ geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));
+ geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
  geometry.setIndex(indices);
  if(finishes)geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
  return geometry;

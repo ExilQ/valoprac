@@ -59,7 +59,9 @@ export class FundamentalsDrill {
     this.peek[t.id]={until:time+this.rng.range(.6,1.6),offset:0};this.strafe[t.id]={next:time,dir:this.rng.next()<.5?-1:1,speed:this.rng.range(1.2,2.4)};
   }
   private headOf(t:Target):Vec3{return {x:t.position.x,y:t.position.y+HEAD*t.scale,z:t.position.z};}
-  private angleTo(view:DrillView,p:Vec3){this.to.set(p.x-view.eye.x,p.y-view.eye.y,p.z-view.eye.z).normalize();const d=view.direction;return Math.acos(Math.max(-1,Math.min(1,this.to.x*d.x+this.to.y*d.y+this.to.z*d.z)))*180/Math.PI;}
+  private angleTo(view:DrillView,p:Vec3){this.to.set(p.x-view.eye.x,p.y-view.eye.y,p.z-view.eye.z).normalize();
+    const d=view.direction;
+    return Math.acos(Math.max(-1,Math.min(1,this.to.x*d.x+this.to.y*d.y+this.to.z*d.z)))*180/Math.PI;}
 
   /** One fixed simulation tick: motion, visibility measurements, respawns. */
   step(view:DrillView,dt:number){

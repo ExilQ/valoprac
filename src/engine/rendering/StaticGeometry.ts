@@ -51,7 +51,9 @@ export function mergeStaticArchitecture(meshes:readonly Mesh[],space:'world'|'lo
       if(vertexTints){
         const count=copy.getAttribute('position').count,existing=copy.getAttribute('color'),values=new Float32Array(count*3);
         const material=Array.isArray(mesh.material)?mesh.material[0]:mesh.material,color=(material as typeof material&{color?:Color}).color;
-        for(let i=0;i<count;i++){values[i*3]=(existing?existing.getX(i):1)*(color?.r??1);values[i*3+1]=(existing?existing.getY(i):1)*(color?.g??1);values[i*3+2]=(existing?existing.getZ(i):1)*(color?.b??1);}
+        for(let i=0;i<count;i++){values[i*3]=(existing?existing.getX(i):1)*(color?.r??1);
+          values[i*3+1]=(existing?existing.getY(i):1)*(color?.g??1);
+          values[i*3+2]=(existing?existing.getZ(i):1)*(color?.b??1);}
         copy.setAttribute('color',new Float32BufferAttribute(values,3));
       }
       if(space==='local')mesh.updateMatrix();

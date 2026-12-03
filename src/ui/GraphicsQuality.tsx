@@ -45,7 +45,11 @@ export function matchingPreset(s:Settings):GraphicsPreset|null{
 
 function detectOnce():GraphicsCapabilities|null{
   if(typeof document==='undefined')return null;
-  try{const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2')??canvas.getContext('webgl');if(!gl)return null;const result=detectGraphicsCapabilities(gl);gl.getExtension('WEBGL_lose_context')?.loseContext();return result;}catch{return null;}
+  try{const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2')??canvas.getContext('webgl');
+    if(!gl)return null;
+    const result=detectGraphicsCapabilities(gl);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return result;}catch{return null;}
 }
 function loadBenchmark():GraphicsBenchmarkResult|null{try{const raw=localStorage.getItem(BENCHMARK_KEY);return raw?JSON.parse(raw) as GraphicsBenchmarkResult:null;}catch{return null;}}
 
@@ -53,7 +57,9 @@ export function GraphicsDiagnostics(){
   const observed=useApp(s=>s.graphics),settings=useApp(s=>s.settings);
   const [probe]=useState<GraphicsCapabilities|null>(()=>observed?null:detectOnce());
   const gpu=observed??probe,[size,setSize]=useState(()=>typeof window==='undefined'?{w:1920,h:1080,dpr:1}:{w:window.innerWidth,h:window.innerHeight,dpr:window.devicePixelRatio||1});
-  useEffect(()=>{const update=()=>setSize({w:window.innerWidth,h:window.innerHeight,dpr:window.devicePixelRatio||1});window.addEventListener('resize',update);return()=>window.removeEventListener('resize',update);},[]);
+  useEffect(()=>{const update=()=>setSize({w:window.innerWidth,h:window.innerHeight,dpr:window.devicePixelRatio||1});
+    window.addEventListener('resize',update);
+    return()=>window.removeEventListener('resize',update);},[]);
   const ratio=renderPixelRatio(size.dpr,settings.renderScale,size.w,size.h),pixels=`${Math.round(size.w*ratio)}×${Math.round(size.h*ratio)}`;
   return <section className="settings-card graphics-diagnostics" aria-label="그래픽 실행 환경">
     <h3><Cpu size={18} aria-hidden="true"/> 그래픽 실행 환경</h3>

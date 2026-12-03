@@ -10,14 +10,42 @@ function logGamma(z:number):number {
 }
 function betaFraction(a:number,b:number,x:number){
  const tiny=1e-300;let c=1,d=1-(a+b)*x/(a+1);if(Math.abs(d)<tiny)d=tiny;d=1/d;let h=d;
- for(let m=1;m<=200;m++){const m2=2*m;let v=m*(b-m)*x/((a+m2-1)*(a+m2));d=1+v*d;if(Math.abs(d)<tiny)d=tiny;c=1+v/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;h*=d*c;v=-(a+m)*(a+b+m)*x/((a+m2)*(a+m2+1));d=1+v*d;if(Math.abs(d)<tiny)d=tiny;c=1+v/c;if(Math.abs(c)<tiny)c=tiny;d=1/d;const step=d*c;h*=step;if(Math.abs(step-1)<3e-14)break;}return h;
+ for(let m=1;m<=200;m++){const m2=2*m;
+   let v=m*(b-m)*x/((a+m2-1)*(a+m2));
+   d=1+v*d;
+   if(Math.abs(d)<tiny)d=tiny;
+   c=1+v/c;
+   if(Math.abs(c)<tiny)c=tiny;
+   d=1/d;
+   h*=d*c;
+   v=-(a+m)*(a+b+m)*x/((a+m2)*(a+m2+1));
+   d=1+v*d;
+   if(Math.abs(d)<tiny)d=tiny;
+   c=1+v/c;
+   if(Math.abs(c)<tiny)c=tiny;
+   d=1/d;
+   const step=d*c;
+   h*=step;
+   if(Math.abs(step-1)<3e-14)break;}
+ return h;
 }
-function regularizedBeta(x:number,a:number,b:number){if(x<=0)return 0;if(x>=1)return 1;const front=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log1p(-x));return x<(a+1)/(a+b+2)?front*betaFraction(a,b,x)/a:1-front*betaFraction(b,a,1-x)/b;}
+function regularizedBeta(x:number,a:number,b:number){if(x<=0)return 0;
+  if(x>=1)return 1;
+  const front=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log1p(-x));
+  return x<(a+1)/(a+b+2)?front*betaFraction(a,b,x)/a:1-front*betaFraction(b,a,1-x)/b;}
 const criticalCache=new Map<string,number>();
 export function studentTCritical(alpha:number,df:number){
  if(!(alpha>0&&alpha<1)||!Number.isFinite(df)||df<1)throw new Error('Invalid Student-t interval parameters');
  const key=`${alpha}|${df}`,cached=criticalCache.get(key);if(cached!==undefined)return cached;
- const tail=alpha/2,cdf=(x:number)=>1-.5*regularizedBeta(df/(df+x*x),df/2,.5);let low=0,high=1;while(cdf(high)<1-tail&&high<1e12)high*=2;for(let i=0;i<80;i++){const mid=(low+high)/2;if(cdf(mid)<1-tail)low=mid;else high=mid;}const value=(low+high)/2;if(criticalCache.size>=512)criticalCache.delete(criticalCache.keys().next().value!);criticalCache.set(key,value);return value;
+ const tail=alpha/2,cdf=(x:number)=>1-.5*regularizedBeta(df/(df+x*x),df/2,.5);
+ let low=0,high=1;
+ while(cdf(high)<1-tail&&high<1e12)high*=2;
+ for(let i=0;i<80;i++){const mid=(low+high)/2;
+   if(cdf(mid)<1-tail)low=mid;else high=mid;}
+ const value=(low+high)/2;
+ if(criticalCache.size>=512)criticalCache.delete(criticalCache.keys().next().value!);
+ criticalCache.set(key,value);
+ return value;
 }
 export interface RepeatedSummary {count:number;mean:number|null;median:number|null;sd:number|null;mad:number|null;interval:[number,number]|null;}
 export function repeatedSummary(values:readonly number[],alpha=.05):RepeatedSummary {
@@ -40,9 +68,27 @@ export function clusteredSummary(groups:readonly (readonly number[])[],alpha=.05
  return {...summary,mean:m,interval:[m-radius,m+radius]};
 }
 export function aggregateTaskDeltas(rows:readonly {task:string;delta:number}[],weights:Readonly<Record<string,number>>){
- const groups=new Map<string,number[]>();for(const r of rows){if(!Number.isFinite(r.delta))continue;const a=groups.get(r.task)??[];a.push(r.delta);groups.set(r.task,a);}let sum=0,total=0;for(const[task,a]of groups){const weight=weights[task]??1;if(weight<=0)continue;sum+=mean(a)!*weight;total+=weight;}return total?sum/total:null;
+ const groups=new Map<string,number[]>();
+ for(const r of rows){if(!Number.isFinite(r.delta))continue;
+   const a=groups.get(r.task)??[];
+   a.push(r.delta);
+   groups.set(r.task,a);}
+ let sum=0,total=0;
+ for(const[task,a]of groups){const weight=weights[task]??1;
+   if(weight<=0)continue;
+   sum+=mean(a)!*weight;
+   total+=weight;}
+ return total?sum/total:null;
 }
 export function rankCorrelation(x:readonly number[],y:readonly number[]){
  if(x.length!==y.length||x.length<8)return null;
- const ranks=(a:readonly number[])=>a.map(v=>{let below=0,same=0;for(const other of a){if(other<v)below++;else if(other===v)same++;}return below+(same+1)/2;});const a=ranks(x),b=ranks(y),ma=mean(a)!,mb=mean(b)!;let cross=0,aa=0,bb=0;for(let i=0;i<a.length;i++){cross+=(a[i]-ma)*(b[i]-mb);aa+=(a[i]-ma)**2;bb+=(b[i]-mb)**2;}return aa&&bb?cross/Math.sqrt(aa*bb):null;
+ const ranks=(a:readonly number[])=>a.map(v=>{let below=0,same=0;
+   for(const other of a){if(other<v)below++;else if(other===v)same++;}
+   return below+(same+1)/2;});
+ const a=ranks(x),b=ranks(y),ma=mean(a)!,mb=mean(b)!;
+ let cross=0,aa=0,bb=0;
+ for(let i=0;i<a.length;i++){cross+=(a[i]-ma)*(b[i]-mb);
+   aa+=(a[i]-ma)**2;
+   bb+=(b[i]-mb)**2;}
+ return aa&&bb?cross/Math.sqrt(aa*bb):null;
 }

@@ -1,3 +1,4 @@
+import {square,simPow} from '../math/deterministic';
 /**
  * 12.58 VALORANT-style locomotion for bots (character geometry
  * 'field-agent-4'). The older gait swung the legs forward and back on a clock
@@ -40,7 +41,7 @@ const smooth=(x:number)=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
 /** Cycle length (m): longer strides running forward, quicker steps sideways. */
 export function gaitCycle(speed:number,lateral=0){
   const full=GAIT.runCycle+(GAIT.strafeCycle-GAIT.runCycle)*lateral*lateral;
-  return GAIT.minCycle+(full-GAIT.minCycle)*Math.min(1,Math.max(0,speed)/GAIT.runSpeed)**.8;
+  return GAIT.minCycle+(full-GAIT.minCycle)*simPow(Math.min(1,Math.max(0,speed)/GAIT.runSpeed),.8);
 }
 /** Cycle radians gained over `dt` at `speed` m/s (`lateral`: |sideways share| 0–1). */
 export function gaitAdvance(speed:number,dt:number,lateral=0){
@@ -60,8 +61,8 @@ function plant(along:number,height:number,ux:number,uz:number):Angles{
   const lateral=clamp(along*ux,-GAIT.sideReach,GAIT.sideReach),sagittal=along*uz;
   const z=Math.asin(clamp(lateral/LEG,-.9,.9));
   const h=height/Math.cos(z),d=Math.min(LEG-1e-6,Math.hypot(sagittal,h));
-  const knee=Math.PI-Math.acos(clamp((GAIT.thigh**2+GAIT.shin**2-d*d)/(2*GAIT.thigh*GAIT.shin),-1,1));
-  const offset=Math.acos(clamp((GAIT.thigh**2+d*d-GAIT.shin**2)/(2*GAIT.thigh*d),-1,1));
+  const knee=Math.PI-Math.acos(clamp((square(GAIT.thigh)+square(GAIT.shin)-d*d)/(2*GAIT.thigh*GAIT.shin),-1,1));
+  const offset=Math.acos(clamp((square(GAIT.thigh)+d*d-square(GAIT.shin))/(2*GAIT.thigh*d),-1,1));
   return {x:-(Math.atan2(sagittal,h)+offset),z,knee};
 }
 

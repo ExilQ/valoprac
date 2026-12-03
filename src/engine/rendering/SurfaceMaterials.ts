@@ -50,7 +50,12 @@ export class SurfaceMaterialLibrary {
     const cached=this.materials.get(key);if(cached)return cached.value;
     if(this.materials.size>=this.maxVariants)throw new RangeError(`Surface material variant budget (${this.maxVariants}) exceeded`);
     const value=new T.MeshStandardMaterial({color,roughness,metalness,vertexColors:!!o.vertexColors,emissive,emissiveIntensity:o.emissiveIntensity??1,polygonOffset:!!o.polygonOffset,polygonOffsetFactor:o.polygonOffsetFactor??0,polygonOffsetUnits:o.polygonOffsetUnits??0,depthWrite:o.depthWrite??true,transparent:!!o.transparent,opacity});
-    value.name=`VALOPRAC ${id}`;value.userData.visualMaterialId=id;value.userData.materialFamily=id;value.userData.surfaceMaterialManaged=true;value.userData.surfacePattern=o.surfacePattern;value.userData.surfaceMetersPerTile=o.metersPerTile??d.metersPerTile;
+    value.name=`VALOPRAC ${id}`;
+    value.userData.visualMaterialId=id;
+    value.userData.materialFamily=id;
+    value.userData.surfaceMaterialManaged=true;
+    value.userData.surfacePattern=o.surfacePattern;
+    value.userData.surfaceMetersPerTile=o.metersPerTile??d.metersPerTile;
     // Default glass is an opaque coating/optic finish. Explicit physical sheet
     // glass can opt into standard alpha blending without transmission passes.
     const entry={id,value,normalStrength,pattern:o.surfacePattern};this.bind(entry);this.materials.set(key,entry);return value;
@@ -64,7 +69,8 @@ export class SurfaceMaterialLibrary {
   private bind(entry:CachedMaterial){
     const maps=this.scalarLow&&this.quality==='low'&&!entry.pattern?null:this.textureSet(entry.id,entry.pattern),m=entry.value;
     m.map=maps?.base??null;m.roughnessMap=maps?.roughness??null;m.normalMap=maps?.normal??null;m.normalScale.setScalar(entry.normalStrength);
-    m.userData.materialSignature=JSON.stringify([entry.id,entry.pattern,this.quality,m.roughness,m.metalness,entry.normalStrength,m.vertexColors,m.transparent,m.opacity,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.emissive.getHex(),m.emissiveIntensity,m.side]);m.needsUpdate=true;
+    m.userData.materialSignature=JSON.stringify([entry.id,entry.pattern,this.quality,m.roughness,m.metalness,entry.normalStrength,m.vertexColors,m.transparent,m.opacity,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.emissive.getHex(),m.emissiveIntensity,m.side]);
+    m.needsUpdate=true;
   }
   private textureSet(id:VisualMaterialId,pattern?:SurfacePatternStyle){
     const key=pattern?`${id}:${pattern}`:id;
@@ -72,7 +78,15 @@ export class SurfaceMaterialLibrary {
     const q=SURFACE_QUALITY[this.quality],pixels=generateSurfacePixels(id,q.size,q,pattern);
     const create=(data:Uint8Array,colorSpace:T.ColorSpace,channel:string,format:T.PixelFormat=T.RGBAFormat)=>{
       const texture=new T.DataTexture(data,q.size,q.size,format,T.UnsignedByteType);
-      texture.name=`VALOPRAC ${key} ${channel} ${q.size}`;texture.colorSpace=colorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.anisotropy=Math.min(q.anisotropy,this.anisotropy);texture.needsUpdate=true;return texture;
+      texture.name=`VALOPRAC ${key} ${channel} ${q.size}`;
+      texture.colorSpace=colorSpace;
+      texture.wrapS=texture.wrapT=T.RepeatWrapping;
+      texture.magFilter=T.LinearFilter;
+      texture.minFilter=T.LinearMipmapLinearFilter;
+      texture.generateMipmaps=true;
+      texture.anisotropy=Math.min(q.anisotropy,this.anisotropy);
+      texture.needsUpdate=true;
+      return texture;
     };
     const base=create(pixels.base,T.SRGBColorSpace,'base');
     const roughness=pixels.roughness?create(pixels.roughness,T.NoColorSpace,'roughness',T.RGFormat):null;
@@ -83,7 +97,12 @@ export class SurfaceMaterialLibrary {
   }
   stats(){return {quality:this.quality,scalarLowFallback:this.scalarLow&&this.quality==='low',materialCount:this.materials.size,textureSets:this.textures.size,textureCount:[...this.textures.values()].reduce((n,t)=>n+1+Number(!!t.roughness)+Number(!!t.normal),0),estimatedTextureBytes:[...this.textures.values()].reduce((n,t)=>n+t.bytes,0),maxMaterialVariants:this.maxVariants,disposed:this.disposed};}
   private disposeTextures(maps:TextureSet){maps.base.dispose();maps.roughness?.dispose();maps.normal?.dispose();}
-  dispose(){if(this.disposed)return;for(const entry of this.materials.values())entry.value.dispose();for(const maps of this.textures.values())this.disposeTextures(maps);this.materials.clear();this.textures.clear();this.disposed=true;}
+  dispose(){if(this.disposed)return;
+    for(const entry of this.materials.values())entry.value.dispose();
+    for(const maps of this.textures.values())this.disposeTextures(maps);
+    this.materials.clear();
+    this.textures.clear();
+    this.disposed=true;}
 }
 
 /** Only call for renderer-owned geometry. The transform defines meter space;

@@ -38,7 +38,11 @@ function noiseBuffer(context:BaseAudioContext){
 }
 function impulse(context:BaseAudioContext,seconds:number){
   const length=Math.round(context.sampleRate*seconds),buffer=context.createBuffer(2,length,context.sampleRate),rand=mulberry32(1239);
-  for(let c=0;c<2;c++){const d=buffer.getChannelData(c);let lp=0;for(let i=0;i<length;i++){const t=i/length;lp+=(.55-.4*t)*((rand()*2-1)-lp);d[i]=lp*(1-t)**2.6*(i<context.sampleRate*.012?i/(context.sampleRate*.012):1);}}
+  for(let c=0;c<2;c++){const d=buffer.getChannelData(c);
+    let lp=0;
+    for(let i=0;i<length;i++){const t=i/length;
+    lp+=(.55-.4*t)*((rand()*2-1)-lp);
+    d[i]=lp*(1-t)**2.6*(i<context.sampleRate*.012?i/(context.sampleRate*.012):1);}}
   return buffer;
 }
 
@@ -52,7 +56,18 @@ class Session{
     const delayIn=c.createGain();delayIn.connect(this.delay);this.delay.connect(tone);tone.connect(feedback);feedback.connect(this.delay);tone.connect(this.out);
     const reverbIn=c.createGain();reverbIn.connect(engine.reverbInput);
     this.sends={dry:this.out,reverb:reverbIn,delay:delayIn};this.nextTime=start;this.nextBar=startBar;
-    if(track.sound.hiss>0){const h=c.createBufferSource();h.buffer=engine.noise;h.loop=true;const lp=c.createBiquadFilter();lp.type='bandpass';lp.frequency.value=3200;lp.Q.value=.4;const g=c.createGain();g.gain.value=track.sound.hiss;h.connect(lp).connect(g).connect(this.out);h.start(start);this.hiss=h;}
+    if(track.sound.hiss>0){const h=c.createBufferSource();
+      h.buffer=engine.noise;
+      h.loop=true;
+      const lp=c.createBiquadFilter();
+      lp.type='bandpass';
+      lp.frequency.value=3200;
+      lp.Q.value=.4;
+      const g=c.createGain();
+      g.gain.value=track.sound.hiss;
+      h.connect(lp).connect(g).connect(this.out);
+      h.start(start);
+      this.hiss=h;}
   }
   get barsPlayed(){return this.nextBar-this.startBar;}
   /** Schedule every bar that starts before `until`. */
@@ -86,7 +101,13 @@ class Session{
     const beat=60/this.track.bpm,t=barTime+e.beat*beat,dur=e.dur*beat,level=e.vel*(this.track.mix[e.inst]??.4)*(MUSIC_BALANCE[e.inst]??1);
     if(level<=0)return;
     const cached=this.voices?.get(voiceKey(e));
-    if(cached){const c=this.engine.context,src=c.createBufferSource(),g=c.createGain();src.buffer=cached;g.gain.value=level;src.connect(g).connect(this.bus(e.inst));src.start(t);this.engine.retire(g,t+cached.duration+.1);return;}
+    if(cached){const c=this.engine.context,src=c.createBufferSource(),g=c.createGain();
+      src.buffer=cached;
+      g.gain.value=level;
+      src.connect(g).connect(this.bus(e.inst));
+      src.start(t);
+      this.engine.retire(g,t+cached.duration+.1);
+      return;}
     const {node,end}=voice(this.engine,e.inst,this.toneFor(e.inst),e.notes,t,dur,level,this.bus(e.inst));
     this.engine.retire(node,end+.1);
   }
@@ -97,7 +118,13 @@ function envelope(param:AudioParam,t:number,attack:number,hold:number,release:nu
   param.setValueAtTime(0,t);param.linearRampToValueAtTime(peak,t+attack);param.setValueAtTime(peak,t+Math.max(attack,hold));param.setTargetAtTime(0,t+Math.max(attack,hold),release/4);
   return t+Math.max(attack,hold)+release*1.5;
 }
-function osc(c:BaseAudioContext,type:OscillatorType,freq:number,t:number,end:number,detune=0){const o=c.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=detune;o.start(t);o.stop(end);return o;}
+function osc(c:BaseAudioContext,type:OscillatorType,freq:number,t:number,end:number,detune=0){const o=c.createOscillator();
+  o.type=type;
+  o.frequency.value=freq;
+  o.detune.value=detune;
+  o.start(t);
+  o.stop(end);
+  return o;}
 function noise(engine:SynthHost,t:number,end:number){const s=engine.context.createBufferSource();s.buffer=engine.noise;s.start(t,(t*7.31)%1.5);s.stop(end);return s;}
 function filter(c:BaseAudioContext,type:BiquadFilterType,freq:number,q=.7){const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;return f;}
 
@@ -116,24 +143,62 @@ function voice(engine:SynthHost,inst:Instrument,tone:Tone|null,notes:number[],t:
       return done(end);}
     case'bass':{
       const tn=tone!,end=envelope(g.gain,t,tn.attack,dur,tn.release,level*.16);let f:AudioNode=g;
-      if(tn.sweep!==false){const sweep=filter(c,'lowpass',tn.cutoff,tn.q??.8);sweep.connect(g);sweep.frequency.setValueAtTime(tn.cutoff*1.8,t);sweep.frequency.exponentialRampToValueAtTime(tn.cutoff*.45,t+.22);f=sweep;}
+      if(tn.sweep!==false){const sweep=filter(c,'lowpass',tn.cutoff,tn.q??.8);
+        sweep.connect(g);
+        sweep.frequency.setValueAtTime(tn.cutoff*1.8,t);
+        sweep.frequency.exponentialRampToValueAtTime(tn.cutoff*.45,t+.22);
+        f=sweep;}
       for(const n of notes){const fr=mtof(n);osc(c,tn.wave,fr,t,end).connect(f);const sub=c.createGain();sub.gain.value=.45;osc(c,'sine',fr,t,end).connect(sub).connect(g);}
       return done(end);}
     case'keys':{
       const end=envelope(g.gain,t,.004,.01,Math.max(.6,dur*1.1),level*.12);
-      for(const n of notes){const fr=mtof(n),car=osc(c,'sine',fr,t,end),mod=osc(c,'sine',fr,t,end),idx=c.createGain();idx.gain.setValueAtTime(fr*1.6,t);idx.gain.exponentialRampToValueAtTime(fr*.15,t+.35);mod.connect(idx).connect(car.frequency);car.connect(g);}
+      for(const n of notes){const fr=mtof(n),car=osc(c,'sine',fr,t,end),mod=osc(c,'sine',fr,t,end),idx=c.createGain();
+        idx.gain.setValueAtTime(fr*1.6,t);
+        idx.gain.exponentialRampToValueAtTime(fr*.15,t+.35);
+        mod.connect(idx).connect(car.frequency);
+        car.connect(g);}
       return done(end);}
     case'sub':{const end=envelope(g.gain,t,.05,dur,.4,level*.2);for(const n of notes)osc(c,'sine',mtof(n),t,end).connect(g);return done(end);}
-    case'kick':{const o=osc(c,'sine',150,t,t+.5);o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(46,t+.1);g.gain.setValueAtTime(level*.55,t);g.gain.exponentialRampToValueAtTime(.0005,t+.45);o.connect(g);
-      const click=noise(engine,t,t+.012),hp=filter(c,'highpass',2000),cg=c.createGain();cg.gain.setValueAtTime(level*.08,t);cg.gain.linearRampToValueAtTime(0,t+.01);click.connect(hp).connect(cg).connect(g);return done(t+.5);}
-    case'snare':{const n=noise(engine,t,t+.3),hp=filter(c,'highpass',1200),ng=c.createGain();ng.gain.setValueAtTime(level*.22,t);ng.gain.exponentialRampToValueAtTime(.0005,t+.22);n.connect(hp).connect(ng).connect(g);
+    case'kick':{const o=osc(c,'sine',150,t,t+.5);
+      o.frequency.setValueAtTime(155,t);
+      o.frequency.exponentialRampToValueAtTime(46,t+.1);
+      g.gain.setValueAtTime(level*.55,t);
+      g.gain.exponentialRampToValueAtTime(.0005,t+.45);
+      o.connect(g);
+      const click=noise(engine,t,t+.012),hp=filter(c,'highpass',2000),cg=c.createGain();
+      cg.gain.setValueAtTime(level*.08,t);
+      cg.gain.linearRampToValueAtTime(0,t+.01);
+      click.connect(hp).connect(cg).connect(g);
+      return done(t+.5);}
+    case'snare':{const n=noise(engine,t,t+.3),hp=filter(c,'highpass',1200),ng=c.createGain();
+      ng.gain.setValueAtTime(level*.22,t);
+      ng.gain.exponentialRampToValueAtTime(.0005,t+.22);
+      n.connect(hp).connect(ng).connect(g);
       const body=osc(c,'triangle',190,t,t+.15),bg=c.createGain();bg.gain.setValueAtTime(level*.18,t);bg.gain.exponentialRampToValueAtTime(.0005,t+.12);body.connect(bg).connect(g);return done(t+.3);}
     case'clap':{const n=noise(engine,t,t+.3),bp=filter(c,'bandpass',1400,.9);n.connect(bp).connect(g);const p=g.gain;p.setValueAtTime(0,t);
       for(const k of [0,.011,.022]){p.setValueAtTime(level*.3,t+k);p.linearRampToValueAtTime(level*.05,t+k+.009);}p.setTargetAtTime(0,t+.03,.05);return done(t+.3);}
-    case'hat':case'openHat':{const len=inst==='hat'?.05:.3,n=noise(engine,t,t+len+.05),hp=filter(c,'highpass',7600);g.gain.setValueAtTime(level*.12,t);g.gain.exponentialRampToValueAtTime(.0005,t+len);n.connect(hp).connect(g);return done(t+len+.05);}
-    case'shaker':{const n=noise(engine,t,t+.1),bp=filter(c,'bandpass',6000,1.4);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level*.12,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+.08);n.connect(bp).connect(g);return done(t+.1);}
-    case'rim':{const o=osc(c,'square',1700,t,t+.05),bp=filter(c,'bandpass',1700,3);g.gain.setValueAtTime(level*.1,t);g.gain.exponentialRampToValueAtTime(.0005,t+.035);o.connect(bp).connect(g);return done(t+.05);}
-    case'tom':{const f0=mtof(notes[0]??45),o=osc(c,'sine',f0*1.6,t,t+.4);o.frequency.exponentialRampToValueAtTime(f0,t+.12);g.gain.setValueAtTime(level*.4,t);g.gain.exponentialRampToValueAtTime(.0005,t+.35);o.connect(g);return done(t+.4);}
+    case'hat':case'openHat':{const len=inst==='hat'?.05:.3,n=noise(engine,t,t+len+.05),hp=filter(c,'highpass',7600);
+      g.gain.setValueAtTime(level*.12,t);
+      g.gain.exponentialRampToValueAtTime(.0005,t+len);
+      n.connect(hp).connect(g);
+      return done(t+len+.05);}
+    case'shaker':{const n=noise(engine,t,t+.1),bp=filter(c,'bandpass',6000,1.4);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(level*.12,t+.012);
+      g.gain.exponentialRampToValueAtTime(.0005,t+.08);
+      n.connect(bp).connect(g);
+      return done(t+.1);}
+    case'rim':{const o=osc(c,'square',1700,t,t+.05),bp=filter(c,'bandpass',1700,3);
+      g.gain.setValueAtTime(level*.1,t);
+      g.gain.exponentialRampToValueAtTime(.0005,t+.035);
+      o.connect(bp).connect(g);
+      return done(t+.05);}
+    case'tom':{const f0=mtof(notes[0]??45),o=osc(c,'sine',f0*1.6,t,t+.4);
+      o.frequency.exponentialRampToValueAtTime(f0,t+.12);
+      g.gain.setValueAtTime(level*.4,t);
+      g.gain.exponentialRampToValueAtTime(.0005,t+.35);
+      o.connect(g);
+      return done(t+.4);}
     case'riser':{const n=noise(engine,t,t+dur+.05),bp=filter(c,'bandpass',400,2.5);bp.frequency.setValueAtTime(400,t);bp.frequency.exponentialRampToValueAtTime(7000,t+dur);
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level*.16,t+dur*.96);g.gain.linearRampToValueAtTime(0,t+dur);n.connect(bp).connect(g);return done(t+dur+.05);}
     case'crackle':{const n=noise(engine,t,t+.004),hp=filter(c,'highpass',2500);g.gain.setValueAtTime(level*.15,t);g.gain.linearRampToValueAtTime(0,t+.003);n.connect(hp).connect(g);return done(t+.01);}
@@ -153,7 +218,12 @@ export class MusicEngine{
     const trim=c.createGain();trim.gain.value=.66;
     const low=filter(c,'lowshelf',90),air=filter(c,'highshelf',4500);low.gain.value=-2;air.gain.value=4;
     this.input.connect(hp).connect(low).connect(air).connect(comp).connect(limiter).connect(trim).connect(this.level).connect(destination);
-    this.reverbInput=c.createGain();const conv=c.createConvolver();conv.buffer=impulse(c,2.6);const ret=c.createGain();ret.gain.value=.5;this.reverbInput.connect(conv).connect(ret).connect(this.input);
+    this.reverbInput=c.createGain();
+    const conv=c.createConvolver();
+    conv.buffer=impulse(c,2.6);
+    const ret=c.createGain();
+    ret.gain.value=.5;
+    this.reverbInput.connect(conv).connect(ret).connect(this.input);
   }
   private retired:{node:AudioNode;at:number}[]=[];
   /** Disconnect a finished voice so the graph stops processing it. */
@@ -170,7 +240,10 @@ export class MusicEngine{
     if(choice===this.choice&&(this.session||choice==='off'))return;
     this.choice=choice;
     if(choice==='off'){this.session?.stop(at,MUSIC_FADE_SECONDS);this.session=null;this.stopTimer();return;}
-    if(choice==='shuffle'){const r=mulberry32(Math.floor(Date.now()/1000));this.shuffleOrder=[...MUSIC_TRACK_IDS].sort(()=>r()-.5);if(this.session&&this.shuffleOrder[0]===this.session.track.id)this.shuffleOrder.push(this.shuffleOrder.shift()!);this.shuffleIndex=0;}
+    if(choice==='shuffle'){const r=mulberry32(Math.floor(Date.now()/1000));
+      this.shuffleOrder=[...MUSIC_TRACK_IDS].sort(()=>r()-.5);
+      if(this.session&&this.shuffleOrder[0]===this.session.track.id)this.shuffleOrder.push(this.shuffleOrder.shift()!);
+      this.shuffleIndex=0;}
     this.startTrack(choice==='shuffle'?this.shuffleOrder[0]:choice,at);
   }
   private cache=new Map<MusicTrackId,Promise<Map<string,AudioBuffer>>>();
@@ -196,7 +269,10 @@ export class MusicEngine{
   /** Schedule ahead; with shuffle, move to the next track at a bar boundary. */
   pump(until:number){
     const s=this.session;if(!s)return;
-    if(this.choice==='shuffle'&&s.barsPlayed>=shuffleBars(s.track)){this.shuffleIndex=(this.shuffleIndex+1)%this.shuffleOrder.length;this.startTrack(this.shuffleOrder[this.shuffleIndex],s.barStart);this.session!.scheduleUntil(until);return;}
+    if(this.choice==='shuffle'&&s.barsPlayed>=shuffleBars(s.track)){this.shuffleIndex=(this.shuffleIndex+1)%this.shuffleOrder.length;
+      this.startTrack(this.shuffleOrder[this.shuffleIndex],s.barStart);
+      this.session!.scheduleUntil(until);
+      return;}
     s.scheduleUntil(until);
   }
   private startTimer(){if(this.timer)return;const tick=()=>this.pump(this.context.currentTime+1.2);tick();this.timer=setInterval(tick,250);}

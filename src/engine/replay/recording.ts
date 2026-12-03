@@ -16,7 +16,7 @@ export class ReplayRecorder {
  private readonly header:ReplayHeader;private previousCapture:typeof this.simulation.renderedTargets.onCapture;
  constructor(readonly simulation:Simulation){
   if(simulation.ticks!==0||simulation.renderedTargets.size!==0)throw new ReplayError('리플레이는 새 훈련의 첫 입력 전에 기록을 시작해야 합니다.');
-  this.header={...replayCompatibility(simulation.rules,simulation.characterGeometry,simulation.practiceMap),createdAt:Date.now(),fixedHz:120,map:simulation.practiceMap,physics:simulation.movement.profile.id+(simulation.movement.profile.preset?'/'+simulation.movement.profile.preset:''),seed:simulation.settings.seed,initial:{mode:simulation.mode,weapon:simulation.weaponId,settings:copy(simulation.settings),attached:simulation.renderedTargets.isAttached,options:copy(validateSessionOptions(simulation.options))}};
+  this.header={...replayCompatibility(simulation.rules,simulation.characterGeometry,simulation.practiceMap,simulation.math),createdAt:Date.now(),fixedHz:120,map:simulation.practiceMap,physics:simulation.movement.profile.id+(simulation.movement.profile.preset?'/'+simulation.movement.profile.preset:''),seed:simulation.settings.seed,initial:{mode:simulation.mode,weapon:simulation.weaponId,settings:copy(simulation.settings),attached:simulation.renderedTargets.isAttached,options:copy(validateSessionOptions(simulation.options))}};
   this.previousCapture=simulation.renderedTargets.onCapture;
   simulation.renderedTargets.onCapture=(frame,provenance)=>{
    this.previousCapture?.(frame,provenance);if(this.stopped||this.failure)return;
@@ -65,10 +65,13 @@ export class ReplayRecorder {
      if(s.movement.jumpSerial>before.jumps)this.mark('jump','점프');
      if(s.movement.landingSerial>before.landings)this.mark('landing','착지');
      if((s.exercise?.cueSerial??0)>before.cue)this.mark('cue','회피 신호');
-     if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent;this.mark('turn',cue?.success?'회피 성공':'회피 미완료',Math.min(s.time,cue?.completionTime??cue?.deadline??s.time));}
+     if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent;
+       this.mark('turn',cue?.success?'회피 성공':'회피 미완료',Math.min(s.time,cue?.completionTime??cue?.deadline??s.time));}
      if(name==='step'&&s.ticks!==before.tick&&s.ticks>0&&s.ticks%120===0)this.checkpoint();
     }
-    if(outer&&!this.failure&&!this.stopped){if(name==='switchWeapon')this.mark('weapon','무기 변경');if(name==='configure')this.mark('settings','설정 변경');if(name==='trainingAction')this.mark('movement','이동 연습 도구');}
+    if(outer&&!this.failure&&!this.stopped){if(name==='switchWeapon')this.mark('weapon','무기 변경');
+      if(name==='configure')this.mark('settings','설정 변경');
+      if(name==='trainingAction')this.mark('movement','이동 연습 도구');}
    }
   }) as Callable;
  }
@@ -88,7 +91,11 @@ export class ReplayRecorder {
    // detail journals, including frequent movement-ghost snapshots.
    const seen=new Map<ReplayEvent['kind'],Set<number>>();
    for(const event of events){let times=seen.get(event.kind);if(!times){times=new Set();seen.set(event.kind,times);}times.add(event.time);}
-   const add=(kind:ReplayEvent['kind'],time:number,label:string)=>{let times=seen.get(kind);if(!times){times=new Set();seen.set(kind,times);}if(!times.has(time)){times.add(time);events.push({time,kind,label});}};
+   const add=(kind:ReplayEvent['kind'],time:number,label:string)=>{let times=seen.get(kind);
+     if(!times){times=new Set();
+     seen.set(kind,times);}
+     if(!times.has(time)){times.add(time);
+     events.push({time,kind,label});}};
    for(const shot of s.shots)add('shot',shot.timestamp,shot.hit==='head'?'헤드샷 사격':'사격');for(const kill of s.kills)add('kill',kill.timestamp,'표적 제거');
    if(s.exposure.death)add('death',s.exposure.death.time,'플레이어 사망');
    for(const cue of s.exercise?.snapshot().flash?.events??[]){add('cue',cue.cueTime,'회피 신호');add('turn',Math.min(s.time,cue.completionTime??cue.deadline),cue.success?'회피 성공':'회피 미완료');}

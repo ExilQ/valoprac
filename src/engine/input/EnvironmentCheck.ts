@@ -74,5 +74,6 @@ export class EnvironmentFrameSampler {
  }
  get samples(){return this.intervals.length;}
  reset(){this.last=null;this.intervals=[];}
- snapshot():FrameDelivery {const a=this.intervals.slice().sort((a,b)=>a-b),n=a.length,median=n?a[Math.floor(n*.5)]:null;return{samples:n,medianMs:median,p95Ms:n?a[Math.floor(n*.95)]:null,maximumMs:n?a[n-1]:null,estimatedHz:median!==null&&median>0?1000/median:null};}
+ snapshot():FrameDelivery {const a=this.intervals.slice().sort((a,b)=>a-b),n=a.length,median=n?a[Math.floor(n*.5)]:null;
+   return{samples:n,medianMs:median,p95Ms:n?a[Math.floor(n*.95)]:null,maximumMs:n?a[n-1]:null,estimatedHz:median!==null&&median>0?1000/median:null};}
 }

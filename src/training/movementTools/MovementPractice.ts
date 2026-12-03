@@ -51,7 +51,15 @@ export class MovementPractice {
  }
  private sample(c:MovementPracticeContext,start:number):MovementTracePoint{const m=c.movement,p=m.position;return[Math.max(0,c.time-start),p.x,p.y,p.z,m.speed,m.grounded,c.yaw,m.crouch];}
  private finish(c:MovementPracticeContext,landing:Vec3|null,truncated=false){
-  const a=this.current;if(!a)return;if(this.lastPosition)a.distance+=Math.hypot(c.movement.position.x-this.lastPosition.x,c.movement.position.z-this.lastPosition.z);a.peakHeight=Math.max(a.peakHeight,c.movement.position.y-a.takeoff.y);a.peakSpeed=Math.max(a.peakSpeed,c.movement.speed);a.endTick=c.ticks;a.duration=Math.max(0,c.time-a.startTime);a.landing=landing?point(landing):null;a.truncated=truncated;
+  const a=this.current;
+  if(!a)return;
+  if(this.lastPosition)a.distance+=Math.hypot(c.movement.position.x-this.lastPosition.x,c.movement.position.z-this.lastPosition.z);
+  a.peakHeight=Math.max(a.peakHeight,c.movement.position.y-a.takeoff.y);
+  a.peakSpeed=Math.max(a.peakSpeed,c.movement.speed);
+  a.endTick=c.ticks;
+  a.duration=Math.max(0,c.time-a.startTime);
+  a.landing=landing?point(landing):null;
+  a.truncated=truncated;
   if(landing){a.landingSpeed=c.movement.speed;a.speedPreservation=a.takeoffSpeed>1e-8?a.landingSpeed/a.takeoffSpeed:null;}
   if(a.samples.length<MAX_SAMPLES)a.samples.push(this.sample(c,a.startTime));
   this.last=copy(a);this.current=null;this.lastPosition=null;this.message=truncated?'시도 기록 한도에 도달했습니다. 최근 20초만 비교합니다.':'착지한 이동 시도를 기록했습니다.';
