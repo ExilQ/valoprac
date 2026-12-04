@@ -51,8 +51,30 @@ function noise2(seed:number){
   return sum/norm;};
 }
 
+/**
+ * 12.64: generated skies are kept for the last few maps (pixels only; each
+ * call still returns its own texture), so retrying or reopening a map skips
+ * the 50–140 ms generation. 2 MB each.
+ */
+const SKY_CACHE_SIZE=3,skyCache=new Map<string,Uint8Array>();
 export function arenaSky(zenith:number,horizon:number,options:SkyOptions={}) {
- const width=options.width??1024,height=width/2,bytes=new Uint8Array(width*height*4);
+ const width=options.width??1024,height=width/2;
+ const key=JSON.stringify([zenith,horizon,options.sun??null,options.sunColor??null,options.clouds??null,options.seed??null,width]);
+ let bytes=skyCache.get(key);
+ if(bytes){skyCache.delete(key);skyCache.set(key,bytes);}
+ else{bytes=paintSky(zenith,horizon,options,width,height);skyCache.set(key,bytes);
+  while(skyCache.size>SKY_CACHE_SIZE)skyCache.delete(skyCache.keys().next().value!);}
+ const texture=new DataTexture(bytes,width,height,RGBAFormat);
+ texture.name='VALOPRAC painted sky';
+ texture.mapping=EquirectangularReflectionMapping;
+ texture.colorSpace=SRGBColorSpace;
+ texture.magFilter=LinearFilter;
+ texture.minFilter=LinearMipmapLinearFilter;texture.generateMipmaps=true;
+ texture.needsUpdate=true;
+ return texture;
+}
+function paintSky(zenith:number,horizon:number,options:SkyOptions,width:number,height:number){
+ const bytes=new Uint8Array(width*height*4);
  // Linear-light colours as plain triples; the inner loop stays allocation- and call-free.
  const rgb=(c:Color)=>[c.r,c.g,c.b] as [number,number,number];
  const topC=new Color(zenith),edgeC=new Color(horizon),sunC=new Color(options.sunColor??0xfff2dc);
@@ -135,14 +157,7 @@ export function arenaSky(zenith:number,horizon:number,options:SkyOptions={}) {
    bytes[offset]=q(r);bytes[offset+1]=q(g);bytes[offset+2]=q(b);bytes[offset+3]=255;
   }
  }
- const texture=new DataTexture(bytes,width,height,RGBAFormat);
- texture.name='VALOPRAC painted sky';
- texture.mapping=EquirectangularReflectionMapping;
- texture.colorSpace=SRGBColorSpace;
- texture.magFilter=LinearFilter;
- texture.minFilter=LinearMipmapLinearFilter;texture.generateMipmaps=true;
- texture.needsUpdate=true;
- return texture;
+ return bytes;
 }
 
 /** Stable small integer per map id (cloud pattern seed). */

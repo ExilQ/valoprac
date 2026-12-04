@@ -29,12 +29,16 @@ import {LEGACY_REPLAY_SIMULATION_VERSION,MATERIALS_REPLAY_SIMULATION_VERSION,AIR
 
 /** Non-cryptographic reproducibility checksum. It never authenticates an online
  * score: verification always re-executes the complete compatible simulation. */
-export function integrityHash(value:unknown){const text=JSON.stringify(value),length=text.length;
-  let a=2166136261,b=5381;
-  for(let i=0;i<length;i++){const c=text.charCodeAt(i);
-  a=Math.imul(a^c,16777619);
-  b=Math.imul(b,33)^c;}
-  return(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');}
+export function integrityHash(value:unknown){return hashText(JSON.stringify(value));}
+/** FNV-1a and DJB2-xor over UTF-16 code units, fed in pieces (same result as one string). */
+export class TextHash{
+  a=2166136261;b=5381;
+  add(text:string,start=0,end=text.length){let a=this.a,b=this.b;
+    for(let i=start;i<end;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}
+    this.a=a;this.b=b;return this;}
+  digest(){return(this.a>>>0).toString(16).padStart(8,'0')+(this.b>>>0).toString(16).padStart(8,'0');}
+}
+function hashText(text:string){return new TextHash().add(text).digest();}
 const commonOmit=new Set(['onAction','onStep','onLanding','onFootstep','onShot','onKill','onFinish','root','upper','head','leftHip','rightHip','leftKnee','rightKnee','leftArm','rightArm','parts','node','inverse','collision','obstacles','settings','targets','profile','head','ray','hit','sectors','characterGeometry','gaitPhase','gaitClock','bodyYaw','lookYaw']);
 function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unknown {
  if(value===null||typeof value==='string'||typeof value==='boolean')return value;
@@ -45,16 +49,20 @@ function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unk
  if(o.isObject3D||o.isBufferGeometry||o.isMaterial)return undefined;
  if(o.isVector3)return[(o.x as number),(o.y as number),(o.z as number)];
  if(o.isMatrix4)return(o.elements as number[]).slice();
- if(parents.has(value))return undefined;const next=new Set(parents);next.add(value);
- if(Array.isArray(value))return value.map(v=>state(v,depth+1,next,legacy));
- if(value instanceof Set)return [...value].map(v=>state(v,depth+1,next,legacy));
- const result:Record<string,unknown>={};for(const key of Object.keys(o).sort()){
-  // Only the new engine selector is absent from historical state. Scenario
-  // definitions already had a rules object, which remains checksum-bearing.
-  const rulesSelector=key==='rules'&&(o[key]===LEGACY_SIMULATION_RULES||o[key]===CURRENT_SIMULATION_RULES||o[key]===MATERIALS_SIMULATION_RULES||o[key]===AIR_STEERING_SIMULATION_RULES||o[key]===BUNNY_HOP_SIMULATION_RULES||o[key]===WEAPONS_SIMULATION_RULES);
-  if(commonOmit.has(key)||legacy&&(rulesSelector||key==='stepMinLandingWidth'))continue;
-  const v=state(o[key],depth+1,next,legacy);if(v!==undefined)result[key]=v;
- }return result;
+ // `parents` holds the ancestors on the current path (12.64: one shared set,
+ // added before and removed after the children, instead of a copy per level).
+ if(parents.has(value))return undefined;parents.add(value);
+ try{
+  if(Array.isArray(value))return value.map(v=>state(v,depth+1,parents,legacy));
+  if(value instanceof Set)return [...value].map(v=>state(v,depth+1,parents,legacy));
+  const result:Record<string,unknown>={};for(const key of Object.keys(o).sort()){
+   // Only the new engine selector is absent from historical state. Scenario
+   // definitions already had a rules object, which remains checksum-bearing.
+   const rulesSelector=key==='rules'&&(o[key]===LEGACY_SIMULATION_RULES||o[key]===CURRENT_SIMULATION_RULES||o[key]===MATERIALS_SIMULATION_RULES||o[key]===AIR_STEERING_SIMULATION_RULES||o[key]===BUNNY_HOP_SIMULATION_RULES||o[key]===WEAPONS_SIMULATION_RULES);
+   if(commonOmit.has(key)||legacy&&(rulesSelector||key==='stepMinLandingWidth'))continue;
+   const v=state(o[key],depth+1,parents,legacy);if(v!==undefined)result[key]=v;
+  }return result;
+ }finally{parents.delete(value);}
 }
 /** Version-pinned internal state is intentionally richer than the result card:
  * RNG streams, movement timers, all guns, target generations and defender memory
@@ -89,7 +97,50 @@ export function deterministicState(s:Simulation){
    if(level?.level&&typeof level.level.title==='string')level.level.title=historical;}
  return result;
 }
-export function simulationChecksum(s:Simulation){return integrityHash(deterministicState(s));}
+export function simulationChecksum(s:Simulation){const hash=new TextHash();checksumPieces(s,piece=>hash.add(piece));return hash.digest();}
+
+/**
+ * 12.64: the checksum text without re-serialising the whole shot log.
+ *
+ * Recording checkpoints hash the full deterministic state once per second.
+ * The shot log is 99% of that text (about 1.6 KB per shot, up to
+ * DETAIL_LIMIT = 2048 shots), so after ten minutes JSON.stringify alone took
+ * ~19 ms per checkpoint: a main-thread hitch every second that grew with the
+ * session, and the same cost per second of replay when verifying.
+ *
+ * Shot events are written once and never changed afterwards, except the shot
+ * still waiting for its braking result (Simulation.pendingBrakeShot). Each
+ * settled shot's JSON is therefore cached by object identity and spliced into
+ * the text in place of a sentinel. The result is byte-for-byte
+ * JSON.stringify(deterministicState(s)), so checksums of every existing
+ * replay are unchanged (pinned by replay-checksum-cache-1264.test.ts).
+ */
+const SHOT_JSON=new WeakMap<object,string>();
+const SHOTS_SENTINEL='\u0001valoprac-checksum-shots\u0001',SHOTS_TOKEN=JSON.stringify(SHOTS_SENTINEL);
+/** Recent shots are always serialised fresh: a margin beyond the one pending brake shot. */
+const FRESH_SHOTS=4;
+/** The checksum text in order, as pieces (no 3 MB concatenation per checkpoint). */
+export function checksumPieces(s:Simulation,emit:(piece:string)=>void){
+  const state=deterministicState(s) as Record<string,unknown>,shots=state.shots;
+  if(!Array.isArray(shots)||shots.length<=FRESH_SHOTS){emit(JSON.stringify(state));return;}
+  state.shots=SHOTS_SENTINEL;
+  const rest=JSON.stringify(state),at=rest.indexOf(SHOTS_TOKEN);
+  if(at<0||rest.indexOf(SHOTS_TOKEN,at+1)>=0){state.shots=shots;emit(JSON.stringify(state));return;}
+  const pending=(s as unknown as {pendingBrakeShot?:unknown}).pendingBrakeShot,fresh=shots.length-FRESH_SHOTS;
+  emit(rest.slice(0,at));emit('[');
+  for(let i=0;i<shots.length;i++){
+    if(i>0)emit(',');
+    const shot=shots[i];
+    if(i<fresh&&shot!==pending&&typeof shot==='object'&&shot!==null){
+      let json=SHOT_JSON.get(shot);
+      if(json===undefined){json=JSON.stringify(shot)??'null';SHOT_JSON.set(shot,json);}
+      emit(json);
+    }else emit(JSON.stringify(shot)??'null');
+  }
+  emit(']');emit(rest.slice(at+SHOTS_TOKEN.length));
+}
+/** The full checksum text (tests and tools); simulationChecksum hashes the same pieces without joining them. */
+export function checksumText(s:Simulation){const pieces:string[]=[];checksumPieces(s,piece=>pieces.push(piece));return pieces.join('');}
 export function replayOutcome(s:Simulation):ReplayOutcome{return{checksum:simulationChecksum(s),score:s.exercise?.snapshot().score??s.stats.eliminations,shots:s.stats.shots,hits:s.stats.heads+s.stats.bodies+s.stats.limbs,deaths:s.exposure.deaths,tick:s.ticks,time:s.time};}
 /** Exact historical identity, recorded independently before the material update.
  * Legacy playback still executes the real engine with explicit retained rules. */

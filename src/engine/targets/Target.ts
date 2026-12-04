@@ -121,18 +121,25 @@ export class Target {
     this.position.z+=this.velocity.z*dt;
     this.updatePose(time);
   }
-  updatePose(time:number){
+  /**
+   * Poses the hit rig for `time`. `finalize=false` leaves the world matrices
+   * for the caller, which adjusts joints and updates them once (DefenderAI).
+   * 12.64: per-part inverse matrices are no longer rebuilt here every tick;
+   * nothing reads them (hit tests invert the scaled part matrix themselves)
+   * and they are outside the replay checksum.
+   */
+  updatePose(time:number,finalize=true){
     this.root.position.copy(this.position);this.root.scale.setScalar(this.scale);this.root.rotation.y=0;
-    if(usesDirectionalGait(this.characterGeometry)){this.directionalPose(time);return;}
+    if(usesDirectionalGait(this.characterGeometry)){this.directionalPose(time,finalize);return;}
     const stride=Math.sin(time*9+this.phase)*Math.min(0.32,Math.hypot(this.velocity.x,this.velocity.z)*0.13);
     this.upper.position.y=-0.43*this.crouch+Math.abs(stride)*0.025;this.upper.rotation.z=stride*0.04;
     this.leftHip.position.y=this.rightHip.position.y= (usesTailoredRig(this.characterGeometry) ? .79 : .63)-0.2*this.crouch;
     this.leftHip.rotation.x=stride-0.7*this.crouch;this.rightHip.rotation.x=-stride-0.7*this.crouch;
     this.leftKnee.rotation.x=Math.max(0,-stride)+1.25*this.crouch;this.rightKnee.rotation.x=Math.max(0,stride)+1.25*this.crouch;
     this.leftArm.rotation.x=-stride*0.6;this.rightArm.rotation.x=stride*0.6;
-    this.root.updateMatrixWorld(true);for(const p of this.parts)p.inverse.copy(p.node.matrixWorld).invert();
+    if(finalize)this.root.updateMatrixWorld(true);
   }
-  private directionalPose(time:number){
+  private directionalPose(time:number,finalize:boolean){
     const dt=Math.min(.05,Math.max(0,time-this.gaitClock));this.gaitClock=time;
     let vx=this.velocity.x,vz=this.velocity.z;
     if(usesBodyFacing(this.characterGeometry)){
@@ -150,7 +157,7 @@ export class Target {
     this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);
     this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;
     this.leftArm.rotation.x=g.leftArm;this.rightArm.rotation.x=g.rightArm;
-    this.root.updateMatrixWorld(true);for(const p of this.parts)p.inverse.copy(p.node.matrixWorld).invert();
+    if(finalize)this.root.updateMatrixWorld(true);
   }
   headPosition(out:Vector3){return out.setFromMatrixPosition(this.head.node.matrixWorld);}
   intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{

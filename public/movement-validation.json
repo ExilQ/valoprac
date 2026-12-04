@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "release": "12.0.63",
-  "patchLabel": "12.63",
-  "generatedAt": "2026-12-03T12:14:20.967Z",
+  "release": "12.0.64",
+  "patchLabel": "12.64",
+  "generatedAt": "2026-12-04T13:01:26.209Z",
   "calibration": "dual-movement-1.4.0-provisional",
   "historicalBrowserCaptureRelease": "9.0.0",
   "tests": {
-    "application": 1828,
+    "application": 1844,
     "broker": 28,
     "hosting": 41,
     "passed": true,
