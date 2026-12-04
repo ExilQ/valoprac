@@ -20,15 +20,21 @@ export const CURRENT_MATH_MODE:MathMode='portable-1';
 const NAMES=Object.keys(PORTABLE_MATH) as PortableMathName[];
 const globalMath=Math as unknown as Record<string,unknown>;
 /** Whatever `Math` held when the outermost portable scope opened, put back when it closes. */
-const saved:Record<string,unknown>={};
+// 12.64: the swapped-out natives live in a fixed array indexed like NAMES. The
+// old record gained and lost keys on every outermost call (delete), which kept
+// it in V8's slow dictionary mode on a path taken thousands of times a second.
+const savedFns:(unknown|undefined)[]=NAMES.map(()=>undefined);
 let depth=0,nativePow=false;
 
 export function enterPortableMath(enginePow=false){
-  if(depth++===0){nativePow=enginePow;for(const name of NAMES){if(enginePow&&name==='pow')continue;saved[name]=globalMath[name];globalMath[name]=PORTABLE_MATH[name];}}
+  if(depth++===0){nativePow=enginePow;
+    for(let i=0;i<NAMES.length;i++){const name=NAMES[i];if(enginePow&&name==='pow')continue;savedFns[i]=globalMath[name];globalMath[name]=PORTABLE_MATH[name];}}
 }
 export function exitPortableMath(){
   if(depth===0)return;
-  if(--depth===0){for(const name of NAMES)if(name in saved)globalMath[name]=saved[name];for(const name of NAMES)delete saved[name];nativePow=false;}
+  if(--depth===0){
+    for(let i=0;i<NAMES.length;i++){const fn=savedFns[i];if(fn!==undefined){globalMath[NAMES[i]]=fn;savedFns[i]=undefined;}}
+    nativePow=false;}
 }
 export function inPortableMath(){return depth>0;}
 export function withMath<T>(mode:MathMode,run:()=>T):T{
@@ -48,7 +54,15 @@ export function bindMathMode<T extends object>(cls:{prototype:T},modeOf:(instanc
   for(const name of Object.getOwnPropertyNames(proto)){
     if(name==='constructor')continue;
     const d=Object.getOwnPropertyDescriptor(proto,name)!;
-    const wrap=<F extends (...a:unknown[])=>unknown>(f:F)=>function(this:T,...args:unknown[]){const mode=modeOf(this);return mode==='native'?f.apply(this,args):withMath(mode,()=>f.apply(this,args));};
+    // 12.64 fast path: inside an outer simulation call the portable functions
+    // are already installed (nested calls never switched modes), so nested
+    // calls and getters go straight through without a closure or a swap.
+    const wrap=<F extends (...a:unknown[])=>unknown>(f:F)=>function(this:T,...args:unknown[]){
+      if(depth>0)return f.apply(this,args);
+      const mode=modeOf(this);if(mode==='native')return f.apply(this,args);
+      enterPortableMath(mode==='chromium');
+      try{return f.apply(this,args);}finally{exitPortableMath();}
+    };
     if(typeof d.value==='function')Object.defineProperty(proto,name,{...d,value:wrap(d.value)});
     else if(d.get||d.set)Object.defineProperty(proto,name,{...d,get:d.get&&wrap(d.get),set:d.set&&wrap(d.set)});
   }
@@ -61,7 +75,7 @@ let engineCheck:boolean|undefined;
 export function engineMatchesPortableMath(){
   if(engineCheck!==undefined)return engineCheck;
   const probes=[1,-1,.5,2.5,1e-7,3.9,48.7,-27.3,1e5+.3];
-  const native=depth>0?saved:Math as unknown as Record<string,unknown>;
+  const native:Record<string,unknown>=depth>0?Object.fromEntries(NAMES.map((name,i)=>[name,savedFns[i]??globalMath[name]])):Math as unknown as Record<string,unknown>;
   engineCheck=probes.every(x=>(['sin','cos','tan','atan','exp'] as const).every(n=>Object.is((native[n] as (v:number)=>number)(x),PORTABLE_MATH[n](x)))&&
     Object.is((native.asin as (v:number)=>number)(x/1e6),PORTABLE_MATH.asin(x/1e6))&&Object.is((native.acos as (v:number)=>number)(x/1e6),PORTABLE_MATH.acos(x/1e6))&&
     Object.is((native.log as (v:number)=>number)(Math.abs(x)),PORTABLE_MATH.log(Math.abs(x)))&&Object.is((native.atan2 as (a:number,b:number)=>number)(x,-x/3),PORTABLE_MATH.atan2(x,-x/3))&&

@@ -109,6 +109,19 @@ function meanLuminance(renderer:THREE.WebGLRenderer,scene:THREE.Object3D,positio
   }catch{return null;}finally{target.dispose();}
 }
 
+/**
+ * 12.64: the studio probe is always three's RoomEnvironment, so its mean
+ * radiance is a constant of the browser's renderer. Measuring it cost a cube
+ * render and six synchronous float read-backs at every session start; it is
+ * now measured once per page (and per renderer kind, should that differ).
+ */
+const studioMeasurements=new Map<string,number|null>();
+function studioLuminance(renderer:THREE.WebGLRenderer,studio:THREE.Object3D){
+  const key=`${studio.type}:${studio.children.length}:${renderer.capabilities.isWebGL2}:${renderer.extensions.has('EXT_color_buffer_float')}`;
+  if(!studioMeasurements.has(key))studioMeasurements.set(key,meanLuminance(renderer,studio,new THREE.Vector3()));
+  return studioMeasurements.get(key)!;
+}
+
 /** Captured light is set to 70% of the studio probe's mean radiance: the studio's
  *  bright panels lit shadows evenly; the arena's own (dimmer, directional) bounce
  *  gives Unreal-like contact and depth while direct sun and sky light keep
@@ -131,7 +144,7 @@ export function captureArena(renderer:THREE.WebGLRenderer,scene:THREE.Scene,posi
   try{
     renderer.shadowMap.needsUpdate=true;
     const camera=new THREE.CubeCamera(.05,400,cube);camera.position.copy(position);camera.update(renderer,scene);
-    const arena=meanLuminance(renderer,scene,position),room=meanLuminance(renderer,studio,new THREE.Vector3());
+    const arena=meanLuminance(renderer,scene,position),room=studioLuminance(renderer,studio);
     const energyScale=arena&&room?THREE.MathUtils.clamp(CAPTURE_ENERGY*room/arena,.5,3):CAPTURE_FALLBACK_ENERGY;
     return {target:pmrem.fromCubemap(cube.texture),energyScale};
   }finally{

@@ -1,4 +1,16 @@
 {
+  "12.64": {
+    "title": "Code optimisation: no more once-a-second hitch in long sessions, a faster simulation",
+    "description": "Real play was profiled and the largest costs were cut first. Hit rules, replays and settings give bit-identical results.",
+    "changes": [
+      "Fixed a brief stall every second that grew the longer you trained. The replay checksum was rebuilt from scratch each second; finished shot records are no longer re-serialised, and the hash is spread over the following steps. After 10 minutes and 2,000 shots the worst stall dropped from 33 ms to about 1.4 ms (range).",
+      "Checksums are byte-for-byte identical to before, so older replays still verify. This is pinned by comparing every checkpoint in 12 mode/map/weapon cases, across the shot-log trim, and on every tick while a braking shot is still pending.",
+      "Verifying a replay got faster the same way (about 25 ms → 5 ms per second of a long replay).",
+      "The cross-browser math switch from 12.61 is lighter: nested calls run straight through once it is active, and the saved state no longer degrades into a slow object shape. A simulation tick is 3–11% faster (same results).",
+      "Bot hit rigs no longer compute unused inverse matrices or update their pose twice per tick (same results).",
+      "The reference light measurement (including a GPU read-back) now runs once per page instead of at every session start, and painted skies for the last 3 maps are kept, so restarting a map does not redraw the sky."
+    ]
+  },
   "12.63": {
     "title": "Graphics deep pass: soft shadows, a new sky, first-person gun and hands",
     "description": "Every map and quality level was rendered and analysed, and the most visible problems were fixed first. Hit rules, replays and settings are unchanged.",

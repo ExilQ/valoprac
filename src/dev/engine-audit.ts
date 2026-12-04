@@ -89,6 +89,8 @@ function geometryBytes(){
    renderer.render(1,1/60,false,renderer.simulation.ads);
    rows.push({preset,memory:{...renderer.renderer.info.memory},materials:renderer.materialMemory});}
    return rows;},
+/** Dev only: the live renderer, for scene-graph statistics in profiling scripts. */
+current(){return renderer;},
 async sprayFloor(count=150){if(!renderer)throw Error('Prepare a scene first');
   const s=renderer.simulation,authority=integrityHash(deterministicState(s));
   for(let i=0;i<count;i++)renderer.addDefenderShot({origin:{x:0,y:1.6,z:0},impact:{x:(i%8)-4,y:0,z:3-(i%6)}});

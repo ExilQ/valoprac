@@ -38,3 +38,15 @@ describe('12.63 painted sky',()=>{
     cloudy.dispose();clear.dispose();
   });
 });
+
+describe('12.64 sky pixel cache',()=>{
+  it('reuses pixels for the same map and gives each caller its own texture',()=>{
+    const light=arenaLight('haven'),options={sun:{x:-1,y:2,z:1},clouds:.3,seed:skySeed('haven'),width:256};
+    const a=arenaSky(light.zenith,light.horizon,options),b=arenaSky(light.zenith,light.horizon,options);
+    expect(a).not.toBe(b);expect((a.image as Img).data).toBe((b.image as Img).data);
+    a.dispose();expect((b.image as Img).data.length).toBe(256*128*4);
+    const other=arenaSky(light.zenith,light.horizon,{...options,seed:options.seed+1});
+    expect((other.image as Img).data).not.toBe((b.image as Img).data);
+    b.dispose();other.dispose();
+  });
+});
