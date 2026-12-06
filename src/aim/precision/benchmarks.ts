@@ -74,9 +74,14 @@ export function runOptimizerCase(profile:SyntheticProfile,method:BenchmarkMethod
  // conditional on this synthetic design; they do not validate a GP posterior.
  const evidence=pairedEvidence(values,MARGIN,6,.05/Math.max(1,leaders.length));
  let intervalCovered=0,intervalTotal=0;
- for(const h of held){const interval=repeatedSummary(h.a.map(p=>p.difference),.05/Math.max(1,leaders.length)).interval;if(interval){intervalTotal++;const truth=profile.response(h.ratio)-profile.response(1);if(interval[0]<=truth&&truth<=interval[1])intervalCovered++;}}
+ for(const h of held){const interval=repeatedSummary(h.a.map(p=>p.difference),.05/Math.max(1,leaders.length)).interval;
+   if(interval){intervalTotal++;
+   const truth=profile.response(h.ratio)-profile.response(1);
+   if(interval[0]<=truth&&truth<=interval[1])intervalCovered++;}}
  let gpCovered=0,gpTotal=0;
- if(method==='bayesian')for(const ratio of denseGrid.filter((_,i)=>i%50===0)){const prediction=gpPredict(observations,ratio*BASE),truth=.5+profile.response(ratio)-profile.response(1);gpTotal++;if(prediction.mean-1.96*prediction.sd<=truth&&truth<=prediction.mean+1.96*prediction.sd)gpCovered++;}
+ if(method==='bayesian')for(const ratio of denseGrid.filter((_,i)=>i%50===0)){const prediction=gpPredict(observations,ratio*BASE),truth=.5+profile.response(ratio)-profile.response(1);
+   gpTotal++;
+   if(prediction.mean-1.96*prediction.sd<=truth&&truth<=prediction.mean+1.96*prediction.sd)gpCovered++;}
  const best=Math.max(...denseGrid.map(profile.response)),regret=Math.max(0,best-profile.response(recommendedRatio)),truthDelta=profile.response(recommendedRatio)-profile.response(1);
  return {profile:profile.id,method,seed,measurementBudget:profile.pairs*2,actualMeasurements:pairs.length*2,selectionPairs,heldoutPairs,pairedOrders:{AB:pairs.filter(p=>p.order==='AB').length,BA:pairs.filter(p=>p.order==='BA').length},recommendedRatio,regret,withinPracticalRegion:regret<=MARGIN,conclusion:evidence.conclusion,falseImprovement:evidence.conclusion==='improved'&&truthDelta<=MARGIN,intervalCovered,intervalTotal,gpCovered,gpTotal,heldoutCandidates:leaders,selectionSeeds:pairs.filter(p=>p.stage==='selection').map(p=>p.seed),heldoutSeeds:pairs.filter(p=>p.stage==='heldout').map(p=>p.seed),failed:!Number.isFinite(regret)||recommendedRatio<LOW||recommendedRatio>HIGH,cpuMilliseconds:performance.now()-started};
 }

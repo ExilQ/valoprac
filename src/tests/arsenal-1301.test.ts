@@ -19,21 +19,25 @@ function run(id:keyof typeof ARSENAL_WEAPONS,seconds:number,at:(tick:number)=>Pa
  for(let n=0;n<Math.round(seconds*120);n++){const t=n*DT;w.step(t,DT,input(at(n)),()=>shots.push(t));}
  return {w,shots};
 }
-const arsenal=(weapon:string)=>{const s=new Simulation('free',weapon as never,{...structuredClone(DEFAULT_SETTINGS),practiceMap:'range' as never,behavior:'stationary',infiniteMagazine:true});s.running=true;return s;};
+const arsenal=(weapon:string)=>{const s=new Simulation('free',weapon as never,{...structuredClone(DEFAULT_SETTINGS),practiceMap:'range' as never,behavior:'stationary',infiniteMagazine:true});
+  s.running=true;return s;};
 
-describe('12.50 arsenal: every VALORANT firearm',()=>{
+describe('13.01 arsenal: every VALORANT firearm',()=>{
  it('adds the sixteen missing firearms with the official shop values',()=>{
   expect(CURRENT_SIMULATION_RULES).toBe('arsenal-v14');
   expect(ALL_GUNS).toHaveLength(20);expect(ARSENAL_IDS).toHaveLength(16);
   expect(SIDEARMS).toEqual(['sheriff','classic','shorty','frenzy','ghost','bandit']);
   expect(PRIMARY_WEAPONS).toHaveLength(14);
-  expect(Object.fromEntries(ALL_GUNS.map(id=>[id,weaponCost(id)]))).toEqual({rifleA:2900,rifleB:2900,sheriff:800,operator:4700,classic:0,shorty:300,frenzy:450,ghost:500,bandit:600,stinger:1100,spectre:1600,bucky:850,judge:1850,bulldog:2050,guardian:2250,warden:2900,marshal:950,outlaw:2400,ares:1600,odin:3200});
-  for(const id of ARSENAL_IDS){const s=ARSENAL_SPECS[id],p=ARSENAL_WEAPONS[id];expect(p.magazine).toBe(s.magazine);expect(p.reserve).toBe(s.reserve);expect(p.reloadTime).toBe(s.reload);expect(p.equipTime).toBe(s.equip);expect(p.movementSpeed).toBe(s.run);expect(p.reference?.first).toBe(s.spread[0]);expect(p.reference?.max).toBe(s.spread[2]);}
+  expect(Object.fromEntries(ALL_GUNS.map(id=>[id,weaponCost(id)]))).toEqual({rifleA:2900,rifleB:2900,sheriff:800,operator:4700,classic:0,shorty:300,frenzy:450,ghost:500,bandit:600,stinger:1100,
+    spectre:1600,bucky:850,judge:1850,bulldog:2050,guardian:2250,warden:2900,marshal:950,outlaw:2400,ares:1600,odin:3200});
+  for(const id of ARSENAL_IDS){const s=ARSENAL_SPECS[id],p=ARSENAL_WEAPONS[id];expect(p.magazine).toBe(s.magazine);expect(p.reserve).toBe(s.reserve);expect(p.reloadTime).toBe(s.reload);
+    expect(p.equipTime).toBe(s.equip);expect(p.movementSpeed).toBe(s.run);expect(p.reference?.first).toBe(s.spread[0]);expect(p.reference?.max).toBe(s.spread[2]);}
   expect([ARSENAL_WEAPONS.shorty.pellets,ARSENAL_WEAPONS.bucky.pellets,ARSENAL_WEAPONS.judge.pellets]).toEqual([15,15,12]);
   expect(ARSENAL_WEAPONS.warden).toMatchObject({fireRate:7,adsFireRate:7,adsZoom:2,penetration:'high'});
   expect(ARSENAL_WEAPONS.ghost.damage[0]).toMatchObject({head:105,body:30,leg:25.5});
   // The original five keep their objects untouched.
-  for(const id of ['rifleA','rifleB','sheriff','operator','knife'] as const){expect(ALL_WEAPONS[id]).toBe(WEAPONS[id]);expect(WEAPONS[id].reference).toBeUndefined();expect(WEAPONS[id].alt).toBeUndefined();}
+  for(const id of ['rifleA','rifleB','sheriff','operator','knife'] as const){expect(ALL_WEAPONS[id]).toBe(WEAPONS[id]);expect(WEAPONS[id].reference).toBeUndefined();
+    expect(WEAPONS[id].alt).toBeUndefined();}
  });
  it('maps number keys to the chosen primary, the chosen sidearm and the knife',()=>{
   expect(weaponForSlot(1,'odin','ghost')).toBe('odin');expect(weaponForSlot(2,'odin','ghost')).toBe('ghost');expect(weaponForSlot(3,'odin','ghost')).toBe('knife');

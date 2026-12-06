@@ -1,6 +1,6 @@
 import type { SessionData } from '../engine/types';
 import { selectedTraining } from '../app/trainingNavigation';
-import { WEAPONS, ALL_WEAPONS} from '../config/weapons';
+import {ALL_WEAPONS} from '../config/weapons';
 import { trainingMapTitle, trainingTitle } from './trainingPresentation';
 
 export const REVIEW_LAB_URL = 'https://valoprac.trade/review/';

@@ -9,6 +9,8 @@ import {ScopeOverlay} from './ScopeOverlay';
 import {DeathReplay} from '../ui/PeekingFeedback';
 import {LegalNotice} from '../ui/LegalNotice';
 import {GameHUD} from '../ui/GameHUD';
+import {DamageOverlay} from './DamageOverlay';
+import {aspectValue} from '../config/aspect';
 import {PatchNotes} from '../ui/PatchNotes';
 import {lazy,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react';
 import { Pause, Play, RotateCcw, Crosshair as CrosshairIcon, LogOut, AlertCircle } from 'lucide-react';
@@ -25,8 +27,10 @@ import '../ui/trainingBrief.css';
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
 export function GameStage({preview=false}:{preview?:boolean}){
   const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null);
-  const [telemetry,setTelemetry]=useState<Telemetry>(INITIAL_TELEMETRY),[error,setError]=useState(''),[review,setReview]=useState<ReplayRecording|null>(null),[inspectHud,setInspectHud]=useState(false),[shop,setShop]=useState(false);
-  const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),primaryWeapon=useApp(s=>s.primaryWeapon),secondaryWeapon=useApp(s=>s.secondaryWeapon),settings=useApp(s=>s.settings),locked=useApp(s=>s.locked);
+  const [telemetry,setTelemetry]=useState<Telemetry>(INITIAL_TELEMETRY),[error,setError]=useState(''),[review,setReview]=useState<ReplayRecording|null>(null),
+    [inspectHud,setInspectHud]=useState(false),[shop,setShop]=useState(false);
+  const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),primaryWeapon=useApp(s=>s.primaryWeapon),secondaryWeapon=useApp(s=>s.secondaryWeapon),settings=useApp(s=>s.settings),
+    locked=useApp(s=>s.locked);
   const menu=useApp(s=>s.menu),finish=useApp(s=>s.finish),options=useApp(s=>s.sessionOptions),result=useApp(s=>s.result),update=useApp(s=>s.updateSettings);
   useEffect(()=>{
     if(!host.current)return;
@@ -34,7 +38,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
     try{r=new Runtime(host.current,mode,weapon,settings,preview,setTelemetry,locked=>{
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
-    },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>setShop(true);useApp.getState().reportGraphics(r.renderer.capabilities);}
+    },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;
+      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>setShop(true);useApp.getState().reportGraphics(r.renderer.capabilities);}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
     return ()=>{runtime.current=null;r.dispose();};
   },[mode,preview,finish,preview?settings.practiceMap:null,preview?null:options]);
@@ -42,8 +47,11 @@ export function GameStage({preview=false}:{preview?:boolean}){
   useEffect(()=>{runtime.current?.switchWeapon(weapon);},[weapon]);
   useEffect(()=>{if(locked){setInspectHud(false);setShop(false);}},[locked]);
   // B opens the shop from the pause menu too (the runtime handles it while playing).
-  useEffect(()=>{if(preview||locked||shop)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;if(event.repeat||event.code!==settings.bindings.weapons||t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;event.preventDefault();setShop(true);};document.addEventListener('keydown',open);return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons]);
-  useEffect(()=>{if(!inspectHud)return;const leave=(event:KeyboardEvent)=>{if(event.code==='Escape'){event.preventDefault();setInspectHud(false);}};document.addEventListener('keydown',leave);return()=>document.removeEventListener('keydown',leave);},[inspectHud]);
+  useEffect(()=>{if(preview||locked||shop)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
+    if(event.repeat||event.code!==settings.bindings.weapons||t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;event.preventDefault();setShop(true);};document.addEventListener('keydown',open);
+      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons]);
+  useEffect(()=>{if(!inspectHud)return;const leave=(event:KeyboardEvent)=>{if(event.code==='Escape'){event.preventDefault();setInspectHud(false);}};document.addEventListener('keydown',leave);
+    return()=>document.removeEventListener('keydown',leave);},[inspectHud]);
   const exerciseResult=!preview&&options.exercise&&result?.exercise?result:null;
   const retryExercise=()=>{const r=runtime.current;if(r?.restartExercise()){setReview(null);useApp.setState({result:null,locked:false,paused:true});void r.resume();}};
   const death=runtime.current?.simulation.exposure.death;
@@ -51,16 +59,25 @@ export function GameStage({preview=false}:{preview?:boolean}){
   const duration=options.exercise?.durationSeconds??options.scenario?.rules.duration??settings.duration;
   const keys=settings.bindings;
   const movementKeys=[keys.forward,keys.left,keys.backward,keys.right].map(trainingKeyLabel).join(' ');
-  const saveDiagnostics=()=>{const r=runtime.current;if(!r)return;const blob=new Blob([JSON.stringify({recordedAt:new Date().toISOString(),mode:'browser',display:{width:window.innerWidth,height:window.innerHeight,dpr:window.devicePixelRatio},settings:r.simulation.settings,input:{rawRequest:r.input.rawConfirmation,keyboard:r.input.keyboardStatus,delivery:r.input.diagnostics.snapshot()},latency:r.latency.snapshot()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='valoprac-browser-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const saveDiagnostics=()=>{const r=runtime.current;if(!r)return;const blob=new Blob([JSON.stringify({recordedAt:new Date().toISOString(),mode:'browser',display:{width:window.innerWidth,
+    height:window.innerHeight,dpr:window.devicePixelRatio},settings:r.simulation.settings,input:{rawRequest:r.input.rawConfirmation,keyboard:r.input.keyboardStatus,
+      delivery:r.input.diagnostics.snapshot()},latency:r.latency.snapshot()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+        a.download='valoprac-browser-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const resume=(capture=false)=>{setInspectHud(false);if(!runtime.current){setError('입체 그래픽이 준비되지 않았습니다. 하드웨어 가속을 확인한 뒤 새로고침하세요.');return;}setError('');void runtime.current.resume(capture);};
-  return <main aria-label="훈련장" className={`game-stage ${preview?'range-preview':''} ${inspectHud?'hud-inspection':''}`} style={{'--hud-scale':settings.hudScale} as CSSProperties}>
+  // 12.58: a fixed aspect with black bars shrinks the whole stage (picture and HUD) to that shape.
+  const letterbox=!preview&&settings.aspectRatio!=='native'&&settings.aspectFit==='letterbox'?aspectValue(settings.aspectRatio):null;
+  return <main aria-label="훈련장" className={`game-stage ${preview?'range-preview':''} ${inspectHud?'hud-inspection':''}`}
+    data-aspect={!preview&&settings.aspectRatio!=='native'?`${settings.aspectRatio} ${settings.aspectFit}`:undefined} style={{'--hud-scale':settings.hudScale,
+      ...(letterbox?{'--stage-aspect':letterbox}:{})} as CSSProperties}>
     <div ref={host} className="webgl-host"/>
     {preview?<><div className="range-shade"/><div className="range-caption"><span className="status-dot"/> 3D 훈련장 미리보기</div><div className="range-target-label"><CrosshairIcon size={14}/> 정밀 판정 · 고정 시간 간격</div>{error&&<p className="preview-error">{error}</p>}</>:<>
 
       <PatchNotes/><ExerciseHUD report={telemetry.exercise}/>
+      <DamageOverlay runtime={runtime.current} health={telemetry.health}/>
       <GameHUD runtime={runtime.current} settings={settings} telemetry={telemetry} mode={mode} weapon={weapon}/>
       {weapon==='operator'&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} state={telemetry.operatorState} zoomBinding={settings.operatorZoomBinding}/>}
-      {weapon!=='operator'&&weapon!=='knife'&&ALL_WEAPONS[weapon].alt?.scope&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} fixed={{name:ALL_WEAPONS[weapon].name,zoom:ALL_WEAPONS[weapon].adsZoom}}/>}
+      {weapon!=='operator'&&weapon!=='knife'&&ALL_WEAPONS[weapon].alt?.scope&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} fixed={{name:ALL_WEAPONS[weapon].name,
+        zoom:ALL_WEAPONS[weapon].adsZoom}}/>}
       {((weapon!=='operator'&&!ALL_WEAPONS[weapon].alt?.scope)||(telemetry.scopeAmount??0)<.1)&&<Crosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}
 
       {settings.showHeadshotConfirmation&&telemetry.hitAge<0.3&&<div className={`hit-confirm ${telemetry.hit==='head'?'head':''}`}>{telemetry.hit==='head'?'헤드샷':telemetry.hit==='torso'?'몸통 명중':'팔다리 명중'}</div>}
@@ -71,18 +88,27 @@ export function GameStage({preview=false}:{preview?:boolean}){
 
 
 
-      {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button" onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
+      {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button"
+        onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
       {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
-      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)} ready={telemetry.graphicsReady!==false}
-        facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,options)?`${duration}초`:'무제한'],['경과',`${telemetry.time.toFixed(0)}초`]]}
+      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
+        ready={telemetry.graphicsReady!==false}
+        facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,
+          options)?`${duration}초`:'무제한'],['경과',`${telemetry.time.toFixed(0)}초`]]}
         notice={error?<div className="inline-notice"><AlertCircle size={16}/>{error}</div>:undefined}
-        onResume={()=>resume()} onResumeLocked={()=>resume(true)} onShop={()=>setShop(true)} onRestart={()=>{setReview(null);if(runtime.current?.restartSession())useApp.setState({result:null,locked:false,paused:true});}}
+        onResume={()=>resume()} onResumeLocked={()=>resume(true)} onShop={()=>setShop(true)} onRestart={()=>{setReview(null);if(runtime.current?.restartSession())useApp.setState({result:null,
+          locked:false,paused:true});}}
         onFinish={()=>runtime.current?.finish()} onExit={menu} onInspect={()=>setInspectHud(true)} onDiagnostics={saveDiagnostics}
         overview={<div className="pause-view-panel"><GraphicsNotice/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
-          <MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}} onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus} ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>
-          {review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person" onClose={()=>setReview(null)}/></Suspense>}
-          <details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()} onResetStats={()=>runtime.current?.resetStatistics()}/></details></div>}/>}
-      {!locked&&!inspectHud&&!shop&&!(started&&!death&&!exerciseResult)&&<div className="pause-overlay">{exerciseResult?<div className="pause-card"><ExerciseResults session={exerciseResult} onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
+          <MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
+            onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
+              ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>
+          {review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person"
+            onClose={()=>setReview(null)}/></Suspense>}
+          <details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
+            onResetStats={()=>runtime.current?.resetStatistics()}/></details></div>}/>}
+      {!locked&&!inspectHud&&!shop&&!(started&&!death&&!exerciseResult)&&<div className="pause-overlay">{exerciseResult?<div className="pause-card"><ExerciseResults session={exerciseResult}
+        onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
         <header className="training-brief">
           <div className="training-brief-language"><LanguageSelect/></div>
           <p className="training-brief-state">
@@ -104,7 +130,24 @@ export function GameStage({preview=false}:{preview?:boolean}){
           <p>노출 {death.duration.toFixed(2)}초 · 엄폐물을 이용해 한 번에 한 각만 확인하세요.</p>
           <small>내 위치 {death.player.x.toFixed(1)}, {death.player.y.toFixed(1)}, {death.player.z.toFixed(1)} · 수비 위치 {death.defender.x.toFixed(1)}, {death.defender.y.toFixed(1)}, {death.defender.z.toFixed(1)}</small>
         </div>}
-        <GraphicsNotice/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/><div className="pause-keys"><span><kbd>{movementKeys}</kbd> 이동</span><span><kbd>마우스</kbd> 조준 · 사격</span><span><kbd>{trainingKeyLabel(keys.jump)}</kbd> 점프</span></div>{error&&<div className="inline-notice"><AlertCircle size={16}/>{error}</div>}{telemetry.graphicsReady===false&&telemetry.graphicsPreparation&&<p className="field-note" role="status">그래픽 준비 · {({idle:'대기',compiling:'셰이더 컴파일',warming:'렌더링 경로 예열',gpu:'그래픽 처리 완료 대기',ready:'시작 화면 준비',failed:'다시 준비 필요',disposed:'종료'})[telemetry.graphicsPreparation.stage]} · {(telemetry.graphicsPreparation.elapsedMs/1000).toFixed(1)}초{telemetry.graphicsPreparation.completedPrograms!==null&&telemetry.graphicsPreparation.totalPrograms>0?` · ${telemetry.graphicsPreparation.completedPrograms}/${telemetry.graphicsPreparation.totalPrograms} 프로그램`:''}</p>}<button className="primary-button training-launch" disabled={telemetry.graphicsReady===false} onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume();}}><Play size={17} fill="currentColor"/>{telemetry.graphicsReady===false?'훈련 그래픽 준비 중…':death?'같은 맵에서 즉시 재시도':started?'훈련 계속하기':'클릭하여 훈련 시작'}</button>{error&&telemetry.graphicsReady===false&&<button className="secondary-button" onClick={()=>{setError('');runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div><MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}} onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus} ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>{review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person" onClose={()=>setReview(null)}/></Suspense>}<details className="pause-settings" open={mode==='free'}><summary>무기 선택 · 표적 설정</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()} onResetStats={()=>runtime.current?.resetStatistics()}/></details><details className="pause-settings"><summary>환경 설정 · 조작·감도·화면·사운드</summary><SettingsPanel initialTab="controls"/></details><button className="secondary-button" onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume(true);}}>전체화면 · 키 잠금으로 시작</button><p className="field-note">Ctrl+W 차단은 브라우저·운영체제에 따라 제한됩니다.</p><div className="pause-actions"><button className="hud-inspect-toggle" onClick={()=>setInspectHud(true)}>훈련 정보 살펴보기</button><button onClick={saveDiagnostics}>입력 처리 진단 저장</button><button onClick={()=>runtime.current?.finish()}><RotateCcw size={14}/> 훈련 종료 · 기록 저장</button><button onClick={menu}><LogOut size={14}/> 저장 없이 나가기</button></div><LegalNotice/></div>}</div>}
+        <GraphicsNotice/><EnvironmentCheck runtime={runtime.current}
+          telemetry={telemetry}/><div className="pause-keys"><span><kbd>{movementKeys}</kbd> 이동</span><span><kbd>마우스</kbd> 조준 · 사격</span><span><kbd>{trainingKeyLabel(keys.jump)}</kbd> 점프</span></div>{error&&<div className="inline-notice"><AlertCircle size={16}/>{error}</div>}{telemetry.graphicsReady===false&&telemetry.graphicsPreparation&&<p className="field-note"
+            role="status">그래픽 준비 · {({idle:'대기',compiling:'셰이더 컴파일',warming:'렌더링 경로 예열',gpu:'그래픽 처리 완료 대기',ready:'시작 화면 준비',failed:'다시 준비 필요',
+              disposed:'종료'})[telemetry.graphicsPreparation.stage]} · {(telemetry.graphicsPreparation.elapsedMs/1000).toFixed(1)}초{telemetry.graphicsPreparation.completedPrograms!==null&&telemetry.graphicsPreparation.totalPrograms>0?` · ${telemetry.graphicsPreparation.completedPrograms}/${telemetry.graphicsPreparation.totalPrograms} 프로그램`:''}</p>}<button className="primary-button training-launch"
+                disabled={telemetry.graphicsReady===false} onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume();}}><Play size={17}
+                  fill="currentColor"/>{telemetry.graphicsReady===false?'훈련 그래픽 준비 중…':death?'같은 맵에서 즉시 재시도':started?'훈련 계속하기':'클릭하여 훈련 시작'}</button>{error&&telemetry.graphicsReady===false&&<button className="secondary-button"
+                    onClick={()=>{setError('');
+                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div><MovementPracticePanel settings={settings}
+                        snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
+                          onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
+                            ghostError={telemetry.ghostError}
+                              ghost={runtime.current?.getMovementGhost()??null}/>{review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review}
+                                initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person" onClose={()=>setReview(null)}/></Suspense>}<details className="pause-settings"
+                                  open={mode==='free'}><summary>무기 선택 · 표적 설정</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
+                                    onResetStats={()=>runtime.current?.resetStatistics()}/></details><details className="pause-settings"><summary>환경 설정 · 조작·감도·화면·사운드</summary><SettingsPanel initialTab="controls"/></details><button className="secondary-button"
+                                      onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();
+                                        resume(true);}}>전체화면 · 키 잠금으로 시작</button><p className="field-note">Ctrl+W 차단은 브라우저·운영체제에 따라 제한됩니다.</p><div className="pause-actions"><button className="hud-inspect-toggle"
+                                          onClick={()=>setInspectHud(true)}>훈련 정보 살펴보기</button><button onClick={saveDiagnostics}>입력 처리 진단 저장</button><button onClick={()=>runtime.current?.finish()}><RotateCcw size={14}/> 훈련 종료 · 기록 저장</button><button onClick={menu}><LogOut size={14}/> 저장 없이 나가기</button></div><LegalNotice/></div>}</div>}
     </>}
   </main>;
 }

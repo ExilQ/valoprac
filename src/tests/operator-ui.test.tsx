@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {useApp} from '../app/store';
 import {DEFAULT_SETTINGS} from '../config/settings';
-import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
+import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {LEVEL_IDS,LEVEL_SPECS} from '../config/tactical';
 import {PEEK_ZONES} from '../engine/tactical/complex';
 import {ScopeOverlay} from '../components/ScopeOverlay';

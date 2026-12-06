@@ -48,3 +48,9 @@ test('the usage API is routed to its handler; GPU grants are not served without 
  const grant=await worker.fetch(new Request('https://valoprac.trade/api/gpu/grant',forged),secrets);assert.equal(grant.status,404);assert.doesNotMatch(await grant.text(),/token/i);
  for(const p of ['/api/usage']){const r=await request(p,{method:'POST',body:'{}',headers:{'content-type':'application/json'}});assert.notEqual(r.status,405);assert.notEqual(await r.clone().text(),'not found');}
 });
+test('/favicon.ico points at the SVG icon instead of a 404',async()=>{
+ for(const method of ['GET','HEAD']){const r=await request('/favicon.ico',{method});assert.equal(r.status,301);assert.equal(r.headers.get('location'),'/favicon.svg');assert.equal(r.headers.get('x-content-type-options'),'nosniff');}
+});
+test('Permissions-Policy lists only features Chrome recognises (no console errors)',async()=>{
+ const r=await request('/');assert.doesNotMatch(r.headers.get('permissions-policy'),/bluetooth/);
+});

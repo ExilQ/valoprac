@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {Box3,Ray,Vector3} from 'three';
-import {StaticBroadphase,registerStaticObstacles,staticBroadphaseFor} from '../engine/collision/StaticBroadphase';
+import {registerStaticObstacles,staticBroadphaseFor} from '../engine/collision/StaticBroadphase';
 import {nearestEnvironmentHit,environmentOccluded,type Obstacle} from '../engine/collision/environment';
 import {obstacleRayInterval,traceBallisticRay} from '../engine/collision/Ballistics';
 import {obstaclesFor} from '../engine/tactical/map';

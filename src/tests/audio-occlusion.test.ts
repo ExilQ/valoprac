@@ -27,8 +27,9 @@ describe('I1 audible-only positional occlusion',()=>{
     const{audio,c}=await setup(),query=vi.fn(()=>true);audio.listener({x:2,y:1.64,z:3},.3);audio.setOcclusionResolver(query);
     audio.enemyShot('rifleA',{x:-10,y:1.5,z:-18},0,1);
     expect(query).toHaveBeenCalledWith({x:-10,y:1.5,z:-18},{x:2,y:1.64,z:3});
-    expect(c.filters[0].type).toBe('lowpass');expect(c.filters[0].frequency.value).toBe(AUDIBLE_OCCLUSION.cutoffHz);
-    expect(c.gains.at(-1)!.gain.value).toBeCloseTo(.84*AUDIO_MIX.remoteFireGain*AUDIBLE_OCCLUSION.gain);
+    expect(c.filters[0].type).toBe('lowpass');// 12.56: enemy gunfire keeps more level and treble through cover than other sounds.
+    expect(c.filters[0].frequency.value).toBe(AUDIO_MIX.remoteFireOcclusion.cutoffHz);expect(AUDIO_MIX.remoteFireOcclusion.cutoffHz).toBeGreaterThan(AUDIBLE_OCCLUSION.cutoffHz);
+    expect(c.gains.at(-1)!.gain.value).toBeCloseTo(.84*AUDIO_MIX.remoteFireGain*AUDIO_MIX.remoteFireOcclusion.gain);
     expect(c.panners[0].panningModel).toBe('HRTF');audio.dispose();expect(c.filters[0].disconnected).toBe(true);
   });
   it('refreshes living tails at15Hz and restores an uncovered path without compounded attenuation',async()=>{
@@ -53,6 +54,6 @@ describe('I1 audible-only positional occlusion',()=>{
   for(const backend of['stereo','mono']as const)it(`${backend}: applies distance and cover exactly once and updates through listener movement`,async()=>{
     class Fallback extends Context {createPanner=undefined as unknown as Context['createPanner'];createStereoPanner=backend==='stereo'?()=>{const n=new Node();this.panners.push(n);return n;}:undefined;}
     const{audio,c}=await setup(Fallback);audio.setOcclusionResolver(()=>true);audio.enemyShot('rifleA',{x:18,y:0,z:0},0,1);
-    expect(c.gains.at(-1)!.gain.value).toBeCloseTo(.84*AUDIO_MIX.remoteFireGain*.5*.45);audio.listener({x:9,y:0,z:0},0);expect(c.gains.at(-1)!.gain.value).toBeCloseTo(.84*AUDIO_MIX.remoteFireGain*.45);audio.dispose();
+    expect(c.gains.at(-1)!.gain.value).toBeCloseTo(.84*AUDIO_MIX.remoteFireGain*.5*AUDIO_MIX.remoteFireOcclusion.gain);audio.listener({x:9,y:0,z:0},0);expect(c.gains.at(-1)!.gain.value).toBeCloseTo(.84*AUDIO_MIX.remoteFireGain*AUDIO_MIX.remoteFireOcclusion.gain);audio.dispose();
   });
 });

@@ -7,15 +7,28 @@ import {playerVisibilitySamples} from '../../engine/tactical/DefenderAI';
 import {DEFENDER_STYLES,type DefenderPolicy,type PlayerTempo} from './defenderPolicy';
 import {scenarioEntryGate} from './entryGate';
 import {scenarioRoute} from './templates';
-import {MAX_SCENARIO_BOTS,MAX_SCENARIO_BYTES,SCENARIO_ROUTE_IDS,ScenarioError,type ScenarioDefinition,type ScenarioGeometryReport,type ScenarioRouteId} from './types';
+import {MAX_SCENARIO_BOTS,MAX_SCENARIO_BYTES,SCENARIO_ROUTE_IDS,ScenarioError,type ScenarioDefinition,type ScenarioGeometryReport} from './types';
 import type {Vec3} from '../../engine/types';
 
 const WEAPONS=['rifleA','rifleB','sheriff','operator'];
 function fail(message:string):never{throw new ScenarioError(message);}
 const plain=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
-function object(value:unknown,keys:readonly string[],label:string):Record<string,unknown>{if(!plain(value)||Object.keys(value).length!==keys.length||Object.keys(value).some(k=>!keys.includes(k)))fail(`${label}: 지원하는 필수 항목만 포함하세요.`);return value;}
-function safeTree(value:unknown,depth=0,counter={nodes:0}){if(++counter.nodes>6000||depth>10)fail('시나리오의 중첩 또는 자료 수가 한도를 넘습니다.');if(value===null||typeof value==='boolean')return;if(typeof value==='number'){if(!Number.isFinite(value))fail('모든 수치는 유한해야 합니다.');return;}if(typeof value==='string'){if(value.length>256)fail('문자열이 너무 깁니다.');return;}if(Array.isArray(value)){if(value.length>48)fail('배열이 너무 깁니다.');for(const x of value)safeTree(x,depth+1,counter);return;}if(!plain(value))fail('시나리오는 실행 코드가 없는 자료여야 합니다.');for(const[k,v]of Object.entries(value)){if(['__proto__','constructor','prototype'].includes(k))fail('허용되지 않는 속성입니다.');safeTree(v,depth+1,counter);}}
-function number(value:unknown,min:number,max:number,label:string){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)fail(`${label}: ${min}–${max} 범위의 수치를 사용하세요.`);return value;}
+function object(value:unknown,keys:readonly string[],label:string):Record<string,unknown>{if(!plain(value)||Object.keys(value).length!==keys.length||Object.keys(value).some(k=>!keys.includes(k)))fail(`${label}: 지원하는 필수 항목만 포함하세요.`);
+  return value;}
+function safeTree(value:unknown,depth=0,counter={nodes:0}){if(++counter.nodes>6000||depth>10)fail('시나리오의 중첩 또는 자료 수가 한도를 넘습니다.');
+  if(value===null||typeof value==='boolean')return;
+  if(typeof value==='number'){if(!Number.isFinite(value))fail('모든 수치는 유한해야 합니다.');
+  return;}
+  if(typeof value==='string'){if(value.length>256)fail('문자열이 너무 깁니다.');
+  return;}
+  if(Array.isArray(value)){if(value.length>48)fail('배열이 너무 깁니다.');
+  for(const x of value)safeTree(x,depth+1,counter);
+  return;}
+  if(!plain(value))fail('시나리오는 실행 코드가 없는 자료여야 합니다.');
+  for(const[k,v]of Object.entries(value)){if(['__proto__','constructor','prototype'].includes(k))fail('허용되지 않는 속성입니다.');
+  safeTree(v,depth+1,counter);}}
+function number(value:unknown,min:number,max:number,label:string){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)fail(`${label}: ${min}–${max} 범위의 수치를 사용하세요.`);
+  return value;}
 function choice<T extends string>(value:unknown,values:readonly T[],label:string):T{if(typeof value!=='string'||!values.includes(value as T))fail(`${label}: 지원하지 않는 값입니다.`);return value as T;}
 function recordedMotion(raw:unknown):RecordedMotion {
  const o=object(raw,['source','turns','mirror','points'],'이동 재현');
@@ -26,7 +39,8 @@ function recordedMotion(raw:unknown):RecordedMotion {
   const [x,y,z,crouch]=point;
   const p:MotionPoint=[number(x,-2200,2200,'이동 X'),number(y,-320,320,'이동 높이'),number(z,-2200,2200,'이동 Z'),number(crouch,0,100,'앉기 비율')];
   if(index===0&&(p[0]||p[1]||p[2]))fail('이동 재현은 배치 지점에서 시작해야 합니다.');
-  if(index>0){const last=rawPoints[index-1] as MotionPoint;if(Math.hypot(x-last[0],z-last[2])>125||Math.abs(y-last[1])>32||Math.abs(crouch-last[3])>82)fail('이동 재현의 한 구간이 너무 큽니다. 순간이동이나 끊긴 구간을 제외하세요.');}
+  if(index>0){const last=rawPoints[index-1] as MotionPoint;
+    if(Math.hypot(x-last[0],z-last[2])>125||Math.abs(y-last[1])>32||Math.abs(crouch-last[3])>82)fail('이동 재현의 한 구간이 너무 큽니다. 순간이동이나 끊긴 구간을 제외하세요.');}
   return p;
  });
  const turns=number(o.turns,0,3,'이동 경로 회전');
@@ -56,15 +70,20 @@ function position(raw:unknown,label:string):Vec3{const p=object(raw,['x','y','z'
 const distance=(a:Vec3,b:Vec3)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 export function scenarioLevel(def:Pick<ScenarioDefinition,'template'>):TacticalLevel{const level=levelFor(def.template);if(!level)fail('시나리오 맵이 없습니다.');return level;}
 export function scenarioApproach(def:ScenarioDefinition){const route=scenarioRoute(def.routeId).route;return[{...def.player.position},...route.slice(1).map(p=>({...p}))];}
-function supported(level:TacticalLevel,controller:CollisionController,p:Vec3,radius:number,label:string){const b=level.bounds;if(p.x<b[0]+radius||p.x>b[0]+b[2]-radius||p.z<b[1]+radius||p.z>b[1]+b[3]-radius)fail(`${label}: 맵 경계 밖입니다.`);const v=new Vector3(p.x,p.y,p.z),support=controller.support(v,p.y+.03);if(!support.walkable||Math.abs(support.height-p.y)>.03||!controller.canOccupy(v,1.85,radius))fail(`${label}: 바닥 지지와 몸체 공간이 유효하지 않습니다.`);}
+function supported(level:TacticalLevel,controller:CollisionController,p:Vec3,radius:number,label:string){const b=level.bounds;
+  if(p.x<b[0]+radius||p.x>b[0]+b[2]-radius||p.z<b[1]+radius||p.z>b[1]+b[3]-radius)fail(`${label}: 맵 경계 밖입니다.`);
+  const v=new Vector3(p.x,p.y,p.z),support=controller.support(v,p.y+.03);
+  if(!support.walkable||Math.abs(support.height-p.y)>.03||!controller.canOccupy(v,1.85,radius))fail(`${label}: 바닥 지지와 몸체 공간이 유효하지 않습니다.`);}
 function bodyVisible(level:TacticalLevel,player:ScenarioDefinition['player'],bot:Vec3){
  const source={x:bot.x,y:bot.y+1.68,z:bot.z};
- for(const yaw of [player.yaw,player.yaw+Math.PI/2])for(const crouch of [0,1]){const samples=playerVisibilitySamples({position:player.position,velocity:{x:0,y:0,z:0},eyeHeight:crouch?1.12:1.64,crouch,grounded:true,yaw,pitch:player.pitch});if(samples.some(p=>visibleBetween(level.obstacles,source,p)))return true;}
+ for(const yaw of [player.yaw,player.yaw+Math.PI/2])for(const crouch of [0,1]){const samples=playerVisibilitySamples({position:player.position,velocity:{x:0,y:0,z:0},eyeHeight:crouch?1.12:1.64,crouch,grounded:true,yaw,pitch:player.pitch});
+   if(samples.some(p=>visibleBetween(level.obstacles,source,p)))return true;}
  return false;
 }
 /** Actual map-ray/occupied-volume audit. A sample fraction is not pixel area. */
 export function analyzeScenarioGeometry(def:ScenarioDefinition):ScenarioGeometryReport{
- const level=scenarioLevel(def),controller=new CollisionController(level.obstacles),route=scenarioApproach(def),samples=sampleRoute(route,.1),spawnThreats:string[]=[],revealed=new Set<string>(),newlyExposed:ScenarioGeometryReport['newlyExposed']=[];let maxSimultaneousThreats=0,navigationSamples=0;
+ const level=scenarioLevel(def),controller=new CollisionController(level.obstacles),route=scenarioApproach(def),samples=sampleRoute(route,.1),spawnThreats:string[]=[],revealed=new Set<string>(),newlyExposed:ScenarioGeometryReport['newlyExposed']=[];
+ let maxSimultaneousThreats=0,navigationSamples=0;
  const motionPositions=new Map<string,Vec3[]>();
  const motionCheck=new Vector3();
  if(samples.length>4000)fail('진입 경로 표본이 한도를 넘습니다.');
@@ -98,12 +117,17 @@ export function analyzeScenarioGeometry(def:ScenarioDefinition):ScenarioGeometry
    }
    motionPositions.set(bot.id,exposed);
   }
-  if(bot.movement==='reposition')for(let i=0;i<placements.length;i++)for(let j=i+1;j<placements.length;j++)for(const p of sampleRoute([placements[i],placements[j]],.1)){navigationSamples++;if(navigationSamples>6000)fail('수비수 재배치 경로가 너무 복잡합니다.');supported(level,controller,p,.4,`${bot.id} 재배치 경로`);}
+  if(bot.movement==='reposition')for(let i=0;i<placements.length;i++)for(let j=i+1;j<placements.length;j++)for(const p of sampleRoute([placements[i],placements[j]],.1)){navigationSamples++;
+    if(navigationSamples>6000)fail('수비수 재배치 경로가 너무 복잡합니다.');
+    supported(level,controller,p,.4,`${bot.id} 재배치 경로`);}
  }
  if(spawnThreats.length)fail('시작 위치에서 이미 몸체가 수비수에게 노출됩니다. 엄폐 뒤의 시작 위치를 선택하세요.');
  for(let index=0;index<samples.length;index++){
   const p=samples[index],eye={x:p.x,y:p.y+1.64,z:p.z},visible=def.bots.filter(bot=>(motionPositions.get(bot.id)??[bot.position,...bot.alternatives]).some(q=>visibleBetween(level.obstacles,eye,{x:q.x,y:q.y+1.68,z:q.z}))).map(bot=>bot.id);
-  maxSimultaneousThreats=Math.max(maxSimultaneousThreats,visible.length);const fresh=visible.filter(key=>!revealed.has(key));if(fresh.length)newlyExposed.push({index,bots:fresh});for(const key of visible)revealed.add(key);
+  maxSimultaneousThreats=Math.max(maxSimultaneousThreats,visible.length);
+  const fresh=visible.filter(key=>!revealed.has(key));
+  if(fresh.length)newlyExposed.push({index,bots:fresh});
+  for(const key of visible)revealed.add(key);
  }
  if(revealed.size!==def.bots.length)fail('일부 수비 위치는 선택한 진입 경로에서 드러나지 않습니다. 수비 위치를 다시 배치하세요.');
  if(def.rules.exposurePolicy==='sequential'&&maxSimultaneousThreats>1)fail('순차 진입에서 여러 수비각이 동시에 노출됩니다. 배치를 바꾸거나 교차 사격 규칙을 선택하세요.');

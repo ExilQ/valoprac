@@ -10,7 +10,8 @@ const host=document.getElementById('stage')!,status=document.getElementById('sta
 let renderer:RangeRenderer|null=null,sim:Simulation|null=null;
 (window as unknown as {knifePreview:unknown}).knifePreview={
  async prepare(preset:Settings['graphicsPreset']='high'){
-  renderer?.dispose();const settings={...structuredClone(DEFAULT_SETTINGS),...GRAPHICS_PRESETS[preset],graphicsPreset:preset,autoGraphics:false,renderScale:1,practiceMap:'range' as const,targetCount:3,frameLimit:0,postProcessing:false,ambientOcclusion:false};
+  renderer?.dispose();
+  const settings={...structuredClone(DEFAULT_SETTINGS),...GRAPHICS_PRESETS[preset],graphicsPreset:preset,autoGraphics:false,renderScale:1,practiceMap:'range' as const,targetCount:3,frameLimit:0,postProcessing:false,ambientOcclusion:false};
   sim=new Simulation('free','knife',settings);renderer=new RangeRenderer(host,sim,settings,{recordFrames:false});await renderer.prepare();sim.running=true;
   for(let i=0;i<120;i++)sim.step(1/120,emptyInput());status.textContent='준비 완료';return true;
  },

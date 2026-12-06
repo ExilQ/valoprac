@@ -1,6 +1,7 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
 import type { Behavior, HitZone } from '../types';
@@ -8,13 +9,34 @@ import { SeededRandom } from '../simulation/random';
 export interface HitPart {zone:HitZone;node:Object3D;shape:'sphere'|'box';size:Vector3;inverse:Matrix4;box:Box3;sphere:Sphere}
 const MIXED_PATTERNS=['short','long','reactive','stopGo','wide','crouch'] as const;
 const localRay=new Ray(),localHit=new Vector3(),worldHit=new Vector3(),model=new Matrix4(),modelInverse=new Matrix4();
+/** Fastest a field-agent-5 body turns toward where it looks (rad/s): half a turn in ~0.26 s. */
+export const BODY_TURN_RATE=12;
+
 export class Target {
   root=new Object3D();parts:HitPart[]=[];head!:HitPart;previous=new Vector3();anchor=new Vector3();
   upper=new Object3D();leftHip=new Object3D();rightHip=new Object3D();leftKnee=new Object3D();rightKnee=new Object3D();
   leftArm=new Object3D();rightArm=new Object3D();
   private hitResult:{zone:HitZone;distance:number}={zone:'miss',distance:Infinity};
-  difficulty:'easy'|'normal'|'hard'='normal';enabled=true;scale=1;speedMultiplier=1;health=150;position=new Vector3();velocity=new Vector3();active=true;deadAt=-100;spawnAt=0;generation=0;shotsReceived=0;
+  difficulty:'easy'|'normal'|'hard'='normal';
+  enabled=true;
+  scale=1;
+  speedMultiplier=1;
+  health=150;
+  position=new Vector3();
+  velocity=new Vector3();
+  active=true;
+  deadAt=-100;
+  spawnAt=0;
+  generation=0;
+  shotsReceived=0;
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
+  /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
+   * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
+  gaitPhase=0;gaitClock=0;
+  /** 12.59 (field-agent-5): where the body faces (radians about +Y, 0 = +Z)
+   * and where it wants to face (the player, or a bot's aim). The body turns
+   * at most BODY_TURN_RATE. Omitted from the replay checksum like the gait. */
+  bodyYaw=0;lookYaw:number|null=null;
   constructor(public id:number,public behavior:Behavior,public rng:SeededRandom,readonly characterGeometry:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY){
     const tailored=usesTailoredRig(characterGeometry);
     this.root.add(this.upper,this.leftHip,this.rightHip);
@@ -46,7 +68,26 @@ export class Target {
     const p:HitPart={zone,node,shape,size,inverse:new Matrix4(),box:new Box3(new Vector3(-w/2,-h/2,-d/2),new Vector3(w/2,h/2,d/2)),sphere:new Sphere(new Vector3(),w/2)};
     this.parts.push(p);return p;
   }
-  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);this.previous.copy(this.position);this.anchor.copy(this.position);this.active=true;this.spawnAt=time;this.generation++;this.shotsReceived=0;this.health=150;this.phase=this.rng.range(0,6.28);this.nextChange=time+this.rng.range(0.65,1.5);this.direction=this.rng.next()>0.5?1:-1;this.directionZ=0;this.velocity.set(0,0,0);this.crouch=0;this.changeAt=this.behavior==='appearing'?time:-100;this.reactionRecorded=this.behavior!=='appearing';this.updatePose(time);}
+  spawn(x:number,z:number,time:number,y=0){this.position.set(x,y,z);
+    this.previous.copy(this.position);
+    this.anchor.copy(this.position);
+    this.active=true;
+    this.spawnAt=time;
+    this.gaitPhase=0;
+    this.gaitClock=time;
+    this.bodyYaw=this.lookYaw??0;
+    this.generation++;
+    this.shotsReceived=0;
+    this.health=150;
+    this.phase=this.rng.range(0,6.28);
+    this.nextChange=time+this.rng.range(0.65,1.5);
+    this.direction=this.rng.next()>0.5?1:-1;
+    this.directionZ=0;
+    this.velocity.set(0,0,0);
+    this.crouch=0;
+    this.changeAt=this.behavior==='appearing'?time:-100;
+    this.reactionRecorded=this.behavior!=='appearing';
+    this.updatePose(time);}
   eliminate(time:number){this.active=false;this.deadAt=time;}
   step(time:number,dt:number){
     this.previous.copy(this.position);if(!this.active)return;
@@ -55,7 +96,11 @@ export class Target {
     const moving=pattern!=='stationary'&&pattern!=='appearing';
     const span=this.behavior==='mixed'?2.4:pattern==='short'?.85:pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
     if(moving&&(time>=this.nextChange||Math.abs(this.position.x-this.anchor.x)>span&&this.velocity.x*this.direction>0)){
-      this.direction*=-1;const complexity=BOT_DIFFICULTY[this.difficulty].complexity;this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));this.changeAt=time;this.reactionRecorded=false;
+      this.direction*=-1;
+      const complexity=BOT_DIFFICULTY[this.difficulty].complexity;
+      this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));
+      this.changeAt=time;
+      this.reactionRecorded=false;
       if(['random','reactive','mixed'].includes(this.behavior))this.directionZ=this.rng.range(-.6,.6);
       if(this.behavior==='mixed')this.phase=this.rng.range(0,6);
     }
@@ -65,18 +110,54 @@ export class Target {
     const targetCrouch=pattern==='crouch'&&this.nextChange-time<.35?1:0;
     this.crouch+=Math.sign(targetCrouch-this.crouch)*Math.min(Math.abs(targetCrouch-this.crouch),dt*8);
     desired*=1+(MOVEMENT.crouchModifier-1)*this.crouch;
-    this.velocity.x=approachVelocity(this.velocity.x,desired,dt);let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed:0;if(Math.abs(this.position.z-this.anchor.z)>1&&desiredZ*(this.position.z-this.anchor.z)>0){this.directionZ*=-1;desiredZ*=-1;}this.velocity.z=approachVelocity(this.velocity.z,desiredZ,dt);const speed=Math.hypot(this.velocity.x,this.velocity.z),cap=MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier));if(speed>cap&&speed>0)this.velocity.multiplyScalar(cap/speed);this.position.x+=this.velocity.x*dt;this.position.z+=this.velocity.z*dt;
+    this.velocity.x=approachVelocity(this.velocity.x,desired,dt);
+    let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed:0;
+    if(Math.abs(this.position.z-this.anchor.z)>1&&desiredZ*(this.position.z-this.anchor.z)>0){this.directionZ*=-1;
+      desiredZ*=-1;}
+    this.velocity.z=approachVelocity(this.velocity.z,desiredZ,dt);
+    const speed=Math.hypot(this.velocity.x,this.velocity.z),cap=MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier));
+    if(speed>cap&&speed>0)this.velocity.multiplyScalar(cap/speed);
+    this.position.x+=this.velocity.x*dt;
+    this.position.z+=this.velocity.z*dt;
     this.updatePose(time);
   }
-  updatePose(time:number){
+  /**
+   * Poses the hit rig for `time`. `finalize=false` leaves the world matrices
+   * for the caller, which adjusts joints and updates them once (DefenderAI).
+   * 12.64: per-part inverse matrices are no longer rebuilt here every tick;
+   * nothing reads them (hit tests invert the scaled part matrix themselves)
+   * and they are outside the replay checksum.
+   */
+  updatePose(time:number,finalize=true){
     this.root.position.copy(this.position);this.root.scale.setScalar(this.scale);this.root.rotation.y=0;
+    if(usesDirectionalGait(this.characterGeometry)){this.directionalPose(time,finalize);return;}
     const stride=Math.sin(time*9+this.phase)*Math.min(0.32,Math.hypot(this.velocity.x,this.velocity.z)*0.13);
     this.upper.position.y=-0.43*this.crouch+Math.abs(stride)*0.025;this.upper.rotation.z=stride*0.04;
     this.leftHip.position.y=this.rightHip.position.y= (usesTailoredRig(this.characterGeometry) ? .79 : .63)-0.2*this.crouch;
     this.leftHip.rotation.x=stride-0.7*this.crouch;this.rightHip.rotation.x=-stride-0.7*this.crouch;
     this.leftKnee.rotation.x=Math.max(0,-stride)+1.25*this.crouch;this.rightKnee.rotation.x=Math.max(0,stride)+1.25*this.crouch;
     this.leftArm.rotation.x=-stride*0.6;this.rightArm.rotation.x=stride*0.6;
-    this.root.updateMatrixWorld(true);for(const p of this.parts)p.inverse.copy(p.node.matrixWorld).invert();
+    if(finalize)this.root.updateMatrixWorld(true);
+  }
+  private directionalPose(time:number,finalize:boolean){
+    const dt=Math.min(.05,Math.max(0,time-this.gaitClock));this.gaitClock=time;
+    let vx=this.velocity.x,vz=this.velocity.z;
+    if(usesBodyFacing(this.characterGeometry)){
+      if(this.lookYaw!==null){const delta=Math.atan2(Math.sin(this.lookYaw-this.bodyYaw),Math.cos(this.lookYaw-this.bodyYaw)),turn=BODY_TURN_RATE*dt;
+        this.bodyYaw+=Math.max(-turn,Math.min(turn,delta));
+        this.bodyYaw=Math.atan2(Math.sin(this.bodyYaw),Math.cos(this.bodyYaw));}
+      // The gait works in the body's own axes: +Z forward, +X to its side.
+      const c=Math.cos(this.bodyYaw),s=Math.sin(this.bodyYaw),wx=vx,wz=vz;vx=wx*c-wz*s;vz=wx*s+wz*c;
+    }
+    const speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);
+    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch);
+    if(usesBodyFacing(this.characterGeometry))this.root.rotation.y=this.bodyYaw;
+    this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
+    this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
+    this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);
+    this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;
+    this.leftArm.rotation.x=g.leftArm;this.rightArm.rotation.x=g.rightArm;
+    if(finalize)this.root.updateMatrixWorld(true);
   }
   headPosition(out:Vector3){return out.setFromMatrixPosition(this.head.node.matrixWorld);}
   intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{
@@ -85,7 +166,11 @@ export class Target {
       const p=this.parts[i];if(matrices){if(!matrices[i])continue;model.copy(matrices[i]);}else model.copy(p.node.matrixWorld).scale(p.size);
       modelInverse.copy(model).invert();localRay.copy(ray).applyMatrix4(modelInverse);
       const hit=intersectCharacterPart(localRay,i,localHit,this.characterGeometry);
-      if(hit){worldHit.copy(localHit).applyMatrix4(model);const d=ray.origin.distanceTo(worldHit);if(d<distance-1e-6||(Math.abs(d-distance)<1e-6&&hit.zone==='head')){distance=d;zone=hit.zone;out.copy(worldHit);}}
+      if(hit){worldHit.copy(localHit).applyMatrix4(model);
+        const d=ray.origin.distanceTo(worldHit);
+        if(d<distance-1e-6||(Math.abs(d-distance)<1e-6&&hit.zone==='head')){distance=d;
+        zone=hit.zone;
+        out.copy(worldHit);}}
     }this.hitResult.zone=zone;this.hitResult.distance=distance;return Number.isFinite(distance)?this.hitResult:null;
   }
 }

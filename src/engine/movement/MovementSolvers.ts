@@ -21,7 +21,12 @@ export function solveGroundMovement(v:Vector3,w:WishMovement,p:MovementPhysicsPr
   // low-speed acceleration tick. Neutral braking keeps the full stop scale.
   const stopScale=w.amount>0?Math.min(1,w.speed/p.maxSpeed):1;
   friction(v,dt,p.friction,p.groundStopSpeed*stopScale);
-  if(w.amount>0){const current=v.x*w.x+v.z*w.z,add=Math.min(p.groundAcceleration*w.speed*dt,Math.max(0,w.speed-current));v.x+=w.x*add;v.z+=w.z*add;const speed=Math.hypot(v.x,v.z);if(speed>w.speed&&current>=0){v.x*=w.speed/speed;v.z*=w.speed/speed;}}
+  if(w.amount>0){const current=v.x*w.x+v.z*w.z,add=Math.min(p.groundAcceleration*w.speed*dt,Math.max(0,w.speed-current));
+    v.x+=w.x*add;
+    v.z+=w.z*add;
+    const speed=Math.hypot(v.x,v.z);
+    if(speed>w.speed&&current>=0){v.x*=w.speed/speed;
+    v.z*=w.speed/speed;}}
   return;
  }
  if(w.amount<=0){friction(v,dt,p.friction,0,p.groundDeceleration);return;}
@@ -34,7 +39,10 @@ export function solveGroundMovement(v:Vector3,w:WishMovement,p:MovementPhysicsPr
   // braking-v12: counter-strafing never brakes less than releasing the key.
   const weaker=p.overMaxBraking&&p.friction*speed+p.groundDeceleration>p.counterFriction*speed+p.counterDeceleration;
   friction(v,dt*w.amount,weaker?p.friction:p.counterFriction,0,weaker?p.groundDeceleration:p.counterDeceleration);
-  const across=w.x*(-uz)+w.z*ux;if(Math.abs(across)>1e-9){const add=Math.min(p.groundAcceleration*dt*w.amount*Math.abs(across),w.speed*Math.abs(across));v.x+=-uz*Math.sign(across)*add;v.z+=ux*Math.sign(across)*add;}
+  const across=w.x*(-uz)+w.z*ux;
+  if(Math.abs(across)>1e-9){const add=Math.min(p.groundAcceleration*dt*w.amount*Math.abs(across),w.speed*Math.abs(across));
+    v.x+=-uz*Math.sign(across)*add;
+    v.z+=ux*Math.sign(across)*add;}
   return;
  }
  if(p.overMaxBraking){

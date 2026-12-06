@@ -1,6 +1,6 @@
 {
   "name": "valoprac",
-  "version": "12.0.50",
+  "version": "13.0.1",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -14,6 +14,7 @@
     "test:broker": "node --test infrastructure/pixel-streaming/*.test.mjs",
     "test:core": "node scripts/test-unreal-core.mjs",
     "export:unreal": "node scripts/export-unreal-data.mjs",
+    "export:unreal:maps": "node scripts/export-unreal-maps.mjs",
     "package:unreal": "node scripts/package-unreal.mjs",
     "verify:migration": "node scripts/verify-migration.mjs",
     "test:hosting": "node --test worker/*.test.mjs",
@@ -37,8 +38,8 @@
     "fake-indexeddb": "^6.2.4",
     "tailwindcss": "^4.1.14",
     "typescript": "^5.9.3",
-    "vite": "^6.4.0",
-    "vitest": "^3.2.4",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12",
     "wrangler": "4.168.0"
   },
   "engines": {

@@ -33,7 +33,16 @@ export interface FlashCue {
  movementOnset:number|null;maximumTurnDegrees:number;completionTime:number|null;
  success:boolean|null;
 }
-export interface WarmupReport {appearances:number;escaped:number;eliminations:number;shots:number;hits:number;headshots:number;hitAccuracy:number;firstTargetAt:number|null;targetActive:boolean;nextTargetAt:number|null;}
+export interface WarmupReport {appearances:number;
+  escaped:number;
+  eliminations:number;
+  shots:number;
+  hits:number;
+  headshots:number;
+  hitAccuracy:number;
+  firstTargetAt:number|null;
+  targetActive:boolean;
+  nextTargetAt:number|null;}
 export interface FlashReport {cues:number;successes:number;failures:number;successRate:number;meanOnsetSeconds:number|null;meanCompletionSeconds:number|null;events:FlashCue[];active:FlashCue|null;}
 export interface ExerciseReport {
  schema:1;version:string;kind:ExerciseKind;durationSeconds:60;elapsedSeconds:number;completed:boolean;score:number;

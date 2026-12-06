@@ -7,6 +7,8 @@ export interface MapCourse {
  palette:readonly [number,number,number];cell:number;height:number;entryYaw:number;rows:readonly string[];
  /** Present on the fundamentals maps; absent on the tactical course maps. */
  drill?:FundamentalsDrillKind;skill?:string;
+ /** 12.53: the 1:1 duel arena (one bot, automatic rounds); not listed with the tactical courses. */
+ duel?:true;
 }
 // Each plan is independently drawn. Rows run north to south; the builder adds the perimeter.
 // # wall, * landmark base, + cover, S start, A-G/I-R target positions (H is the deck),
@@ -104,7 +106,7 @@ export const MAP_COURSES = [
    '.............',
   ]},
  {id:"pearl",title:"돔 회랑",description:"돔 아래 타일 광장과 굽은 골목이 긴 해저 회랑에 이어집니다.",
-  style:"urban",landmark:"dome",wall:"plasteredConcrete",floor:"stone",palette:[0xb4d1cd,0x527989,0xc0a472],cell:4.8,height:1.9,entryYaw:-5,rows:[
+  style:"urban",landmark:"dome",wall:"plasteredConcrete",floor:"stone",palette:[0xb4d1cd,0x628c9b,0xc0a472],cell:4.8,height:1.9,entryYaw:-5,rows:[
    '.A...#.....B.',
    '..+#.#.###...',
    '##.#...#.+.#.',
@@ -128,7 +130,7 @@ export const MAP_COURSES = [
    '.........S.....',
   ]},
  {id:"sunset",title:"시장 교차로",description:"상가와 차고 사이의 교차로를 지나 낮은 시장 가판대를 돌아갑니다.",
-  style:"urban",landmark:"marquee",wall:"brick",floor:"rawConcrete",palette:[0xe3b79c,0x986d68,0x5ba8a1],cell:4.6,height:2,entryYaw:-15,rows:[
+  style:"urban",landmark:"marquee",wall:"brick",floor:"rawConcrete",palette:[0xe3b79c,0xb07f74,0x5ba8a1],cell:4.6,height:2,entryYaw:-15,rows:[
    '...A...#..B..',
    '.#..+..#....#',
    '.###...#.##..',
@@ -218,7 +220,7 @@ export const MAP_COURSES = [
    'G.....*...N',
   ]},
  {id:"fd-micro",title:"미세조정 레인",description:"25~36미터 떨어진 세 레인에서 작게 좌우로 움직이는 머리를 미세하게 따라가 맞힙니다.",
-  skill:"미세조정",drill:"micro",style:"facility",landmark:"reactor",wall:"paintedMetal",floor:"rawConcrete",palette:[0xcfd6d9,0x50707a,0x4fb0a6],cell:3.6,height:2.2,entryYaw:0,rows:[
+  skill:"미세조정",drill:"micro",style:"facility",landmark:"reactor",wall:"paintedMetal",floor:"rawConcrete",palette:[0xcfd6d9,0x567781,0x4fb0a6],cell:3.6,height:2.2,entryYaw:0,rows:[
    'A.I.#.B.#.J.C',
    '....#...#....',
    '.D..#.+.#..E.',
@@ -231,8 +233,27 @@ export const MAP_COURSES = [
    '*............',
    '......S......',
   ]},
+ {id:"duel",title:"1:1 결투장",description:"서로 보이지 않는 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 맞붙고, 교전 습관을 분석합니다.",
+  duel:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd9d4cb,0x5d7a82,0xd9773f],cell:2.2,height:2.2,entryYaw:20,rows:[
+   // Mirrored: each side starts behind its own wall; the central pillar blocks
+   // the straight line, so a 1-2 m step left or right starts the fight.
+   '.........',
+   '...A.....',
+   '.##...+..',
+   '.........',
+   '..+...+..',
+   '....#....',
+   '..+...+..',
+   '.........',
+   '..+...##.',
+   '.....S...',
+   '*........',
+  ]},
 ] as const satisfies readonly MapCourse[];
-export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course));
+export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
+/** 12.53 duel arenas. */
+export const DUEL_COURSES=MAP_COURSES.filter(course=>'duel' in course);
+export const isDuelMap=(map:string)=>DUEL_COURSES.some(course=>course.id===map);
 export const FUNDAMENTAL_COURSES=MAP_COURSES.filter((course):course is Extract<typeof MAP_COURSES[number],{drill:FundamentalsDrillKind}>=>'drill' in course);
 export type CourseId=typeof MAP_COURSES[number]['id'];
 const coursesById=new Map<string,typeof MAP_COURSES[number]>(MAP_COURSES.map(course=>[course.id,course]));

@@ -1,4 +1,5 @@
 #include "ValopracPawn.h"
+#include "ValopracNative.h"
 #include "TrainingTarget.h"
 #include "RangeGeometry.h"
 #include "GeneratedProfiles.h"
@@ -28,6 +29,13 @@ void AValopracPawn::BeginPlay(){Super::BeginPlay();LastContact=FPlatformTime::Se
  Movement.config=valoprac::movementProfile();Capsule->SetCapsuleRadius(float(Movement.config.radius*100));for(int I=0;I<3;I++)Weapons.emplace_back(valoprac::profile(I),Seed+I*907);MeshData=Read(TEXT("weapon-meshes.json"));Bridge->OnInputEvent.AddDynamic(this,&AValopracPawn::Command);
  SetActorLocation({-500,0,92.5});for(auto Id:Ids)for(auto Action:{TEXT("fire"),TEXT("reload"),TEXT("equip"),TEXT("elimination")}){FString Name=FString(Id)+TEXT("_")+Action;Sounds.Add(Name,LoadObject<USoundBase>(nullptr,*(TEXT("/Game/Audio/")+Name+TEXT(".")+Name)));}
  BuildWeapon();ResetTargets();if(auto* PC=Cast<APlayerController>(GetController())){PC->bShowMouseCursor=false;PC->SetInputMode(FInputModeGameOnly());}
+ // Native client (12.50): a local session with a browser profile starts immediately
+ // with the browser's sensitivity, field of view, weapon and map spawn.
+ if(Session==TEXT("local")){const FValopracProfile Profile=ValopracNative::LoadProfile();if(Profile.bLoaded){
+  Sensitivity=Profile.Sensitivity;AdsSensitivity=Profile.AdsSensitivity;Fov=Profile.FieldOfView;if(Camera)Camera->SetFieldOfView(float(Fov));
+  Switch(Profile.Weapon==TEXT("rifleB")?1:Profile.Weapon==TEXT("sheriff")?2:0);
+  FValopracMap Map;FString Error;if(Profile.Map!=TEXT("range")&&ValopracNative::LoadMap(Profile.Map,Map,Error)){SetActorLocation(Map.Spawn+FVector(0,0,92.5));Yaw=Map.SpawnYaw;}
+  Paused=false;Send();}}
 }
 void AValopracPawn::SetupPlayerInputComponent(UInputComponent* C){Super::SetupPlayerInputComponent(C);C->BindKey(EKeys::LeftMouseButton,IE_Pressed,this,&AValopracPawn::FireDown);C->BindKey(EKeys::LeftMouseButton,IE_Released,this,&AValopracPawn::FireUp);C->BindKey(EKeys::RightMouseButton,IE_Pressed,this,&AValopracPawn::AdsDown);C->BindKey(EKeys::RightMouseButton,IE_Released,this,&AValopracPawn::AdsUp);C->BindKey(EKeys::One,IE_Pressed,this,&AValopracPawn::SelectOne);C->BindKey(EKeys::Two,IE_Pressed,this,&AValopracPawn::SelectTwo);C->BindKey(EKeys::Three,IE_Pressed,this,&AValopracPawn::SelectThree);C->BindKey(EKeys::Escape,IE_Pressed,this,&AValopracPawn::OpenMenu);}
 void AValopracPawn::ClearInput(){Input=valoprac::Input();AdsToggled=false;}

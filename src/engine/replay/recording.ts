@@ -2,10 +2,13 @@ import type {Simulation} from '../simulation/Simulation';
 import type {InputState,Settings,WeaponId} from '../types';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {isMovementAction} from '../../training/movementTools/types';
-import {replayCompatibility,replayOutcome,simulationChecksum} from './integrity';
+import {checksumPieces,replayCompatibility,replayOutcome,TextHash} from './integrity';
 import {MAX_REPLAY_COMMANDS,MAX_REPLAY_SECONDS,REPLAY_FIXED_DT,ReplayError,packInput,type ReplayCheckpoint,type ReplayCommand,type ReplayEvent,type ReplayHeader,type ReplayRecording} from './types';
 
 const copy=<T>(value:T):T=>structuredClone(value);
+/** UTF-16 code units of checkpoint text hashed per simulation step (120 Hz): ~0.05 ms. */
+export const HASH_CHARS_PER_STEP=60_000;
+interface CheckpointHash {checkpoint:ReplayCheckpoint;pieces:string[];piece:number;offset:number;hash:TextHash}
 type Callable=(...args:never[])=>unknown;
 /** A single ordered command stream around the existing authority. Look remains
  * immediate; recording merely appends values. Compression never runs here. */
@@ -13,10 +16,11 @@ export class ReplayRecorder {
  private commands:ReplayCommand[]=[];private checkpoints:ReplayCheckpoint[]=[];private events:ReplayEvent[]=[];
  private depth=0;private stopped=false;private failure:string|null=null;private originals=new Map<string,Callable>();
  private terminal:ReplayRecording|null|undefined;
+ private hashing:CheckpointHash[]=[];
  private readonly header:ReplayHeader;private previousCapture:typeof this.simulation.renderedTargets.onCapture;
  constructor(readonly simulation:Simulation){
   if(simulation.ticks!==0||simulation.renderedTargets.size!==0)throw new ReplayError('리플레이는 새 훈련의 첫 입력 전에 기록을 시작해야 합니다.');
-  this.header={...replayCompatibility(simulation.rules,simulation.characterGeometry,simulation.practiceMap),createdAt:Date.now(),fixedHz:120,map:simulation.practiceMap,physics:simulation.movement.profile.id+(simulation.movement.profile.preset?'/'+simulation.movement.profile.preset:''),seed:simulation.settings.seed,initial:{mode:simulation.mode,weapon:simulation.weaponId,settings:copy(simulation.settings),attached:simulation.renderedTargets.isAttached,options:copy(validateSessionOptions(simulation.options))}};
+  this.header={...replayCompatibility(simulation.rules,simulation.characterGeometry,simulation.practiceMap,simulation.math),createdAt:Date.now(),fixedHz:120,map:simulation.practiceMap,physics:simulation.movement.profile.id+(simulation.movement.profile.preset?'/'+simulation.movement.profile.preset:''),seed:simulation.settings.seed,initial:{mode:simulation.mode,weapon:simulation.weaponId,settings:copy(simulation.settings),attached:simulation.renderedTargets.isAttached,options:copy(validateSessionOptions(simulation.options))}};
   this.previousCapture=simulation.renderedTargets.onCapture;
   simulation.renderedTargets.onCapture=(frame,provenance)=>{
    this.previousCapture?.(frame,provenance);if(this.stopped||this.failure)return;
@@ -65,14 +69,44 @@ export class ReplayRecorder {
      if(s.movement.jumpSerial>before.jumps)this.mark('jump','점프');
      if(s.movement.landingSerial>before.landings)this.mark('landing','착지');
      if((s.exercise?.cueSerial??0)>before.cue)this.mark('cue','회피 신호');
-     if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent;this.mark('turn',cue?.success?'회피 성공':'회피 미완료',Math.min(s.time,cue?.completionTime??cue?.deadline??s.time));}
-     if(name==='step'&&s.ticks!==before.tick&&s.ticks>0&&s.ticks%120===0)this.checkpoint();
+     if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent;
+       this.mark('turn',cue?.success?'회피 성공':'회피 미완료',Math.min(s.time,cue?.completionTime??cue?.deadline??s.time));}
+     if(name==='step'&&s.ticks!==before.tick){this.drainHashes(HASH_CHARS_PER_STEP);if(s.ticks>0&&s.ticks%120===0)this.checkpoint();}
     }
-    if(outer&&!this.failure&&!this.stopped){if(name==='switchWeapon')this.mark('weapon','무기 변경');if(name==='configure')this.mark('settings','설정 변경');if(name==='trainingAction')this.mark('movement','이동 연습 도구');}
+    if(outer&&!this.failure&&!this.stopped){if(name==='switchWeapon')this.mark('weapon','무기 변경');
+      if(name==='configure')this.mark('settings','설정 변경');
+      if(name==='trainingAction')this.mark('movement','이동 연습 도구');}
    }
   }) as Callable;
  }
- private checkpoint(){this.checkpoints.push({command:this.commands.length,tick:this.simulation.ticks,checksum:simulationChecksum(this.simulation)});}
+ /**
+  * 12.64: a checkpoint captures its checksum text at the checkpoint tick (cheap:
+  * shot JSON is cached, see integrity.checksumPieces) but hashes it over the
+  * following steps, HASH_CHARS_PER_STEP code units each. The text of a long
+  * session is ~3 M code units, so hashing it inside one tick stalled that
+  * frame by several milliseconds once a second. The checksum is the same value
+  * simulationChecksum returns at that tick; it is complete before any copy
+  * leaves the recorder (snapshot drains the queue).
+  */
+ private checkpoint(){
+  const checkpoint:ReplayCheckpoint={command:this.commands.length,tick:this.simulation.ticks,checksum:''},pieces:string[]=[];
+  checksumPieces(this.simulation,piece=>{if(piece.length)pieces.push(piece);});
+  this.checkpoints.push(checkpoint);this.hashing.push({checkpoint,pieces,piece:0,offset:0,hash:new TextHash()});
+ }
+ private drainHashes(budget:number){
+  // A backlog beyond one checkpoint (very long texts) is finished at once.
+  while(this.hashing.length>1)budget=this.hashOne(this.hashing[0],Infinity);
+  while(this.hashing.length&&budget>0)budget=this.hashOne(this.hashing[0],budget);
+ }
+ private hashOne(job:CheckpointHash,budget:number){
+  while(job.piece<job.pieces.length&&budget>0){
+   const text=job.pieces[job.piece],end=Math.min(text.length,job.offset+budget);
+   job.hash.add(text,job.offset,end);budget-=end-job.offset;job.offset=end;
+   if(job.offset>=text.length){job.piece++;job.offset=0;}
+  }
+  if(job.piece>=job.pieces.length){job.checkpoint.checksum=job.hash.digest();job.pieces.length=0;this.hashing.shift();}
+  return budget;
+ }
  /** An immutable snapshot is also suitable for a movement-attempt segment.
   * Its final control command belongs to the copy, never to the continuing run. */
  snapshot():ReplayRecording|null{
@@ -81,6 +115,7 @@ export class ReplayRecorder {
   if(this.failure)return null;
   try{
    if(this.commands.length>=MAX_REPLAY_COMMANDS||this.simulation.time>MAX_REPLAY_SECONDS){this.fail('리플레이 기록 한도에 도달했습니다. 훈련은 계속할 수 있습니다.');return null;}
+   this.drainHashes(Infinity);
    const s=this.simulation,commands=copy(this.commands),checkpoints=copy(this.checkpoints),events=copy(this.events);
    // A timed finish is called inside Simulation.step, before the wrapper's
    // ordinary event collection. Include that last real shot/kill without delay.
@@ -88,7 +123,11 @@ export class ReplayRecorder {
    // detail journals, including frequent movement-ghost snapshots.
    const seen=new Map<ReplayEvent['kind'],Set<number>>();
    for(const event of events){let times=seen.get(event.kind);if(!times){times=new Set();seen.set(event.kind,times);}times.add(event.time);}
-   const add=(kind:ReplayEvent['kind'],time:number,label:string)=>{let times=seen.get(kind);if(!times){times=new Set();seen.set(kind,times);}if(!times.has(time)){times.add(time);events.push({time,kind,label});}};
+   const add=(kind:ReplayEvent['kind'],time:number,label:string)=>{let times=seen.get(kind);
+     if(!times){times=new Set();
+     seen.set(kind,times);}
+     if(!times.has(time)){times.add(time);
+     events.push({time,kind,label});}};
    for(const shot of s.shots)add('shot',shot.timestamp,shot.hit==='head'?'헤드샷 사격':'사격');for(const kill of s.kills)add('kill',kill.timestamp,'표적 제거');
    if(s.exposure.death)add('death',s.exposure.death.time,'플레이어 사망');
    for(const cue of s.exercise?.snapshot().flash?.events??[]){add('cue',cue.cueTime,'회피 신호');add('turn',Math.min(s.time,cue.completionTime??cue.deadline),cue.success?'회피 성공':'회피 미완료');}
@@ -108,6 +147,6 @@ export class ReplayRecorder {
  }
  dispose(){
   const sim=this.simulation as unknown as Record<string,Callable>;for(const[name,original]of this.originals)sim[name]=original;
-  this.simulation.renderedTargets.onCapture=this.previousCapture;this.stopped=true;
+  this.simulation.renderedTargets.onCapture=this.previousCapture;this.stopped=true;this.hashing.length=0;
  }
 }

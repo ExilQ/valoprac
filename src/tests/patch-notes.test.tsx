@@ -12,7 +12,8 @@ describe('Readable, searchable patch history',()=>{
   for(const entry of [...entries].reverse()){
    if(major.includes(entry)){
     majorNumber++;
-    minorNumber=0;
+    // A series opens at X.00, or at X.01 when it has no X.00 (13.01).
+    minorNumber=entry.version.endsWith('.01')?1:0;
    }else{
     minorNumber++;
    }

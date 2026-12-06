@@ -28,7 +28,8 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{
- const route=scenarioRoute(routeId);return{schema:1,id:`route-${routeId}`,title:route.title,template:route.template,routeId,seed:1947,player:{position:clone(route.spawn),yaw:route.yaw,pitch:0,weapon:route.recommended},bots:clone(route.primaryBots),rules:{difficulty:route.difficulty==='입문'?'beginner':route.difficulty==='고급'?'advanced':'normal',combatMode:'gunfight',duration:null,exposureLimit:3,randomSpawns:false,infiniteReserve:true,autoReload:true,exposurePolicy:'sequential'}};
+ const route=scenarioRoute(routeId);
+ return{schema:1,id:`route-${routeId}`,title:route.title,template:route.template,routeId,seed:1947,player:{position:clone(route.spawn),yaw:route.yaw,pitch:0,weapon:route.recommended},bots:clone(route.primaryBots),rules:{difficulty:route.difficulty==='입문'?'beginner':route.difficulty==='고급'?'advanced':'normal',combatMode:'gunfight',duration:null,exposureLimit:3,randomSpawns:false,infiniteReserve:true,autoReload:true,exposurePolicy:'sequential'}};
 }
 
 export function createHeadlineScenario():ScenarioDefinition {

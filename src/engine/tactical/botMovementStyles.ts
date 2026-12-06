@@ -61,7 +61,10 @@ export interface StyleWorld {
   /** Clear line from a bot head point to a point. */
   clear(a:Vec3,b:Vec3):boolean;
 }
-export interface StyleBody {position:{x:number;y:number;z:number;set(x:number,y:number,z:number):unknown};velocity:{x:number;y:number;z:number;set(x:number,y:number,z:number):unknown};crouch:number;anchor:Vec3;}
+export interface StyleBody {position:{x:number;y:number;z:number;set(x:number,y:number,z:number):unknown};
+  velocity:{x:number;y:number;z:number;set(x:number,y:number,z:number):unknown};
+  crouch:number;
+  anchor:Vec3;}
 export interface StyleContext {time:number;dt:number;runSpeed:number;rng:{next():number;range(a:number,b:number):number};
   /** Bot's held direction (unit, xz). */face:Vec3;
   /** Last observed or heard player position (null when unknown). */known:Vec3|null;seen:boolean;
@@ -94,7 +97,8 @@ export class BotMovementController {
   private axis(face:Vec3){return{x:-face.z,z:face.x};}
   private init(body:StyleBody,ctx:StyleContext,world:StyleWorld){
     this.initialized=true;this.origin={...body.anchor};const lat=this.axis(ctx.face),probe={x:body.anchor.x+ctx.face.x*10,y:body.anchor.y+1.4,z:body.anchor.z+ctx.face.z*10};
-    const hiddenAt=(side:number,d:number)=>{const p={x:body.anchor.x+lat.x*side*d,y:body.anchor.y,z:body.anchor.z+lat.z*side*d};return world.standing(p)&&world.ground(p.x,p.z,p.y)!==null&&!world.clear({x:p.x,y:p.y+1.55,z:p.z},probe);};
+    const hiddenAt=(side:number,d:number)=>{const p={x:body.anchor.x+lat.x*side*d,y:body.anchor.y,z:body.anchor.z+lat.z*side*d};
+      return world.standing(p)&&world.ground(p.x,p.z,p.y)!==null&&!world.clear({x:p.x,y:p.y+1.55,z:p.z},probe);};
     // Nearest side that hides the bot from the held angle, up to two metres away.
     // Both sides hidden (a doorway or a gap between boxes): either side is cover, pick one.
     this.cover=0;for(const d of COVER_SEARCH){const left=hiddenAt(-1,d),right=hiddenAt(1,d);if(left||right){this.cover=left&&right?(ctx.rng.next()<.5?-1:1):left?-1:1;this.coverDistance=d;break;}}
@@ -105,7 +109,13 @@ export class BotMovementController {
     const s=this.style,lat=this.axis(ctx.face),t=ctx.time;
     const lateral=(body.position.x-this.origin.x)*lat.x+(body.position.z-this.origin.z)*lat.z;
     // Phase changes use only what the bot perceives (seen / known), never a hidden player position.
-    if(ctx.seen){this.lostAt=-1;if(this.phase!=='fight'){this.phase='fight';this.moving=false;this.caneState='strafe';this.lastHit=null;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);this.jiggle=false;}}
+    if(ctx.seen){this.lostAt=-1;
+      if(this.phase!=='fight'){this.phase='fight';
+      this.moving=false;
+      this.caneState='strafe';
+      this.lastHit=null;
+      this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);
+      this.jiggle=false;}}
     else if(this.phase==='fight'){if(this.lostAt<0)this.lostAt=t;if(t-this.lostAt>.8){this.phase='return';this.lostAt=-1;}}
     let wishLateral=0,wishForward=0;
     const home=this.cover*this.coverDistance,toHome=Math.abs(lateral-home)>.06?Math.sign(home-lateral):0,outward=this.cover?-this.cover:this.dir;
@@ -114,7 +124,9 @@ export class BotMovementController {
       if(t>=this.until&&!toHome){this.phase='peek';this.moving=true;this.dir=outward;
         this.jiggle=this.jigglesLeft>0;this.segmentEnds=t+(this.jiggle?ctx.rng.range(s.strafe[0],s.strafe[1]):s.peek/Math.max(.5,ctx.runSpeed)+.12);}
     }else if(this.phase==='peek'){
-      if(this.moving){wishLateral=this.dir;if(t>=this.segmentEnds||Math.abs(lateral-home)>=s.peek){this.moving=false;this.segmentEnds=t+(this.jiggle?s.stop[0]*.5:ctx.rng.range(s.stop[0],s.stop[1])+.4);}}
+      if(this.moving){wishLateral=this.dir;
+        if(t>=this.segmentEnds||Math.abs(lateral-home)>=s.peek){this.moving=false;
+        this.segmentEnds=t+(this.jiggle?s.stop[0]*.5:ctx.rng.range(s.stop[0],s.stop[1])+.4);}}
       else if(t>=this.segmentEnds){this.phase='return';}
     }else if(this.phase==='fight'&&s.pattern==='cane'){
       // Fast ADAD that reverses through zero speed (taps land in the deadzone), crouch taps on
@@ -124,7 +136,12 @@ export class BotMovementController {
       if(this.caneState==='spray'){
         wishLateral=0;this.moving=false;
         if(this.lastHit===false){this.misses++;this.lastHit=null;}else if(this.lastHit){this.misses=0;this.lastHit=null;}
-        if(t>=this.segmentEnds||this.misses>=2){this.caneState='strafe';this.misses=0;this.moving=true;this.segmentStart=t;this.dir=-this.dir;this.segmentEnds=t+ctx.rng.range(s.strafe[0],s.strafe[1]);}
+        if(t>=this.segmentEnds||this.misses>=2){this.caneState='strafe';
+          this.misses=0;
+          this.moving=true;
+          this.segmentStart=t;
+          this.dir=-this.dir;
+          this.segmentEnds=t+ctx.rng.range(s.strafe[0],s.strafe[1]);}
       }else{
         if(this.lastHit&&near){this.caneState='spray';this.lastHit=null;this.misses=0;this.moving=false;this.crouchUntil=-1;
           this.sprayBurst=Math.round(ctx.rng.range(s.spray!.burst[0],s.spray!.burst[1]));this.segmentEnds=t+ctx.rng.range(s.spray!.seconds[0],s.spray!.seconds[1]);}
@@ -138,7 +155,12 @@ export class BotMovementController {
       if(this.moving){wishLateral=this.dir;
         const pastLeash=Math.sign(lateral)===this.dir&&Math.abs(lateral)>=s.leash,minimum=t>=this.segmentStart+Math.max(.12,s.strafe[0]);
         if(s.pattern==='tapWide'){
-          if(t>=this.segmentEnds||pastLeash){this.moving=false;this.stopCount++;const tap=this.tapStep===0;this.tapStep=tap?1:3;const w=!tap&&s.wide?s.wide.stop:s.stop;this.segmentEnds=t+ctx.rng.range(w[0],w[1]);}
+          if(t>=this.segmentEnds||pastLeash){this.moving=false;
+            this.stopCount++;
+            const tap=this.tapStep===0;
+            this.tapStep=tap?1:3;
+            const w=!tap&&s.wide?s.wide.stop:s.stop;
+            this.segmentEnds=t+ctx.rng.range(w[0],w[1]);}
         }else if(t>=this.segmentEnds||pastLeash||ctx.wantsShot&&minimum){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);}
         if(this.tapStep===1){this.tapShot=false;this.slowSince=-1;this.segmentEnds=t+TAP_MAX_SECONDS;}
       }else if(s.pattern==='tapWide'&&this.tapStep===1&&t<this.segmentEnds){
@@ -183,7 +205,10 @@ export class BotMovementController {
     const cap=ctx.runSpeed*(body.crouch>.5?BOT_KINEMATICS.crouchSpeed:1),fx=ctx.face.x,fz=ctx.face.z;
     let wx=lat.x*wishLateral*cap+fx*wishForward*cap,wz=lat.z*wishLateral*cap+fz*wishForward*cap;const wl=Math.hypot(wx,wz);if(wl>cap){wx*=cap/wl;wz*=cap/wl;}
     const vx=body.velocity.x,vz=body.velocity.z,dx=wx-vx,dz=wz-vz,dl=Math.hypot(dx,dz);
-    if(dl>1e-9){const opposing=vx*wx+vz*wz<0,slowing=Math.hypot(wx,wz)<Math.hypot(vx,vz);const rate=opposing?BOT_KINEMATICS.counterBraking:slowing?BOT_KINEMATICS.braking:BOT_KINEMATICS.acceleration;const k=Math.min(1,rate*ctx.dt/dl);body.velocity.set(vx+dx*k,0,vz+dz*k);}
+    if(dl>1e-9){const opposing=vx*wx+vz*wz<0,slowing=Math.hypot(wx,wz)<Math.hypot(vx,vz);
+      const rate=opposing?BOT_KINEMATICS.counterBraking:slowing?BOT_KINEMATICS.braking:BOT_KINEMATICS.acceleration;
+      const k=Math.min(1,rate*ctx.dt/dl);
+      body.velocity.set(vx+dx*k,0,vz+dz*k);}
     const nx=body.position.x+body.velocity.x*ctx.dt,nz=body.position.z+body.velocity.z*ctx.dt,ny=world.ground(nx,nz,body.position.y);
     if(ny!==null&&world.standing({x:nx,y:ny,z:nz})){body.position.set(nx,ny,nz);}
     else{body.velocity.set(0,0,0);if(this.moving){this.moving=false;this.segmentEnds=t+s.stop[0];}this.dir=-this.dir;}

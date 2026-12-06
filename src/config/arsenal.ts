@@ -1,7 +1,7 @@
 import type {ReferenceSpread} from './valorantReference';
 
 /**
- * 12.50 arsenal: every VALORANT firearm beyond the original four.
+ * 13.01 arsenal: every VALORANT firearm beyond the original four.
  *
  * Official values come from the VALORANT Wiki weapon pages (wiki.playvalorant.com,
  * read 2026-12-06): cost, fire mode and rate, alternate fire, magazine, reserve,
@@ -9,9 +9,9 @@ import type {ReferenceSpread} from './valorantReference';
  * per-range head/body/leg damage, pellets and the "Spread values" tables.
  * Recoil curves and bloom pacing are not published; they are this trainer's
  * provisional designs per weapon class (marked `provisional` in the docs).
- * See docs/ARSENAL_12.50.md.
+ * See docs/ARSENAL_13.01.md.
  *
- * Kept apart from WEAPONS so recordings made before 12.50 keep their
+ * Kept apart from WEAPONS so recordings made before 13.01 keep their
  * calibration fingerprint; rules arsenal-v14 add these profiles.
  */
 export type ArsenalId='classic'|'shorty'|'frenzy'|'ghost'|'bandit'|'stinger'|'spectre'|'bucky'|'judge'|'bulldog'|'guardian'|'warden'|'marshal'|'outlaw'|'ares'|'odin';

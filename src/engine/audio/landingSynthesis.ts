@@ -1,6 +1,5 @@
 import type {FootstepMaterial} from '../footsteps/Footsteps';
 import {Rng,band,biquad,envelope,fadeEdges,glideTone,mixInto,modal,noise,normalize,samplesFor,scale} from './dsp';
-import type {Pcm} from './dsp';
 import {FLOORS} from './footstepSynthesis';
 
 /** Original landing (12.24): both feet in quick succession, a heavier body

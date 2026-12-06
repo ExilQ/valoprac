@@ -1,3 +1,6 @@
+import {DuelHud} from './DuelReport';
+/** Seconds of play after which the control-hint strip fades out. */
+export const HINT_FADE_SECONDS=12;
 import {useState} from 'react';
 import {MovementProfileStatus,MovementPhysicsDiagnostics,MovementPhysicsDetails} from './MovementPhysicsFeedback';
 import {HopFeedback,WallbangFeedback,CombatDiagnostics} from './MechanicsFeedback';
@@ -5,13 +8,14 @@ import {COMBAT_MODE_LABELS} from './CombatControls';
 import {PeekingFeedback} from './PeekingFeedback';
 import type {Runtime,Telemetry} from '../engine/Runtime';
 import type {Mode,WeaponId,Settings} from '../engine/types';
-import {WEAPONS,KNIFE_SKINS,SIDEARM,slotOf, ALL_WEAPONS} from '../config/weapons';
+import {KNIFE_SKINS,slotOf, ALL_WEAPONS} from '../config/weapons';
 import {loadKnifeSkin} from '../config/weaponFinishes';
 import {useApp} from '../app/store';
 import {trainingTitle,trainingTimed,scenarioTitleIsLiteral,trainingKeyLabel} from './trainingPresentation';
 import {FootstepHUD} from './FootstepHUD';
 import {GameplayDiagnostics} from './GameplayDiagnostics';
 import {LiveRecoil} from './LiveRecoil';
+import {VITALS,VITALS_TOTAL,displayVitals} from '../engine/combat/vitals';
 import './precisionHud.css';
 
 export type HudRuntime=Pick<Runtime,'simulation'|'input'>;
@@ -59,12 +63,16 @@ function Magazine({weapon,settings,telemetry}:{weapon:WeaponId;settings:Settings
  </div>;
 }
 
-function HealthGauge({health}:{health:number}) {
- const value=Math.min(150,Math.max(0,Math.round(health)));
- return <div className="health-hud" data-health-state={value<=50?'low':'ready'}>
-  <div><span>체력</span><strong>{value}<small> / 150</small></strong></div>
-  <div className="health-hud-meter" role="meter" aria-label="현재 체력" aria-valuemin={0} aria-valuemax={150} aria-valuenow={value}>
-   <i style={{width:`${value/150*100}%`}}/>
+/** 12.56 VALORANT-style vitals: shield (up to 50) beside health (up to 100). */
+function HealthGauge({health,lastHit}:{health:number;lastHit:number}) {
+ const total=Math.min(VITALS_TOTAL,Math.max(0,health)),{health:hp,shield}=displayVitals(total);
+ return <div className="health-hud" data-health-state={hp<=50?'low':'ready'} data-shield={shield>0?'up':'broken'}>
+  <div><span className="health-hud-shield" aria-label={`보호막 ${shield}`}>{shield}</span><span>체력</span><strong key={lastHit} className={lastHit?'health-hud-hit':undefined}>{hp}</strong></div>
+  <div className="health-hud-meter health-hud-shield-meter" role="meter" aria-label="보호막" aria-valuemin={0} aria-valuemax={VITALS.shield} aria-valuenow={shield}>
+   <i style={{width:`${shield/VITALS.shield*100}%`}}/>
+  </div>
+  <div className="health-hud-meter" role="meter" aria-label="현재 체력" aria-valuemin={0} aria-valuemax={VITALS.health} aria-valuenow={hp}>
+   <i style={{width:`${hp/VITALS.health*100}%`}}/>
   </div>
  </div>;
 }
@@ -113,6 +121,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     </div>
     <div className="kill-counter"><strong>{telemetry.exercise?.score??telemetry.score}</strong><small>{telemetry.exercise?.kind==='flash'?'회피 성공':'제거'}</small></div>
    </div>
+   {telemetry.duel&&<DuelHud live={telemetry.duel}/>}
    <MovementProfileStatus settings={settings} movement={movement}/>
    <GameplayDiagnostics runtime={runtime} placement="training"/>
   </div>
@@ -140,10 +149,11 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    </div>
    <WeaponSlots weapon={weapon}/>
    <Magazine weapon={weapon} settings={settings} telemetry={telemetry}/>
-   {settings.combatMode==='gunfight'&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health}/>}
+   {(settings.combatMode==='gunfight'||!!telemetry.duel)&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health} lastHit={telemetry.lastDamage??0}/>}
   </div>
   <div className="hud-bottom-center">
-   {settings.showControlHints&&<div className="game-bottom-center">
+   {/* 12.57: like VALORANT/CS2 onboarding hints, the key strip fades once you have been playing a while (it returns on a new session). */}
+   {settings.showControlHints&&<div className="game-bottom-center" data-faded={telemetry.time>HINT_FADE_SECONDS?'true':undefined}>
     <span><kbd>{keys}</kbd> 이동</span><span><kbd>{trainingKeyLabel(binding.walk)}</kbd> 걷기</span>
     <span><kbd>{trainingKeyLabel(binding.crouch)}</kbd> 앉기</span><span><kbd>{trainingKeyLabel(binding.reload)}</kbd> 재장전</span>
     {weapon==='operator'&&<span><kbd>{trainingKeyLabel(settings.operatorZoomBinding)}</kbd> 배율 전환</span>}

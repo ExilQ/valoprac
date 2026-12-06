@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {SessionData} from '../engine/types';
-import {WEAPONS, ALL_WEAPONS} from '../config/weapons';
+import {ALL_WEAPONS} from '../config/weapons';
 import {createMotionScenario,createHeadlineScenario,createScenario,SCENARIO_ROUTES} from '../training/scenarios/templates';
 import type {ScenarioDefinition,ScenarioRouteId} from '../training/scenarios/types';
 import {saveDrill} from '../training/scenarios/library';
@@ -9,7 +9,9 @@ import './scenarios.css';
 
 export interface ScenarioRoutesProps {onStart:(definition:ScenarioDefinition)=>void;onEdit?:(definition:ScenarioDefinition)=>void;history?:SessionData[];}
 export function routeComparisons(history:readonly SessionData[]){
- return SCENARIO_ROUTES.map(route=>{const sessions=history.filter(s=>s.sessionOptions?.scenario?.routeId===route.id||(s.replay?.header.initial.options?.scenario?.routeId===route.id&&!s.sessionOptions?.scenario));const n=sessions.length;return{id:route.id,title:route.title,sessions:n,clears:n?sessions.reduce((sum,s)=>sum+(s.tactical?.clears??0),0)/n:null,deaths:n?sessions.reduce((sum,s)=>sum+(s.tactical?.deaths??0),0)/n:null,headshot:n?sessions.reduce((sum,s)=>sum+s.summary.headshotAccuracy,0)/n:null};});
+ return SCENARIO_ROUTES.map(route=>{const sessions=history.filter(s=>s.sessionOptions?.scenario?.routeId===route.id||(s.replay?.header.initial.options?.scenario?.routeId===route.id&&!s.sessionOptions?.scenario));
+   const n=sessions.length;
+   return{id:route.id,title:route.title,sessions:n,clears:n?sessions.reduce((sum,s)=>sum+(s.tactical?.clears??0),0)/n:null,deaths:n?sessions.reduce((sum,s)=>sum+(s.tactical?.deaths??0),0)/n:null,headshot:n?sessions.reduce((sum,s)=>sum+s.summary.headshotAccuracy,0)/n:null};});
 }
 export function ScenarioRoutes({onStart,onEdit,history=[]}:ScenarioRoutesProps){
  const[message,setMessage]=useState('');

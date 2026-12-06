@@ -9,7 +9,9 @@ export class StreamDiagnostics {
   if(finite(v.jitter))this.metrics.jitterMs=v.jitter*1000;if(finite(v.framesPerSecond))this.metrics.fps=v.framesPerSecond;
   if(finite(v.framesDecoded)&&finite(v.totalDecodeTime)&&finite(v.packetsLost)&&finite(v.packetsReceived)){
    const next={decoded:v.framesDecoded,decodeTime:v.totalDecodeTime,lost:v.packetsLost,received:v.packetsReceived},prev=this.previous;
-   if(prev){const frames=next.decoded-prev.decoded,time=next.decodeTime-prev.decodeTime,lost=Math.max(0,next.lost-prev.lost),received=next.received-prev.received;if(frames>0&&time>=0)this.metrics.decodeMs=time/frames*1000;if(received>=0&&lost+received>0)this.metrics.packetLossPercent=lost/(lost+received)*100;}
+   if(prev){const frames=next.decoded-prev.decoded,time=next.decodeTime-prev.decodeTime,lost=Math.max(0,next.lost-prev.lost),received=next.received-prev.received;
+     if(frames>0&&time>=0)this.metrics.decodeMs=time/frames*1000;
+     if(received>=0&&lost+received>0)this.metrics.packetLossPercent=lost/(lost+received)*100;}
    this.previous=next;
   }
   return {...this.metrics};

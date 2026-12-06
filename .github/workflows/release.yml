@@ -1,8 +1,9 @@
 name: Publish VALOPRAC release
-# Every version that has Korean patch notes in docs/releases/v12.N.md (first
+# Every version that has Korean patch notes in docs/releases/vMAJOR.NN.md (first
 # line "# <release title>") and no GitHub Release yet is released when a
 # branch push to production or a claude/ branch carries those notes. The tag
-# v12.N is created on the last commit whose package.json says 12.0.N and that
+# vMAJOR.NN is created on the last commit whose package.json says MAJOR.0.N
+# (v13.01 -> 13.0.1; a leading zero in NN is dropped) and that
 # contains the notes; that exact commit is validated, its browser + Unreal
 # staging source archive is packaged, and the release is published.
 #
@@ -36,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          package_of(){ local tag=$1 core=${1#v} a b c; IFS=. read -r a b c <<<"$core"; if [ -n "${c:-}" ]; then echo "$a.$b.$c"; else echo "$a.0.$b"; fi; }
+          package_of(){ local tag=$1 core=${1#v} a b c; IFS=. read -r a b c <<<"$core"; if [ -n "${c:-}" ]; then echo "$a.$b.$c"; else echo "$a.0.$((10#$b))"; fi; }
           released=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName')
           entries=()
           if true; then
@@ -90,7 +91,7 @@ jobs:
           set -euo pipefail
           version=$(node -p "require('./package.json').version")
           IFS=. read -r major minor patch <<<"${TAG#v}"
-          if [ -n "${patch:-}" ]; then expected="$major.$minor.$patch"; else expected="$major.0.$minor"; fi
+          if [ -n "${patch:-}" ]; then expected="$major.$minor.$patch"; else expected="$major.0.$((10#$minor))"; fi
           [ "$version" = "$expected" ] || { echo "::error::$TAG expects package $expected but package.json is $version"; exit 1; }
           notes="docs/releases/$TAG.md"
           [ -f "$notes" ] || { echo "::error::Missing $notes"; exit 1; }

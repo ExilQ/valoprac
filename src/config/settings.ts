@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   crosshairColor:'#e8fcf3',crosshairThickness:2,crosshairGap:5,crosshairLength:7,
   crosshairAdvanced:defaultCrosshairAdvanced(),
   dynamicCrosshair:true,brakingHud:true,idealCompensation:false,volume:0.35,
-  renderScale:1,antialias:true,showPerformance:true,behavior:'random'
+  renderScale:1,antialias:true,showPerformance:true,aspectRatio:'native',aspectFit:'letterbox',behavior:'random'
 };
 const storedRevision=(o:Record<string,unknown>)=>typeof o.gameplayRevision==='number'&&Number.isSafeInteger(o.gameplayRevision)&&o.gameplayRevision>=0?o.gameplayRevision:0;
 export function sanitizeSettings(raw: unknown): Settings {
@@ -43,6 +43,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(typeof o.scopeSensitivity5!=='number'||!Number.isFinite(o.scopeSensitivity5))s.scopeSensitivity5=s.adsSensitivity;
   if(['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang'].includes(String(o.practiceMap))||courseFor(String(o.practiceMap)))s.practiceMap=o.practiceMap as Settings['practiceMap'];
   for(const k of ['autoGraphics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics','peekingTimed','operatorAutoRescope','randomDefenders','inputDiagnostics','exposureEnabled','aimTelemetry','footstepHud','soundMinimap','dynamicCrosshair','brakingHud','idealCompensation','antialias','showPerformance','postProcessing','ambientOcclusion','premiumTheme','infiniteReserve','autoReload','infiniteMagazine','botRespawn','musicInTraining','practiceHud','recoilAnalysis','analysisWall'] as const)if(typeof o[k]==='boolean')s[k]=o[k];
+  if(o.aspectRatio==='native'||o.aspectRatio==='16:9'||o.aspectRatio==='4:3')s.aspectRatio=o.aspectRatio;
+  if(o.aspectFit==='letterbox'||o.aspectFit==='stretch')s.aspectFit=o.aspectFit;
   if(o.botAppearance==='trainingBot'||o.botAppearance==='agent')s.botAppearance=o.botAppearance;
   if(o.botMovement==='off'||o.botMovement==='random'||BOT_MOVEMENT_STYLE_IDS.includes(o.botMovement as BotMovementStyleId))s.botMovement=o.botMovement as Settings['botMovement'];
   if(o.musicTrack==='off'||o.musicTrack==='shuffle'||MUSIC_TRACK_IDS.includes(o.musicTrack as MusicTrackId))s.musicTrack=o.musicTrack as Settings['musicTrack'];
@@ -70,7 +72,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   s.bindings={...DEFAULT_SETTINGS.bindings};
   if(o.bindings&&typeof o.bindings==='object'){
     const b=o.bindings as Record<string,unknown>;const proposed={...s.bindings};
-    for(const k of Object.keys(proposed) as (keyof Settings['bindings'])[]){const v=b[k];if(typeof v==='string'&&/^(Key[A-Z]|Digit[05-9]|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(v))proposed[k]=v;}
+    for(const k of Object.keys(proposed) as (keyof Settings['bindings'])[]){const v=b[k];
+      if(typeof v==='string'&&/^(Key[A-Z]|Digit[05-9]|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(v))proposed[k]=v;}
     if(new Set(Object.values(proposed)).size===Object.keys(proposed).length)s.bindings=proposed;
   }
   // 3.x stored no revision and used CtrlLeft + Hold as its defaults. Revision 1
@@ -112,7 +115,8 @@ export function loadSettings(storage?:Pick<Storage,'getItem'>&Partial<Pick<Stora
     return settings;
   }catch{return sanitizeSettings(null);}
 }
-export function persistSettings(settings:Settings,storage?:Pick<Storage,'setItem'>):boolean{try{(storage??localStorage).setItem(SETTINGS_KEY,JSON.stringify(sanitizeSettings(settings)));return true;}catch{return false;}}
+export function persistSettings(settings:Settings,storage?:Pick<Storage,'setItem'>):boolean{try{(storage??localStorage).setItem(SETTINGS_KEY,JSON.stringify(sanitizeSettings(settings)));
+  return true;}catch{return false;}}
 
 /**
  * Presets follow competitive-shooter practice: clarity and frame rate first.

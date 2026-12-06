@@ -21,7 +21,9 @@ export class Exposure {
    }
    this.values[t.id]=sees?this.values[t.id]+dt:settings.exposureMode==='continuous'?0:Math.max(0,this.values[t.id]-dt*.65);
    this.max=Math.max(this.max,this.values[t.id]);
-   if(this.values[t.id]+1e-9>=settings.exposureLimit){this.deaths++;this.death={bot:t.id,angle:labels[t.id]??`${t.id+1}번 수비각`,duration:this.values[t.id],time,player:{...player},defender:{x:t.position.x,y:t.position.y,z:t.position.z}};return;}
+   if(this.values[t.id]+1e-9>=settings.exposureLimit){this.deaths++;
+     this.death={bot:t.id,angle:labels[t.id]??`${t.id+1}번 수비각`,duration:this.values[t.id],time,player:{...player},defender:{x:t.position.x,y:t.position.y,z:t.position.z}};
+     return;}
   }
  }
  reset(){this.values.fill(0);this.death=null;}

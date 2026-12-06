@@ -5,14 +5,18 @@ import {arsenalAds,arsenalSightLine,createArsenalView,isScopedArsenal} from '../
 import {poseViewmodel} from '../engine/rendering/viewmodel';
 
 const PISTOLS=['classic','shorty','frenzy','ghost','bandit'];
-const build=(id:typeof ARSENAL_IDS[number])=>{const geometries=new Set<BufferGeometry>(),materials=new Set<Material>();return {v:createArsenalView(id,g=>{geometries.add(g);return g;},m=>{materials.add(m);return m;}),geometries,materials};};
+const build=(id:typeof ARSENAL_IDS[number])=>{const geometries=new Set<BufferGeometry>(),materials=new Set<Material>();return {v:createArsenalView(id,g=>{geometries.add(g);return g;},
+  m=>{materials.add(m);return m;}),geometries,materials};};
 
-describe('12.50 arsenal design depth',()=>{
+describe('13.01 arsenal design depth',()=>{
  it('builds every weapon from managed, finite geometry within the draw-call budget',()=>{
   for(const id of ARSENAL_IDS){
    const {v,geometries,materials}=build(id);
    let draws=0,skins=0,triangles=0;
-   v.root.traverse(o=>{if(!(o instanceof Mesh))return;expect(geometries.has(o.geometry)).toBe(true);for(const m of Array.isArray(o.material)?o.material:[o.material])expect(materials.has(m)).toBe(true);for(const n of o.geometry.getAttribute('position').array)expect(Number.isFinite(n)).toBe(true);if(o instanceof SkinnedMesh)skins++;else{draws++;triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;}});
+   v.root.traverse(o=>{if(!(o instanceof Mesh))return;expect(geometries.has(o.geometry)).toBe(true);
+     for(const m of Array.isArray(o.material)?o.material:[o.material])expect(materials.has(m)).toBe(true);
+       for(const n of o.geometry.getAttribute('position').array)expect(Number.isFinite(n)).toBe(true);if(o instanceof SkinnedMesh)skins++;else{draws++;
+         triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;}});
    expect(skins,id).toBe(2);expect(draws,id).toBeLessThanOrEqual(24);expect(triangles,id).toBeLessThan(14000);
    expect(v.root.getObjectByName('receiver'),id).toBeTruthy();
    v.dispose?.();
@@ -34,7 +38,8 @@ describe('12.50 arsenal design depth',()=>{
   }
  });
  it('tells actions apart by their functional parts',()=>{
-  const size=(id:typeof ARSENAL_IDS[number],name:string)=>{const {v}=build(id);const o=v.root.getObjectByName(name) as Mesh;o.geometry.computeBoundingBox();const s=o.geometry.boundingBox!.getSize(new Vector3());v.dispose?.();return s;};
+  const size=(id:typeof ARSENAL_IDS[number],name:string)=>{const {v}=build(id);const o=v.root.getObjectByName(name) as Mesh;o.geometry.computeBoundingBox();
+    const s=o.geometry.boundingBox!.getSize(new Vector3());v.dispose?.();return s;};
   // Break-open sawn-off: a short steel action behind two side-by-side barrels.
   expect(size('shorty','receiver').x).toBeGreaterThan(.045);
   // Slides are narrower than the hand and shorter than a forearm.

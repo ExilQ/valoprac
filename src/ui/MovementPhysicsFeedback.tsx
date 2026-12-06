@@ -22,6 +22,7 @@ export function MovementPhysicsDiagnostics({simulation:s}:{simulation:Simulation
 export function MovementPhysicsDetails({simulation:s}:{simulation:Simulation}){
  if(!s.settings.physicsDiagnostics)return null;
  const p=s.movement.physicsSnapshot();
- const direction=(v:{x:number;z:number})=>{const length=Math.hypot(v.x,v.z);return length>1e-8?{x:v.x/length*27,z:v.z/length*27}:{x:0,z:0};},velocity=direction(p.velocity),wish=direction(p.wishDirection),acceleration=direction(p.acceleration);
+ const direction=(v:{x:number;z:number})=>{const length=Math.hypot(v.x,v.z);
+   return length>1e-8?{x:v.x/length*27,z:v.z/length*27}:{x:0,z:0};},velocity=direction(p.velocity),wish=direction(p.wishDirection),acceleration=direction(p.acceleration);
  return <details className="physics-vector-details" aria-label="이동 물리 세부 정보"><summary>이동 벡터 · 세부 정보</summary><div className="mechanics-readouts"><span>실제 속도 벡터<b>{vector(p.velocity)}m/s</b></span><span>실제 가속<b>{vector(p.acceleration)}m/s²</b></span><span>공중 가속 기여<b>{vector(p.airAcceleration)}m/s²</b></span><span>입력 방향<b>{fixed(p.wishDirection.x)}, {fixed(p.wishDirection.z)}</b></span><span>속도 방향<b>{fixed(velocity.x/27)}, {fixed(velocity.z/27)}</b></span></div><svg viewBox="-34 -34 68 68" role="img" aria-label="현재 속도, 희망 입력과 실제 가속의 수평 방향"><path d="M -32 0 H 32 M 0 -32 V 32" stroke="var(--line)" strokeWidth=".6"/><line x1="0" y1="0" x2={velocity.x} y2={velocity.z} stroke="var(--interactive)" strokeWidth="1.7"/><line x1="0" y1="0" x2={wish.x} y2={wish.z} stroke="var(--success)" strokeWidth="1.2"/><line x1="0" y1="0" x2={acceleration.x} y2={acceleration.z} stroke="var(--warning)" strokeWidth="1.2"/><circle cx="0" cy="0" r="1.2" fill="var(--ink)"/></svg><small><i/> 속도 <i/> 입력 <i/> 가속 · 방향을 정규화한 표시</small></details>;
 }

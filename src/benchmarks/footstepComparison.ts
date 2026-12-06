@@ -4,7 +4,10 @@ import {FixedClock} from '../engine/simulation/FixedClock';
 import {emptyInput,type Settings} from '../engine/types';
 import {footstepProfile} from '../config/footsteps';
 export function compareFootstepRecovery(settings:Settings,fps:number){
- const measure=(stop:boolean):{retained:number;distance:number|null}=>{const m=new Movement(),f=new Footsteps(footstepProfile(settings)),clock=new FixedClock();m.position.x=-11;m.previous.copy(m.position);let tick=0,phase=0,at=0,entry=0,events=0,retained=0,distance:number|null=null;
+ const measure=(stop:boolean):{retained:number;distance:number|null}=>{const m=new Movement(),f=new Footsteps(footstepProfile(settings)),clock=new FixedClock();
+   m.position.x=-11;
+   m.previous.copy(m.position);
+   let tick=0,phase=0,at=0,entry=0,events=0,retained=0,distance:number|null=null;
   const restTicks=Math.ceil((f.profile.stationaryDelay+f.profile.threshold/f.profile.stationaryDecay+.5)*120);
   for(let frame=0;frame<fps*20&&distance===null;frame++)clock.advance(1/fps,dt=>{if(distance!==null)return;
    if(phase===0&&f.footstepAccumulation>=f.profile.threshold*.85){phase=1;at=tick;}

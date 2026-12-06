@@ -9,7 +9,7 @@ export const AUDIO_PROFILES:Record<GunId,AudioProfile>={
   rifleB:{reference:'챔피언스 2026 팬텀',alternative:'자체 제작 · 소음기 공기음과 또렷한 노리쇠 소리',gain:0.82,assets:{}},
   operator:{reference:'Operator PC · 공개 사양 참조',alternative:'자체 제작 · 거대한 저음 충격과 긴 잔향, 볼트 조작음',gain:.86,assets:{}},
   sheriff:{reference:'아이온 셰리프',alternative:'자체 제작 · 큰 폭발음과 짧게 울리는 총신',gain:0.8,assets:{}},
-  // 12.50 arsenal: original procedural designs by weapon type (no recordings).
+  // 13.01 arsenal: original procedural designs by weapon type (no recordings).
   classic:{reference:'클래식',alternative:'자체 제작 · 가볍고 밝은 권총 파열음',gain:.78,assets:{}},
   shorty:{reference:'쇼티',alternative:'자체 제작 · 짧고 넓은 산탄 폭발음',gain:.8,assets:{}},
   frenzy:{reference:'프렌지',alternative:'자체 제작 · 빠르고 가는 자동권총 연발음',gain:.74,assets:{}},

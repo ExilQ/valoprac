@@ -9,9 +9,10 @@ import type {Pcm} from '../engine/audio/dsp';
 const RATE=8000;
 const peak=(c:Pcm[])=>Math.max(...c.map(ch=>ch.reduce((m,v)=>Math.max(m,Math.abs(v)),0)));
 /** Time of the loudest 10 ms window after `from` seconds. */
-const loudest=(ch:Pcm,from:number,to=ch.length/RATE)=>{const w=RATE/100;let best=0,at=from;for(let i=Math.floor(from*RATE);i+w<Math.min(ch.length,to*RATE);i+=w/2){let e=0;for(let k=0;k<w;k++)e+=ch[i+k]*ch[i+k];if(e>best){best=e;at=i/RATE;}}return at;};
+const loudest=(ch:Pcm,from:number,to=ch.length/RATE)=>{const w=RATE/100;let best=0,at=from;for(let i=Math.floor(from*RATE);i+w<Math.min(ch.length,to*RATE);i+=w/2){let e=0;
+  for(let k=0;k<w;k++)e+=ch[i+k]*ch[i+k];if(e>best){best=e;at=i/RATE;}}return at;};
 
-describe('12.50 arsenal sound and weapon swap',()=>{
+describe('13.01 arsenal sound and weapon swap',()=>{
  it('renders every firearm sound key, including all 16 arsenal weapons',()=>{
   for(const gun of ALL_GUNS)for(const key of gunSoundKeys(gun)){
    const pcm=renderSound(key,RATE);expect(pcm,key).not.toBeNull();
@@ -42,7 +43,8 @@ describe('12.50 arsenal sound and weapon swap',()=>{
   }
  });
  it('draws every weapon from below into the exact hip pose by its equip time',()=>{
-  const pose=(id:typeof ALL_GUNS[number],equip:number)=>{const o={p:[0,0,0],r:[0,0,0]};poseViewmodel(id,0,0,equip,0,0,0,0,0,{position:{set:(x,y,z)=>{o.p=[x,y,z];}},rotation:{set:(x,y,z)=>{o.r=[x,y,z];}}});return o;};
+  const pose=(id:typeof ALL_GUNS[number],equip:number)=>{const o={p:[0,0,0],r:[0,0,0]};poseViewmodel(id,0,0,equip,0,0,0,0,0,{position:{set:(x,y,z)=>{o.p=[x,y,z];}},rotation:{set:(x,y,z)=>{o.r=[x,y,
+    z];}}});return o;};
   for(const id of ALL_GUNS){
    const ready=pose(id,0),start=pose(id,1),mid=pose(id,.5);
    expect(start.p[1],id).toBeLessThan(ready.p[1]-.15);

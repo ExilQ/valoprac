@@ -4,7 +4,7 @@ import {DEFAULT_SETTINGS} from '../config/settings';
 import {emptyInput,type GunId,type InputState} from '../engine/types';
 import {ALL_GUNS,ALL_WEAPONS} from '../config/weapons';
 
-/** 12.50 re-verification: every firearm is measured in the running
+/** 13.01 re-verification: every firearm is measured in the running
  * simulation (not read back from config) against the official VALORANT Wiki
  * (wiki.playvalorant.com/en-us, read 2026-12-06, patch 13.11). Damage in the
  * wiki infobox is rounded to whole numbers; the trainer keeps the decimals. */
@@ -31,14 +31,16 @@ const WIKI:Record<GunId,{rate:number;mag:number;reload:number;equip:number;run:n
  odin:{rate:12,mag:100,reload:5,equip:1.25,run:5.13,damage:[[30,95,38,32],[50,77,31,26]]},
 };
 const DT=1/120;
-const sim=(infinite:boolean)=>{const s=new Simulation('free','knife',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'range' as never,behavior:'stationary',infiniteMagazine:infinite});s.running=true;return s;};
+const sim=(infinite:boolean)=>{const s=new Simulation('free','knife',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'range' as never,behavior:'stationary',infiniteMagazine:infinite});
+  s.running=true;return s;};
 const press=(n:number):InputState=>({...emptyInput(),fire:true,firePresses:1,jumpPresses:n<0?1:0});
 
-describe('12.50 re-verification: measured weapon behaviour matches the wiki',()=>{
+describe('13.01 re-verification: measured weapon behaviour matches the wiki',()=>{
  it('damage tables match the wiki (whole numbers as the wiki rounds them)',()=>{
   for(const id of ALL_GUNS){
    const p=ALL_WEAPONS[id],w=WIKI[id];expect(p.damage.length,id).toBe(w.damage.length);
-   p.damage.forEach((d,i)=>{const [to,h,b,l]=w.damage[i];if(Number.isFinite(d.maxDistance))expect(d.maxDistance,id).toBe(to);for(const [mine,wiki] of [[d.head,h],[d.body,b],[d.leg,l]])expect(Math.abs(mine-wiki),`${id} band ${i}`).toBeLessThan(1);});
+   p.damage.forEach((d,i)=>{const [to,h,b,l]=w.damage[i];if(Number.isFinite(d.maxDistance))expect(d.maxDistance,id).toBe(to);for(const [mine,wiki] of [[d.head,h],[d.body,b],[d.leg,
+     l]])expect(Math.abs(mine-wiki),`${id} band ${i}`).toBeLessThan(1);});
   }
  });
  it('equip time, fire interval, magazine and reload measured from the simulation',()=>{

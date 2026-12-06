@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {DEFAULT_SETTINGS} from '../config/settings';
-import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
+import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {emptyInput} from '../engine/types';
 import {Simulation} from '../engine/simulation/Simulation';
 import {Weapon} from '../engine/weapons/Weapon';

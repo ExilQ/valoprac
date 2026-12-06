@@ -42,7 +42,11 @@ const maps:Record<string,ArenaPalette>={
 };
 for(const course of MAP_COURSES){
  const base=BAY_APPEARANCE[course.style], [wall,skirt,accent]=course.palette;
- maps[course.id]={...base,wall,skirt,coverPanel:skirt,accent,wallFamily:SURFACES[course.wall].visualMaterialId,floorFamily:SURFACES[course.floor].visualMaterialId};
+ // 12.57: bare steel reads near-black on a walking surface (metal has no
+ // diffuse colour), so steel decks render as painted steel. Footsteps and
+ // penetration still use the steel surface.
+ const floorFamily=SURFACES[course.floor].visualMaterialId;
+ maps[course.id]={...base,wall,skirt,coverPanel:skirt,accent,wallFamily:SURFACES[course.wall].visualMaterialId,floorFamily:floorFamily==='steel'||floorFamily==='brushed-metal'?'painted-metal':floorFamily};
 }
 export function arenaPalette(map:string,theme?:BayTheme) {
  return theme&&map==='complex'?BAY_APPEARANCE[theme]:Object.hasOwn(maps,map)?maps[map]:utility;
@@ -59,10 +63,48 @@ export interface ArenaLight {
  ambientIntensity:number;sunIntensity:number;fillIntensity:number;environmentIntensity:number;
  fogNear:number;fogFar:number;
 }
+const BASE_LIGHT={
+ warm:{zenith:0x4d8bc9,horizon:0xdfe2dc,sun:0xfff4e4,ambient:0xc6d8ee,ground:0x86827c,fill:0xa9c0e6,exposure:.94,ambientIntensity:1.04,sunIntensity:3.3,fillIntensity:.4,environmentIntensity:.34,fogNear:70,fogFar:190},
+ cool:{zenith:0x4f90d2,horizon:0xd2e5ee,sun:0xfff0d8,ambient:0xbfd6ec,ground:0x7f8c86,fill:0x9fc4e2,exposure:1,ambientIntensity:1.06,sunIntensity:3.35,fillIntensity:.42,environmentIntensity:.36,fogNear:70,fogFar:190},
+} as const satisfies Record<string,ArenaLight>;
+
+/**
+ * 12.57 map identity. VALORANT gives every map its own sky, sun and bounce
+ * colour so a screenshot tells you where you are, while values stay close
+ * (no dark areas) and the single key light keeps forms readable. Each mood
+ * only shifts hue and a little intensity on top of the warm/cool base; the
+ * guard rails are enforced by arena-appearance tests.
+ */
+export const LIGHT_MOODS:Readonly<Record<string,Partial<ArenaLight>>>={
+ // Golden hour over the city: amber horizon and sun, cool fill keeps shadows legible.
+ sunset:{zenith:0x5a7fbf,horizon:0xf0c9a0,sun:0xffd6a8,ambient:0xdcc8bc,ground:0x8e7a6c,fill:0x9fb3e2,exposure:.98,ambientIntensity:1.14,sunIntensity:3.25},
+ // Cold, bright freight yard: white-blue sky and a pale snow bounce.
+ icebox:{zenith:0x6ba3d6,horizon:0xe6f0f6,sun:0xf3f7ff,ambient:0xd0e2f2,ground:0xa6b3bc,fill:0xb4d0ec,exposure:1.02,ambientIntensity:1.1},
+ // Tropical noon: the deepest blue sky and a hot, slightly yellow sun.
+ breeze:{zenith:0x2e84d6,horizon:0xc7e7f3,sun:0xfff1cc,ambient:0xc4dcef,ground:0x9a8f74,sunIntensity:3.5},
+ // Desert: dusty warm horizon, bleached sun, sand bounce.
+ bind:{zenith:0x3f86c8,horizon:0xeadcc2,sun:0xffeccc,ground:0x9a8468},
+ // Highland edge: misty, cooler and closer fog.
+ abyss:{zenith:0x587fae,horizon:0xc8d4de,sun:0xf6f2ea,ambient:0xc2d2e2,fogNear:55,fogFar:165},
+ // Sea-level city: teal sky, aqua bounce.
+ pearl:{zenith:0x3f8fb4,horizon:0xc2e2e6,ambient:0xbcdce2,ground:0x7c9290,fill:0x98ccd6,ambientIntensity:1.12},
+ // Jungle temple: green bounce from the foliage.
+ lotus:{horizon:0xdfe4d2,ambient:0xc8dcc8,ground:0x7f8a6c},
+ // Industrial haze: a dusty warm-grey sky.
+ corrode:{zenith:0x6a8db2,horizon:0xddd5c4,sun:0xffe8c8,ambient:0xcdd2d6},
+ // Alpine: thin, very clear blue and a crisp white sun.
+ summit:{zenith:0x3a7ed4,horizon:0xdbe9f4,sun:0xffffff,exposure:1.01},
+ // Badlands: ochre dust on the horizon.
+ fracture:{horizon:0xe7d4b6,sun:0xfff0d6,ground:0x93806a},
+ // Neon-free night-market city at late afternoon.
+ split:{zenith:0x5689c6,horizon:0xd8dfe6,sun:0xffeedc},
+ // Temple courtyard: soft warm afternoon.
+ haven:{horizon:0xe6dcc8,sun:0xfff0dc},
+ // Italian plaza: warm stone bounce.
+ ascent:{zenith:0x4a8ad0,horizon:0xe3ddd0,ground:0x8e8072},
+};
 export function arenaLight(map:string):ArenaLight {
  const style=MAP_COURSES.find(course=>course.id===map)?.style;
  const warm=['long','site','tower'].includes(map)||style==='courtyard'||style==='urban';
- return warm
-  ? {zenith:0x4d8bc9,horizon:0xdfe2dc,sun:0xfff4e4,ambient:0xc6d8ee,ground:0x86827c,fill:0xa9c0e6,exposure:.94,ambientIntensity:1.04,sunIntensity:3.3,fillIntensity:.4,environmentIntensity:.34,fogNear:70,fogFar:190}
-  : {zenith:0x4f90d2,horizon:0xd2e5ee,sun:0xfff0d8,ambient:0xbfd6ec,ground:0x7f8c86,fill:0x9fc4e2,exposure:1,ambientIntensity:1.06,sunIntensity:3.35,fillIntensity:.42,environmentIntensity:.36,fogNear:70,fogFar:190};
+ return {...(warm?BASE_LIGHT.warm:BASE_LIGHT.cool),...(Object.hasOwn(LIGHT_MOODS,map)?LIGHT_MOODS[map]:{})};
 }

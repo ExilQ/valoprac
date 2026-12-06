@@ -1,4 +1,4 @@
-/* 12.50 in-training pause menu (Esc): command rail + view, original design. */
+/* 13.01 in-training pause menu (Esc): command rail + view, original design. */
 .pause-menu {
  --pm-bg:rgba(10,14,17,.9);--pm-rail:#141c20;--pm-panel:#182227;--pm-ink:#f1f4f2;--pm-muted:#a9b6b8;
  --pm-line:#2b3a40;--pm-accent:#f2bd7e;--pm-teal:#5fd1c3;--pm-danger:#f2a29c;

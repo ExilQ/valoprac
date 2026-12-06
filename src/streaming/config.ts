@@ -5,4 +5,6 @@ export function validateStreamingConfig(raw:unknown):StreamingConfig {
  if(c.enabled){const u=new URL(c.allocatorUrl??'');if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!c.signallingHosts.length)throw new Error('안전한 GPU 연결 주소가 필요합니다.');}
  return c;
 }
-export function validateSignalUrl(url:string,c:StreamingConfig){const u=new URL(url);if(u.protocol!=='wss:'||u.username||u.password||u.search||u.hash||!c.signallingHosts.includes(u.hostname))throw new Error('허용하지 않은 스트리밍 서버입니다.');return u.href;}
+export function validateSignalUrl(url:string,c:StreamingConfig){const u=new URL(url);
+  if(u.protocol!=='wss:'||u.username||u.password||u.search||u.hash||!c.signallingHosts.includes(u.hostname))throw new Error('허용하지 않은 스트리밍 서버입니다.');
+  return u.href;}

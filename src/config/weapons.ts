@@ -2,7 +2,16 @@ import type { WeaponId, GunId, HitZone, KnifeSkinId, LegacyWeaponId } from '../e
 import {ARSENAL_IDS,ARSENAL_SPECS,arsenalRecoil,arsenalReference,type AltFire,type ArsenalId,type ArsenalSpec,type WeaponCategory} from './arsenal';
 import type {ReferenceSpread} from './valorantReference';
 export interface WeaponProfile {
-  id:WeaponId; name:string; kind:'vandal'|'phantom'|'sheriff'|'operator'|'knife'|ArsenalId; fireMode:'auto'|'semi'|'bolt'|'melee'; fireRate:number; adsFireRate:number; adsZoom:number; equipTime:number; reserve:number;adsTransition:number;
+  id:WeaponId;
+  name:string;
+  kind:'vandal'|'phantom'|'sheriff'|'operator'|'knife'|ArsenalId;
+  fireMode:'auto'|'semi'|'bolt'|'melee';
+  fireRate:number;
+  adsFireRate:number;
+  adsZoom:number;
+  equipTime:number;
+  reserve:number;
+  adsTransition:number;
   movementSpeed?:number;penetration?:'high'|'medium'|'low';
   magazine:number; reloadTime:number; firstSpread:number; movementSpread:number;walkingSpread?:number;
   /** Total no-bloom hip-fire half-cone at full crouch movement speed, in degrees. */
@@ -13,8 +22,8 @@ export interface WeaponProfile {
   yawSwitchTime:number; yawSwitchChance:number; protectedBullets:number;
   damage:readonly {maxDistance:number;head:number;body:number;leg:number}[];
   recoil:readonly (readonly [number,number])[];
-  /** 12.50 arsenal fields. Absent on the original five, so recordings made
-   * before 12.50 keep their calibration fingerprint. */
+  /** 13.01 arsenal fields. Absent on the original five, so recordings made
+   * before 13.01 keep their calibration fingerprint. */
   category?:WeaponCategory;cost?:number;pellets?:number;alt?:AltFire;silenced?:boolean;
   spinUp?:ArsenalSpec['spinUp'];tightenShots?:number;reloadPerRound?:number;reloadByMissing?:readonly number[];
   /** Official spread table under the reference rules. */
@@ -30,14 +39,19 @@ export const WEAPONS:Record<LegacyWeaponId,WeaponProfile> = {
     recoilRecovery:6.8,recoveryDelay:0.18,cameraScale:1,randomness:0.065,crouchSpread:0.72,crouchRecoil:0.8,adsSpread:0.63,adsMoveModifier:0.76,
     yawSwitchTime:0.6,yawSwitchChance:0.1,protectedBullets:6,
     damage:[{maxDistance:Infinity,head:160,body:40,leg:34}],
-    recoil:[[0.2,0],[0.4,0.025],[0.57,-0.035],[0.69,0.045],[0.78,0.065],[0.78,0.04],[0.69,0.18],[0.59,0.27],[0.47,0.37],[0.37,0.43],[0.28,0.48],[0.2,0.45],[0.14,0.4],[0.08,0.43],[0.04,0.48],[0.03,0.5],[0.02,0.5],[0.01,0.48],[0.01,0.46]]},
+    recoil:[[0.2,0],[0.4,0.025],[0.57,-0.035],[0.69,0.045],[0.78,0.065],[0.78,0.04],[0.69,0.18],[0.59,0.27],[0.47,0.37],[0.37,0.43],[0.28,0.48],[0.2,0.45],[0.14,0.4],[0.08,0.43],[0.04,0.48],[0.03,
+      0.5],[0.02,0.5],[0.01,0.48],[0.01,0.46]]},
   rifleB:{penetration:'medium',id:'rifleB',name:'팬텀',kind:'phantom',fireMode:'auto',fireRate:11,adsFireRate:9.9,adsZoom:1.25,equipTime:1,reserve:60,adsTransition:.12,
     magazine:30,reloadTime:2.5,firstSpread:0.2,movementSpread:6,walkingSpread:3,crouchMovingSpread:.8,airSpread:10,bloomPerShot:0.105,maxBloom:1.1,bloomRecovery:2.5,resetTime:0.35,
     recoilRecovery:7.2,recoveryDelay:0.16,cameraScale:1,randomness:0.055,crouchSpread:0.68,crouchRecoil:0.78,adsSpread:0.55,adsMoveModifier:0.76,
     yawSwitchTime:0.6,yawSwitchChance:0.1,protectedBullets:8,
     damage:[{maxDistance:20,head:156,body:39,leg:33.15},{maxDistance:Infinity,head:140,body:35,leg:29.75}],
-    recoil:[[0.14,0],[0.3,-0.025],[0.41,0.025],[0.49,0.03],[0.57,-0.03],[0.59,0.04],[0.56,0.08],[0.5,0.1],[0.42,0.21],[0.34,0.3],[0.26,0.34],[0.19,0.36],[0.12,0.34],[0.07,0.36],[0.03,0.38],[0.02,0.4],[0.01,0.39],[0.01,0.38]]},
-  operator:{id:'operator',name:'오퍼레이터',kind:'operator',fireMode:'bolt',fireRate:.6,adsFireRate:.6,adsZoom:2.5,equipTime:1.5,reserve:10,adsTransition:.3,movementSpeed:5.13,penetration:'high',magazine:5,reloadTime:3.7,firstSpread:5,movementSpread:10,walkingSpread:7,airSpread:12,bloomPerShot:2,maxBloom:4,bloomRecovery:3,resetTime:1.67,recoilRecovery:5,recoveryDelay:.35,cameraScale:1,randomness:.01,crouchSpread:.85,crouchRecoil:.8,adsSpread:.004,adsMoveModifier:.72,yawSwitchTime:1,yawSwitchChance:0,protectedBullets:1,damage:[{maxDistance:Infinity,head:255,body:150,leg:120}],recoil:[[2.5,.05]]},
+    recoil:[[0.14,0],[0.3,-0.025],[0.41,0.025],[0.49,0.03],[0.57,-0.03],[0.59,0.04],[0.56,0.08],[0.5,0.1],[0.42,0.21],[0.34,0.3],[0.26,0.34],[0.19,0.36],[0.12,0.34],[0.07,0.36],[0.03,0.38],[0.02,0.4],
+      [0.01,0.39],[0.01,0.38]]},
+  operator:{id:'operator',name:'오퍼레이터',kind:'operator',fireMode:'bolt',fireRate:.6,adsFireRate:.6,adsZoom:2.5,equipTime:1.5,reserve:10,adsTransition:.3,movementSpeed:5.13,penetration:'high',
+    magazine:5,reloadTime:3.7,firstSpread:5,movementSpread:10,walkingSpread:7,airSpread:12,bloomPerShot:2,maxBloom:4,bloomRecovery:3,resetTime:1.67,recoilRecovery:5,recoveryDelay:.35,cameraScale:1,
+      randomness:.01,crouchSpread:.85,crouchRecoil:.8,adsSpread:.004,adsMoveModifier:.72,yawSwitchTime:1,yawSwitchChance:0,protectedBullets:1,damage:[{maxDistance:Infinity,head:255,body:150,leg:120}],
+        recoil:[[2.5,.05]]},
   sheriff:{penetration:'high',id:'sheriff',name:'셰리프',kind:'sheriff',fireMode:'semi',fireRate:4,adsFireRate:4,adsZoom:1,equipTime:1,reserve:24,adsTransition:0,
     magazine:6,reloadTime:2.25,firstSpread:0.25,movementSpread:3,walkingSpread:1.2,crouchMovingSpread:.5,airSpread:7,bloomPerShot:0.9,maxBloom:3.2,bloomRecovery:2.4,resetTime:0.55,
     recoilRecovery:5.7,recoveryDelay:0.25,cameraScale:1,randomness:0.025,crouchSpread:0.75,crouchRecoil:0.9,adsSpread:1,adsMoveModifier:1,
@@ -63,13 +77,15 @@ export const EQUIP_ORDER:WeaponId[]=[...WEAPON_ORDER,'knife'];
  * weapons-v6. Spreading over the current profile keeps each key's position, so
  * the legacy calibration fingerprint is byte-identical to the old one. */
 const LEGACY_FIREARM_VALUES:Partial<Record<LegacyWeaponId,Partial<WeaponProfile>>>={rifleA:{reserve:75,airSpread:8.5},rifleB:{reserve:90,airSpread:8},sheriff:{airSpread:8}};
-export const LEGACY_WEAPONS:Record<LegacyWeaponId,WeaponProfile>=Object.fromEntries((Object.keys(WEAPONS) as LegacyWeaponId[]).map(id=>[id,LEGACY_FIREARM_VALUES[id]?{...WEAPONS[id],...LEGACY_FIREARM_VALUES[id]}:WEAPONS[id]])) as Record<LegacyWeaponId,WeaponProfile>;
+export const LEGACY_WEAPONS:Record<LegacyWeaponId,WeaponProfile>=Object.fromEntries((Object.keys(WEAPONS) as LegacyWeaponId[]).map(id=>[id,LEGACY_FIREARM_VALUES[id]?{...WEAPONS[id],
+  ...LEGACY_FIREARM_VALUES[id]}:WEAPONS[id]])) as Record<LegacyWeaponId,WeaponProfile>;
 export function weaponProfilesFor(current:boolean){return current?WEAPONS:LEGACY_WEAPONS;}
-/** 12.50 arsenal profiles, built from the official values in ./arsenal. */
+/** 13.01 arsenal profiles, built from the official values in ./arsenal. */
 function arsenalProfile(s:ArsenalSpec):WeaponProfile{
   const [first,crouchFirst,max,,crouchMove,walk,run,air]=s.spread;const auto=s.fireMode==='auto';
   const zoom=s.alt&&(s.alt.kind==='ads'||s.alt.kind==='burst')?s.alt.zoom??1:1,spreadGain=Math.max(0,max-first);
-  return {id:s.id,name:s.name,kind:s.id,fireMode:s.fireMode,fireRate:s.spinUp?s.spinUp.from:s.rate,adsFireRate:s.alt?.kind==='burst'?s.alt.burst!.rate:s.alt?.kind==='ads'?s.alt.rate:s.rate,adsZoom:zoom,
+  return {id:s.id,name:s.name,kind:s.id,fireMode:s.fireMode,fireRate:s.spinUp?s.spinUp.from:s.rate,adsFireRate:s.alt?.kind==='burst'?s.alt.burst!.rate:s.alt?.kind==='ads'?s.alt.rate:s.rate,
+    adsZoom:zoom,
     equipTime:s.equip,reserve:s.reserve,adsTransition:zoom>=3?.25:zoom>1?.13:0,movementSpeed:s.run,penetration:s.penetration,magazine:s.magazine,reloadTime:s.reload,
     firstSpread:first,movementSpread:run,walkingSpread:walk,crouchMovingSpread:crouchMove,airSpread:air,
     bloomPerShot:spreadGain/(auto?7:3),maxBloom:spreadGain,bloomRecovery:spreadGain>0?spreadGain/.45:1,resetTime:Math.max(.3,1.6/s.rate),
@@ -77,13 +93,15 @@ function arsenalProfile(s:ArsenalSpec):WeaponProfile{
     adsSpread:zoom>1&&s.alt?.spread&&first>0?Math.max(.05,s.alt.spread.first/first):1,adsMoveModifier:s.adsMove,yawSwitchTime:.6,yawSwitchChance:auto?.1:0,protectedBullets:auto?6:s.magazine,
     damage:s.damage.map(d=>({maxDistance:d.to,head:d.head,body:d.body,leg:d.leg})),recoil:arsenalRecoil(s.recoil,auto?Math.min(30,s.magazine):Math.max(1,s.magazine)),
     category:s.category,cost:s.cost,...(s.pellets?{pellets:s.pellets}:{}),...(s.alt?{alt:s.alt}:{}),...(s.silenced?{silenced:true}:{}),...(s.spinUp?{spinUp:s.spinUp}:{}),
-    ...(s.tightenShots?{tightenShots:s.tightenShots}:{}),...(s.reloadPerRound?{reloadPerRound:s.reloadPerRound}:{}),...(s.reloadByMissing?{reloadByMissing:s.reloadByMissing}:{}),reference:arsenalReference(s)};
+    ...(s.tightenShots?{tightenShots:s.tightenShots}:{}),...(s.reloadPerRound?{reloadPerRound:s.reloadPerRound}:{}),...(s.reloadByMissing?{reloadByMissing:s.reloadByMissing}:{}),
+      reference:arsenalReference(s)};
 }
 export const ARSENAL_WEAPONS:Record<ArsenalId,WeaponProfile>=Object.fromEntries(ARSENAL_IDS.map(id=>[id,arsenalProfile(ARSENAL_SPECS[id])])) as Record<ArsenalId,WeaponProfile>;
-/** Every equippable item, original five and the 12.50 arsenal. */
+/** Every equippable item, original five and the 13.01 arsenal. */
 export const ALL_WEAPONS:Record<WeaponId,WeaponProfile>={...WEAPONS,...ARSENAL_WEAPONS};
 /** Official cost and category of the original four (Weapons page). */
-export const LEGACY_SHOP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{category:WeaponCategory;cost:number}>={rifleA:{category:'rifle',cost:2900},rifleB:{category:'rifle',cost:2900},sheriff:{category:'sidearm',cost:800},operator:{category:'sniper',cost:4700}};
+export const LEGACY_SHOP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{category:WeaponCategory;cost:number}>={rifleA:{category:'rifle',cost:2900},rifleB:{category:'rifle',cost:2900},
+  sheriff:{category:'sidearm',cost:800},operator:{category:'sniper',cost:4700}};
 export const weaponCategory=(id:GunId):WeaponCategory=>ALL_WEAPONS[id].category??LEGACY_SHOP[id as keyof typeof LEGACY_SHOP].category;
 export const weaponCost=(id:GunId):number=>ALL_WEAPONS[id].cost??LEGACY_SHOP[id as keyof typeof LEGACY_SHOP].cost;
 /** Arsenal seeds follow the knife so every earlier weapon keeps its seed. */
@@ -118,5 +136,6 @@ export const KNIFE_SKINS:readonly KnifeSkin[]=[
   {id:'obsidian',name:'흑요석 송곳니',style:'fantasy',description:'용암 균열이 빛나는 흑요석'}
 ];
 export const KNIFE_SKIN_IDS=KNIFE_SKINS.map(s=>s.id);
-export function damageAt(profile:WeaponProfile,zone:HitZone,distance:number){const d=profile.damage.find(d=>distance<=d.maxDistance)??profile.damage[profile.damage.length-1];return zone==='head'?d.head:zone==='leg'?d.leg:zone==='torso'||zone==='arm'?d.body:0;}
+export function damageAt(profile:WeaponProfile,zone:HitZone,distance:number){const d=profile.damage.find(d=>distance<=d.maxDistance)??profile.damage[profile.damage.length-1];
+  return zone==='head'?d.head:zone==='leg'?d.leg:zone==='torso'||zone==='arm'?d.body:0;}
 export {horizontalFov as adsFov} from '../engine/rendering/projection';

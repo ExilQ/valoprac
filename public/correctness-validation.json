@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "release": "12.0.50",
-  "patchLabel": "12.50",
-  "generatedAt": "2026-12-06T10:41:10.008Z",
+  "release": "13.0.1",
+  "patchLabel": "13.01",
+  "generatedAt": "2026-12-06T11:19:43.491Z",
   "tests": {
-    "application": 1717,
+    "application": 1881,
     "broker": 28,
-    "hosting": 36,
+    "hosting": 41,
     "passed": true,
     "renderSchedules": [
       60,
@@ -19,7 +19,7 @@
     "benchmark": "target-visual-alignment",
     "method": "Independent Three.Mesh.raycast versus shared-surface shooting BVH",
     "sampledRays": 12480,
-    "visibleSurfaceHits": 4037,
+    "visibleSurfaceHits": 3887,
     "falsePositive": 0,
     "falseNegative": 0,
     "poses": [
@@ -36,8 +36,8 @@
     "casts": 20000,
     "triangles": 2883,
     "bvhNodes": 789,
-    "elapsedMilliseconds": 367.3341969999999,
-    "meanMicroseconds": 18.366709849999996,
+    "elapsedMilliseconds": 300.2533950000002,
+    "meanMicroseconds": 15.01266975000001,
     "gpuTested": false,
     "inputLatencyMeasured": false
   },

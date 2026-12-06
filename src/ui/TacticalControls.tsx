@@ -1,7 +1,7 @@
 import {BotStyleControls} from './BotStyleControls';
 import {OperatorScopeControls} from './OperatorScopeControls';
 import {CombatControls} from './CombatControls';
-import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
+import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {useApp} from '../app/store';
 import {TacticalMapSelection} from './TacticalMapSelection';
 import {DRILL_LABELS} from '../training/modes/TapDrill';

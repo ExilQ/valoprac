@@ -1,11 +1,11 @@
 import {describe,expect,it} from 'vitest';
-import {FUNDAMENTAL_COURSES,TACTICAL_COURSES,MAP_COURSES} from '../config/mapCourses';
+import {DUEL_COURSES,FUNDAMENTAL_COURSES,TACTICAL_COURSES,MAP_COURSES} from '../config/mapCourses';
 import {levelFor,visibleBetween} from '../engine/tactical/levels';
 
 describe('12.25 fundamentals maps',()=>{
  it('builds every original drill map with reachable target positions and keeps the tactical course list separate',()=>{
   expect(FUNDAMENTAL_COURSES.map(c=>c.drill)).toEqual(['preaim','angles','flick','micro']);
-  expect(TACTICAL_COURSES.length+FUNDAMENTAL_COURSES.length).toBe(MAP_COURSES.length);
+  expect(TACTICAL_COURSES.length+FUNDAMENTAL_COURSES.length+DUEL_COURSES.length).toBe(MAP_COURSES.length);
   for(const course of FUNDAMENTAL_COURSES){const level=levelFor(course.id)!;expect(level,course.id).toBeTruthy();expect(level.angles.length,course.id).toBeGreaterThanOrEqual(7);
    console.info(course.id,level.angles.map(a=>`${a.label}@${a.position.x.toFixed(1)},${a.position.y.toFixed(1)},${a.position.z.toFixed(1)}`).join(' '),'spawn',level.spawn);}
  });

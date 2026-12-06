@@ -5,7 +5,16 @@ export interface ControllerCallbacks {state:(s:EngineState)=>void;input:(enabled
 // The controller owns readiness, command coalescing and input admission. It never fires a weapon.
 export class StreamingController {
  readonly protocol:ProtocolClient;readonly recorder:SessionRecorder;
- private video=false;private channel=false;private ready=false;private captured=false;private wantsRunning=false;private closed=false;private helloSeq:number|null=null;private pingAt=0;private lastState:EngineState|null=null;private savedEpoch=-1;
+ private video=false;
+ private channel=false;
+ private ready=false;
+ private captured=false;
+ private wantsRunning=false;
+ private closed=false;
+ private helloSeq:number|null=null;
+ private pingAt=0;
+ private lastState:EngineState|null=null;
+ private savedEpoch=-1;
  private desiredSettings:Settings;private desiredMode:Mode;private desiredWeapon:WeaponId;private appliedConfig='';private appliedWeapon:WeaponId|null=null;
  constructor(session:string,settings:Settings,mode:Mode,weapon:WeaponId,send:(c:Command)=>void,private cb:ControllerCallbacks,private now=()=>performance.now()){
   this.desiredSettings=structuredClone(settings);this.desiredMode=mode;this.desiredWeapon=weapon;this.recorder=new SessionRecorder(session,mode,weapon,settings);
@@ -40,8 +49,13 @@ export class StreamingController {
  selectWeapon(weapon:WeaponId){this.desiredWeapon=weapon;this.flush();}
  resume(captured:boolean){if(!this.ready||!captured||this.lastState?.finished)return false;this.captured=true;this.wantsRunning=true;this.cb.input(false);return this.command('resume')!==null;}
  pause(){this.captured=false;this.wantsRunning=false;this.cb.input(false);if(this.ready&&!this.closed&&!this.protocol.hasPending('pause'))this.command('pause');}
- command(type:CommandKind,payload:Record<string,unknown>={}){if(this.closed||(!this.ready&&type!=='hello'))return null;try{return this.protocol.command(type,payload);}catch(e){this.fail(e instanceof Error?e.message:'엔진 응답 오류');return null;}}
- tick(){if(this.closed)return;try{this.protocol.retry();if(this.ready&&this.now()-this.pingAt>=1000&&!this.protocol.hasPending('ping')){this.pingAt=this.now();this.command('ping');}}catch(e){this.fail(e instanceof Error?e.message:'엔진 응답 오류');}}
+ command(type:CommandKind,payload:Record<string,unknown>={}){if(this.closed||(!this.ready&&type!=='hello'))return null;
+   try{return this.protocol.command(type,payload);}catch(e){this.fail(e instanceof Error?e.message:'엔진 응답 오류');
+   return null;}}
+ tick(){if(this.closed)return;
+   try{this.protocol.retry();
+   if(this.ready&&this.now()-this.pingAt>=1000&&!this.protocol.hasPending('ping')){this.pingAt=this.now();
+   this.command('ping');}}catch(e){this.fail(e instanceof Error?e.message:'엔진 응답 오류');}}
  private fail(message:string){this.transportLost();this.cb.error(message);}
  finish(){this.pause();return this.command('finish');}
  partial(){return this.recorder.snapshot(false);}

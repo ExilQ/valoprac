@@ -54,14 +54,19 @@ export function compareCalibration(meta:Pick<AimMeta,'dpi'|'coefficient'|'fov'|'
   // input status should flag that limitation, not reject every captured trial.
   if(config.inputMode==='unknown'||config.rawRequest==='unverified'){
    let captured=stored;
-   if(!captured&&meta.inputFingerprint.startsWith('input-v1:')){try{const v=JSON.parse(meta.inputFingerprint.slice(9));captured=validateCalibrationConfig({schema:1,dpi:v[0],dpiSource:'user-declared',coefficient:v[1],fov:v[2],aspectRatio:v[3],inputMode:v[4],rawRequest:v[5],ads:v[6],adsMultiplier:v[7],weapon:v[8],scopeZoom:v[9],projectionModel:v[10]});}catch{/* Malformed identity is incompatible below. */}}
-   if(captured){effective={...effective,inputMode:config.inputMode==='unknown'?captured.inputMode:config.inputMode,rawRequest:config.rawRequest==='unverified'?captured.rawRequest:config.rawRequest};if(config.inputMode==='unknown')unverified.push('current-input-mode-unknown');if(config.rawRequest==='unverified')unverified.push('current-raw-request-unverified');}
+   if(!captured&&meta.inputFingerprint.startsWith('input-v1:')){try{const v=JSON.parse(meta.inputFingerprint.slice(9));
+     captured=validateCalibrationConfig({schema:1,dpi:v[0],dpiSource:'user-declared',coefficient:v[1],fov:v[2],aspectRatio:v[3],inputMode:v[4],rawRequest:v[5],ads:v[6],adsMultiplier:v[7],weapon:v[8],scopeZoom:v[9],projectionModel:v[10]});}catch{/* Malformed identity is incompatible below. */}}
+   if(captured){effective={...effective,inputMode:config.inputMode==='unknown'?captured.inputMode:config.inputMode,rawRequest:config.rawRequest==='unverified'?captured.rawRequest:config.rawRequest};
+     if(config.inputMode==='unknown')unverified.push('current-input-mode-unknown');
+     if(config.rawRequest==='unverified')unverified.push('current-raw-request-unverified');}
   }
   if(meta.inputFingerprint!==calibrationFingerprint(effective))reasons.push('input-configuration-changed');
   if(stored&&meta.inputFingerprint!==calibrationFingerprint(stored))reasons.push('stored-fingerprint-inconsistent');
   return {compatible:!reasons.length,legacy:false,reasons,unverified};
  }
- if(meta.dpi!==config.dpi)reasons.push('dpi-changed');if(Math.abs(meta.coefficient-config.coefficient)>1e-8)reasons.push('coefficient-changed');if(Math.abs(meta.fov-config.fov)>1e-6)reasons.push('fov-changed');
+ if(meta.dpi!==config.dpi)reasons.push('dpi-changed');
+ if(Math.abs(meta.coefficient-config.coefficient)>1e-8)reasons.push('coefficient-changed');
+ if(Math.abs(meta.fov-config.fov)>1e-6)reasons.push('fov-changed');
  if(meta.ads!==config.ads||meta.adsMultiplier!==config.adsMultiplier)reasons.push('ads-configuration-changed');if(meta.rawMode!==config.inputMode)reasons.push('input-mode-changed');
  // A legacy profile did not capture raw confirmation and often lacks aspect
  // and scope information. Matching known fields is not sufficient evidence of
@@ -78,6 +83,9 @@ export function constrainSensitivityCandidates(values:readonly number[],config:P
  const pad=finite(constraint.mousepadCm,.01,300)?constraint.mousepadCm:null,angle=bounded(constraint.comfortAngle,180,1,360);
  const denominator=config.dpi*config.coefficient;
  const minimumSensitivity=pad!==null&&Number.isFinite(denominator)&&denominator>0?angle*2.54/(pad*denominator):null;
- for(const sensitivity of [...new Set(values)]){if(!finite(sensitivity,.01,5)){rejected.push({sensitivity,requiredCm:null,reason:'invalid-sensitivity'});continue;}const requiredCm=sensitivityTravel(sensitivity,config,angle).travelCm;if(pad!==null&&(requiredCm===null||requiredCm>pad+1e-9))rejected.push({sensitivity,requiredCm,reason:'mousepad-travel'});else accepted.push(sensitivity);}
+ for(const sensitivity of [...new Set(values)]){if(!finite(sensitivity,.01,5)){rejected.push({sensitivity,requiredCm:null,reason:'invalid-sensitivity'});
+   continue;}
+   const requiredCm=sensitivityTravel(sensitivity,config,angle).travelCm;
+   if(pad!==null&&(requiredCm===null||requiredCm>pad+1e-9))rejected.push({sensitivity,requiredCm,reason:'mousepad-travel'});else accepted.push(sensitivity);}
  return {accepted,rejected,minimumSensitivity};
 }

@@ -7,6 +7,8 @@ import {detectGraphicsCapabilities,type GraphicsCapabilities} from '../engine/re
 import {SURFACE_QUALITY} from '../config/surfaceQuality';
 import type {GraphicsBenchmarkResult} from '../engine/rendering/graphicsBenchmark';
 import type {GraphicsPreset,Quality,Settings} from '../engine/types';
+import {NativeClientPanel} from './NativeClientPanel';
+import {unrealLookFor} from '../config/unrealLook';
 import './graphicsQuality.css';
 
 export const QUALITY_LABELS:Record<Quality,string>={low:'낮음',medium:'보통',high:'높음',ultra:'최고'};
@@ -14,7 +16,7 @@ const QUALITIES=Object.keys(QUALITY_LABELS) as Quality[];
 /** Preset buttons and table columns: Minimum (12.45) plus the four quality tiers. */
 export const PRESET_LABELS:Record<GraphicsPreset,string>={minimum:'최저',...QUALITY_LABELS};
 const PRESETS=Object.keys(PRESET_LABELS) as GraphicsPreset[];
-const SHADOW_SIZE:Record<Quality|'off',string>={off:'끄기',low:'512',medium:'1024',high:'2048',ultra:'2048'};
+const SHADOW_SIZE:Record<Quality|'off',string>={off:'끄기',low:'512',medium:'1024',high:'2048',ultra:'4096'};
 const EFFECT_BUDGET:Record<Quality,number>={low:12,medium:24,high:48,ultra:96};
 const BENCHMARK_KEY='valoprac-graphics-benchmark-v1';
 
@@ -31,6 +33,10 @@ export function presetRows(){
     {label:'탄흔·파편',cells:PRESETS.map(q=>`${EFFECT_BUDGET[value(q).effectsQuality]}개`)},
     {label:'반사·바닥 접지 그림자',cells:PRESETS.map(q=>flat(q)?'끄기':q==='low'?'접지만':'켜기')},
     {label:'빛 번짐 · 주변광 차폐',cells:PRESETS.map(q=>flat(q)?'사용 안 함':'선택 사항')},
+    // 12.51: Unreal Engine 5 style tone curve and arena reflection capture.
+    {label:'조명 · 색감',cells:PRESETS.map(q=>unrealLookFor(q).enabled?`언리얼식 필름 톤 · 맵 반사 ${unrealLookFor(q).captureSize}px`:'기본')},
+    // 12.52: baked sky occlusion, weathering, first bounce and contact shadows.
+    {label:'하늘 차폐 · 접지',cells:PRESETS.map(q=>unrealLookFor(q).enabled?'하늘 차폐 · 접촉 그림자 · 풍화':'끄기')},
   ];
 }
 export function matchingPreset(s:Settings):GraphicsPreset|null{
@@ -39,7 +45,11 @@ export function matchingPreset(s:Settings):GraphicsPreset|null{
 
 function detectOnce():GraphicsCapabilities|null{
   if(typeof document==='undefined')return null;
-  try{const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2')??canvas.getContext('webgl');if(!gl)return null;const result=detectGraphicsCapabilities(gl);gl.getExtension('WEBGL_lose_context')?.loseContext();return result;}catch{return null;}
+  try{const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2')??canvas.getContext('webgl');
+    if(!gl)return null;
+    const result=detectGraphicsCapabilities(gl);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return result;}catch{return null;}
 }
 function loadBenchmark():GraphicsBenchmarkResult|null{try{const raw=localStorage.getItem(BENCHMARK_KEY);return raw?JSON.parse(raw) as GraphicsBenchmarkResult:null;}catch{return null;}}
 
@@ -47,7 +57,9 @@ export function GraphicsDiagnostics(){
   const observed=useApp(s=>s.graphics),settings=useApp(s=>s.settings);
   const [probe]=useState<GraphicsCapabilities|null>(()=>observed?null:detectOnce());
   const gpu=observed??probe,[size,setSize]=useState(()=>typeof window==='undefined'?{w:1920,h:1080,dpr:1}:{w:window.innerWidth,h:window.innerHeight,dpr:window.devicePixelRatio||1});
-  useEffect(()=>{const update=()=>setSize({w:window.innerWidth,h:window.innerHeight,dpr:window.devicePixelRatio||1});window.addEventListener('resize',update);return()=>window.removeEventListener('resize',update);},[]);
+  useEffect(()=>{const update=()=>setSize({w:window.innerWidth,h:window.innerHeight,dpr:window.devicePixelRatio||1});
+    window.addEventListener('resize',update);
+    return()=>window.removeEventListener('resize',update);},[]);
   const ratio=renderPixelRatio(size.dpr,settings.renderScale,size.w,size.h),pixels=`${Math.round(size.w*ratio)}×${Math.round(size.h*ratio)}`;
   return <section className="settings-card graphics-diagnostics" aria-label="그래픽 실행 환경">
     <h3><Cpu size={18} aria-hidden="true"/> 그래픽 실행 환경</h3>
@@ -116,5 +128,6 @@ export function GraphicsQuality(){
       {toggle('ambientOcclusion','주변광 차폐','장면을 한 번 더 그립니다 · 부하 큼')}
       {toggle('premiumTheme','무기 강조색 표시')}
     </details>
+    {(current==='high'||current==='ultra')&&<NativeClientPanel compact/>}
   </section>;
 }

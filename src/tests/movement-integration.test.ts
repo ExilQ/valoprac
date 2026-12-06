@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
-import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
+import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {Simulation} from '../engine/simulation/Simulation';
 import {emptyInput,type Mode,type PracticeMap} from '../engine/types';
 const dt=1/120;

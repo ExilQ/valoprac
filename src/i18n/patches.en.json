@@ -1,6 +1,6 @@
 {
-  "12.50": {
-    "title": "All 20 firearms · B shop · Esc menu",
+  "13.01": {
+    "title": "Major patch: all 20 firearms · B shop · Esc menu · weapon swap motion",
     "description": "Sixteen more VALORANT firearms join the range, so all 20 are available. Press B during training to open the shop and Esc to open the pause menu.",
     "changes": [
       "New weapons: Classic, Shorty, Frenzy, Ghost, Bandit, Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Warden, Marshal, Outlaw, Ares, Odin. Cost, fire rate, magazine, reload, damage and spread come from the official wiki (Warden uses the 13.11 values).",
@@ -17,7 +17,191 @@
       "Fixed the 16 new weapons firing and reloading silently.",
       "Reload sounds follow the mechanism: pistol magazines, break-opens per spent shell, Bucky and Marshal round by round, Odin belt change. The Bucky pumps and the Marshal works its bolt after every shot, in sound and picture.",
       "Buying a weapon in the shop prepares its sounds so the first shot is not delayed. Shop silhouettes match the new models.",
-      "Values re-verified: cost, equip, reload, magazine, run speed and damage of all 20 weapons were compared with the official wiki and measured in the simulation. Stinger leg damage changed from 23/19 to 22.95/19.55 (0.85 leg multiplier)."
+      "Values re-verified: cost, equip, reload, magazine, run speed and damage of all 20 weapons were compared with the official wiki and measured in the simulation. Stinger leg damage changed from 23/19 to 22.95/19.55 (0.85 leg multiplier).",
+      "Built on 12.64. The 16 new weapons also use the first-person recoil animation and distinct enemy gunfire. The 12.61 simulation pins are checked under both the previous and the new rules."
+    ]
+  },
+  "12.64": {
+    "title": "Code optimisation: no more once-a-second hitch in long sessions, a faster simulation",
+    "description": "Real play was profiled and the largest costs were cut first. Hit rules, replays and settings give bit-identical results.",
+    "changes": [
+      "Fixed a brief stall every second that grew the longer you trained. The replay checksum was rebuilt from scratch each second; finished shot records are no longer re-serialised, and the hash is spread over the following steps. After 10 minutes and 2,000 shots the worst stall dropped from 33 ms to about 1.4 ms (range).",
+      "Checksums are byte-for-byte identical to before, so older replays still verify. This is pinned by comparing every checkpoint in 12 mode/map/weapon cases, across the shot-log trim, and on every tick while a braking shot is still pending.",
+      "Verifying a replay got faster the same way (about 25 ms → 5 ms per second of a long replay).",
+      "The cross-browser math switch from 12.61 is lighter: nested calls run straight through once it is active, and the saved state no longer degrades into a slow object shape. A simulation tick is 3–11% faster (same results).",
+      "Bot hit rigs no longer compute unused inverse matrices or update their pose twice per tick (same results).",
+      "The reference light measurement (including a GPU read-back) now runs once per page instead of at every session start, and painted skies for the last 3 maps are kept, so restarting a map does not redraw the sky."
+    ]
+  },
+  "12.63": {
+    "title": "Graphics deep pass: soft shadows, a new sky, first-person gun and hands",
+    "description": "Every map and quality level was rendered and analysed, and the most visible problems were fixed first. Hit rules, replays and settings are unchanged.",
+    "changes": [
+      "Shadow edges no longer stair-step. Shadow samples are now blended smoothly at the same cost.",
+      "On some maps (tactical, complex, long, wallbang, the drill maps and the 1v1 duel) shadows near the map edges were cut off. The shadow area is now fitted to the whole map from the sun's direction.",
+      "A new painted sky: a bright haze band at the horizon and a deeper blue above, the sun and its glow where the sun that casts the shadows really is, and soft cumulus clouds lit on the sun side. Cloud cover differs per map and looks the same every time (Minimum keeps the flat sky).",
+      "New first-person lighting for the gun and hands: a warm key light from above, a weak fill from the right and a rim light from behind bring out the gun's edges and shape, and the near stock no longer reads as one flat slab.",
+      "Gun edges are slightly rounder so they catch highlights, the Vandal and Phantom stocks gained a cheek rest and side recesses, and the Sheriff's metal is a little darker so it no longer reads as a bright grey block.",
+      "Smoother hands and arms (no faceted surfaces), and the tan gloves that looked like bare skin are now warm-grey tactical gloves. A dark oval 'lid' on the back of the wrist is gone.",
+      "Rifles sit 4 cm farther out and turned slightly more, so the muzzle points toward the crosshair (hit rules and recoil unchanged).",
+      "The 3D weapon view counted the hidden arms when framing, so the gun looked tiny; it now fills the view, and the floating sight pieces are hidden there. The iron sights you see when aiming now stand on legs down to the rail."
+    ]
+  },
+  "12.62": {
+    "title": "Code audit pass 4: fixes found by testing in a real browser",
+    "description": "This time the review also ran every mode and page in real Chrome. Hit rules, replays and settings are unchanged.",
+    "changes": [
+      "Removed a security-header error (the unrecognised 'bluetooth' feature) that Chrome logged on every page.",
+      "/favicon.ico, which browsers and search engines request automatically, returned 404; it now points to the site icon.",
+      "On phones, the duel bot-style menu on the Maps page ran off the screen and made the page scroll sideways. Fixed.",
+      "Screen readers and voice control: the top logo button, the Review Lab logo and the 'View this moment' button now have names that match their visible text, and the heading order on the results and Unreal Engine pages is fixed.",
+      "The site build now works where only python3 (not python) is installed.",
+      "Checked in real Chrome: opening and closing all 8 training modes 3 times (24 sessions) leaves memory flat (14.6 → 15.5 → 15.5 MB) with zero errors, all 81 pages link correctly, and replay verification passes even with another browser's style of math."
+    ]
+  },
+  "12.61": {
+    "title": "Fixing the code weaknesses: the same replay in every browser, smaller functions",
+    "description": "Each weakness found in the 12.60 code assessment was verified and fixed. Hit rules, feel and settings are unchanged.",
+    "changes": [
+      "New replays now play back identically in Chrome, Safari and Firefox. Trig, exponent and log calls inside the simulation, whose last digits can differ between browsers, now use one calculation that gives the same bits everywhere (bit-for-bit equal to Chrome).",
+      "Older replays are still verified the way they were recorded. If that fails in a browser other than Chrome, they are checked once more with Chrome's math, and the result says 'reproduced with Chromium math'.",
+      "The simulation tick, the replay checker and the aim analysis, each hundreds of lines in one function, are now split into steps. 14 scenarios, including deaths, confirm the results are bit-for-bit the same as before, and are pinned as tests.",
+      "166 files that packed several statements onto one line were reflowed with line breaks only (lines over 200 characters: 2,651 → 2,037). Each file's syntax tree was checked to be unchanged, and a test now fails if long lines grow again.",
+      "The game version moved from the aim-analysis module to the config module, so the replay code no longer depends on aim analysis.",
+      "Measurements show the catch-up spiral is not a real risk: a tick takes about 0.1 ms, roughly 1/80 of the 8.3 ms budget."
+    ]
+  },
+  "12.60": {
+    "title": "Code audit pass 3: deploy headroom, clearer errors and a weapon-motion fix",
+    "description": "Everything added in 12.56–12.59 was reviewed again. Rules, replays and settings are unchanged.",
+    "changes": [
+      "The site deploy had reached 95% of its size limit. The comparison screenshots on the explainer pages were re-compressed with no visible change (3.7 MB → 1.5 MB).",
+      "When a drill cannot be saved because storage is full or private browsing blocks it, you now get the reason and what to do instead of the browser's raw error.",
+      "The gun no longer jumps sideways when the view resets at once, such as a new duel round or a respawn.",
+      "Checked: no console errors on 11 screens, 0 accessibility violations, no memory growth over 40 seconds of play, and audio devices cleaned up."
+    ]
+  },
+  "12.59": {
+    "title": "Motion pass: weapon sway, bots that turn, and falling deaths",
+    "description": "Your weapon now reacts to steps, turning and landings as in VALORANT, bots turn to face you while they move, and they fall when killed.",
+    "changes": [
+      "Turning makes the gun trail the view slightly and spring back.",
+      "The gun bobs in a small figure-eight with each step, tilts toward the side you strafe to, and dips when you land (more for longer falls) and when you crouch. Aiming down sights keeps it almost still. The camera, aim, spread and recoil are unaffected.",
+      "The bob follows distance moved rather than time, so walking bobs slower and smaller than running, and standing still does not bob.",
+      "Range and practice-map bots used to always face one way. They now turn to face you, and defender bots turn toward where they aim. The body turns quickly but never snaps.",
+      "Steps follow the way the body faces, so a bot strafing while watching you side-steps and a bot coming at you steps forward.",
+      "Killed bots used to shrink away. They now buckle at the knees, fall away from you, lie for a moment and disappear (about 1.2 s, no hitboxes).",
+      "Body facing is recorded as a new hit-model version (field-agent-5). Older replays still play with their own version."
+    ]
+  },
+  "12.58": {
+    "title": "Bot footwork and 16:9 / 4:3 aspect ratios",
+    "description": "Bots now plant their feet as they walk, run and side-step, as in VALORANT, and the screen can be fixed to 16:9 or 4:3.",
+    "changes": [
+      "Bot legs used to swing back and forth on a clock. They now take steps by distance travelled, and a planted foot stays on the floor while the body passes over it instead of sliding.",
+      "A/D strafing is a side-step that never crosses the legs, and backing up is a backward step. Walking takes shorter, slower steps, and a stopping bot settles back to standing.",
+      "Running lifts the knees, leans the torso into the motion and swings the arms against the legs. The head moves less than 2 cm, so aiming at it stays steady.",
+      "The new footwork is recorded as a new hit-model version (field-agent-4). Older replays still play and verify with the previous footwork.",
+      "Settings → Graphics has an aspect ratio (match window, 16:9, 4:3) and a fit (black bars, stretch to width).",
+      "At 16:9 and 4:3 the view keeps the height of 16:9, so 4:3 sees a little less to the sides, and stretching makes targets look wider. Sensitivity and hit detection do not change."
+    ]
+  },
+  "12.57": {
+    "title": "Graphics and design pass 1: a sky and light per map, no dark areas, a cleaner HUD",
+    "description": "Map lighting, colours and on-screen panels were tuned to the readability principles of VALORANT and CS2: no dark areas, close values and colour to tell maps apart. Rules and replays are unchanged.",
+    "changes": [
+      "Each map has its own sky, sunlight and bounce colour: an amber dusk on Sunset, a cold white sky on Icebox, a deep tropical blue on Breeze, desert light on Bind and teal on Pearl.",
+      "The navy floor at the front of the range, which made a third of the screen dark, is lighter (dark pixels 32% → 8%).",
+      "The steel floors on Icebox and Abyss, which looked almost black and glossy, now render as painted steel plate. Footsteps and penetration still treat them as steel.",
+      "Wall bases on Sunset and Pearl no longer go too dark in shade.",
+      "The angle summary that covered the middle of the screen in the 1v1 duel is gone (it repeated the duel score).",
+      "The control-key strip at the bottom fades out 12 seconds into training. It can still be turned off in settings.",
+      "Automatic checks now keep every map's exposure, sunlight and sky brightness inside the readability range."
+    ]
+  },
+  "12.56": {
+    "title": "Clearer enemy gunfire, VALORANT-style health and shield, and hit effects",
+    "description": "Enemy Vandal, Phantom and Operator fire is now distinguishable at range, health 100 and shield 50 are shown separately, and getting hit shows direction, screen effects and sound. Rules and replays are unchanged.",
+    "changes": [
+      "Enemy gunfire is louder and clearer: gentler distance roll-off, less reverb for sharper direction, and less muffling through walls.",
+      "Fixed enemy shots fired from more than 35 m while out of sight being silent. Every enemy shot is now heard, shaped by distance and cover.",
+      "Each enemy gun has its own voice: the Vandal a heavy low thock, the Phantom a short suppressed snap with its bolt, the Operator a supersonic crack, a long roll and the bolt cycling.",
+      "Enemy gun sounds are prepared right after training starts, so the first enemy shot is never silent.",
+      "Health 100 and shield 50 are shown separately, as in VALORANT. The shield takes 66% of each hit first and breaks with a sound and a pale blue flash. The total stays 150, so rules and existing replays do not change.",
+      "When hit, a red arc around the crosshair points at the shooter and follows as you turn, the screen edge flashes red (harder for head and big hits) and the health number jolts. Hits absorbed by the shield sound duller.",
+      "At 30 health or less the screen edge pulses red slowly. Reduced-motion settings soften the effects.",
+      "The 1v1 duel score no longer overlaps the timer at the top."
+    ]
+  },
+  "12.55": {
+    "title": "Code audit pass 2: settings load weight, dead code and repository hygiene",
+    "description": "The second audit pass trimmed load weight on screens that need no 3D, removed unused code and took local files out of the repository. Training rules, replays and settings are unchanged.",
+    "changes": [
+      "The settings and cloud streaming screens no longer download the 3D engine (153 KB compressed). The footstep frame-rate comparison loads only when you press its button.",
+      "Result details and trend charts moved to their own module, so the history screen no longer pulls in the whole results screen.",
+      "23 unused variables and imports were removed, and the type check now fails whenever new unused code appears.",
+      "A bot state field that is part of the replay checksum was kept as is, so existing replays still verify.",
+      "Local development server data (.wrangler) that slipped into 12.54 was removed from the repository and is now ignored.",
+      "Accessibility checks (axe) found 0 violations on 8 screens in light and dark themes, there are 0 circular imports, and regression tests were added."
+    ]
+  },
+  "12.54": {
+    "title": "Code audit pass 1: security, isolation, first-load speed and link errors",
+    "description": "A whole-codebase audit fixed dependency vulnerabilities, cross-origin isolation, security headers, redirect loops on several guide pages and first-load weight. Training rules and settings are unchanged.",
+    "changes": [
+      "All 7 dependency advisories (2 critical, 1 high, 4 moderate) are resolved by upgrading development tools and a connection library to patched versions.",
+      "The site is now cross-origin isolated: other sites cannot script this window or read its resources, and the browser's timer precision improves to 5 microseconds for more accurate input timing.",
+      "Security headers are managed in one place and now also block external frames, cross-site form posts and unneeded device permissions.",
+      "On the Cloudflare address, the guide, methodology, footsteps, tactical guide and aim trainer pages no longer redirect forever.",
+      "The first screen no longer downloads the whole 3D engine: first load drops 46% on every page, from 354 KB to 193 KB compressed. The menu map plan is drawn from 8 KB of data.",
+      "Three pages missing an icon were fixed."
+    ]
+  },
+  "12.53": {
+    "title": "VALORANT-style tracers, recoil animation and kill sound; 1v1 bot duel with play analysis",
+    "description": "Bullet tracers, gunfire cues, spray recoil animation and the kill sound are new. A duel mode lets you fight a bot that combines movement, aim and peeking AI, then shows your traits, problems and how to improve. Hit registration, recoil and spread are unchanged.",
+    "changes": [
+      "Tracers: every bullet draws a bright streak from the muzzle to the impact. Enemy tracers are wider and redder, so you can see where fire comes from.",
+      "Recoil animation: each shot pushes the gun back and flips the muzzle; during a spray the gun climbs and sways with the recoil pattern. Aiming down sights reduces it to 35%.",
+      "Kill sound: a new layered sound with a snap, a metallic ring, two notes that rise with consecutive kills and a low thump.",
+      "Gunfire: a bot round passing close to your head whizzes from the side it passed; hits play a damage sound (head hits add a metallic tick). In the last 20% of the magazine each shot adds a tick, so you can hear when to reload.",
+      "1v1 bot duel: choose the bot's movement style and skill under '1v1 bot duel' on the map screen. When one side falls, the next round starts automatically after 1.6 seconds.",
+      "Duel analysis: measures crosshair error at contact (horizontal and height), first-shot speed and accuracy, shooting while moving, late-spray accuracy, peeking and holding win rates and rounds won after shooting first, then shows your fighting style, strengths, problems and a prioritised plan with matching drills."
+    ]
+  },
+  "12.52": {
+    "title": "More realistic High and Ultra: sky occlusion, contact shadows, weathering",
+    "description": "Lighting on High and Ultra now makes walls sit on the ground the way they do in photos. Effects matching Unreal Engine 5's distance field ambient occlusion, contact shadows and Lumen's first bounce are precomputed once per map. Per-frame cost is almost unchanged.",
+    "changes": [
+      "Sky occlusion: places that see less sky, such as wall bases, floor near walls and inside corners, darken as they do in reality. It is computed once per map from the obstacles and does not change sun shadows.",
+      "Contact shadows: the bright seam along every wall base is gone. Rounded bottom edges now sit inside the floor (all presets), and High and Ultra use a different shadow-casting method.",
+      "Ultra shadows are now 4096. Shadows are only redrawn when the scene changes, so frame cost does not increase.",
+      "Weathering: wall bases and corners get a subtle dirt layer like real buildings (up to 20%).",
+      "Bounce light: the lower part of a wall in front of sunlit floor picks up a soft glow in the floor's colour.",
+      "Map scale, hit detection, movement and collision are unchanged. The Settings → Graphics table has a new 'Sky occlusion · grounding' row."
+    ]
+  },
+  "12.51": {
+    "title": "Unreal Engine style lighting and colour on High and Ultra",
+    "description": "Browser graphics on High and Ultra now use Unreal Engine 5's default rendering approach. Per-frame cost is unchanged; the only extra work happens once when a map loads. Minimum, Low and Medium are unchanged.",
+    "changes": [
+      "Unreal Engine's filmic tone curve is used as is. Mid-tones keep their previous brightness, while bright walls and sky roll off smoothly instead of clipping to white.",
+      "Each map's real geometry is captured once and used for reflections and ambient light (High 128px, Ultra 256px). Metal and floors reflect the actual walls around them, and shadows pick up sky light for more depth.",
+      "A very light Unreal-style vignette darkens the screen edges, weaker than Unreal's default so enemies peeking from the side stay visible.",
+      "TAA, motion blur and depth of field, which smear moving targets, and auto exposure, which changes brightness on its own, are left out.",
+      "The Settings → Graphics comparison table has a new 'Lighting · colour' row."
+    ]
+  },
+  "12.50": {
+    "title": "Unreal Engine client for High and Ultra: design and introduction",
+    "description": "A native Unreal Engine 5 client for High and Ultra users is designed and added to the source. It renders on your own PC, so unlike cloud streaming it adds no input latency. It has not been built or tested on hardware yet, so no download is offered.",
+    "changes": [
+      "All 27 browser maps (768 obstacles) are exported as Unreal data, using the same boxes the browser uses for hit detection.",
+      "Choosing High or Ultra in Settings → Graphics shows the Unreal client panel, where you can download a training profile with your map, weapon, sensitivity, field of view and quality.",
+      "High uses TSR anti-aliasing and high-resolution shadows; Ultra adds Lumen global illumination and reflections and virtual shadow maps. Motion blur and depth of field stay off because they blur targets.",
+      "The rendering page now leads with the native client and keeps cloud GPU streaming as an experiment only, because of its input latency.",
+      "Added a Windows build script and a manual build workflow (needs a dedicated build PC with Unreal Engine).",
+      "The Unreal code has not been compiled or run yet. The download opens only after movement-collision parity, a first build and real latency measurements pass."
     ]
   },
   "12.49": {

@@ -1,12 +1,13 @@
 import type {ArsenalId} from '../config/arsenal';
 
 /**
- * 12.50 original interface silhouettes for the arsenal, generated from a few
+ * 13.01 original interface silhouettes for the arsenal, generated from a few
  * shape parameters per weapon (proportions, magazine kind, sight, stock).
  * These are trainer illustrations, not game assets.
  */
 type Mag='box'|'curve'|'drum'|'tube'|'belt'|'none'|'grip';
-interface Shape {pistol?:boolean;length:number;barrel:number;stock:'none'|'fixed'|'skeleton'|'heavy';mag:Mag;sight:'none'|'rail'|'ring'|'scope';pump?:boolean;bipod?:boolean;suppressor?:boolean;shroud?:boolean;
+interface Shape {pistol?:boolean;length:number;barrel:number;stock:'none'|'fixed'|'skeleton'|'heavy';mag:Mag;sight:'none'|'rail'|'ring'|'scope';pump?:boolean;bipod?:boolean;suppressor?:boolean;
+  shroud?:boolean;
  /** Stacked twin barrels (break-open Shorty, Outlaw). */
  double?:boolean;
  /** Muzzle device drawn past the barrel, matching the 3D model. */
@@ -40,7 +41,8 @@ export function ArsenalSilhouette({id}:{id:ArsenalId}){
   parts.push(<path key="frame" d={`M${x0} 52h${slideEnd-x0}v20H${x0+34}l-6 6H${x0}z`} fill={metal}/>);
   parts.push(<path key="grip" d={`M${x0+6} 72h34l-8 46H${x0}z`} fill={polymer}/>);
   parts.push(<path key="guard" d={`M${x0+40} 74h24q2 16-12 18h-12`} fill="none" stroke={edge} strokeWidth="3"/>);
-  if(s.barrel&&s.double)parts.push(<g key="barrel"><rect x={slideEnd} y={52} width={s.barrel} height={10} rx="2" fill={dark}/><rect x={slideEnd} y={62} width={s.barrel} height={10} rx="2" fill={dark}/></g>);
+  if(s.barrel&&s.double)parts.push(<g key="barrel"><rect x={slideEnd} y={52} width={s.barrel} height={10} rx="2" fill={dark}/><rect x={slideEnd} y={62} width={s.barrel} height={10} rx="2"
+    fill={dark}/></g>);
   else if(s.barrel)parts.push(<rect key="barrel" x={slideEnd} y={s.pump?54:57} width={s.barrel} height={s.pump?14:9} fill={dark}/>);
   if(s.hammer)parts.push(<path key="hammer" d={`M${x0+2} 52l-6-8h8l4 8z`} fill={dark}/>);
   if(s.pump)parts.push(<rect key="pump" x={slideEnd+10} y={68} width={s.barrel-20} height={9} fill={polymer}/>);
@@ -69,13 +71,15 @@ export function ArsenalSilhouette({id}:{id:ArsenalId}){
   if(s.mag==='belt')parts.push(<path key="mag" d={`M${magX-6} 72h40v26h-40z M${magX-2} 98h8v12h-8z`} fill={dark}/>);
   if(s.sight==='rail')parts.push(<rect key="rail" x={receiver+10} y={40} width={handEnd-receiver-60} height={6} fill={dark}/>);
   if(s.sight==='ring')parts.push(<g key="ring"><rect x={receiver+40} y={38} width={44} height={8} fill={dark}/><circle cx={receiver+60} cy={34} r={8} fill="none" stroke={edge} strokeWidth="4"/></g>);
-  if(s.sight==='scope')parts.push(<g key="scope"><rect x={receiver+20} y={30} width={110} height={14} rx="5" fill={dark}/><rect x={receiver+10} y={28} width={22} height={18} rx="4" fill={metal}/><rect x={receiver+120} y={27} width={24} height={20} rx="4" fill={metal}/></g>);
+  if(s.sight==='scope')parts.push(<g key="scope"><rect x={receiver+20} y={30} width={110} height={14} rx="5" fill={dark}/><rect x={receiver+10} y={28} width={22} height={18} rx="4"
+    fill={metal}/><rect x={receiver+120} y={27} width={24} height={20} rx="4" fill={metal}/></g>);
   if(s.bipod)parts.push(<path key="bipod" d={`M${handEnd-8} 76l-14 36M${handEnd-8} 76l8 36`} stroke={dark} strokeWidth="5"/>);
   parts.push(<path key="line" d={`M${receiver+6} 54H${handEnd-46}`} stroke={edge} strokeWidth="1.5"/>);
  }
  if(s.muzzle&&!s.suppressor){
   const tip=right,h=s.muzzle==='brake'?13:s.muzzle==='comp'?11:10,w=s.muzzle==='brake'?18:14,y=61.5-h/2-(s.pistol?0:0);
-  parts.push(<g key="muzzle"><rect x={tip} y={y} width={w} height={h} rx="2" fill={dark}/>{s.muzzle!=='hider'&&<rect x={tip+w*.35} y={y+2} width={3} height={h-4} fill={edge} opacity=".7"/>}{s.muzzle==='hider'&&<path d={`M${tip+4} ${y+h/2}h${w-4}`} stroke={edge} strokeWidth="1.5"/>}</g>);
+  parts.push(<g key="muzzle"><rect x={tip} y={y} width={w} height={h} rx="2" fill={dark}/>{s.muzzle!=='hider'&&<rect x={tip+w*.35} y={y+2} width={3} height={h-4} fill={edge}
+    opacity=".7"/>}{s.muzzle==='hider'&&<path d={`M${tip+4} ${y+h/2}h${w-4}`} stroke={edge} strokeWidth="1.5"/>}</g>);
  }
  return <svg className={`weapon-silhouette ${id}`} viewBox="0 0 420 140" aria-hidden="true"><g stroke="var(--weapon-outline,#233a43)" strokeWidth="1.2" strokeLinejoin="round">{parts}</g></svg>;
 }

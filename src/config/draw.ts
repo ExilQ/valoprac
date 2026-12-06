@@ -1,7 +1,7 @@
 import type {WeaponId} from '../engine/types';
 
 /**
- * Weapon swap (draw) choreography (12.50). Timing follows VALORANT: the
+ * Weapon swap (draw) choreography (13.01). Timing follows VALORANT: the
  * previous weapon leaves at once, the new one takes its full equip time
  * (wiki "Equip time", e.g. 0.75 s sidearms, 1 s rifles, 1.25 s heavies,
  * 1.5 s Operator) and cannot fire until it is ready. The motion itself is an

@@ -35,7 +35,10 @@ export function MusicControl(){
   useEffect(()=>{if(!open)return;
     const close=(e:PointerEvent)=>{if(root.current&&!root.current.contains(e.target as Node))setOpen(false);};
     const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(false);root.current?.querySelector('button')?.focus();}};
-    document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};},[open]);
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',key);
+    return()=>{document.removeEventListener('pointerdown',close);
+      document.removeEventListener('keydown',key);};},[open]);
   return <div className="music-control" ref={root}>
     <button className="music-button" aria-expanded={open} aria-controls={`${id}-panel`} title="메뉴 음악" onClick={()=>setOpen(v=>!v)} data-sound={open?'back':'nav'}>
       {choice==='off'?<VolumeX size={16} aria-hidden="true"/>:<Music size={16} aria-hidden="true"/>}<span className="music-button-label">{label(choice)}</span>

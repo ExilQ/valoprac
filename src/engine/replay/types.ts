@@ -43,6 +43,8 @@ export interface ReplayHeader {
  simulationRules?:import('../simulation/rules').SimulationRulesId;materialPhysicsVersion?:string;inputVersion?:string;weaponVersion?:string;
  /** Older recordings without this field retain the original target surfaces. */
  characterGeometryVersion?:Exclude<import('../targets/characterProfile').CharacterGeometryVersion,'classic-1'>;
+ /** 12.61: present when the session ran on portable math (identical on every browser). Absent = the recording browser's own Math. */
+ mathVersion?:'portable-1';
  createdAt:number;fixedHz:120;map:string;physics:string;seed:number;
  initial:{mode:Mode;weapon:WeaponId;settings:Settings;attached:boolean;options:SimulationOptions};
 }
@@ -54,7 +56,9 @@ export interface ReplayRecording {
  duration:number;ticks:number;final:ReplayOutcome;
 }
 export interface ReplayProgress {tick:number;time:number;ended:boolean;commands:number;}
-export interface ReplayVerification {passed:boolean;mismatches:{command:number;tick:number;expected:string;actual:string}[];checksum:string;score:number;shots:number;hits:number;deaths:number;}
+export interface ReplayVerification {passed:boolean;mismatches:{command:number;tick:number;expected:string;actual:string}[];checksum:string;score:number;shots:number;hits:number;deaths:number;
+ /** 12.61: a pre-12.61 recording that only verified once this browser emulated Chromium's math. */
+ chromiumMath?:true;}
 export class ReplayError extends Error {constructor(message:string){super(message);this.name='ReplayError';}}
 
 export function packInput(i:InputState):PackedInput {

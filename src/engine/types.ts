@@ -1,25 +1,51 @@
+export type AspectRatio='native'|'16:9'|'4:3';
+export type AspectFit='letterbox'|'stretch';
 import type {MusicChoice} from './audio/music/composition';
 import type {BotMovementChoice} from './tactical/botMovementStyles';
 export type Mode = 'precision' | 'braking' | 'spray' | 'tracking' | 'free';
 /** Firearms carried by the player and by defenders. */
 export type LegacyGunId = 'rifleA' | 'rifleB' | 'sheriff' | 'operator';
-/** 12.50: every VALORANT firearm (see config/arsenal). */
+/** 13.01: every VALORANT firearm (see config/arsenal). */
 export type GunId = LegacyGunId | import('../config/arsenal').ArsenalId;
-/** The five items recorded before 12.50. */
+/** The five items recorded before 13.01. */
 export type LegacyWeaponId = LegacyGunId | 'knife';
 /** Everything the player can equip: slot 1 primary, slot 2 sidearm, slot 3 knife. */
 export type WeaponId = GunId | 'knife';
 /** One knife attack, emitted for audio and the viewmodel. Not a ShotEvent: it
  * never enters accuracy, recoil or braking statistics. */
-export interface MeleeEvent {serial:number;timestamp:number;kind:'slash'|'stab';hit:HitZone;targetId:number|null;damage:number;killed:boolean;impact:{x:number;y:number;z:number}|null;lifeGeneration:number;}
+export interface MeleeEvent {serial:number;
+  timestamp:number;
+  kind:'slash'|'stab';
+  hit:HitZone;
+  targetId:number|null;
+  damage:number;
+  killed:boolean;
+  impact:{x:number;y:number;z:number}|null;
+  lifeGeneration:number;}
 export type KnifeSkinId = 'field'|'tanto'|'karambit'|'kunai'|'aether'|'obsidian';
 export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang';
 export type Drill='none'|'tapAD'|'tapDA'|'release'|'wide'|'repeat'|'stopMoving'|'corner'|'vertical'|'mixed'|'moving'|'bunny'|'wallbang';
 export type Behavior = 'stationary' | 'strafe' | 'random' | 'stopGo' | 'crouch' | 'peek' | 'appearing'|'short'|'long'|'reactive'|'wide'|'mixed';
 export type HitZone = 'head' | 'torso' | 'arm' | 'leg' | 'wall' | 'miss';
 export interface Vec3 { x: number; y: number; z: number }
-export interface InputState { forward: number; strafe: number; movementYaw?:number; walk: boolean; crouch: boolean; jump: boolean; jumpHeld?:boolean;jumpPresses?:number;jumpRequestedAt?:number;fire: boolean; ads: boolean; reload: boolean; firePresses?: number; scopePresses?:number; zoomPresses?:number; scopeHeld?:boolean }
-export const emptyInput = (): InputState => ({forward:0, strafe:0, walk:false, crouch:false, jump:false,jumpHeld:false,jumpPresses:0, fire:false, ads:false, reload:false, firePresses:0,scopePresses:0,zoomPresses:0,scopeHeld:false});
+export interface InputState { forward: number;
+  strafe: number;
+  movementYaw?:number;
+  walk: boolean;
+  crouch: boolean;
+  jump: boolean;
+  jumpHeld?:boolean;
+  jumpPresses?:number;
+  jumpRequestedAt?:number;
+  fire: boolean;
+  ads: boolean;
+  reload: boolean;
+  firePresses?: number;
+  scopePresses?:number;
+  zoomPresses?:number;
+  scopeHeld?:boolean }
+export const emptyInput = (): InputState => ({forward:0, strafe:0, walk:false, crouch:false, jump:false,jumpHeld:false,jumpPresses:0, fire:false, ads:false, reload:false, firePresses:0,scopePresses:0,
+  zoomPresses:0,scopeHeld:false});
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 /** Graphics preset: 'minimum' (12.45) is a performance-only tier with flat
  * lit materials; every other preset maps 1:1 to a Quality. */
@@ -31,11 +57,50 @@ export type PeekScenario='free'|'wide'|'shoulder'|'jiggle'|'crouch'|'jump'|'vert
 export interface Settings {
   movementTools:import('../training/movementTools/types').MovementToolsSettings;
   movementPhysics:'valorant'|'counterStrike';csMovementPreset:'cs2'|'sourceClassic';physicsDiagnostics:boolean;wheelJump:'off'|'up'|'down';
-  combatMode:'learning'|'gunfight'|'exposure';defenderSkill:'beginner'|'normal'|'advanced'|'expert';defenderAimSpeed:number;defenderAimAcceleration:number;defenderStability:number;defenderFirstShotError:number;defenderRecoilControl:number;defenderTactics:number;botDiagnostics:boolean;jumpBufferMs:number;penetrationDiagnostics:boolean;
-  peekingTimed:boolean;operatorScopeMode:'hold'|'toggle';operatorAutoRescope:boolean;operatorZoomBinding:string;peekScenario:PeekScenario;defenderWeapon:GunId|'mixed';defenderReaction:number;defenderAccuracy:number;defenderReposition:number;randomDefenders:boolean;
+  combatMode:'learning'|'gunfight'|'exposure';
+  defenderSkill:'beginner'|'normal'|'advanced'|'expert';
+  defenderAimSpeed:number;
+  defenderAimAcceleration:number;
+  defenderStability:number;
+  defenderFirstShotError:number;
+  defenderRecoilControl:number;
+  defenderTactics:number;
+  botDiagnostics:boolean;
+  jumpBufferMs:number;
+  penetrationDiagnostics:boolean;
+  peekingTimed:boolean;
+  operatorScopeMode:'hold'|'toggle';
+  operatorAutoRescope:boolean;
+  operatorZoomBinding:string;
+  peekScenario:PeekScenario;
+  defenderWeapon:GunId|'mixed';
+  defenderReaction:number;
+  defenderAccuracy:number;
+  defenderReposition:number;
+  randomDefenders:boolean;
   gameplayRevision:number;aimTelemetry:boolean;
-  practiceMap:PracticeMap;drill:Drill;crouchMode:'hold'|'toggle';inputDiagnostics:boolean;adsDotSize:number;botDifficulty:'easy'|'normal'|'hard';exposureEnabled:boolean;exposureLimit:number;exposureMode:'continuous'|'persistent';footstepHud:boolean;soundMinimap:boolean;footstepVolume:number;
-  stepPerMeter:number;stepWalkingGain:number;stepWalkingDecay:number;stepStationaryDecay:number;stepStationaryVelocity:number;stepStationaryDelay:number;stepAudibleVelocity:number;stepThreshold:number;stepGraceDistance:number;stepHearingRadius:number;
+  practiceMap:PracticeMap;
+  drill:Drill;
+  crouchMode:'hold'|'toggle';
+  inputDiagnostics:boolean;
+  adsDotSize:number;
+  botDifficulty:'easy'|'normal'|'hard';
+  exposureEnabled:boolean;
+  exposureLimit:number;
+  exposureMode:'continuous'|'persistent';
+  footstepHud:boolean;
+  soundMinimap:boolean;
+  footstepVolume:number;
+  stepPerMeter:number;
+  stepWalkingGain:number;
+  stepWalkingDecay:number;
+  stepStationaryDecay:number;
+  stepStationaryVelocity:number;
+  stepStationaryDelay:number;
+  stepAudibleVelocity:number;
+  stepThreshold:number;
+  stepGraceDistance:number;
+  stepHearingRadius:number;
 
   frameLimit:number; hudScale:number; showHeadshotConfirmation:boolean; showControlHints:boolean; interfaceVolume:number;
   /** Menu music (12.38): track, own volume, and whether it keeps playing in training. */
@@ -46,20 +111,43 @@ export interface Settings {
   graphicsPreset:GraphicsPreset; shadowQuality:Quality|'off'; textureQuality:Quality; postProcessing:boolean; ambientOcclusion:boolean; effectsQuality:Quality; premiumTheme:boolean;
   firingVolume:number; handlingVolume:number; feedbackVolume:number;
   targetCount:number; targetSize:number; targetSpeed:number; targetDistance:number; spawnInterval:number;
-  eliminationRule:'head'|'any'|'damage'; infiniteReserve:boolean; autoReload:boolean; infiniteMagazine:boolean; botRespawn:boolean; botRespawnDelay:number; practiceHud:boolean; recoilAnalysis:boolean; analysisWall:boolean;
+  eliminationRule:'head'|'any'|'damage';
+  infiniteReserve:boolean;
+  autoReload:boolean;
+  infiniteMagazine:boolean;
+  botRespawn:boolean;
+  botRespawnDelay:number;
+  practiceHud:boolean;
+  recoilAnalysis:boolean;
+  analysisWall:boolean;
 
   sensitivity: number; degreesPerCount: number; dpi: number; fov: number; duration: number; seed: number;
   crosshairColor: string; crosshairThickness: number; crosshairGap: number; crosshairLength: number;
   crosshairAdvanced:import('../config/crosshair').CrosshairAdvanced;
   dynamicCrosshair: boolean; brakingHud: boolean; idealCompensation: boolean; volume: number;
   renderScale: number; antialias: boolean; showPerformance: boolean; behavior: Behavior;
+  /** 12.58 screen aspect: the window's own, or a fixed 16:9 / 4:3 picture. */
+  aspectRatio: AspectRatio;
+  /** How a fixed aspect fills the window: black bars, or stretched to full width (CS-style "stretched"). */
+  aspectFit: AspectFit;
 }
 export interface ShotEvent {
   targetPoseSource?:'rendered-frame'|'simulation';renderedFrameTime?:number;inputTime?:number;
   penetrationSegments?:import('./collision/Ballistics').PenetrationSegment[];penetrationStop?:string;lifeGeneration?:number;
-  /** 12.50 multi-pellet shots (shotguns, Classic and Bucky alternate fire). */
+  /** 13.01 multi-pellet shots (shotguns, Classic and Bucky alternate fire). */
   pellets?:{count:number;hits:number;targets:number;alt?:'pellets'|'airburst'};
-  timestamp: number; weapon: GunId; damage?:number; ads?:boolean; scopeZoom?:number; recoveryUntil?:number;penetratedLayers?:number; accuracyState?:string; horizontalDirection?:number; shotIndex: number; magazineShot: number; firstShot: boolean;
+  timestamp: number;
+  weapon: GunId;
+  damage?:number;
+  ads?:boolean;
+  scopeZoom?:number;
+  recoveryUntil?:number;
+  penetratedLayers?:number;
+  accuracyState?:string;
+  horizontalDirection?:number;
+  shotIndex: number;
+  magazineShot: number;
+  firstShot: boolean;
   position: Vec3; velocity: Vec3; direction: Vec3; aim: {yaw:number;pitch:number};
   recoil: {pitch:number;yaw:number}; spread: {base:number;movement:number;bloom:number;air:number;landing?:number;total:number;x:number;y:number};
   hit: HitZone; impact: Vec3; targetId: number | null; targetPosition: Vec3 | null; targetState: Behavior | null;
@@ -77,23 +165,35 @@ export interface SessionData {
   replay?:import('./replay/types').ReplayRecording;
   replayIssue?:string;
   landings?:{events:number;recent:import('./footsteps/Landings').LandingSoundEvent[]};
-  physics?:{version:string;rules?:import('./simulation/rules').SimulationRulesId;materialPhysicsVersion?:string;current:ReturnType<import('./movement/Movement').Movement['physicsSnapshot']>;transitions:{time:number;profile:string;preset:string|null}[]};
+  physics?:{version:string;rules?:import('./simulation/rules').SimulationRulesId;materialPhysicsVersion?:string;current:ReturnType<import('./movement/Movement').Movement['physicsSnapshot']>;
+    transitions:{time:number;profile:string;preset:string|null}[]};
   movement?:ReturnType<import('./movement/Movement').Movement['hopSnapshot']>;
   footsteps?:{events:number;botHeardEvents:number;finalAccumulation:number;recent:import('./footsteps/Footsteps').FootstepEvent[]};
 
-  operator?:{scopedShots:number;scopedHits:number;unscopedShots:number;unscopedHits:number;holdingSeconds:number;scopeTransitions:number;recoverySamples:number;recoverySum:number;highGroundShots:number;highGroundHits:number;missedRecoverySeconds:number;};
+  operator?:{scopedShots:number;scopedHits:number;unscopedShots:number;unscopedHits:number;holdingSeconds:number;scopeTransitions:number;recoverySamples:number;recoverySum:number;
+    highGroundShots:number;highGroundHits:number;missedRecoverySeconds:number;};
   peeking?:import('./tactical/DefenderAI').PeekReport;
+  /** 12.53 1:1 duel rounds and contacts. */
+  duel?:import('../training/duel/duel').DuelRecord;
   tactical?:{clears:number;deaths:number;maxExposure:number;lastDeath:import('./tactical/Exposure').ExposureDeath|null};
   drill?:import('../training/modes/TapDrill').DrillStats;
   runtime?:'browser'|'unreal';streamEvidence?:{schema:1;session:string;epoch:number;processedThrough:number;lastSequence:number;lostEvents:number;detailsComplete:boolean;endedNormally:boolean;};
   id: string; createdAt: number; mode: Mode; weapon: WeaponId; duration: number; seed: number; settings: Settings;
   shots: ShotEvent[]; kills: KillEvent[]; reactions: DirectionResponse[];
-  tracking: {samples:number;onHead:number;errorSquared:number}; summary: SessionSummary; weaponTotals?:Record<'rifleA'|'rifleB'|'sheriff',WeaponTotals>&Partial<Record<GunId,WeaponTotals>>; detailLimit?:number;
+  tracking: {samples:number;onHead:number;errorSquared:number}; summary: SessionSummary; weaponTotals?:Record<'rifleA'|'rifleB'|'sheriff',WeaponTotals>&Partial<Record<GunId,WeaponTotals>>;
+    detailLimit?:number;
 }
 export interface SessionSummary {
   shots:number; heads:number; bodies:number; limbs:number; misses:number; eliminations:number;
   headshotAccuracy:number; hitAccuracy:number; missRate:number; firstShotAccuracy:number; firstShotHeadshot:number;
-  averageEliminationTime:number; earlyShots:number; brakingSamples:number; averageBrakeDuration:number; averageDecelerationDuration:number; brakingMeasuredSamples:number; brakingTimingSamples:number; decelerationSamples:number;
+  averageEliminationTime:number;
+  earlyShots:number;
+  brakingSamples:number;
+  averageBrakeDuration:number;
+  averageDecelerationDuration:number;
+  brakingMeasuredSamples:number;
+  brakingTimingSamples:number;
+  decelerationSamples:number;
   averageShotSpeed:number; averageThresholdDelta:number; brakingConsistency:number;
   neutral:{count:number;duration:number;delta:number;headshotRate:number}; opposite:{count:number;duration:number;delta:number;headshotRate:number};
   spray:{count:number;centerX:number;centerY:number;width:number;height:number;meanRadius:number;stability:number;angularRms:number;consistency:number|null};

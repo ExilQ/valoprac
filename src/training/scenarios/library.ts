@@ -28,8 +28,14 @@ export function loadDrills(): SavedDrill[] {
   }
 }
 
+/** Shown when the browser refuses to store drills (quota full, or storage blocked). */
+export const DRILL_STORAGE_ERROR = '브라우저 저장 공간에 드릴을 저장하지 못했습니다. 저장 공간이 가득 찼거나 사생활 보호 모드일 수 있습니다. 오래된 드릴을 지우거나 코드를 복사해 두세요.';
+
 function writeDrills(rows: SavedDrill[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+  // 12.60: a refused write used to surface the browser's raw English
+  // DOMException in the editor; callers show this message instead.
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); }
+  catch { throw new Error(DRILL_STORAGE_ERROR); }
   return rows;
 }
 

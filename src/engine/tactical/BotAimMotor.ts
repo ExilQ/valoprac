@@ -44,7 +44,18 @@ export function resolveBotProfile(settings:Settings,weapon:WeaponId):BotControlP
   compensationSpeed:clamp(8+(s.defenderRecoilControl??.6)*14,8,24)*p.compensation*RAD,
   tactics:clamp((s.defenderTactics??.55)*p.tactics,.08,.96)};
 }
-export interface AimMotorSnapshot {yaw:number;pitch:number;desiredYaw:number;desiredPitch:number;yawVelocity:number;pitchVelocity:number;angularSpeed:number;angularAcceleration:number;initialError:number;correction:number;compensationPitch:number;compensationYaw:number;}
+export interface AimMotorSnapshot {yaw:number;
+  pitch:number;
+  desiredYaw:number;
+  desiredPitch:number;
+  yawVelocity:number;
+  pitchVelocity:number;
+  angularSpeed:number;
+  angularAcceleration:number;
+  initialError:number;
+  correction:number;
+  compensationPitch:number;
+  compensationYaw:number;}
 
 /** Acceleration-limited angular controller. Correlated bounded variation is
  * refreshed on a simulation-time schedule and smoothly followed, not rerolled
@@ -59,7 +70,10 @@ export class BotAimMotor {
  step(dt:number,time:number,yaw:number,pitch:number,profile:BotControlProfile,spray=0){
   if(!(dt>0))return;
   if(time-this.nextNoise>.32)this.nextNoise=time;
-  while(time+1e-9>=this.nextNoise){this.nextNoise+=.16;const amplitude=profile.motorNoise*(1+Math.min(2,Math.max(0,spray))*.65);this.noiseGoalYaw=this.rng.range(-1,1)*amplitude;this.noiseGoalPitch=this.rng.range(-1,1)*amplitude;}
+  while(time+1e-9>=this.nextNoise){this.nextNoise+=.16;
+    const amplitude=profile.motorNoise*(1+Math.min(2,Math.max(0,spray))*.65);
+    this.noiseGoalYaw=this.rng.range(-1,1)*amplitude;
+    this.noiseGoalPitch=this.rng.range(-1,1)*amplitude;}
   const smoothing=1-Math.exp(-dt*9);this.noiseYaw+=(this.noiseGoalYaw-this.noiseYaw)*smoothing;this.noisePitch+=(this.noiseGoalPitch-this.noisePitch)*smoothing;
   const initialDecay=Math.exp(-Math.max(0,time-this.began-.32)*7);
   this.desiredYaw=wrapAngle(yaw+this.initialYaw*initialDecay+this.noiseYaw);this.desiredPitch=clamp(pitch+this.initialPitch*initialDecay+this.noisePitch,-1.45,1.45);
@@ -76,6 +90,7 @@ export class BotAimMotor {
   if(length>1e-10){this.compensationYaw+=x/length*step;this.compensationPitch+=y/length*step;}
  }
  error(yaw:number,pitch:number){return Math.hypot(wrapAngle(yaw-this.yaw),pitch-this.pitch);}
- direction(out:Vector3,recoilPitch=0,recoilYaw=0){const y=this.yaw+this.compensationYaw+recoilYaw*RAD,p=this.pitch+this.compensationPitch+recoilPitch*RAD;return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
+ direction(out:Vector3,recoilPitch=0,recoilYaw=0){const y=this.yaw+this.compensationYaw+recoilYaw*RAD,p=this.pitch+this.compensationPitch+recoilPitch*RAD;
+   return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
  snapshot():AimMotorSnapshot{return{yaw:this.yaw,pitch:this.pitch,desiredYaw:this.desiredYaw,desiredPitch:this.desiredPitch,yawVelocity:this.yawVelocity,pitchVelocity:this.pitchVelocity,angularSpeed:this.angularSpeed,angularAcceleration:this.angularAcceleration,initialError:Math.hypot(this.initialYaw,this.initialPitch),correction:Math.hypot(wrapAngle(this.desiredYaw-this.yaw),this.desiredPitch-this.pitch),compensationPitch:this.compensationPitch,compensationYaw:this.compensationYaw};}
 }

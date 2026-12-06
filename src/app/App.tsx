@@ -48,8 +48,9 @@ export function App(){
  return <div className="app-shell tactical-shell precision-shell">
   <a className="skip-link" href="#app-content">본문으로 바로가기</a>
   <aside className="sidebar utility-sidebar">
-   <button className="brand-button" aria-label="훈련장 홈" onClick={()=>setTab('training')}><Brand/></button>
-   <nav aria-label="주 메뉴" className="utility-primary-nav">{PRIMARY_NAVIGATION.map(({id,label,Icon},index)=><a key={id} href={TAB_PATHS[id]} className={activeSection===id?'active':''} aria-current={activeSection===id?'page':undefined} onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();setTab(id);}}}><Icon size={18} strokeWidth={1.6}/><span className="utility-nav-label">{label}</span><span className="utility-nav-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span></a>)}</nav>
+   <button className="brand-button" aria-label="VALOPRAC 전술 사격 훈련장 · 훈련장 홈" onClick={()=>setTab('training')}><Brand/></button>
+   <nav aria-label="주 메뉴" className="utility-primary-nav">{PRIMARY_NAVIGATION.map(({id,label,Icon},index)=><a key={id} href={TAB_PATHS[id]} className={activeSection===id?'active':''} aria-current={activeSection===id?'page':undefined} onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();
+     setTab(id);}}}><Icon size={18} strokeWidth={1.6}/><span className="utility-nav-label">{label}</span><span className="utility-nav-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span></a>)}</nav>
    <div className="sidebar-bottom"><button className={`utility-tool-link ${tab==='tools'?'active':''}`} onClick={()=>setTab('tools')}><Wrench size={16}/><span>훈련 도구 · 시나리오</span><ArrowUpRight size={13}/></button><a href="/guide.html" target="_blank" rel="noreferrer">조작 방법과 검증 현황<ArrowUpRight size={13}/></a><p className="utility-local-note"><i aria-hidden="true"/>기록은 이 브라우저에 저장됩니다.</p></div>
   </aside>
   <div className="main-shell"><header className="topbar utility-topbar"><span>{screen==='results'?'훈련 결과':SECTION_TITLES[tab]}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><MusicControl/><LanguageSelect/><PatchNotes/></div></header>

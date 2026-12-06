@@ -11,7 +11,6 @@ import { Simulation,DETAIL_LIMIT } from '../engine/simulation/Simulation';
 import { FixedClock,FIXED_DT } from '../engine/simulation/FixedClock';
 import { synthesize } from '../engine/audio/synthesis';
 import { createWeaponView } from '../engine/rendering/WeaponView';
-import { LifetimeStats } from '../training/analytics/LifetimeStats';
 const dt=FIXED_DT;
 function aim(s:Simulation,p:Vector3){const d=p.sub(new Vector3(s.movement.position.x,s.movement.eyeHeight,s.movement.position.z)).normalize();s.yaw=Math.atan2(-d.x,-d.z);s.pitch=Math.asin(d.y);}
 function accurate(s:Simulation){s.weapon.profile={...s.weapon.profile,firstSpread:0,movementSpread:0,airSpread:0,randomness:0,recoil:[[0,0]],bloomPerShot:0};}

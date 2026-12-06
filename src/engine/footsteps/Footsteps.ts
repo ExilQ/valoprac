@@ -4,7 +4,15 @@ export type FootstepMaterial=FootstepSoundProfile;
 export const FOOTSTEP_MATERIALS:readonly FootstepMaterial[]=['concrete','steel','tile','wood'];
 export interface FootstepEvent {id:number;timestamp:number;position:{x:number;y:number;z:number};radius:number;speed:number;material?:FootstepMaterial;surfaceId?:SurfaceId;}
 export type FootstepState='stationary'|'walking'|'crouching'|'running'|'transition'|'slow'|'airborne'|'braking';
-export interface FootstepMovement {previous:{x:number;y:number;z:number};position:{x:number;y:number;z:number};grounded:boolean;crouch:number;braking?:boolean;speed?:number;previousVelocity?:{x:number;z:number};velocity?:{x:number;z:number};acceleration?:{x:number;z:number};}
+export interface FootstepMovement {previous:{x:number;y:number;z:number};
+  position:{x:number;y:number;z:number};
+  grounded:boolean;
+  crouch:number;
+  braking?:boolean;
+  speed?:number;
+  previousVelocity?:{x:number;z:number};
+  velocity?:{x:number;z:number};
+  acceleration?:{x:number;z:number};}
 const EPS=1e-9;
 export class Footsteps {
  footstepAccumulation=0;graceRemaining:number;stationaryTime=0;state:FootstepState='stationary';actualSpeed=0;lastAudibleAt=-100;totalEvents=0;eligibleDistance=0;
@@ -13,7 +21,9 @@ export class Footsteps {
  onStep:((event:FootstepEvent)=>void)|null=null;
  private wasGrounded=true;private brakingUntil=-Infinity;private encounterStartEvent=0;
  constructor(public profile:FootstepProfile={...FOOTSTEP_BASELINE}){this.graceRemaining=profile.firstStepGraceDistance;}
- configure(profile:FootstepProfile){this.profile={...profile};this.footstepAccumulation=Math.min(this.footstepAccumulation,profile.threshold);this.graceRemaining=Math.min(this.graceRemaining,profile.firstStepGraceDistance);}
+ configure(profile:FootstepProfile){this.profile={...profile};
+   this.footstepAccumulation=Math.min(this.footstepAccumulation,profile.threshold);
+   this.graceRemaining=Math.min(this.graceRemaining,profile.firstStepGraceDistance);}
  // Called after collision resolution. Input selects labels/slow recovery, never distance or reset.
  // `audibleVelocity` overrides the profile's (audio-v8: scaled to the weapon's run speed).
  step(m:FootstepMovement,walking:boolean,dt:number,time:number,audibleVelocity=this.profile.audibleVelocity){
@@ -59,13 +69,31 @@ export class Footsteps {
    this.lastAudibleAt=e.timestamp;this.onStep?.(e);
   }
  }
- private recoverBrake(rate:number,dt:number){if(rate<=0)return;const before=this.footstepAccumulation;this.footstepAccumulation=Math.max(0,before-rate*dt);this.recoveredByBraking+=before-this.footstepAccumulation;this.recoveryRate=rate;this.brakingRecoveryActive=before>this.footstepAccumulation;}
+ private recoverBrake(rate:number,dt:number){if(rate<=0)return;
+   const before=this.footstepAccumulation;
+   this.footstepAccumulation=Math.max(0,before-rate*dt);
+   this.recoveredByBraking+=before-this.footstepAccumulation;
+   this.recoveryRate=rate;
+   this.brakingRecoveryActive=before>this.footstepAccumulation;}
  /** Start a new encounter without erasing the session's event counters. Old
   * sound rings are removed, and listeners remain attached to this instance. */
- resetEncounter(){this.footstepAccumulation=0;this.graceRemaining=this.profile.firstStepGraceDistance;this.stationaryTime=0;this.actualSpeed=0;this.state='stationary';this.recoveryRate=0;this.brakingRecoveryActive=false;this.brakingUntil=-Infinity;this.wasGrounded=true;this.lastAudibleAt=-100;this.encounterStartEvent=this.totalEvents;}
+ resetEncounter(){this.footstepAccumulation=0;
+   this.graceRemaining=this.profile.firstStepGraceDistance;
+   this.stationaryTime=0;
+   this.actualSpeed=0;
+   this.state='stationary';
+   this.recoveryRate=0;
+   this.brakingRecoveryActive=false;
+   this.brakingUntil=-Infinity;
+   this.wasGrounded=true;
+   this.lastAudibleAt=-100;
+   this.encounterStartEvent=this.totalEvents;}
  get nextEligibleMeters(){return this.graceRemaining+Math.max(0,this.profile.threshold-this.footstepAccumulation)/this.profile.accumulationPerMeter;}
  recent(){return this.copyRecent(this.encounterStartEvent);}
  /** Session history is separate from the current life's audible indicators. */
  historyRecent(){return this.copyRecent(0);}
- private copyRecent(first:number){const n=Math.min(this.totalEvents,this.journal.length),result:FootstepEvent[]=[];for(let i=Math.max(first,this.totalEvents-n);i<this.totalEvents;i++){const e=this.journal[i%this.journal.length];if(e.id>0)result.push({...e,position:{...e.position}});}return result;}
+ private copyRecent(first:number){const n=Math.min(this.totalEvents,this.journal.length),result:FootstepEvent[]=[];
+   for(let i=Math.max(first,this.totalEvents-n);i<this.totalEvents;i++){const e=this.journal[i%this.journal.length];
+   if(e.id>0)result.push({...e,position:{...e.position}});}
+   return result;}
 }

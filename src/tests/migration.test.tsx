@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {Movement} from '../engine/movement/Movement';
 import {Weapon} from '../engine/weapons/Weapon';
 import {emptyInput} from '../engine/types';
-import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
+import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {RenderCadence} from '../engine/rendering/RenderCadence';
 import {ProtocolClient,parseEngineState} from '../streaming/protocol';
 import {StreamDiagnostics} from '../streaming/diagnostics';

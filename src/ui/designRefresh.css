@@ -78,3 +78,36 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
  :root[data-theme] .utility-primary-nav a.active{box-shadow:none;outline:2px solid Highlight}
 }
 :root[data-theme=dark] .utility-danger-button{color:var(--bg)}
+
+/* 12.50 Unreal native client panel */
+:root[data-theme] .native-client h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:root[data-theme] .native-client .status-badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--control-border);color:var(--muted)}
+:root[data-theme] .native-client-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+:root[data-theme] .native-client-actions .text-button{background:none;border:0;padding:4px 0;color:var(--accent);display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:inherit}
+:root[data-theme] .native-client-actions .secondary-button{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .graphics-quality .native-client.compact{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:16px}
+:root[data-theme] .stream-page>.native-client{margin-bottom:24px;border:1px solid var(--line);border-radius:8px;padding:20px 24px;background:var(--surface)}
+
+/* 12.53 1:1 duel */
+:root[data-theme] .duel-setup{margin-bottom:24px;padding:20px 24px}
+:root[data-theme] .duel-setup h2{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+:root[data-theme] .duel-setup p{margin:0;color:var(--muted);max-width:72ch}
+:root[data-theme] .duel-setup-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin:16px 0 10px}
+:root[data-theme] .duel-setup-controls .primary-button{display:inline-flex;align-items:center;gap:6px}
+/* 12.56: in the top-centre flow under the timer (it used to overlap it). */
+:root[data-theme] .duel-hud{position:static;padding:4px 14px;border-radius:4px;background:rgb(8 16 20/.72);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:0 1px 2px rgb(0 0 0/.6);color:#fff}
+:root[data-theme] .duel-score{display:flex;align-items:baseline;gap:8px;padding:4px 14px;border-radius:6px;background:rgb(10 14 18/.55)}
+:root[data-theme] .duel-score b{font-size:26px;font-variant-numeric:tabular-nums}
+:root[data-theme] .duel-score small{font-size:12px;opacity:.75}
+:root[data-theme] .duel-score i{font-style:normal;opacity:.6}
+:root[data-theme] .duel-round{font-size:13px;opacity:.9}
+:root[data-theme] .duel-report h3 span{font-weight:500;color:var(--muted);margin-left:8px}
+:root[data-theme] .duel-report h4{display:flex;align-items:center;gap:6px;margin:20px 0 8px}
+:root[data-theme] .duel-traits{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+:root[data-theme] .duel-trait{padding:3px 10px;border-radius:999px;border:1px solid var(--control-border);font-size:13px}
+:root[data-theme] .duel-insights{display:grid;gap:10px;margin:0;padding-left:20px}
+:root[data-theme] .duel-insight strong{display:block}
+:root[data-theme] .duel-insight span{display:block;color:var(--muted);font-size:14px}
+:root[data-theme] .duel-insight p{margin:4px 0 6px}
+:root[data-theme] .duel-drill{display:inline-flex;align-items:center;gap:6px;margin-top:2px}
+:root[data-theme] .duel-clean{margin-top:16px}

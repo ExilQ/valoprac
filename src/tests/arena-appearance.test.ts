@@ -53,7 +53,7 @@ describe('arena rendering art direction',()=>{
   for(let i=0;i<positions.count;i++)expect(positions.getY(i)).toBeCloseTo(.029);
   paint.dispose();
   const lighting=arenaLight('site'),sky=arenaSky(lighting.zenith,lighting.horizon);
-  expect(sky.image.data.length).toBe(128*64*4);
+  expect(sky.image.data.length).toBe(1024*512*4);
   expect(sky.image.data.slice(0,3)).not.toEqual(sky.image.data.slice(-4,-1));
   sky.dispose();
  });

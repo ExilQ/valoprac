@@ -1,7 +1,7 @@
 import {BOT_MOVEMENT_STYLES} from '../engine/tactical/botMovementStyles';
 import type {PeekReport} from '../engine/tactical/DefenderAI';
 import type {SessionData,SessionSummary,Vec3} from '../engine/types';
-import {WEAPONS, ALL_WEAPONS} from '../config/weapons';
+import {ALL_WEAPONS} from '../config/weapons';
 const percentage=(hits:number,shots:number)=>shots?`${(hits/shots*100).toFixed(1)}%`:'—';
 const time=(seconds:number|null)=>seconds===null?'—':`${seconds.toFixed(2)}초`;
 export function PeekingFeedback({report:r,compact=false,summary,showHealth=true}:{report:PeekReport;compact?:boolean;summary?:SessionSummary|null;showHealth?:boolean}){

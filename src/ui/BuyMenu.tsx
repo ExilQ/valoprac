@@ -6,7 +6,7 @@ import type {GunId,WeaponId} from '../engine/types';
 import {WeaponSilhouette} from './WeaponSelection';
 import './buyMenu.css';
 
-/** 12.50 in-training buy menu (B). Costs are the competitive prices for
+/** 13.01 in-training buy menu (B). Costs are the competitive prices for
  * reference; the training range never spends credits. Original layout. */
 const COLUMNS:{title:string;categories:WeaponCategory[]}[]=[
  {title:'권총',categories:['sidearm']},
@@ -37,7 +37,8 @@ const modeLabel=(id:GunId)=>{const m=ALL_WEAPONS[id].fireMode;return m==='auto'?
 export function BuyMenu({weapon,primary,secondary,onBuy,onClose}:{weapon:WeaponId;primary:GunId;secondary:GunId;onBuy:(id:GunId)=>void;onClose:(resume:boolean)=>void}){
  const [focus,setFocus]=useState<GunId>(weapon!=='knife'?weapon:primary);
  const root=useRef<HTMLDivElement>(null);
- const columns=useMemo(()=>COLUMNS.map(c=>({...c,items:ALL_GUNS.filter(id=>c.categories.includes(weaponCategory(id))).sort((a,b)=>c.categories.indexOf(weaponCategory(a))-c.categories.indexOf(weaponCategory(b))||weaponCost(a)-weaponCost(b))})),[]);
+ const columns=useMemo(()=>COLUMNS.map(c=>({...c,items:ALL_GUNS.filter(id=>c.categories.includes(weaponCategory(id))).sort((a,
+   b)=>c.categories.indexOf(weaponCategory(a))-c.categories.indexOf(weaponCategory(b))||weaponCost(a)-weaponCost(b))})),[]);
  useEffect(()=>{root.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();},[]);
  useEffect(()=>{
   const key=(event:KeyboardEvent)=>{if(event.repeat)return;if(event.code==='Escape'){event.preventDefault();onClose(false);}else if(event.code==='KeyB'){event.preventDefault();onClose(true);}};
@@ -58,7 +59,8 @@ export function BuyMenu({weapon,primary,secondary,onBuy,onClose}:{weapon:WeaponI
    <div className="buy-menu-grid">
     {columns.map(c=><section key={c.title} className="buy-column" aria-label={c.title}><h3>{c.title}</h3>
      {c.items.map(id=>{const item=ALL_WEAPONS[id],owned=id===primary||id===secondary,held=id===weapon;
-      return <button type="button" key={id} className="buy-card" data-owned={owned?'true':undefined} aria-pressed={held} onMouseEnter={()=>setFocus(id)} onFocus={()=>setFocus(id)} onClick={()=>{setFocus(id);onBuy(id);}} aria-label={`${item.name} 구매 · ${weaponCost(id)} 크레딧`}>
+      return <button type="button" key={id} className="buy-card" data-owned={owned?'true':undefined} aria-pressed={held} onMouseEnter={()=>setFocus(id)} onFocus={()=>setFocus(id)}
+        onClick={()=>{setFocus(id);onBuy(id);}} aria-label={`${item.name} 구매 · ${weaponCost(id)} 크레딧`}>
        <span className="buy-card-art"><WeaponSilhouette id={id}/></span>
        <span className="buy-card-name">{item.name}</span>
        <span className="buy-card-cost">{weaponCost(id)===0?'기본':`¤ ${weaponCost(id)}`}</span>
@@ -78,8 +80,11 @@ export function BuyMenu({weapon,primary,secondary,onBuy,onClose}:{weapon:WeaponI
      <div><dt>벽 관통</dt><dd>{PENETRATION[p.penetration??'medium']}</dd></div>
      <div><dt>보조 사격</dt><dd className="buy-alt">{altLabel(focus)}</dd></div>
     </dl>
-    <table className="buy-damage"><caption>{p.pellets?`산탄 ${p.pellets}발 · 발당 피해`:'피해'}</caption><thead><tr><th scope="col">거리</th><th scope="col">머리</th><th scope="col">몸통</th><th scope="col">다리</th></tr></thead>
-     <tbody>{p.damage.map((d,i)=>{const lower=i===0?0:p.damage[i-1].maxDistance;return <tr key={i}><th scope="row">{Number.isFinite(d.maxDistance)?`${lower}–${d.maxDistance}m`:`${lower}m+`}</th><td>{decimal(d.head)}</td><td>{decimal(d.body)}</td><td>{decimal(d.leg)}</td></tr>;})}</tbody></table>
+    <table className="buy-damage"><caption>{p.pellets?`산탄 ${p.pellets}발 · 발당 피해`:'피해'}</caption>
+      <thead><tr><th scope="col">거리</th><th scope="col">머리</th><th scope="col">몸통</th><th scope="col">다리</th></tr></thead>
+     <tbody>{p.damage.map((d,i)=>{const lower=i===0?0:p.damage[i-1].maxDistance;
+       return <tr key={i}><th scope="row">{Number.isFinite(d.maxDistance)?`${lower}–${d.maxDistance}m`:`${lower}m+`}</th>
+         <td>{decimal(d.head)}</td><td>{decimal(d.body)}</td><td>{decimal(d.leg)}</td></tr>;})}</tbody></table>
     <p className="buy-detail-note">{isSidearm(focus)?'2번 슬롯(보조 무기)에 장착됩니다.':'1번 슬롯(주무기)에 장착됩니다.'}</p>
    </aside>
   </div>

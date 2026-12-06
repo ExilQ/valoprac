@@ -1,3 +1,4 @@
+import {CLOCK_GAIT_FIELD_GEOMETRY} from '../engine/targets/characterProfile';
 import {describe,expect,it} from 'vitest';
 import {WEAPONS,LEGACY_WEAPONS} from '../config/weapons';
 import {DEFAULT_SETTINGS} from '../config/settings';
@@ -21,11 +22,12 @@ describe('12.27 firearm values (weapons-v6) and replay compatibility',()=>{
   for(const rules of ['legacy-v2','materials-v3','air-steering-v4','bunny-hop-v5'] as const)expect(new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{},rules).weapon.profile.reserve).toBe(75);
   expect(new Simulation('free','rifleB',structuredClone(DEFAULT_SETTINGS)).weapon.profile.reserve).toBe(60);
  });
+ // Historical replays were recorded with the field-agent-3 body and clock gait (12.58 added field-agent-4).
  it('leaves every historical calibration fingerprint unchanged',()=>{
-  expect(replayCompatibility('bunny-hop-v5',undefined,'range').calibrationFingerprint).toBe('51ab2c96687f0c34');
-  expect(replayCompatibility('bunny-hop-v5',undefined,'fd-preaim').calibrationFingerprint).toBe('6b906d2585d8df33');
-  expect(replayCompatibility('air-steering-v4',undefined,'range').calibrationFingerprint).toBe('b52af82a11aa044c');
-  expect(replayCompatibility('materials-v3',undefined,'range').calibrationFingerprint).toBe('9ca31fd4d9c0502c');
+  expect(replayCompatibility('bunny-hop-v5',CLOCK_GAIT_FIELD_GEOMETRY,'range').calibrationFingerprint).toBe('51ab2c96687f0c34');
+  expect(replayCompatibility('bunny-hop-v5',CLOCK_GAIT_FIELD_GEOMETRY,'fd-preaim').calibrationFingerprint).toBe('6b906d2585d8df33');
+  expect(replayCompatibility('air-steering-v4',CLOCK_GAIT_FIELD_GEOMETRY,'range').calibrationFingerprint).toBe('b52af82a11aa044c');
+  expect(replayCompatibility('materials-v3',CLOCK_GAIT_FIELD_GEOMETRY,'range').calibrationFingerprint).toBe('9ca31fd4d9c0502c');
   expect(replayCompatibility('weapons-v6',undefined,'range')).toMatchObject({simulationVersion:'valoprac-replay-simulation-6',simulationRules:'weapons-v6'});
   expect(replayCompatibility('weapons-v6',undefined,'range').calibrationFingerprint).not.toBe('51ab2c96687f0c34');
  });
@@ -52,7 +54,8 @@ describe('12.27 firearm values (weapons-v6) and replay compatibility',()=>{
    const record=f.recording as unknown as ReplayRecording,player=new ReplayPlayer(record);expect(player.rules).toBe('bunny-hop-v5');
    const verification=await player.verify();expect(verification.passed,f.map).toBe(true);expect(verification.checksum).toBe(record.final.checksum);
   }
-  for(const course of MAP_COURSES.filter(c=>!('drill' in c)))expect(HISTORICAL_COURSE_TITLES[course.id],course.id).toBeTruthy();
+  // The 12.53 duel arena is newer than the renames and has no historical title.
+  for(const course of MAP_COURSES.filter(c=>!('drill' in c)&&!('duel' in c)))expect(HISTORICAL_COURSE_TITLES[course.id],course.id).toBeTruthy();
  });
  it('records and verifies new replays on renamed courses under weapons-v6',async()=>{
   const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'bind' as never}),recorder=new ReplayRecorder(s);s.running=true;

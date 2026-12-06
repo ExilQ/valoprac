@@ -16152,6 +16152,266 @@
       "en": "Apply Minimum automatically"
     },
     {
+      "id": "msg_e8756cb9a53d",
+      "source": "언리얼 엔진 네이티브 클라이언트",
+      "en": "Unreal Engine native client"
+    },
+    {
+      "id": "msg_d3d3dfbe4fd9",
+      "source": "언리얼 엔진 5 · 네이티브 클라이언트",
+      "en": "Unreal Engine 5 · Native client"
+    },
+    {
+      "id": "msg_1e4d30a160e5",
+      "source": "빌드 준비 중",
+      "en": "Build in preparation"
+    },
+    {
+      "id": "msg_4563a979374b",
+      "source": "높음·최고 품질을 위한 Windows용 언리얼 엔진 클라이언트입니다. 내 컴퓨터의 그래픽카드로 직접 그리므로 스트리밍 지연이 없고, 브라우저와 같은 맵·무기 값·감도로 훈련합니다. 높음은 TSR과 고해상도 그림자, 최고는 루멘 전역 조명과 가상 그림자 맵을 사용합니다.",
+      "en": "A Windows Unreal Engine client for High and Ultra quality. It renders directly on your own graphics card, so there is no streaming latency, and you train with the same maps, weapon values and sensitivity as the browser. High uses TSR and high-resolution shadows; Ultra uses Lumen global illumination and virtual shadow maps."
+    },
+    {
+      "id": "msg_36f22107d98f",
+      "source": "아직 실제 언리얼 빌드와 하드웨어 검증을 마치지 않아 다운로드는 열려 있지 않습니다. 지금은 훈련 프로필만 미리 내보낼 수 있으며, 브라우저 훈련은 그대로 사용할 수 있습니다.",
+      "en": "The Unreal build and hardware verification are not finished yet, so the download is not open. For now you can export your training profile in advance, and browser training works as before."
+    },
+    {
+      "id": "msg_1db138788971",
+      "source": "훈련 프로필 내보내기",
+      "en": "Export training profile"
+    },
+    {
+      "id": "msg_c0b56a0ff1f4",
+      "source": "렌더링 환경 자세히",
+      "en": "Rendering details"
+    },
+    {
+      "id": "msg_684a441d154e",
+      "source": "현재 기본 훈련은 브라우저에서 실행됩니다. 발소리 누적·코너 맵은 브라우저에 적용되어 있으며, 언리얼 이식은 미완료입니다. 언리얼 엔진은 높음·최고 품질용 네이티브 클라이언트로 준비하고 있으며, 클라우드 GPU 스트리밍은 입력 지연 때문에 체험용으로만 검토합니다.",
+      "en": "Training currently runs in the browser by default. Footstep accumulation and corner maps are applied in the browser, and the Unreal port is not complete. Unreal Engine is being prepared as a native client for High and Ultra quality; cloud GPU streaming is only being considered as an experiment because of its input latency."
+    },
+    {
+      "id": "msg_7808e23fe8db",
+      "source": "조명 · 색감",
+      "en": "Lighting · colour"
+    },
+    {
+      "id": "msg_4dcd0cde6613",
+      "source": "언리얼식 필름 톤 · 맵 반사 128px",
+      "en": "Unreal-style filmic tone · map reflections 128px"
+    },
+    {
+      "id": "msg_04b5559052ca",
+      "source": "언리얼식 필름 톤 · 맵 반사 256px",
+      "en": "Unreal-style filmic tone · map reflections 256px"
+    },
+    {
+      "id": "msg_3b67169b3119",
+      "source": "하늘 차폐 · 접지",
+      "en": "Sky occlusion · grounding"
+    },
+    {
+      "id": "msg_7af9fbeacc1b",
+      "source": "하늘 차폐 · 접촉 그림자 · 풍화",
+      "en": "Sky occlusion · contact shadows · weathering"
+    },
+    {
+      "id": "msg_296c43885643",
+      "source": "1:1 봇 결투",
+      "en": "1v1 bot duel"
+    },
+    {
+      "id": "msg_f27f661a51bc",
+      "source": "봇 한 명과 라운드제로 싸웁니다. 봇은 이동(좌우 무빙·멈춤·지글·와이드), 조준(반응·초탄·추적·반동 제어), 피킹(엄폐 확인·피킹·재피킹) AI를 함께 씁니다. 끝나면 교전 기록으로 내 습관과 문제점, 개선 방향을 알려드립니다.",
+      "en": "Fight one bot in rounds. The bot combines movement (strafing, stopping, jiggles, wide swings), aim (reaction, first shot, tracking, recoil control) and peeking (checking cover, peeking, re-peeking) AI. Afterwards your fight record shows your habits, problems and how to improve."
+    },
+    {
+      "id": "msg_2ef5118fec16",
+      "source": "봇 움직임",
+      "en": "Bot movement"
+    },
+    {
+      "id": "msg_946f416c894a",
+      "source": "매 라운드 무작위",
+      "en": "Random each round"
+    },
+    {
+      "id": "msg_24f9793174fe",
+      "source": "봇 실력",
+      "en": "Bot skill"
+    },
+    {
+      "id": "msg_59fedecd1505",
+      "source": "결투 시작",
+      "en": "Start duel"
+    },
+    {
+      "id": "msg_89eb6269b8fa",
+      "source": "1:1 결투 분석",
+      "en": "1v1 duel analysis"
+    },
+    {
+      "id": "msg_a275d3123d1a",
+      "source": "나의 교전 스타일",
+      "en": "My fighting style"
+    },
+    {
+      "id": "msg_568b644964bc",
+      "source": "잘하는 점",
+      "en": "Strengths"
+    },
+    {
+      "id": "msg_63e45de15f67",
+      "source": "문제점",
+      "en": "Problems"
+    },
+    {
+      "id": "msg_e6634456bdad",
+      "source": "개선 방향 (우선순위)",
+      "en": "How to improve (by priority)"
+    },
+    {
+      "id": "msg_87efdfd9c430",
+      "source": "교전 시작 조준 오차",
+      "en": "Crosshair error at contact"
+    },
+    {
+      "id": "msg_3ca011e2c037",
+      "source": "세로 오차(+는 머리보다 낮음)",
+      "en": "Vertical error (+ is below the head)"
+    },
+    {
+      "id": "msg_fc90f60bd36c",
+      "source": "봇이 보인 뒤 첫 발",
+      "en": "First shot after the bot appears"
+    },
+    {
+      "id": "msg_754cb4db0e4c",
+      "source": "첫 발 명중 · 머리",
+      "en": "First shot hit · head"
+    },
+    {
+      "id": "msg_40bbc5608672",
+      "source": "전체 명중 · 머리 비율",
+      "en": "Overall hits · head share"
+    },
+    {
+      "id": "msg_7414b09e787e",
+      "source": "연사 6발째 이후 명중",
+      "en": "Hits from the 6th bullet of a spray"
+    },
+    {
+      "id": "msg_71fb2dd46c02",
+      "source": "먼저 피킹 · 승률",
+      "en": "Peeked first · win rate"
+    },
+    {
+      "id": "msg_84da30e081b0",
+      "source": "기다릴 때 승률",
+      "en": "Win rate when holding"
+    },
+    {
+      "id": "msg_c1497edfdf4d",
+      "source": "먼저 쏜 라운드 · 승률",
+      "en": "Rounds you shot first · win rate"
+    },
+    {
+      "id": "msg_8cd4c77fb2a4",
+      "source": "평균 교전 거리",
+      "en": "Mean fight distance"
+    },
+    {
+      "id": "msg_ef92cd87f287",
+      "source": "기록된 교전에서 뚜렷한 문제점이 보이지 않았습니다. 봇 실력을 한 단계 올려 보세요.",
+      "en": "No clear problems in the recorded fights. Try the next bot skill level."
+    },
+    {
+      "id": "msg_556caea867d2",
+      "source": "끝난 라운드가 없어 분석할 수 없습니다. 봇과 한 번 이상 맞붙어 보세요.",
+      "en": "No finished rounds to analyse yet. Fight the bot at least once."
+    },
+    {
+      "id": "msg_1098bbe54520",
+      "source": "나",
+      "en": "You"
+    },
+    {
+      "id": "msg_118b09a5b34e",
+      "source": "서로 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 싸웁니다. 한쪽이 쓰러지면 1.6초 뒤 다음 라운드가 시작됩니다. 끝내면 조준선 위치, 첫 발, 이동 사격, 연사, 피킹 습관을 분석해 드립니다.",
+      "en": "Both sides start behind cover and fight one bot in rounds. When one side falls, the next round starts 1.6 seconds later. When you finish, your crosshair placement, first shots, shooting while moving, sprays and peeking habits are analysed."
+    },
+    {
+      "id": "msg_2903608cdb54",
+      "source": "1:1 결투장",
+      "en": "1v1 duel arena"
+    },
+    {
+      "id": "msg_948b4fa83e70",
+      "source": "서로 보이지 않는 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 맞붙고, 교전 습관을 분석합니다.",
+      "en": "Start behind cover out of each other’s sight, fight one bot in rounds and get your fighting habits analysed."
+    },
+    {
+      "id": "msg_6193a9294b24",
+      "source": "라운드는 한쪽이 쓰러지면 끝나고 1.6초 뒤 자동으로 다시 시작합니다. 5라운드 이상 하면 분석이 정확해집니다. Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
+      "en": "A round ends when one side falls and restarts automatically 1.6 seconds later. The analysis gets more accurate after 5 or more rounds. Press Esc to finish and see the analysis in your results."
+    },
+    {
+      "id": "msg_c1b68d64fb60",
+      "source": "보호막",
+      "en": "Shield"
+    },
+    {
+      "id": "msg_51903902d7c3",
+      "source": "화면 비율",
+      "en": "Aspect ratio"
+    },
+    {
+      "id": "msg_74d67815e053",
+      "source": "창 크기 그대로",
+      "en": "Match the window"
+    },
+    {
+      "id": "msg_d8cb4b0017f8",
+      "source": "비율 맞춤",
+      "en": "Aspect fit"
+    },
+    {
+      "id": "msg_d838793bb366",
+      "source": "검은 여백 (발로란트식)",
+      "en": "Black bars (VALORANT style)"
+    },
+    {
+      "id": "msg_bee00ceba86d",
+      "source": "가로로 늘이기",
+      "en": "Stretch to width"
+    },
+    {
+      "id": "msg_7702113edfdc",
+      "source": "16:9 기준 시야 높이를 유지합니다. 4:3은 좌우가 조금 덜 보이고, 늘이기를 고르면 표적이 가로로 넓어 보입니다. 감도와 판정은 바뀌지 않습니다.",
+      "en": "The view keeps the height of 16:9. 4:3 shows a little less to the sides, and stretching makes targets look wider. Sensitivity and hit detection do not change."
+    },
+    {
+      "id": "msg_6d49388d6036",
+      "source": "브라우저 저장 공간에 드릴을 저장하지 못했습니다. 저장 공간이 가득 찼거나 사생활 보호 모드일 수 있습니다. 오래된 드릴을 지우거나 코드를 복사해 두세요.",
+      "en": "Could not save the drill in browser storage. Storage may be full or private browsing may block it. Delete old drills or copy the code."
+    },
+    {
+      "id": "msg_51076a29f238",
+      "source": "크롬 기준 수학으로 재현",
+      "en": "reproduced with Chromium math"
+    },
+    {
+      "id": "msg_ba044580a16e",
+      "source": "상세 분석",
+      "en": "Detailed analysis"
+    },
+    {
+      "id": "msg_796a1b3ec9f5",
+      "source": "VALOPRAC 전술 사격 훈련장 · 훈련장 홈",
+      "en": "VALOPRAC tactical practice range · Training home"
+    },
+    {
       "id": "msg_efb65b2a11ed",
       "source": "권총",
       "en": "Sidearm"

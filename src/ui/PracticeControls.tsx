@@ -2,7 +2,7 @@ import {courseFor} from '../config/mapCourses';
 import {LEVEL_IDS} from '../config/tactical';
 import {TacticalControls} from './TacticalControls';
 import { useApp } from '../app/store';
-import { WEAPONS, WEAPON_ORDER, slotOf, ALL_WEAPONS} from '../config/weapons';
+import {WEAPON_ORDER, slotOf, ALL_WEAPONS} from '../config/weapons';
 import type { Behavior, Settings } from '../engine/types';
 export const BEHAVIORS:Record<Behavior,string>={stationary:'정지',strafe:'수평 스트레이핑',random:'무작위 방향',stopGo:'이동과 정지',crouch:'이동과 앉기',peek:'엄폐물 피킹',appearing:'무작위 등장',short:'짧은 스트레이프',long:'긴 스트레이프',reactive:'반응형 방향 전환',wide:'와이드 스윙',mixed:'혼합 이동'};
 export function PracticeControls({free=false,onResetTargets,onResetStats,includeTactical=true}:{free?:boolean;includeTactical?:boolean;onResetTargets?:()=>void;onResetStats?:()=>void}){
