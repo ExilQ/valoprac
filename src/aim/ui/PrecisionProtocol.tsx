@@ -7,8 +7,15 @@ type Mode='quick'|'precision'|'longitudinal';
 type Stage='baseline'|'coarse'|'fine'|'heldout'|'retention';
 const MODES:Record<Mode,{title:string;time:string;description:string}>={quick:{title:'빠른 보정',time:'약 5–8분',description:'정밀 클릭·미세 보정·반응형 추적 중심. 결과는 잠정 후보입니다.'},precision:{title:'정밀 보정',time:'약 20–40분',description:'일곱 중립 과제와 반복 비교. 블록 사이 휴식·여러 세션 이어하기.'},longitudinal:{title:'장기 연구',time:'여러 날에 나누어',description:'독립 세션 재측정과 24시간 이후 유지 검사. 일별 변동을 분리합니다.'}};
 const STAGES:{id:Stage;name:string;description:string}[]=[{id:'baseline',name:'기준 측정',description:'현재 감도에서 개인 변동과 입력 품질 확인'},{id:'coarse',name:'범위 탐색',description:'가까운 후보를 같은 표적과 교차 순서로 비교'},{id:'fine',name:'세부 비교',description:'유망한 범위와 기준 감도를 다시 시험'},{id:'heldout',name:'보류 검증',description:'새 표적 시드로 기준 A와 후보 B 비교'},{id:'retention',name:'지연 유지',description:'24시간 이후 같은 조건의 기준 성능 확인'}];
-function loadSelection(){try{const raw=JSON.parse(localStorage.getItem('valoprac-precision-selection-v1')??'{}');
-  return{mode:raw.mode in MODES?raw.mode as Mode:'quick' as Mode,ids:typeof raw.ids==='object'&&raw.ids?raw.ids as Record<string,string>:{}};}catch{return{mode:'quick' as Mode,ids:{} as Record<string,string>};}}
+/** Stored selection: only own MODES keys and string protocol ids survive. */
+export function parsePrecisionSelection(raw:unknown):{mode:Mode;ids:Record<string,string>}{
+  const v=raw&&typeof raw==='object'?raw as {mode?:unknown;ids?:unknown}:{};
+  const mode=typeof v.mode==='string'&&Object.hasOwn(MODES,v.mode)?v.mode as Mode:'quick';
+  const ids:Record<string,string>={};
+  if(v.ids&&typeof v.ids==='object'&&!Array.isArray(v.ids))for(const [k,id] of Object.entries(v.ids))if(typeof id==='string'&&id.length<=200)ids[k]=id;
+  return{mode,ids};}
+function loadSelection(){try{return parsePrecisionSelection(JSON.parse(localStorage.getItem('valoprac-precision-selection-v1')??'{}'));}
+  catch{return parsePrecisionSelection(null);}}
 const newId=()=>globalThis.crypto?.randomUUID?.()??`precision-${Date.now()}-${Math.floor(Math.random()*1e6)}`;
 export function PrecisionProtocol({setup,records,plans,onPlan,onTactical}:{setup:AimSetup;records:AimRecord[];plans:AimPlan[];onPlan?:(plan:AimPlan)=>void;onTactical?:()=>void}){
  const settings=useApp(s=>s.settings),[selection,setSelection]=useState(loadSelection),[notice,setNotice]=useState('');
