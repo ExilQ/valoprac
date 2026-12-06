@@ -90,8 +90,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
 
       {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button"
         onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
-      {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
-      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
+      {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} shopKey={settings.bindings.weapons} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
+      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)} shopKey={settings.bindings.weapons}
         ready={telemetry.graphicsReady!==false}
         facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,
           options)?`${duration}초`:'무제한'],['경과',`${telemetry.time.toFixed(0)}초`]]}

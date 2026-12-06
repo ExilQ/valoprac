@@ -4,6 +4,7 @@ import {ALL_GUNS,ALL_WEAPONS,isSidearm,weaponCategory,weaponCost} from '../confi
 import type {WeaponCategory} from '../config/arsenal';
 import type {GunId,WeaponId} from '../engine/types';
 import {WeaponSilhouette} from './WeaponSelection';
+import {trainingKeyLabel} from './trainingPresentation';
 import './buyMenu.css';
 
 /** 13.01 in-training buy menu (B). Costs are the competitive prices for
@@ -32,18 +33,23 @@ function rateLabel(id:GunId){
  if(p.spinUp)return `${decimal(p.spinUp.from)}→${decimal(p.spinUp.to)}`;
  return decimal(p.fireMode==='bolt'||p.fireMode==='semi'?p.fireRate:p.fireRate);
 }
+/** What a key does inside the shop: Esc returns to the pause menu, the
+ * shop binding (B unless rebound) closes it and resumes training. */
+export function shopKeyAction(code:string,shopKey:string):'pause'|'resume'|null{return code==='Escape'?'pause':code===shopKey?'resume':null;}
 const modeLabel=(id:GunId)=>{const m=ALL_WEAPONS[id].fireMode;return m==='auto'?'자동':m==='bolt'?'볼트 액션':'반자동';};
 
-export function BuyMenu({weapon,primary,secondary,onBuy,onClose}:{weapon:WeaponId;primary:GunId;secondary:GunId;onBuy:(id:GunId)=>void;onClose:(resume:boolean)=>void}){
+export function BuyMenu({weapon,primary,secondary,shopKey='KeyB',onBuy,onClose}:{weapon:WeaponId;primary:GunId;secondary:GunId;shopKey?:string;onBuy:(id:GunId)=>void;
+ onClose:(resume:boolean)=>void}){
  const [focus,setFocus]=useState<GunId>(weapon!=='knife'?weapon:primary);
  const root=useRef<HTMLDivElement>(null);
  const columns=useMemo(()=>COLUMNS.map(c=>({...c,items:ALL_GUNS.filter(id=>c.categories.includes(weaponCategory(id))).sort((a,
    b)=>c.categories.indexOf(weaponCategory(a))-c.categories.indexOf(weaponCategory(b))||weaponCost(a)-weaponCost(b))})),[]);
  useEffect(()=>{root.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();},[]);
  useEffect(()=>{
-  const key=(event:KeyboardEvent)=>{if(event.repeat)return;if(event.code==='Escape'){event.preventDefault();onClose(false);}else if(event.code==='KeyB'){event.preventDefault();onClose(true);}};
+  const key=(event:KeyboardEvent)=>{if(event.repeat)return;const action=shopKeyAction(event.code,shopKey);if(action){event.preventDefault();onClose(action==='resume');}};
   document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);
- },[onClose]);
+ },[onClose,shopKey]);
+ const shopLabel=trainingKeyLabel(shopKey);
  const p=ALL_WEAPONS[focus];
  return <div className="buy-menu" role="dialog" aria-modal="true" aria-labelledby="buy-menu-title" ref={root}>
   <header className="buy-menu-head">
@@ -53,7 +59,7 @@ export function BuyMenu({weapon,primary,secondary,onBuy,onClose}:{weapon:WeaponI
     <div><dt>2 보조 무기</dt><dd>{ALL_WEAPONS[secondary].name}</dd></div>
     <div><dt>크레딧</dt><dd>무제한 <small>훈련장</small></dd></div>
    </dl>
-   <button type="button" className="buy-menu-close" onClick={()=>onClose(true)} aria-label="상점 닫고 훈련 계속하기"><X size={18} aria-hidden="true"/><kbd>B</kbd></button>
+   <button type="button" className="buy-menu-close" onClick={()=>onClose(true)} aria-label="상점 닫고 훈련 계속하기"><X size={18} aria-hidden="true"/><kbd>{shopLabel}</kbd></button>
   </header>
   <div className="buy-menu-body">
    <div className="buy-menu-grid">
@@ -88,6 +94,6 @@ export function BuyMenu({weapon,primary,secondary,onBuy,onClose}:{weapon:WeaponI
     <p className="buy-detail-note">{isSidearm(focus)?'2번 슬롯(보조 무기)에 장착됩니다.':'1번 슬롯(주무기)에 장착됩니다.'}</p>
    </aside>
   </div>
-  <footer className="buy-menu-foot"><span><kbd>클릭</kbd> 구매 후 바로 장착</span><span><kbd>B</kbd> 닫고 계속</span><span><kbd>Esc</kbd> 일시정지 메뉴</span></footer>
+  <footer className="buy-menu-foot"><span><kbd>클릭</kbd> 구매 후 바로 장착</span><span><kbd>{shopLabel}</kbd> 닫고 계속</span><span><kbd>Esc</kbd> 일시정지 메뉴</span></footer>
  </div>;
 }
