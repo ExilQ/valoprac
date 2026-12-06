@@ -1,0 +1,329 @@
+{
+ "note": "One-shot reorganisation of GitHub releases (2026-12-06). Consumed by .github/workflows/reorganize-releases.yml; remove both once it has run.",
+ "delete": [
+  "v1.0.0",
+  "v1.0.1",
+  "v1.0.2",
+  "v10.0.0",
+  "v11.0.0",
+  "v12.00",
+  "v12.01",
+  "v12.02",
+  "v12.03",
+  "v12.04",
+  "v12.05",
+  "v12.06",
+  "v12.07",
+  "v12.08",
+  "v12.09",
+  "v12.10",
+  "v12.11",
+  "v12.12",
+  "v12.13",
+  "v12.14",
+  "v12.15",
+  "v12.16",
+  "v12.17",
+  "v12.18",
+  "v12.19",
+  "v12.20",
+  "v12.21",
+  "v12.22",
+  "v12.23",
+  "v12.24",
+  "v12.25",
+  "v12.26",
+  "v12.27",
+  "v12.28",
+  "v12.29",
+  "v12.30",
+  "v12.31",
+  "v12.32",
+  "v12.33",
+  "v12.34",
+  "v12.35",
+  "v12.36",
+  "v12.37",
+  "v12.38",
+  "v12.39",
+  "v12.40",
+  "v12.41",
+  "v12.42",
+  "v12.43",
+  "v12.44",
+  "v12.45",
+  "v12.46",
+  "v12.47",
+  "v12.48",
+  "v12.49",
+  "v12.50",
+  "v12.60",
+  "v12.61",
+  "v12.62",
+  "v12.63",
+  "v12.64",
+  "v13.01",
+  "v2.2.0",
+  "v2.3.0",
+  "v3.0.0",
+  "v4.0.0",
+  "v4.0.1",
+  "v5.0.0",
+  "v6.0.0",
+  "v6.0.1",
+  "v7.0.0",
+  "v8.0.0",
+  "v9.0.0",
+  "v9.0.1"
+ ],
+ "releases": [
+  {
+   "tag": "v1.00",
+   "from": "v1.0.0",
+   "sha": "7ecff4bc52c03870fd956b4b4879f45f3d7963ba",
+   "notes": "docs/releases/archive/v1.0.0.md",
+   "asset": null,
+   "footer": false
+  },
+  {
+   "tag": "v1.01",
+   "from": "v1.0.1",
+   "sha": "b684198285e5de5c983e76eac63b81f038ecbdf3",
+   "notes": "docs/releases/archive/v1.0.1.md",
+   "asset": null,
+   "footer": false
+  },
+  {
+   "tag": "v1.02",
+   "from": "v1.0.2",
+   "sha": "c67269857764ff5dd35425b2dd72dab4fbe90d1b",
+   "notes": "docs/releases/archive/v1.0.2.md",
+   "asset": null,
+   "footer": false
+  },
+  {
+   "tag": "v1.03",
+   "from": "v2.2.0",
+   "sha": "48d9bf490049136e4df0b050346c7d2fa30a7157",
+   "notes": "docs/releases/archive/v2.2.0.md",
+   "asset": "valoprac-v2.2.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v2.00",
+   "from": "v2.3.0",
+   "sha": "fbaf285cd3bf49864fa53d37d45e0bffeca8e7df",
+   "notes": "docs/releases/archive/v2.3.0.md",
+   "asset": "valoprac-v2.3.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v3.00",
+   "from": "v3.0.0",
+   "sha": "00fae5b554f444dd502779ae585378a8b63136a8",
+   "notes": "docs/releases/archive/v3.0.0.md",
+   "asset": "valoprac-v3.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v4.00",
+   "from": "v4.0.0",
+   "sha": "f633778184b98735d3168f230fa48b6fbd9bdd43",
+   "notes": "docs/releases/archive/v4.0.0.md",
+   "asset": "valoprac-v4.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v4.01",
+   "from": "v4.0.1",
+   "sha": "a3c31ff004ecfd4f714604b17d5d86d07f0cf420",
+   "notes": "docs/releases/archive/v4.0.1.md",
+   "asset": "valoprac-v4.0.1-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v5.00",
+   "from": "v5.0.0",
+   "sha": "a81186cf9d0205054a2e76bc00366d119d127296",
+   "notes": "docs/releases/archive/v5.0.0.md",
+   "asset": "valoprac-v5.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v6.00",
+   "from": "v6.0.0",
+   "sha": "125a161678ce65d45a9d74a8e3457d011311fed7",
+   "notes": "docs/releases/archive/v6.0.0.md",
+   "asset": "valoprac-v6.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v6.01",
+   "from": "v6.0.1",
+   "sha": "061efeb3eb89d353d2be5b3d78ffa7f0f0ec7e44",
+   "notes": "docs/releases/archive/v6.0.1.md",
+   "asset": "valoprac-v6.0.1-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v7.00",
+   "from": "v7.0.0",
+   "sha": "05be1f252b834c945155c760cab1d01a2af68688",
+   "notes": "docs/releases/archive/v7.0.0.md",
+   "asset": "valoprac-v7.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v8.00",
+   "from": "v8.0.0",
+   "sha": "995a0b9f5419cc74cd47e167fd277a2ad3a19b55",
+   "notes": "docs/releases/archive/v8.0.0.md",
+   "asset": "valoprac-v8.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v9.00",
+   "from": "v9.0.0",
+   "sha": "965479c357a8233723ddd364faaaf6ecd8b78ed1",
+   "notes": "docs/releases/archive/v9.0.0.md",
+   "asset": "valoprac-v9.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v9.01",
+   "from": "v9.0.1",
+   "sha": "4ddb47e593d14043d064c3d345db617d7b2c6edb",
+   "notes": "docs/releases/archive/v9.0.1.md",
+   "asset": "valoprac-v9.0.1-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v10.00",
+   "from": "v10.0.0",
+   "sha": "5c0c24d6d65066561d8bdb55afc08107156227d2",
+   "notes": "docs/releases/archive/v10.0.0.md",
+   "asset": "valoprac-v10.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v11.00",
+   "from": "v11.0.0",
+   "sha": "c1150700674ed639a1a0fb88677cee4e54ba5e90",
+   "notes": "docs/releases/archive/v11.0.0.md",
+   "asset": "valoprac-v11.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v12.00",
+   "from": "v12.00",
+   "sha": "541d0a9cb47c5c4484a1b5f8502a97241c922f24",
+   "notes": "docs/releases/archive/v12.00.md",
+   "asset": "valoprac-v12.0.0-unreal-source.zip",
+   "footer": false
+  },
+  {
+   "tag": "v12.01",
+   "from": "v12.03",
+   "sha": "e8c2741bd727f598dd0de613343fe80c6bc379fa",
+   "notes": "docs/releases/v12.01.md",
+   "asset": "valoprac-v12.01-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.02",
+   "from": "v12.07",
+   "sha": "8f73c6c6d5ff16b17c53f39af1ed0b4c7711737b",
+   "notes": "docs/releases/v12.02.md",
+   "asset": "valoprac-v12.02-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.03",
+   "from": "v12.11",
+   "sha": "4b25e988a070e8124b356dbd711f05a5d676bcd7",
+   "notes": "docs/releases/v12.03.md",
+   "asset": "valoprac-v12.03-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.04",
+   "from": "v12.15",
+   "sha": "0b95bf3c42e719f37e1130a89d699b3578e007f4",
+   "notes": "docs/releases/v12.04.md",
+   "asset": "valoprac-v12.04-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.05",
+   "from": "v12.19",
+   "sha": "2ec93856222bbaca8a37f4eb1708a50a61d88cac",
+   "notes": "docs/releases/v12.05.md",
+   "asset": "valoprac-v12.05-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.06",
+   "from": "v12.25",
+   "sha": "3c2fd60f525df7528cd8a3fa46a535d3ea2ded17",
+   "notes": "docs/releases/v12.06.md",
+   "asset": "valoprac-v12.06-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.07",
+   "from": "v12.32",
+   "sha": "ef990fcc4187d5a1d318d31e7227d9904507b23a",
+   "notes": "docs/releases/v12.07.md",
+   "asset": "valoprac-v12.07-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.08",
+   "from": "v12.37",
+   "sha": "18598a95b50065383822783ca93ccbf191448ebb",
+   "notes": "docs/releases/v12.08.md",
+   "asset": "valoprac-v12.08-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.09",
+   "from": "v12.44",
+   "sha": "9639e234e406b60f770812db508e752d6213d2b8",
+   "notes": "docs/releases/v12.09.md",
+   "asset": "valoprac-v12.09-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.10",
+   "from": "v12.49",
+   "sha": "5e10bfe55b9edf2ac07c3fb60519bde2ca3e8c99",
+   "notes": "docs/releases/v12.10.md",
+   "asset": "valoprac-v12.10-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.11",
+   "from": "v12.60",
+   "sha": "da1fc9500885e0e6c12078e312cbc19377ef8ebb",
+   "notes": "docs/releases/v12.11.md",
+   "asset": "valoprac-v12.11-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v12.12",
+   "from": "v12.64",
+   "sha": "e3704a2d3745665ccefc53851268e80e2630b9ac",
+   "notes": "docs/releases/v12.12.md",
+   "asset": "valoprac-v12.12-unreal-source.zip",
+   "footer": "snapshot"
+  },
+  {
+   "tag": "v13.01",
+   "from": "v13.01",
+   "sha": "cb0ed9261bcc2148a9bb05919e17e292c8ce63af",
+   "notes": "docs/releases/v13.01.md",
+   "asset": "valoprac-v13.01-unreal-source.zip",
+   "footer": "verified"
+  }
+ ]
+}

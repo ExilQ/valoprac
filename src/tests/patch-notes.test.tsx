@@ -28,7 +28,10 @@ describe('Readable, searchable patch history',()=>{
   expect(filterPatchEntries('all','2.3.0').map(entry=>entry.version)).toEqual(['2.00']);
   const word='발소리';expect(filterPatchEntries('all',word).length).toBeGreaterThan(1);
   expect(filterPatchEntries('major',word).every(entry=>major.includes(entry))).toBe(true);
-  expect(filterPatchEntries('minor','쌓아 둔 기록').map(entry=>entry.version)).toEqual(['12.14']);
+  expect(filterPatchEntries('minor','쌓아 둔 기록').map(entry=>entry.version)).toEqual(['12.04']);
+  // Consolidated patches still answer to the numbers they absorbed.
+  expect(filterPatchEntries('all','12.44').map(entry=>entry.version)).toEqual(['12.09']);
+  expect(filterPatchEntries('all','12.03').map(entry=>entry.version)).toEqual(['12.03','12.01']);
   expect(filterPatchEntries('all','no-such-update-123456789')).toEqual([]);
  });
  it('provides searchable English text for every patch and preserves version aliases',()=>{
@@ -41,7 +44,7 @@ describe('Readable, searchable patch history',()=>{
    expect(JSON.stringify(copy)).not.toMatch(/[가-힣]/);
    return {...entry,...copy};
   });
-  expect(filterPatchEntries('all','review lab',english).map(entry=>entry.version)).toContain('12.14');
+  expect(filterPatchEntries('all','review lab',english).map(entry=>entry.version)).toContain('12.04');
   expect(filterPatchEntries('minor','06.01',english).map(entry=>entry.version)).toEqual(['6.01']);
  });
  it('provides a labeled native dialog, search, filter states and initially expanded latest release without losing history',()=>{

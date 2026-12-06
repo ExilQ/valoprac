@@ -1,5 +1,5 @@
 name: Publish VALOPRAC release
-# Every version that has Korean patch notes in docs/releases/vMAJOR.NN.md (first
+# Every version that has English patch notes in docs/releases/vMAJOR.NN.md (first
 # line "# <release title>") and no GitHub Release yet is released when a
 # branch push to production or a claude/ branch carries those notes. The tag
 # vMAJOR.NN is created on the last commit whose package.json says MAJOR.0.N
@@ -37,6 +37,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # While a one-shot release reorganisation is pending, it owns every release.
+          if [ -f docs/releases/reorganize.json ]; then echo "versions=[]" >> "$GITHUB_OUTPUT"; exit 0; fi
           package_of(){ local tag=$1 core=${1#v} a b c; IFS=. read -r a b c <<<"$core"; if [ -n "${c:-}" ]; then echo "$a.$b.$c"; else echo "$a.0.$((10#$b))"; fi; }
           released=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName')
           entries=()
@@ -125,18 +127,18 @@ jobs:
         id: asset
         run: |
           set -euo pipefail
-          asset="valoprac-v${{ steps.meta.outputs.version }}-unreal-source.zip"
+          asset="valoprac-${TAG}-unreal-source.zip"
           cp public/downloads/valoprac-unreal-source.zip "$asset"
           sha=$(sha256sum "$asset" | cut -d' ' -f1)
           tail -n +2 "docs/releases/$TAG.md" > release-notes.md
           {
             echo
-            echo "## 내려받기"
+            echo "## Download"
             echo
-            echo "- \`$asset\` · 이 버전의 브라우저 + Unreal Engine 5.7 스테이징 소스"
+            echo "- \`$asset\` · Browser and Unreal Engine 5.7 staging source for this version"
             echo "- SHA-256 \`$sha\`"
             echo
-            echo "릴리스 자동 검증: 커밋 \`${TARGET::7}\`에서 테스트·타입 검사·broker/hosting 테스트·번들 빌드를 실행했습니다."
+            echo "Verified automatically at commit \`${TARGET::7}\`: tests, type check, broker and hosting tests, and the bundle build."
           } >> release-notes.md
           echo "file=$asset" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub Release

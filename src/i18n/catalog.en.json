@@ -13537,6 +13537,11 @@
       "en": "Minor update"
     },
     {
+      "id": "msg_d9fb49dcd56a",
+      "source": "이전 번호",
+      "en": "Formerly"
+    },
+    {
       "id": "msg_dabe40819def",
       "source": "최신 패치",
       "en": "Latest patch"
