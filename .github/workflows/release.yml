@@ -37,8 +37,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # While a one-shot release reorganisation is pending, it owns every release.
-          if [ -f docs/releases/reorganize.json ]; then echo "versions=[]" >> "$GITHUB_OUTPUT"; exit 0; fi
           package_of(){ local tag=$1 core=${1#v} a b c; IFS=. read -r a b c <<<"$core"; if [ -n "${c:-}" ]; then echo "$a.$b.$c"; else echo "$a.0.$((10#$b))"; fi; }
           released=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName')
           entries=()
