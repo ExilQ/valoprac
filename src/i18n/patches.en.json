@@ -1,4 +1,17 @@
 {
+  "13.02": {
+    "title": "Stability and robustness",
+    "description": "A codebase-wide audit fixed control, storage, audio and server defects and added runtime checks for movement and bot fire.",
+    "changes": [
+      "The shop now closes with a rebound shop key, and the shop and pause menus show the bound key.",
+      "Corrupted saved graphics benchmarks and precision selections no longer break their panels.",
+      "Saving or deleting a custom sound now reports a full storage instead of hanging.",
+      "The GPU streaming broker no longer stops when a refused connection is reset.",
+      "Sound rendering workers stop when a training session ends.",
+      "Disallowed request methods receive a plain, uncached reply.",
+      "New automated checks for movement and collision on every map and for bot shots against walls."
+    ]
+  },
   "13.01": {
     "title": "All 20 firearms, buy menu, pause menu and weapon draw motion",
     "description": "Every standard VALORANT firearm is now available, with an in-training buy menu and a pause menu.",
