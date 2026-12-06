@@ -13,6 +13,9 @@ export function createAssetHandler(assets,rules=[],aliases={}){
   if(apiPath==='/api/usage'||apiPath==='/api/usage/session')return handleUsage(request,env);
   if(apiPath==='/api/gpu/grant')return handleGPUGrant(request,env);
   const url=new URL(request.url);let path;try{path=decodeURIComponent(url.pathname);}catch{return new Response(request.method==='HEAD'?null:'잘못된 주소입니다.',{status:400,headers:{...SECURITY_HEADERS,'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, follow'}});}
+  // Same plain, uncached reply as worker/cloudflare.js, whatever the path serves.
+  if(!['GET','HEAD'].includes(request.method))return new Response('허용하지 않는 요청입니다.',{status:405,headers:{...SECURITY_HEADERS,
+   'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, follow',Allow:'GET, HEAD'}});
   const original=path,documentRequest=(request.headers.get('accept')??'').includes('text/html')||request.headers.get('sec-fetch-dest')==='document';
   const hidden=path.split('/').some(p=>p.startsWith('.')||p==='_headers'||p==='_redirects');
   if(aliases[path])path=aliases[path];
@@ -34,7 +37,6 @@ export function createAssetHandler(assets,rules=[],aliases={}){
   if(html||/^(?:text\/plain|application\/(?:json|xml|pdf|zip))/.test(headers.get('Content-Type')??''))headers.set('X-Robots-Tag',html&&entry&&original==='/'?'index, follow, max-image-preview:large':'noindex, follow');
   if(html&&!/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(headers.get('Cache-Control')??''))headers.set('Cache-Control',`${headers.get('Cache-Control')??'no-cache'}, no-transform`);
   if(entry?.scripts?.length)headers.set('Content-Security-Policy',headers.get('Content-Security-Policy').replace("script-src 'self'",`script-src 'self' ${entry.scripts.map(hash=>`'sha256-${hash}'`).join(' ')}`));
-  if(!['GET','HEAD'].includes(request.method)){headers.set('Allow','GET, HEAD');return new Response('허용하지 않는 요청입니다.',{status:405,headers});}
   if(!entry){headers.set('Cache-Control',html?'no-store, no-transform':'no-store');const body=missingDocument?'<!doctype html><html lang="ko" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404 · VALOPRAC</title><script src="/interface-theme.js"></script><link rel="stylesheet" href="/precision-docs.css"></head><body class="not-found"><main><h1>주소를 찾을 수 없습니다.</h1><p>요청한 페이지가 없거나 이동했습니다.</p><a href="/">훈련장으로 돌아가기</a></main></body></html>':'주소를 찾지 못했습니다. 훈련장으로 돌아가 주세요.';return new Response(request.method==='HEAD'?null:body,{status:404,headers});}
   if(entry.etag)headers.set('ETag',entry.etag);
   if(path.endsWith('.zip'))headers.set('Content-Disposition','attachment; filename="valoprac-source.zip"');
