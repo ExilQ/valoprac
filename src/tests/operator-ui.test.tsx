@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {useApp} from '../app/store';
 import {DEFAULT_SETTINGS} from '../config/settings';
-import {WEAPONS,WEAPON_ORDER} from '../config/weapons';
+import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {LEVEL_IDS,LEVEL_SPECS} from '../config/tactical';
 import {PEEK_ZONES} from '../engine/tactical/complex';
 import {ScopeOverlay} from '../components/ScopeOverlay';
@@ -24,13 +24,13 @@ const peek=():PeekReport=>({health:150,deaths:0,clears:0,baits:0,recoveryExploit
 const operator=():NonNullable<SessionData['operator']>=>({scopedShots:0,scopedHits:0,unscopedShots:0,unscopedHits:0,holdingSeconds:0,scopeTransitions:0,recoverySamples:0,recoverySum:0,highGroundShots:0,highGroundHits:0,missedRecoverySeconds:0});
 
 describe('Operator and peeking interface contracts (server markup, not browser geometry QA)',()=>{
- it('keeps four actual inventory choices and describes sniper zoom separately from rifle ADS',()=>{
+ it('lists every firearm as an inventory choice and describes sniper zoom separately from rifle ADS',()=>{
   state({weapon:'operator',settings:{...DEFAULT_SETTINGS}});
   const html=renderToStaticMarkup(<WeaponSelection compact/>);
-  for(const id of WEAPON_ORDER)expect(html).toContain(WEAPONS[id].name);
-  expect(html.match(/class="weapon-card\s*(?:selected)?"/g)).toHaveLength(4);
+  for(const id of WEAPON_ORDER)expect(html).toContain(ALL_WEAPONS[id].name);
+  expect(html.match(/class="weapon-card\s*(?:selected)?"/g)).toHaveLength(20);
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
-  const selected=html.slice(html.indexOf('class="weapon-card selected"'));
+  const from=html.indexOf('class="weapon-card selected"'),selected=html.slice(from,html.indexOf('</button>',from));
   expect(selected).toContain('2.5 / 5배');expect(selected).not.toContain('1.25배');
  });
  it('does not draw a scope when unscoped and labels the configured zoom binding',()=>{

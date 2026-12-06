@@ -6,12 +6,14 @@ export class LifetimeStats {
   shots=0;heads=0;bodies=0;limbs=0;first=0;firstHits=0;firstHeads=0;eliminations=0;early=0;brakes=0;
   elimination=new Moments();brake=new Moments();deceleration=new Moments();speed=new Moments();timing=new Moments();angular=new Moments();
   comparison={neutral:{duration:new Moments(),timing:new Moments(),heads:0},opposite:{duration:new Moments(),timing:new Moments(),heads:0}};
-  weapons:Record<GunId,WeaponTotals>={rifleA:totals(),rifleB:totals(),sheriff:totals(),operator:totals()};
+  /** The original four always; arsenal weapons appear once fired, so earlier
+   * recordings keep their serialized state. */
+  weapons:Record<'rifleA'|'rifleB'|'sheriff',WeaponTotals>&Partial<Record<GunId,WeaponTotals>>={rifleA:totals(),rifleB:totals(),sheriff:totals(),operator:totals()};
   shot(s:ShotEvent){this.shots++;const hit=s.hit==='head'||s.hit==='torso'||s.hit==='arm'||s.hit==='leg';if(s.hit==='head')this.heads++;if(s.hit==='torso')this.bodies++;if(s.hit==='arm'||s.hit==='leg')this.limbs++;
     if(s.firstShot){this.first++;if(hit)this.firstHits++;if(s.hit==='head')this.firstHeads++;}
     if(s.releaseTime!==null){this.brakes++;if(!s.accurate)this.early++;this.speed.add(Math.hypot(s.velocity.x,s.velocity.z));}
     if(s.angularError!==null)this.angular.add(s.angularError);
-    const w=this.weapons[s.weapon];w.shots++;w.hits+=Number(hit);w.heads+=Number(s.hit==='head');w.recoilSquared+=s.recoil.pitch**2+s.recoil.yaw**2;w.spreadSum+=s.spread.total;
+    const w=this.weapons[s.weapon]??=totals();w.shots++;w.hits+=Number(hit);w.heads+=Number(s.hit==='head');w.recoilSquared+=s.recoil.pitch**2+s.recoil.yaw**2;w.spreadSum+=s.spread.total;
   }
   kill(k:KillEvent){this.eliminations++;this.elimination.add(k.elapsed);}
   settleBrake(s:ShotEvent){if(s.brakingDuration!==null){this.brake.add(s.brakingDuration);if(s.brakingKind){const c=this.comparison[s.brakingKind];c.duration.add(s.brakingDuration);if(s.thresholdDelta!==null)c.timing.add(s.thresholdDelta);if(s.hit==='head')c.heads++;}}

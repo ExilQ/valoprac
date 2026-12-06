@@ -2,7 +2,11 @@ import type {MusicChoice} from './audio/music/composition';
 import type {BotMovementChoice} from './tactical/botMovementStyles';
 export type Mode = 'precision' | 'braking' | 'spray' | 'tracking' | 'free';
 /** Firearms carried by the player and by defenders. */
-export type GunId = 'rifleA' | 'rifleB' | 'sheriff' | 'operator';
+export type LegacyGunId = 'rifleA' | 'rifleB' | 'sheriff' | 'operator';
+/** 12.50: every VALORANT firearm (see config/arsenal). */
+export type GunId = LegacyGunId | import('../config/arsenal').ArsenalId;
+/** The five items recorded before 12.50. */
+export type LegacyWeaponId = LegacyGunId | 'knife';
 /** Everything the player can equip: slot 1 primary, slot 2 sidearm, slot 3 knife. */
 export type WeaponId = GunId | 'knife';
 /** One knife attack, emitted for audio and the viewmodel. Not a ShotEvent: it
@@ -53,6 +57,8 @@ export interface Settings {
 export interface ShotEvent {
   targetPoseSource?:'rendered-frame'|'simulation';renderedFrameTime?:number;inputTime?:number;
   penetrationSegments?:import('./collision/Ballistics').PenetrationSegment[];penetrationStop?:string;lifeGeneration?:number;
+  /** 12.50 multi-pellet shots (shotguns, Classic and Bucky alternate fire). */
+  pellets?:{count:number;hits:number;targets:number;alt?:'pellets'|'airburst'};
   timestamp: number; weapon: GunId; damage?:number; ads?:boolean; scopeZoom?:number; recoveryUntil?:number;penetratedLayers?:number; accuracyState?:string; horizontalDirection?:number; shotIndex: number; magazineShot: number; firstShot: boolean;
   position: Vec3; velocity: Vec3; direction: Vec3; aim: {yaw:number;pitch:number};
   recoil: {pitch:number;yaw:number}; spread: {base:number;movement:number;bloom:number;air:number;landing?:number;total:number;x:number;y:number};
@@ -82,7 +88,7 @@ export interface SessionData {
   runtime?:'browser'|'unreal';streamEvidence?:{schema:1;session:string;epoch:number;processedThrough:number;lastSequence:number;lostEvents:number;detailsComplete:boolean;endedNormally:boolean;};
   id: string; createdAt: number; mode: Mode; weapon: WeaponId; duration: number; seed: number; settings: Settings;
   shots: ShotEvent[]; kills: KillEvent[]; reactions: DirectionResponse[];
-  tracking: {samples:number;onHead:number;errorSquared:number}; summary: SessionSummary; weaponTotals?:Record<'rifleA'|'rifleB'|'sheriff',WeaponTotals>&{operator?:WeaponTotals}; detailLimit?:number;
+  tracking: {samples:number;onHead:number;errorSquared:number}; summary: SessionSummary; weaponTotals?:Record<'rifleA'|'rifleB'|'sheriff',WeaponTotals>&Partial<Record<GunId,WeaponTotals>>; detailLimit?:number;
 }
 export interface SessionSummary {
   shots:number; heads:number; bodies:number; limbs:number; misses:number; eliminations:number;

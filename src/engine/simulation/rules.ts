@@ -1,7 +1,9 @@
 /** Explicit mechanical rule selection. Imported recordings select a registered
  * ruleset before construction; current settings never silently upgrade them. */
-export type SimulationRulesId='legacy-v2'|'materials-v3'|'air-steering-v4'|'bunny-hop-v5'|'weapons-v6'|'training-v7'|'audio-v8'|'consistency-v9'|'acceleration-v10'|'reference-v11'|'braking-v12'|'contact-v13';
-export const CURRENT_SIMULATION_RULES:SimulationRulesId='contact-v13';
+export type SimulationRulesId='legacy-v2'|'materials-v3'|'air-steering-v4'|'bunny-hop-v5'|'weapons-v6'|'training-v7'|'audio-v8'|'consistency-v9'|'acceleration-v10'|'reference-v11'|'braking-v12'|'contact-v13'|'arsenal-v14';
+export const CURRENT_SIMULATION_RULES:SimulationRulesId='arsenal-v14';
+/** 12.45 contact rules; arsenal-v14 keeps them. */
+export const CONTACT_SIMULATION_RULES:SimulationRulesId='contact-v13';
 /** 12.37 braking rules; contact-v13 keeps them. */
 export const BRAKING_SIMULATION_RULES:SimulationRulesId='braking-v12';
 /** 12.36 reference rules; braking-v12 keeps them. */
@@ -19,33 +21,36 @@ export const WEAPONS_SIMULATION_RULES:SimulationRulesId='weapons-v6';
 /** 12.19 movement calibration; weapons-v6 keeps it and only updates firearm values. */
 export const BUNNY_HOP_SIMULATION_RULES:SimulationRulesId='bunny-hop-v5';
 /** Rulesets that use the calibrated tactical bunny hop (v5 and later). */
-export const usesBunnyHopCalibration=(rules:SimulationRulesId)=>rules==='bunny-hop-v5'||rules==='weapons-v6'||rules==='training-v7'||rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesBunnyHopCalibration=(rules:SimulationRulesId)=>rules==='bunny-hop-v5'||rules==='weapons-v6'||rules==='training-v7'||rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** Rulesets that use the 12.27 firearm values (official wiki: reserve, airborne error). */
-export const usesCurrentWeapons=(rules:SimulationRulesId)=>rules==='weapons-v6'||rules==='training-v7'||rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesCurrentWeapons=(rules:SimulationRulesId)=>rules==='weapons-v6'||rules==='training-v7'||rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** 12.31 training rules: bots return on training maps, bots hear gunfire,
  * crouching in the air tucks the legs (the feet rise, landing comes later). */
-export const usesTrainingRules=(rules:SimulationRulesId)=>rules==='training-v7'||rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesTrainingRules=(rules:SimulationRulesId)=>rules==='training-v7'||rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** 12.32 audio rules: footstep audibility scales with the weapon's run speed
  * (walking is silent with any weapon) and jumps make a push-off sound unless
  * the player was already crouched at takeoff. */
-export const usesAudioRules=(rules:SimulationRulesId)=>rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesAudioRules=(rules:SimulationRulesId)=>rules==='audio-v8'||rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** 12.34 consistency rules: every air speed cap scales with the takeoff
  * weapon's run speed, whatever the takeoff state (see docs/PHYSICS_CONSISTENCY_12.34.md). */
-export const usesConsistencyRules=(rules:SimulationRulesId)=>rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesConsistencyRules=(rules:SimulationRulesId)=>rules==='consistency-v9'||rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** 12.35: ground acceleration of an Unreal character (2048 cm/s^2), so a
  * stop-to-run takes about a quarter second instead of 0.14 s. */
-export const usesRecoveryAcceleration=(rules:SimulationRulesId)=>rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesRecoveryAcceleration=(rules:SimulationRulesId)=>rules==='acceleration-v10'||rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 export const AIR_STEERING_SIMULATION_RULES:SimulationRulesId='air-steering-v4';
 export const MATERIALS_SIMULATION_RULES:SimulationRulesId='materials-v3';
 export const LEGACY_SIMULATION_RULES:SimulationRulesId='legacy-v2';
 /** 12.36 reference rules: accuracy, braking, landing inaccuracy and knife
  * back hits follow the official VALORANT values (docs/VALORANT_REFERENCE_12.36.md). */
-export const usesReferenceRules=(rules:SimulationRulesId)=>rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13';
+export const usesReferenceRules=(rules:SimulationRulesId)=>rules==='reference-v11'||rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** 12.37 braking rules: crouching takes 0.275 s, slowing below a new top
  * speed (crouch, walk, aim, weapon) brakes like releasing the keys, crouched
  * takeoffs jump 2.5% slower and air crouches tuck the feet 0.2 m. */
-export const usesBrakingRules=(rules:SimulationRulesId)=>rules==='braking-v12'||rules==='contact-v13';
+export const usesBrakingRules=(rules:SimulationRulesId)=>rules==='braking-v12'||rules==='contact-v13'||rules==='arsenal-v14';
 /** 12.45 contact rules: an airborne body that already touches a box (within
  * floating-point error) can no longer slide deeper into it; before, a 1e-7 m
  * overlap let a jump carry the player through a wall (docs/VERIFICATION_FULL_12.45.md). */
-export const usesContactRules=(rules:SimulationRulesId)=>rules==='contact-v13';
+export const usesContactRules=(rules:SimulationRulesId)=>rules==='contact-v13'||rules==='arsenal-v14';
+/** 12.50 arsenal rules: every VALORANT firearm (shotgun pellets, bursts,
+ * air burst, spin-up, per-round reloads), with the 20-weapon fingerprint. */
+export const usesArsenalRules=(rules:SimulationRulesId)=>rules==='arsenal-v14';

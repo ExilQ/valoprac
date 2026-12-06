@@ -8,7 +8,7 @@ import {ReplayPlayer} from '../engine/replay/playback';
 import {decodeReplay,encodeReplay} from '../engine/replay/codec';
 import {MAX_REPLAY_COMPRESSED_BYTES,type ReplayRecording,type ReplayVerification} from '../engine/replay/types';
 import type {SessionData,Settings,WeaponId} from '../engine/types';
-import {WEAPONS} from '../config/weapons';
+import {WEAPONS, ALL_WEAPONS} from '../config/weapons';
 import {sanitizeSettings} from '../config/settings';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import {validateReplay} from '../engine/replay/validation';
@@ -152,7 +152,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
    <span className="replay-clock"><strong>{replayTime(ui.time)}</strong> / {replayTime(recording.duration)}{ui.seeking?' · 탐색 중':''}</span>
   </div>
   <div className="replay-timeline"><input type="range" aria-label="리플레이 시간 탐색" min={0} max={Math.max(recording.duration,1/120)} step={1/120} value={ui.time} onChange={e=>{void seek(+e.target.value);}}/><div className="replay-marker-track">{markers.map(event=><button type="button" key={event.id} className="replay-marker" data-kind={event.kind} style={{left:`${event.percent}%`}} title={`${event.label} · ${replayTime(event.time)}`} aria-label={`${event.label} ${replayTime(event.time)}로 이동`} onClick={()=>{void seek(event.time);}}/>)}</div></div>
-  <div className="replay-summary"><span>현재 제거<strong>{ui.score}</strong></span><span>현재 발사<strong>{ui.shots}</strong></span><span>무기<strong>{WEAPONS[ui.weapon].name}</strong></span><span>기록 점수<strong>{recording.final.score}</strong></span></div>
+  <div className="replay-summary"><span>현재 제거<strong>{ui.score}</strong></span><span>현재 발사<strong>{ui.shots}</strong></span><span>무기<strong>{ALL_WEAPONS[ui.weapon].name}</strong></span><span>기록 점수<strong>{recording.final.score}</strong></span></div>
   <p className="replay-verification" data-state={verifying?'pending':verification?.passed?'passed':failed?'failed':'pending'} role="status">{verifying?'입력과 판정을 재실행해 기록을 검사하고 있습니다.':verification?.passed?`재실행 일치 · 체크포인트와 최종 점수 ${verification.score} 확인`:failed?'무결성 검사 불일치 · 검증된 점수로 사용할 수 없음':'검사 결과 없음'}</p>
   <div className="replay-controls"><button type="button" disabled={verifying} onClick={()=>{void verify();}}>무결성 다시 검사</button><button type="button" disabled={exporting} onClick={()=>{void save();}}>{exporting?'파일 준비 중…':'리플레이 파일 저장'}</button></div>
   {message&&<p className="replay-error" role="alert">{message}</p>}

@@ -16150,6 +16150,426 @@
       "id": "msg_c100255bf01f",
       "source": "최저 자동 적용",
       "en": "Apply Minimum automatically"
+    },
+    {
+      "id": "msg_efb65b2a11ed",
+      "source": "권총",
+      "en": "Sidearm"
+    },
+    {
+      "id": "msg_8162d875a572",
+      "source": "기관단총",
+      "en": "SMG"
+    },
+    {
+      "id": "msg_a63f8511a104",
+      "source": "산탄총",
+      "en": "Shotgun"
+    },
+    {
+      "id": "msg_175864c1de2e",
+      "source": "소총",
+      "en": "Rifle"
+    },
+    {
+      "id": "msg_47913766872c",
+      "source": "저격총",
+      "en": "Sniper"
+    },
+    {
+      "id": "msg_bdfa97324271",
+      "source": "중화기",
+      "en": "Heavy"
+    },
+    {
+      "id": "msg_76f41fa90d88",
+      "source": "클래식",
+      "en": "Classic"
+    },
+    {
+      "id": "msg_f80be22baa06",
+      "source": "쇼티",
+      "en": "Shorty"
+    },
+    {
+      "id": "msg_45af7329fb05",
+      "source": "프렌지",
+      "en": "Frenzy"
+    },
+    {
+      "id": "msg_295556f5480d",
+      "source": "고스트",
+      "en": "Ghost"
+    },
+    {
+      "id": "msg_0f55fccd0525",
+      "source": "밴딧",
+      "en": "Bandit"
+    },
+    {
+      "id": "msg_674b7cfe1230",
+      "source": "스팅어",
+      "en": "Stinger"
+    },
+    {
+      "id": "msg_04d4effdaeb7",
+      "source": "스펙터",
+      "en": "Spectre"
+    },
+    {
+      "id": "msg_fc84bd3e770c",
+      "source": "버키",
+      "en": "Bucky"
+    },
+    {
+      "id": "msg_7f452cfe0c2b",
+      "source": "저지",
+      "en": "Judge"
+    },
+    {
+      "id": "msg_249922117d8d",
+      "source": "불독",
+      "en": "Bulldog"
+    },
+    {
+      "id": "msg_e336a58d8784",
+      "source": "가디언",
+      "en": "Guardian"
+    },
+    {
+      "id": "msg_23e3f9c361f0",
+      "source": "워든",
+      "en": "Warden"
+    },
+    {
+      "id": "msg_dad4f2f8a747",
+      "source": "마샬",
+      "en": "Marshal"
+    },
+    {
+      "id": "msg_bcbb225ab953",
+      "source": "아웃로",
+      "en": "Outlaw"
+    },
+    {
+      "id": "msg_ed9f81a620b9",
+      "source": "아레스",
+      "en": "Ares"
+    },
+    {
+      "id": "msg_4e71b6bbc14c",
+      "source": "오딘",
+      "en": "Odin"
+    },
+    {
+      "id": "msg_885f993503ba",
+      "source": "클래식 선택",
+      "en": "Select Classic"
+    },
+    {
+      "id": "msg_f47826ab17c5",
+      "source": "쇼티 선택",
+      "en": "Select Shorty"
+    },
+    {
+      "id": "msg_ddbc64082dc4",
+      "source": "프렌지 선택",
+      "en": "Select Frenzy"
+    },
+    {
+      "id": "msg_ab617e89967c",
+      "source": "고스트 선택",
+      "en": "Select Ghost"
+    },
+    {
+      "id": "msg_d83cf2c59266",
+      "source": "밴딧 선택",
+      "en": "Select Bandit"
+    },
+    {
+      "id": "msg_a14d58758558",
+      "source": "스팅어 선택",
+      "en": "Select Stinger"
+    },
+    {
+      "id": "msg_26f0ae773d4b",
+      "source": "스펙터 선택",
+      "en": "Select Spectre"
+    },
+    {
+      "id": "msg_b62c16afd7f1",
+      "source": "버키 선택",
+      "en": "Select Bucky"
+    },
+    {
+      "id": "msg_1d9efc309d59",
+      "source": "저지 선택",
+      "en": "Select Judge"
+    },
+    {
+      "id": "msg_1d082b9ab85e",
+      "source": "불독 선택",
+      "en": "Select Bulldog"
+    },
+    {
+      "id": "msg_52be39cb62d0",
+      "source": "가디언 선택",
+      "en": "Select Guardian"
+    },
+    {
+      "id": "msg_38713d9551f5",
+      "source": "워든 선택",
+      "en": "Select Warden"
+    },
+    {
+      "id": "msg_2b6a02dcc54e",
+      "source": "마샬 선택",
+      "en": "Select Marshal"
+    },
+    {
+      "id": "msg_a8d0250df6e7",
+      "source": "아웃로 선택",
+      "en": "Select Outlaw"
+    },
+    {
+      "id": "msg_e2abcb5679c1",
+      "source": "아레스 선택",
+      "en": "Select Ares"
+    },
+    {
+      "id": "msg_5442629e9530",
+      "source": "오딘 선택",
+      "en": "Select Odin"
+    },
+    {
+      "id": "msg_cfc06e97f7d2",
+      "source": "무기를 바꿔도 감도와 훈련 설정은 유지됩니다. 1번 키는 마지막으로 고른 주무기, 2번 키는 마지막으로 고른 보조 무기를 꺼냅니다. 훈련 중에는 B 키로 상점을 열 수 있습니다.",
+      "en": "Changing weapons keeps your sensitivity and training settings. Key 1 draws the last primary you chose and key 2 the last sidearm. Press B during training to open the shop."
+    },
+    {
+      "id": "msg_50b290d3e953",
+      "source": "보조 무기 슬롯(2번)에 들어갑니다. 짧은 교전과 경제 라운드를 연습하세요.",
+      "en": "Goes in the sidearm slot (2). Practice short fights and eco rounds."
+    },
+    {
+      "id": "msg_98b993c618ce",
+      "source": "근거리 이동 사격과 짧은 연사를 연습하세요.",
+      "en": "Practice close-range moving fire and short bursts."
+    },
+    {
+      "id": "msg_6f76e6d05d74",
+      "source": "여러 산탄이 한 번에 나갑니다. 가까운 거리에서 몸통 중앙을 노리세요.",
+      "en": "Fires many pellets at once. Aim at the center of the body at close range."
+    },
+    {
+      "id": "msg_b05053280870",
+      "source": "중거리 첫 발과 짧은 연사를 연습하세요.",
+      "en": "Practice the first shot and short bursts at mid range."
+    },
+    {
+      "id": "msg_a3946aba97ca",
+      "source": "스코프 조준 뒤 멈춰서 한 발을 정확히 맞히세요.",
+      "en": "Scope in, stop, and land one precise shot."
+    },
+    {
+      "id": "msg_7ab14683856d",
+      "source": "긴 연사와 반동 제어를 연습하세요.",
+      "en": "Practice long sprays and recoil control."
+    },
+    {
+      "id": "msg_257971eb6e45",
+      "source": "훈련 상점",
+      "en": "Training shop"
+    },
+    {
+      "id": "msg_3ad8d219c665",
+      "source": "무기 구매",
+      "en": "Buy weapons"
+    },
+    {
+      "id": "msg_db4c621985a1",
+      "source": "1 주무기",
+      "en": "1 Primary"
+    },
+    {
+      "id": "msg_5fcce9033f31",
+      "source": "2 보조 무기",
+      "en": "2 Sidearm"
+    },
+    {
+      "id": "msg_5c82c4151887",
+      "source": "크레딧",
+      "en": "credits"
+    },
+    {
+      "id": "msg_e3b3cd12d67e",
+      "source": "상점 닫고 훈련 계속하기",
+      "en": "Close the shop and continue training"
+    },
+    {
+      "id": "msg_51378a461444",
+      "source": "보조",
+      "en": "Sidearm"
+    },
+    {
+      "id": "msg_e34a01f72722",
+      "source": "주무기",
+      "en": "Primary"
+    },
+    {
+      "id": "msg_6f2a161fa205",
+      "source": "구매",
+      "en": "Buy"
+    },
+    {
+      "id": "msg_3857717d3951",
+      "source": "벽 관통",
+      "en": "Wall penetration"
+    },
+    {
+      "id": "msg_c7e54fe95951",
+      "source": "중간",
+      "en": "Medium"
+    },
+    {
+      "id": "msg_c17fbe3a8896",
+      "source": "보조 사격",
+      "en": "Alternate fire"
+    },
+    {
+      "id": "msg_c170a08be954",
+      "source": "1번 슬롯(주무기)에 장착됩니다.",
+      "en": "Equips in slot 1 (primary)."
+    },
+    {
+      "id": "msg_aee876c32542",
+      "source": "2번 슬롯(보조 무기)에 장착됩니다.",
+      "en": "Equips in slot 2 (sidearm)."
+    },
+    {
+      "id": "msg_6e3b1fc9f981",
+      "source": "클릭",
+      "en": "Click"
+    },
+    {
+      "id": "msg_4a30454e6416",
+      "source": "구매 후 바로 장착",
+      "en": "buy and equip at once"
+    },
+    {
+      "id": "msg_a2cd4f82ae39",
+      "source": "닫고 계속",
+      "en": "close and continue"
+    },
+    {
+      "id": "msg_535911bb59ce",
+      "source": "일시정지 메뉴",
+      "en": "pause menu"
+    },
+    {
+      "id": "msg_15933b5d0dfe",
+      "source": "반자동",
+      "en": "Semi-auto"
+    },
+    {
+      "id": "msg_a4827affbfc4",
+      "source": "우클릭 3발 산탄",
+      "en": "Right-click 3-pellet shot"
+    },
+    {
+      "id": "msg_620177837287",
+      "source": "우클릭 공중 폭발탄 (7.5미터)",
+      "en": "Right-click air burst (7.5 m)"
+    },
+    {
+      "id": "msg_456669ea6450",
+      "source": "정조준 1.15배 · 4점사",
+      "en": "ADS 1.15× · 4-round burst"
+    },
+    {
+      "id": "msg_0493094e38c4",
+      "source": "정조준 1.25배 · 3점사",
+      "en": "ADS 1.25× · 3-round burst"
+    },
+    {
+      "id": "msg_a667fb3cff33",
+      "source": "산탄 15발 · 발당 피해",
+      "en": "15 pellets · damage per pellet"
+    },
+    {
+      "id": "msg_e8ef54e11e74",
+      "source": "산탄 12발 · 발당 피해",
+      "en": "12 pellets · damage per pellet"
+    },
+    {
+      "id": "msg_9cb367f7100d",
+      "source": "계속하기",
+      "en": "Resume"
+    },
+    {
+      "id": "msg_0af12e8e262e",
+      "source": "무기 상점",
+      "en": "Weapon shop"
+    },
+    {
+      "id": "msg_5f10f38a543a",
+      "source": "훈련 다시 시작",
+      "en": "Restart training"
+    },
+    {
+      "id": "msg_7ffa0389cdf0",
+      "source": "메인 메뉴로 나가기",
+      "en": "Exit to main menu"
+    },
+    {
+      "id": "msg_3f05bf1eb1fb",
+      "source": "전체화면 · 키 잠금으로 계속",
+      "en": "Continue in full screen with key lock"
+    },
+    {
+      "id": "msg_748eb4f8d4af",
+      "source": "화면 정보 살펴보기",
+      "en": "Inspect the screen"
+    },
+    {
+      "id": "msg_b7f5dc682003",
+      "source": "한 번 더 눌러 다시 시작",
+      "en": "Press again to restart"
+    },
+    {
+      "id": "msg_b428c1226b5f",
+      "source": "한 번 더 눌러 나가기 (저장 안 함)",
+      "en": "Press again to exit (not saved)"
+    },
+    {
+      "id": "msg_076925c57174",
+      "source": "메뉴",
+      "en": "menu"
+    },
+    {
+      "id": "msg_9f66ded32686",
+      "source": "상점",
+      "en": "shop"
+    },
+    {
+      "id": "msg_e3c6124fdcbc",
+      "source": "보조 무기",
+      "en": "sidearm"
+    },
+    {
+      "id": "msg_a86fe6a8b1fc",
+      "source": "표적 설정 · 기록 초기화",
+      "en": "Targets · reset records"
+    },
+    {
+      "id": "msg_f3dfc6562bfc",
+      "source": "고정 배율",
+      "en": "fixed zoom"
+    },
+    {
+      "id": "msg_a5244398cb2d",
+      "source": "훈련 중 1 주무기 · 2 보조무기 · 3 칼. 무기 교체에는 장착 시간이 적용됩니다. 다른 무기 16종은 훈련 중 B 키 상점에서 고르세요.",
+      "en": "During training: 1 primary · 2 sidearm · 3 knife. Switching applies the equip time. Pick from the other 16 weapons in the B shop during training."
     }
   ]
 }

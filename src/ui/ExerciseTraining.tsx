@@ -1,7 +1,7 @@
 import {Button,Panel} from '../components/utility/Controls';
 import {useEffect,useState} from 'react';
 import type {SessionData,WeaponId} from '../engine/types';
-import {WEAPONS,WEAPON_ORDER} from '../config/weapons';
+import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
 import {clearExerciseBests,recordExerciseBest} from '../training/exercises/personalBest';
 import {SessionReplay} from './SessionReplay';
@@ -10,7 +10,7 @@ import './exerciseTraining.css';
 export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options:ExerciseOptions,weapon:WeaponId)=>void}){
  const [weapon,setWeapon]=useState<WeaponId>('rifleA'),[window,setWindow]=useState(.8),[turn,setTurn]=useState(100),[message,setMessage]=useState('');
  return <Panel className="exercise-setup"><p className="eyebrow">60초 · 독자적인 훈련 과제</p><h2>{kind==='warmup'?'1분 워밍업':'플래시 회피 훈련'}</h2><p>{kind==='warmup'?'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.':'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.'}</p>
-  <label className="practice-select">사용 무기<select value={weapon} onChange={e=>setWeapon(e.target.value as WeaponId)}>{WEAPON_ORDER.map(id=><option value={id} key={id}>{WEAPONS[id].name}</option>)}</select></label>
+  <label className="practice-select">사용 무기<select value={weapon} onChange={e=>setWeapon(e.target.value as WeaponId)}>{WEAPON_ORDER.map(id=><option value={id} key={id}>{ALL_WEAPONS[id].name}</option>)}</select></label>
   {kind==='flash'&&<div className="exercise-option-row"><label>반응 창 <strong>{window.toFixed(2)}초</strong><input aria-label="플래시 반응 창" type="range" min="0.25" max="1.5" step="0.05" value={window} onChange={e=>setWindow(+e.target.value)}/></label><label>회전 기준 <strong>{turn}°</strong><input aria-label="플래시 회전 기준" type="range" min="60" max="150" step="5" value={turn} onChange={e=>setTurn(+e.target.value)}/></label></div>}
   <Button onClick={()=>onStart(kind==='warmup'?{...DEFAULT_WARMUP_OPTIONS}:{...DEFAULT_FLASH_OPTIONS,responseWindowSeconds:window,turnThresholdDegrees:turn},weapon)}>1분 훈련 시작</Button>
   <p className="field-note">입력과 판정은 공통 엔진·리플레이를 사용합니다. 첫 진입에는 그래픽 준비가 필요하며, 완료 후 다시 시작할 때 렌더러를 재사용합니다. 실제 게임의 능력 효과나 반응속도 검사를 그대로 복제한 과제가 아닙니다.</p>

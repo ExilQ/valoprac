@@ -5,14 +5,14 @@ import type {LandingSoundEvent} from '../footsteps/Landings';
 import type {FootstepEvent} from '../footsteps/Footsteps';
 import { AUDIO_PROFILES, AUDIO_ACTIONS, type AudioAction } from '../../config/audio';
 import { readAudioAssets } from '../../storage/audioAssets';
-import { WEAPON_ORDER } from '../../config/weapons';
+import { ALL_WEAPONS, WEAPON_ORDER } from '../../config/weapons';
 import {FIRE_VARIANTS} from './synthesis';
-import {KILL_STEPS,STEP_VARIANTS,THIRD_PERSON_VARIANTS,prefetchOrder,renderSound,type AcousticSpace} from './soundBank';
+import {KILL_STEPS,STEP_VARIANTS,THIRD_PERSON_VARIANTS,gunSoundKeys,prefetchOrder,renderSound,type AcousticSpace} from './soundBank';
 import type {Pcm} from './dsp';
 import {listenerForward,spatialCue,type ListenerPose} from './spatial';
 import {FiringTimeline} from './FiringTimeline';
 import {AUDIBLE_OCCLUSION,type AudibleOcclusionResolver} from './occlusion';
-import type { Settings, ShotEvent, WeaponId, Vec3, MeleeEvent } from '../types';
+import type { GunId, Settings, ShotEvent, WeaponId, Vec3, MeleeEvent } from '../types';
 type Channel='firing'|'handling'|'feedback'|'footsteps';
 interface Voice {source:AudioBufferSourceNode;gain:GainNode;channel:Channel;spatial:AudioNode|null;filter:BiquadFilterNode|null;send:GainNode|null;spatialMode:'hrtf'|'stereo'|'mono'|'none';occluded:boolean;startsAt:number;timestamp?:number;emitter?:string;position?:Vec3;baseGain:number;sendBase:number}
 function smooth(param:AudioParam,value:number,time:number){if(typeof param.setTargetAtTime==='function')param.setTargetAtTime(value,time,AUDIBLE_OCCLUSION.smoothingSeconds);else param.value=value;}
@@ -67,6 +67,24 @@ export class TrainingAudio {
       worker.postMessage({keys:prefetchOrder(weapon,space),rate:48000});
     }catch{this.worker=null;}
   }
+  /** Render one firearm's sounds off the main thread before it is first
+   * fired (shop purchases and the starting sidearm), so the first shot of a
+   * newly bought weapon never renders on the game thread. */
+  prefetchGun(gun:GunId){
+    if(this.disposed||typeof Worker==='undefined')return;
+    const keys=gunSoundKeys(gun).filter(k=>!this.buffers.has(k)&&!this.pending.has(k));if(!keys.length||this.warming.has(gun))return;
+    try{
+      this.warming.add(gun);const worker=new Worker(new URL('./soundWorker.ts',import.meta.url),{type:'module'});
+      worker.onmessage=(event:MessageEvent<{key?:string;rate?:number;channels?:Pcm[];done?:boolean}>)=>{
+        const {key,rate,channels,done}=event.data;
+        if(done){worker.terminate();this.warming.delete(gun);return;}
+        if(key&&rate&&channels&&!this.disposed&&!this.buffers.has(key))this.pending.set(key,{rate,channels});
+      };
+      worker.onerror=()=>{worker.terminate();this.warming.delete(gun);};
+      worker.postMessage({keys,rate:48000});
+    }catch{this.warming.delete(gun);}
+  }
+  private warming=new Set<GunId>();
   /** Acoustic space of the current map; selects the convolution response. */
   setSpace(space:AcousticSpace){this.space=space;this.applySpace();}
   private applySpace(){
@@ -179,7 +197,11 @@ export class TrainingAudio {
     const buffer=this.buffer(`impact:${SURFACES[surface].bulletImpactProfile}:false`);if(buffer)this.playBuffer(buffer,'feedback',time,.38*scale,point,emitter);
   }
   impacts(segments:PenetrationSegment[],time?:number,scale=1){for(const segment of segments.slice(0,4)){const profile=SURFACES[segment.material].bulletImpactProfile,entry=this.buffer(`impact:${profile}:false`);if(entry&&segment.entrySurface!==false)this.playBuffer(entry,'feedback',time,.38*scale,segment.entry);if(segment.penetrated&&segment.exitSurface!==false){const exit=this.buffer(`impact:${profile}:true`);if(exit)this.playBuffer(exit,'feedback',time,.22*scale,segment.exit);}}}
-  action(id:WeaponId,action:'reload'|'equip'|'bolt'|'scope'){if(id==='knife'){if(action==='equip')this.knifeSound('equip','handling',undefined,AUDIO_MIX.knifeEquipGain);return;}this.playKey(`${id}:${action}`,'handling',undefined,AUDIO_PROFILES[id].gain);}
+  /** Handling sound. `missing` rounds pick the matching per-round or
+   * break-open reload (Bucky, Marshal, Outlaw, Shorty); others ignore it. */
+  action(id:WeaponId,action:'reload'|'equip'|'bolt'|'scope',missing=0){if(id==='knife'){if(action==='equip')this.knifeSound('equip','handling',undefined,AUDIO_MIX.knifeEquipGain);return;}
+    const p=ALL_WEAPONS[id],counted=action==='reload'&&missing>0&&(p.reloadPerRound!==undefined||p.reloadByMissing!==undefined)&&!this.custom.has(`${id}:reload`);
+    this.playKey(counted?`${id}:reload:${Math.min(missing,p.magazine)}`:`${id}:${action}`,'handling',undefined,AUDIO_PROFILES[id].gain);}
   private lastMelee=0;
   /** Attack swish, plus a body or surface impact when the blade connects. */
   melee(e:MeleeEvent){if(e.serial<=this.lastMelee)return;this.lastMelee=e.serial;this.events++;this.knifeSound(e.kind,'firing',e.timestamp,e.kind==='slash'?AUDIO_MIX.knifeSlashGain:AUDIO_MIX.knifeStabGain);

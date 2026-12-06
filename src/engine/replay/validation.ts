@@ -4,8 +4,12 @@ import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {isMovementAction} from '../../training/movementTools/types';
 import {FIELD_CHARACTER_GEOMETRY,PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY} from '../targets/characterProfile';
 import {integrityHash} from './integrity';
+import {ARSENAL_IDS} from '../../config/arsenal';
+import {usesArsenalRules} from '../simulation/rules';
 import {MAX_REPLAY_COMMANDS,MAX_REPLAY_SECONDS,ReplayError,type ReplayRecording} from './types';
-const MODES=['free','precision','braking','spray','tracking'],WEAPONS=['rifleA','rifleB','sheriff','operator','knife'];
+const MODES=['free','precision','braking','spray','tracking'],LEGACY_WEAPONS=['rifleA','rifleB','sheriff','operator','knife'];
+/** 12.50 arsenal weapons exist only in recordings made under arsenal rules. */
+const ARSENAL_WEAPONS:readonly string[]=ARSENAL_IDS;
 function fail():never{throw new ReplayError('리플레이 파일의 형식·값 또는 기록 한도가 올바르지 않습니다.');}
 function obj(v:unknown):v is Record<string,unknown>{return!!v&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);}
 function num(v:unknown,min=-1e12,max=1e12):v is number{return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
@@ -24,9 +28,9 @@ function settings(raw:unknown,partial=false){if(!obj(raw)||Object.keys(raw).some
  else{const expected={...(sanitized as unknown as Record<string,unknown>)};for(const k of LATER_SETTINGS)if(!Object.hasOwn(raw,k))delete expected[k];if(!same(raw,expected))fail();}
 }
 export function validateReplay(value:unknown):asserts value is ReplayRecording {
- if(!obj(value)||value.schema!==1)fail();safeTree(value);const r=value as unknown as ReplayRecording,h=r.header;
+ if(!obj(value)||value.schema!==1)fail();safeTree(value);const r=value as unknown as ReplayRecording,h=r.header;const WEAPONS=obj(h)&&usesArsenalRules(h.simulationRules as never)?[...LEGACY_WEAPONS,...ARSENAL_WEAPONS]:LEGACY_WEAPONS;
  if(!obj(h)||!text(h.gameVersion,40)||!text(h.simulationVersion,80)||!text(h.movementVersion,80)||!text(h.projectionVersion,80)||!text(h.calibrationFingerprint,32)||!integer(h.createdAt,0,Number.MAX_SAFE_INTEGER)||h.fixedHz!==120||!text(h.map,40)||!text(h.physics,80)||!integer(h.seed,1,2147483647)||!obj(h.initial)||!MODES.includes(h.initial.mode)||!WEAPONS.includes(h.initial.weapon)||typeof h.initial.attached!=='boolean')fail();settings(h.initial.settings);
- if(h.simulationRules!==undefined&&!['legacy-v2','materials-v3','air-steering-v4','bunny-hop-v5','weapons-v6','training-v7','audio-v8','consistency-v9','acceleration-v10','reference-v11','braking-v12','contact-v13'].includes(h.simulationRules)||h.materialPhysicsVersion!==undefined&&!text(h.materialPhysicsVersion,80)||h.inputVersion!==undefined&&!text(h.inputVersion,80)||h.weaponVersion!==undefined&&!text(h.weaponVersion,80))fail();
+ if(h.simulationRules!==undefined&&!['legacy-v2','materials-v3','air-steering-v4','bunny-hop-v5','weapons-v6','training-v7','audio-v8','consistency-v9','acceleration-v10','reference-v11','braking-v12','contact-v13','arsenal-v14'].includes(h.simulationRules)||h.materialPhysicsVersion!==undefined&&!text(h.materialPhysicsVersion,80)||h.inputVersion!==undefined&&!text(h.inputVersion,80)||h.weaponVersion!==undefined&&!text(h.weaponVersion,80))fail();
  if(h.characterGeometryVersion!==undefined&&h.characterGeometryVersion!==FIELD_CHARACTER_GEOMETRY&&h.characterGeometryVersion!==PREVIOUS_FIELD_GEOMETRY&&h.characterGeometryVersion!==TAILORED_FIELD_GEOMETRY)fail();
  if(!obj(h.initial.options))fail();const options=validateSessionOptions(h.initial.options);if(!same(options,h.initial.options))fail();
  const initial=h.initial.settings,expectedMap=h.initial.mode==='free'?initial.practiceMap:'range',expectedPhysics=initial.movementPhysics==='counterStrike'?`counterStrike/${initial.csMovementPreset}`:'valorant';

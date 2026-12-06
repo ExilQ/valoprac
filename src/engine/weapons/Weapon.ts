@@ -33,6 +33,9 @@ export class Weapon {
   spread={base:0,movement:0,bloom:0,air:0,landing:0,total:0,x:0,y:0};
   /** reference-v11 only (undefined otherwise, so earlier checksums are unchanged). */
   holdBloomWhileFiring?:true;
+  /** 12.50 arsenal state. Assigned only on arsenal weapons, so the original
+   * five serialize exactly as before. */
+  shotKind?:'primary'|'alt';shotRounds?:number;burstLeft?:number;burstStart?:number;spinStart?:number;
   constructor(public profile:WeaponProfile,seed:number){this.ammo=profile.magazine;this.reserve=profile.reserve;this.rng=new SeededRandom(seed);this.recoilRng=new SeededRandom(seed^0xA91E);}
   /** Start a new life without carrying chamber, reload, input or recoil state.
    * RNG streams and user options remain session-scoped. Bots may start ready. */
@@ -45,8 +48,11 @@ export class Weapon {
     this.boltUntil=0;this.boltStarted=-100;this.rescope=0;this.heldScope=false;this.scopeActiveLast=false;
     this.wasFire=false;this.lastInterval=0;this.lastTime=time;
     this.spread={base:0,movement:0,bloom:0,air:0,landing:0,total:0,x:0,y:0};
+    if(this.burstLeft!==undefined)this.burstLeft=0;if(this.spinStart!==undefined)this.spinStart=undefined;
   }
-  requestReload(time:number){if(this.reloadingUntil===null&&time>=this.equipUntil&&this.ammo<this.profile.magazine&&(this.infiniteReserve||this.reserve>0)){if(this.profile.id==='operator'){this.setScope(0,time);this.rescope=0;}this.reloadStarted=time;this.reloadingUntil=time+this.profile.reloadTime;this.onAction?.('reload');}}
+  requestReload(time:number){if(this.reloadingUntil===null&&time>=this.equipUntil&&this.ammo<this.profile.magazine&&(this.infiniteReserve||this.reserve>0)){if(this.profile.id==='operator'){this.setScope(0,time);this.rescope=0;}this.reloadStarted=time;this.reloadingUntil=time+this.reloadDuration();if(this.burstLeft)this.burstLeft=0;this.onAction?.('reload');}}
+  /** Bucky/Marshal load round by round; the Outlaw has 1- and 2-round times. */
+  reloadDuration(){const p=this.profile,missing=Math.max(1,p.magazine-this.ammo);return p.reloadByMissing?p.reloadByMissing[Math.min(missing,p.reloadByMissing.length)-1]:p.reloadPerRound?Math.min(p.reloadTime,missing*p.reloadPerRound):p.reloadTime;}
   equip(time:number){this.reloadingUntil=null;this.equipUntil=time+this.profile.equipTime;this.wasFire=true;this.ads=false;this.scopeLevel=0;this.scopeAmount=0;this.scopeZoom=1;this.rescope=0;this.heldScope=false;this.scopeActiveLast=false;this.onAction?.('equip');}
   step(time:number,dt:number,input:InputState,onShot:()=>void){
     if(this.profile.id!=='operator')this.ads=input.ads&&this.profile.adsZoom>1;this.lastTime=time;
@@ -58,15 +64,28 @@ export class Weapon {
     if(!this.holdBloomWhileFiring||time-this.lastShot>1.5/(this.ads?this.profile.adsFireRate:this.profile.fireRate))this.bloom=Math.max(0,this.bloom-this.profile.bloomRecovery*dt);
     this.recoil.recover(dt,this.profile,time-this.lastShot);
     if(time-this.lastShot>this.profile.resetTime)this.shotIndex=0;
-    const interval=1/(this.ads?this.profile.adsFireRate:this.profile.fireRate);
+    // 12.50 arsenal mechanics. Every branch needs a field only arsenal
+    // profiles carry, so the original five step exactly as before.
+    const p=this.profile,alt=p.alt,burst=alt?.kind==='burst'?alt:undefined,shotAlt=alt?.kind==='pellets'||alt?.kind==='airburst'?alt:undefined,altPress=!!shotAlt&&(input.scopePresses??0)>0;
+    if(burst&&!this.ads&&this.burstLeft)this.burstLeft=0;
+    // Odin: the rate climbs while the trigger stays down (ADS starts at full rate).
+    if(p.spinUp&&this.spinStart!==undefined&&!input.fire&&time-this.lastShot>.25)this.spinStart=undefined;
+    const spin=p.spinUp&&!this.ads?p.spinUp.from+(p.spinUp.to-p.spinUp.from)*(this.spinStart===undefined?0:Math.min(1,(time-this.spinStart)/p.spinUp.seconds)):0;
+    const interval=1/(spin||(this.ads?p.adsFireRate:p.fireRate));
     if(this.lastInterval&&interval!==this.lastInterval)this.nextShot=this.firedAt+interval;
     this.lastInterval=interval;
     if(this.ammo===0&&this.autoReload)this.requestReload(time);
-    const wants=this.profile.fireMode!=='auto'?pressed:input.fire||pressed;
+    // ADS bursts (Stinger, Bulldog) keep firing until the burst ends.
+    const wants=altPress||(burst&&this.ads?input.fire||pressed||!!this.burstLeft:this.profile.fireMode!=='auto'?pressed:input.fire||pressed);
     const scopeReady=this.profile.id!=='operator'||this.scopeLevel===0||time+1e-9>=this.scopeReadyAt;
     if(wants&&scopeReady&&this.reloadingUntil===null&&time+1e-9>=this.equipUntil&&this.ammo>0&&time+1e-9>=this.nextShot&&time+1e-9>=this.boltUntil){
       const due=this.nextShot;this.firedAt=time-due>1/120+1e-9||this.lastShot<0?time:due;this.nextShot=this.firedAt+interval;
-      onShot();if(this.profile.id==='operator'){this.boltStarted=time;this.boltUntil=time+interval;this.rescope=this.autoRescope?this.scopeLevel:0;this.scopeLevel=0;this.onAction?.('bolt');}this.lastShot=time;if(!this.infiniteMagazine)this.ammo--;this.shotIndex++;this.magazineShot++;
+      let rounds=1;
+      if(shotAlt){this.shotKind=altPress?'alt':'primary';if(altPress){this.nextShot=this.firedAt+1/shotAlt.rate;if(shotAlt.kind==='pellets')rounds=Math.min(shotAlt.pellets??1,this.ammo);}this.shotRounds=rounds;}
+      if(burst&&this.ads){if(!this.burstLeft){this.burstLeft=burst.burst!.count;this.burstStart=this.firedAt;}this.burstLeft--;}
+      if(p.spinUp&&this.spinStart===undefined)this.spinStart=time;
+      onShot();if(this.profile.id==='operator'){this.boltStarted=time;this.boltUntil=time+interval;this.rescope=this.autoRescope?this.scopeLevel:0;this.scopeLevel=0;this.onAction?.('bolt');}this.lastShot=time;if(!this.infiniteMagazine)this.ammo-=rounds;this.shotIndex++;this.magazineShot++;
+      if(burst&&this.ads&&(this.burstLeft===0||this.ammo===0)){this.burstLeft=0;this.nextShot=Math.max(this.nextShot,this.burstStart!+1/burst.rate);}
       this.bloom=Math.min(this.profile.maxBloom,this.bloom+this.profile.bloomPerShot);
     }
   }
@@ -79,8 +98,10 @@ export class Weapon {
     const first=scoped?ref.adsFirst!:ref.first,max=scoped?ref.adsMax!:ref.max,crouch=1+(ref.crouch-1)*Math.min(1,Math.max(0,m.crouch));
     const run=m.accuracyLimit/r.deadzone,fraction=run>0?m.speed/run:0;
     const penalty=!m.grounded?0:fraction<=r.deadzone+1e-9?0:m.crouch>.5?ref.penalties.crouch:fraction<=r.walkAccuracy&&!running?ref.penalties.walk:ref.penalties.run;
-    const fired=Math.min(max,first+this.bloom);
-    s.base=first*crouch;s.bloom=Math.max(0,fired*crouch-s.base);s.movement=penalty;s.air=m.grounded?0:ref.penalties.air;s.landing=m.grounded&&landing?r.landing.spread:0;
+    const tighten=this.profile.tightenShots;
+    // Ares: spread narrows from the first-shot value to the maximum over the spray.
+    const fired=tighten?first+(max-first)*Math.min(1,this.shotIndex/tighten):Math.min(max,first+this.bloom);
+    s.base=(tighten?fired:first)*crouch;s.bloom=Math.max(0,fired*crouch-s.base);s.movement=penalty;s.air=m.grounded?0:ref.penalties.air;s.landing=m.grounded&&landing?r.landing.spread:0;
     s.total=s.base+s.bloom+s.movement+s.air+s.landing;
     const theta=this.rng.next()*Math.PI*2,radius=Math.sqrt(this.rng.next())*s.total;
     s.x=Math.cos(theta)*radius;s.y=Math.sin(theta)*radius;return s;

@@ -30,7 +30,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { WEAPON_ORDER } from '../../config/weapons';
+import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
 import {GroundContacts} from './GroundContacts';
@@ -39,6 +39,8 @@ import {DynamicResolution,DYNAMIC_RESOLUTION} from './DynamicResolution';
 import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type CharacterBatchObject} from './CharacterBatches';
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
+import {createArsenalView,isScopedArsenal} from './ArsenalView';
+import {cycleAction,drawPose,drawStyle} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
@@ -82,7 +84,9 @@ export class RangeRenderer {
   private lastRenderedShot=-1;private lastShotAt=-100;private previousViewYaw=0;private previousViewPitch=0;
   private environmentTarget:THREE.WebGLRenderTarget|null=null;private sparks:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private sparkIndex=0;
   private entryMarker:THREE.Mesh|null=null;
-  private visuals={} as Record<WeaponId,WeaponVisual>;private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
+  private visuals={} as Record<WeaponId,WeaponVisual>;
+  /** Weapons with a built viewmodel: the original four at start, arsenal guns on first equip. */
+  private get builtWeapons(){return Object.keys(this.visuals) as WeaponId[];}private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
   private materialLibrary!:SurfaceMaterialLibrary;
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
@@ -197,15 +201,15 @@ export class RangeRenderer {
   }
   private warmRenderPaths(){
     const previousTarget=this.renderer.getRenderTarget(),previousClear=this.renderer.autoClear,weaponVisible=this.weapon.visible;
-    const weaponVisibility=WEAPON_ORDER.map(id=>this.visuals[id].root.visible),probe=new THREE.WebGLRenderTarget(16,16);
+    const built=this.builtWeapons,weaponVisibility=built.map(id=>this.visuals[id].root.visible),probe=new THREE.WebGLRenderTarget(16,16);
     const composerScreen=this.composer?.renderToScreen;
-    const candidates:(THREE.Object3D|undefined)[]=[this.impacts[0]?.mesh,this.surfaceImpacts[0],this.tracers[0],this.shells[0]?.mesh,this.sparks[0]?.mesh,...WEAPON_ORDER.map(id=>this.visuals[id].muzzle)];
+    const candidates:(THREE.Object3D|undefined)[]=[this.impacts[0]?.mesh,this.surfaceImpacts[0],this.tracers[0],this.shells[0]?.mesh,this.sparks[0]?.mesh,...this.builtWeapons.map(id=>this.visuals[id].muzzle)];
     const representatives=candidates.filter((v):v is THREE.Object3D=>!!v);
     const effectVisibility=representatives.map(mesh=>mesh.visible),effectCulling=representatives.map(mesh=>mesh.frustumCulled);
     try{
       if(!this.canvasWarmHidden){this.canvasVisibility=this.canvas.style.visibility;this.canvas.style.visibility='hidden';this.canvasWarmHidden=true;}
       this.updateCharacters(1);
-      this.weapon.visible=true;for(const id of WEAPON_ORDER)this.visuals[id].root.visible=true;if(this.knife){this.knife.root.visible=true;this.knife.showAll(true);}for(const mesh of representatives){mesh.visible=true;mesh.frustumCulled=false;}this.decalsDirty=true;this.updateSurfaceDecals();
+      this.weapon.visible=true;for(const id of built)this.visuals[id].root.visible=true;if(this.knife){this.knife.root.visible=true;this.knife.showAll(true);}for(const mesh of representatives){mesh.visible=true;mesh.frustumCulled=false;}this.decalsDirty=true;this.updateSurfaceDecals();
       this.scene.updateMatrixWorld(true);this.weaponScene.updateMatrixWorld(true);this.renderer.setRenderTarget(probe);
       // The shadow map no longer updates every frame (12.39), so request one
       // pass here; otherwise its depth shaders compile on the first real frame.
@@ -214,12 +218,12 @@ export class RangeRenderer {
       // Regular offscreen targets use linear output in Three. Also warm the
       // actual default framebuffer's sRGB variant while the canvas is hidden;
       // otherwise the first visible frame can compile a second shader set.
-      this.renderer.setRenderTarget(null);for(const id of WEAPON_ORDER)this.visuals[id].root.visible=id===this.simulation.weaponId;if(this.knife){this.knife.showAll(false);this.knife.root.visible=this.simulation.weaponId==='knife';}
+      this.renderer.setRenderTarget(null);for(const id of built)this.visuals[id].root.visible=id===this.simulation.weaponId;if(this.knife){this.knife.showAll(false);this.knife.root.visible=this.simulation.weaponId==='knife';}
       this.renderer.render(this.scene,this.camera);this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);
       if(this.composer){this.composer.renderToScreen=true;this.composer.render(0);}
     }finally{
       if(this.composer&&composerScreen!==undefined)this.composer.renderToScreen=composerScreen;
-      this.weapon.visible=weaponVisible;WEAPON_ORDER.forEach((id,i)=>{this.visuals[id].root.visible=weaponVisibility[i];});if(this.knife){this.knife.showAll(false);this.knife.root.visible=this.simulation.weaponId==='knife';}representatives.forEach((mesh,i)=>{mesh.visible=effectVisibility[i];mesh.frustumCulled=effectCulling[i];});this.decalsDirty=true;this.updateSurfaceDecals();
+      this.weapon.visible=weaponVisible;built.forEach((id,i)=>{this.visuals[id].root.visible=weaponVisibility[i];});if(this.knife){this.knife.showAll(false);this.knife.root.visible=this.simulation.weaponId==='knife';}representatives.forEach((mesh,i)=>{mesh.visible=effectVisibility[i];mesh.frustumCulled=effectCulling[i];});this.decalsDirty=true;this.updateSurfaceDecals();
       this.renderer.autoClear=previousClear;this.renderer.setRenderTarget(previousTarget);probe.dispose();
     }
   }
@@ -373,6 +377,13 @@ export class RangeRenderer {
       batch.count=equipped;batch.visible=equipped>0;batch.castShadow=this.settings.shadowQuality!=='off';
     }
   }
+  private buildArsenalVisual(id:WeaponId){
+    if(!isArsenal(id)||this.visuals[id])return;
+    const visual=createArsenalView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
+    visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);
+    visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
+    if(this.simpleMaterials.active)this.simpleMaterials.apply([this.weaponScene],true);
+  }
   private buildWeapon(){
     this.weaponCamera.add(this.weapon);this.weaponScene.add(this.weaponCamera);this.weaponScene.environment=this.scene.environment;this.weaponScene.environmentIntensity=.8;this.weaponScene.add(new THREE.HemisphereLight(0xddefff,0x506565,2.4));const light=new THREE.DirectionalLight(0xffead4,3);light.position.set(-3,5,4);this.weaponScene.add(light);
     const finishes=loadWeaponFinishes();
@@ -382,6 +393,9 @@ export class RangeRenderer {
       this.visuals[id]=visual;
       this.weapon.add(visual.root);
     }
+    // Arsenal guns already equipped at start (primary/sidearm) get a model now so
+    // preparation warms their shaders; others build on first equip.
+    if(this.simulation.weaponId!=='knife'&&isArsenal(this.simulation.weaponId))this.buildArsenalVisual(this.simulation.weaponId);
     this.knife=createKnifeView(g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary,loadKnifeSkin());
     this.knife.root.visible=this.simulation.weaponId==='knife';this.weapon.add(this.knife.root);
     if(typeof window!=='undefined')window.addEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
@@ -561,7 +575,7 @@ export class RangeRenderer {
       }
     }
     this.surfaceImpacts.forEach((mesh,i)=>{if(i>={low:12,medium:24,high:48,ultra:96}[settings.effectsQuality])mesh.visible=false;});this.decalsDirty=true;
-    for(const id of WEAPON_ORDER)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
+    for(const id of this.builtWeapons)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
     this.scene.background=minimum?this.flatSky:this.skyTexture;
@@ -686,9 +700,10 @@ export class RangeRenderer {
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
       const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
       poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,m.speed,swayX,swayY,this.weapon);
-      for(const id of WEAPON_ORDER){const v=this.visuals[id];v.root.visible=id===s.weaponId;if(id!==s.weaponId)continue;v.magazine.position.y=-0.06-reloadPose*0.18;v.cylinder.position.x=-reloadPose*0.09;v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;v.hammer.rotation.x=-this.gunSlide*0.45;v.sights.visible=id==='operator'||this.adsBlend>.1;v.animateBolt?.(s.weapon.boltProgress);v.muzzle.scale.setScalar(1-this.adsBlend*.5);v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';v.muzzle.rotation.z=w.magazineShot*1.7;v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
+      if(s.weaponId!=='knife'&&!this.visuals[s.weaponId])this.buildArsenalVisual(s.weaponId);
+      for(const id of this.builtWeapons){const v=this.visuals[id];v.root.visible=id===s.weaponId;if(id!==s.weaponId)continue;v.magazine.position.y=-0.06-reloadPose*0.18;v.cylinder.position.x=-reloadPose*0.09;v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;v.hammer.rotation.x=-this.gunSlide*0.45;v.sights.visible=id==='operator'||this.adsBlend>.1;const draw=drawPose(drawStyle(id),1-equip);v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;v.muzzle.scale.setScalar(1-this.adsBlend*.5);v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';v.muzzle.rotation.z=w.magazineShot*1.7;v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';this.knife.root.visible=knife;if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;if(phase>=1)this.meleeSwing=null;this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
-      this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75);this.previousViewYaw=s.viewYaw;this.previousViewPitch=s.viewPitch;
+      this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&isScopedArsenal(s.weaponId)&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;this.previousViewPitch=s.viewPitch;
     }
     const inspection=this.inspectionCamera;
     if(inspection){this.camera.position.set(inspection.position.x,inspection.position.y,inspection.position.z);this.camera.lookAt(inspection.target.x,inspection.target.y,inspection.target.z);this.weapon.visible=false;}

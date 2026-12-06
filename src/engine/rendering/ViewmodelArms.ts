@@ -6,7 +6,7 @@ import {VISUAL_MATERIALS} from '../../config/materials';
 /** How one hand holds one part of the weapon (weapon-root metres, -z = muzzle).
  * Fingers wrap around `axis` starting on the palm `side` and turning toward
  * `toward`; the thumb turns the other way. See docs/VIEWMODEL_12.46.md. */
-interface GripSpec {
+export interface GripSpec {
  center:[number,number,number];
  /** Along the held part, from the index finger toward the little finger. */
  axis:[number,number,number];
@@ -32,7 +32,7 @@ const v=(a:[number,number,number])=>new T.Vector3(...a);
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
 // right side, thumb along its left side (a C-hold seen in most modern shooters).
-const GRIPS:Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>={
+const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
  rifleA:[
   {center:[0,-.1,.104],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,wrap:[58,232],wrist:[.044,-.15,.172],elbow:[.11,-.36,.42],trigger:[.009,-.066,.024],thumb:{along:-.05,turn:[-35,-150]}},
   {center:[0,.003,-.262],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.031,wrap:[52,205],wrist:[-.03,-.072,-.19],elbow:[-.34,-.3,.14],thumb:{along:-.03,turn:[-28,-118]}},
@@ -56,14 +56,14 @@ const GRIPS:Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>={
 /** Original gloved first-person arms, skinned to elbow, wrist, palm and two
  * joints per digit. Rolled sleeve cuff, padded glove cuff, knuckle ridge and
  * three-segment fingers that wrap the weapon part they hold. */
-export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary){
+export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary,grips?:[GripSpec,GripSpec]){
  const sheriff=kind==='sheriff';
  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
  let boltPhase=0;
  // Tan synthetic-leather gloves read against dark steel and polymer; the
  // dark teal sleeve separates the arm from the hands (value contrast, not hue only).
  const sleeve=material(surfaces.material('fabric',{tint:SLEEVE_TINT})),glove=material(surfaces.material('rubber',{tint:GLOVE_TINT,roughness:.82}));
- GRIPS[kind].forEach((spec,hand)=>{
+ (grips??GRIPS[kind]??GRIPS.rifleA!).forEach((spec,hand)=>{
   const support=hand===1;
   const axis=v(spec.axis).normalize(),center=v(spec.center);
   const side=v(spec.side).addScaledVector(axis,-v(spec.side).dot(axis)).normalize();

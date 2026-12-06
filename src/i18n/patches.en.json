@@ -1,4 +1,25 @@
 {
+  "12.50": {
+    "title": "All 20 firearms · B shop · Esc menu",
+    "description": "Sixteen more VALORANT firearms join the range, so all 20 are available. Press B during training to open the shop and Esc to open the pause menu.",
+    "changes": [
+      "New weapons: Classic, Shorty, Frenzy, Ghost, Bandit, Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Warden, Marshal, Outlaw, Ares, Odin. Cost, fire rate, magazine, reload, damage and spread come from the official wiki (Warden uses the 13.11 values).",
+      "Shotguns resolve every pellet and add up the damage (Shorty and Bucky 15, Judge 12).",
+      "Right-click: Classic fires 3 pellets, Bucky fires an air burst. ADS: Stinger 4-round burst, Bulldog 3-round burst. Marshal and Outlaw use a 3.5× scope.",
+      "The Odin speeds up while firing and the Ares spread tightens. Bucky and Marshal reload round by round.",
+      "B shop: browse all 20 weapons by category and click to equip at once. Costs are shown only; no credits are spent.",
+      "1·2·3: primary, sidearm (Classic by default) and knife.",
+      "First-person models: weapons are told apart by their action (slide, break-open, pump, bolt, belt feed), muzzle device or suppressor, handguard, stock and magazine. Iron sights sit low on the receiver, and aiming down sights puts the sight line on the screen centre.",
+      "Esc menu: resume, training info, settings, shop, restart, end and save, and exit. Restart and exit ask for a second click.",
+      "Weapon models, silhouettes and firing sounds are original. Unpublished values such as recoil curves are provisional. Earlier replays play back unchanged.",
+      "Weapon swap motion: during each weapon's equip time (0.75 s sidearms, 1 s rifles, 1.25 s heavies, 1.5 s Operator) the weapon rises from below the screen and works its action once. Slides, charging handles, pumps, bolts, break-opens and the cylinder really move; the choreography is original.",
+      "Swap sound: cloth, the grip landing in the hand and the action being worked, timed to the equip time.",
+      "Fixed the 16 new weapons firing and reloading silently.",
+      "Reload sounds follow the mechanism: pistol magazines, break-opens per spent shell, Bucky and Marshal round by round, Odin belt change. The Bucky pumps and the Marshal works its bolt after every shot, in sound and picture.",
+      "Buying a weapon in the shop prepares its sounds so the first shot is not delayed. Shop silhouettes match the new models.",
+      "Values re-verified: cost, equip, reload, magazine, run speed and damage of all 20 weapons were compared with the official wiki and measured in the simulation. Stinger leg damage changed from 23/19 to 22.95/19.55 (0.85 leg multiplier)."
+    ]
+  },
   "12.49": {
     "title": "Minimum optimised further: flat sky and dynamic resolution",
     "description": "To run Minimum on even weaker hardware, the biggest cost, the sky background, is gone and the resolution drops automatically when frames are slow.",

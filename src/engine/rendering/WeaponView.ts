@@ -10,6 +10,8 @@ export interface WeaponVisual {
   root:T.Group;sights:T.Group;magazine:T.Group;cylinder:T.Group;hammer:T.Group;muzzle:T.Mesh;accent:T.MeshStandardMaterial;
   animate?:(time:number,speed:number,reload:number,kick:number,ads:number)=>void;
   animateBolt?:(phase:number)=>void;
+  /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
+  animateAction?:(amount:number)=>void;
   dispose?:()=>void;
 }
 // Independently authored, meter-scale weapon artwork. No downloaded game assets.
