@@ -112,17 +112,20 @@ export class TrainingAudio {
     if(this.disposed||typeof Worker==='undefined')return;
     const keys=gunSoundKeys(gun).filter(k=>!this.buffers.has(k)&&!this.pending.has(k));if(!keys.length||this.warming.has(gun))return;
     try{
-      this.warming.add(gun);const worker=new Worker(new URL('./soundWorker.ts',import.meta.url),{type:'module'});
+      this.warming.add(gun);const worker=new Worker(new URL('./soundWorker.ts',import.meta.url),{type:'module'});this.gunWorkers.add(worker);
+      const finish=()=>{worker.terminate();this.gunWorkers.delete(worker);this.warming.delete(gun);};
       worker.onmessage=(event:MessageEvent<{key?:string;rate?:number;channels?:Pcm[];done?:boolean}>)=>{
         const {key,rate,channels,done}=event.data;
-        if(done){worker.terminate();this.warming.delete(gun);return;}
+        if(done){finish();return;}
         if(key&&rate&&channels&&!this.disposed&&!this.buffers.has(key))this.pending.set(key,{rate,channels});
       };
-      worker.onerror=()=>{worker.terminate();this.warming.delete(gun);};
+      worker.onerror=finish;
       worker.postMessage({keys,rate:48000});
     }catch{this.warming.delete(gun);}
   }
   private warming=new Set<GunId>();
+  // Rendering stops with the session: a disposed runtime must not keep workers busy.
+  private gunWorkers=new Set<Worker>();
   /** Acoustic space of the current map; selects the convolution response. */
   setSpace(space:AcousticSpace){this.space=space;this.applySpace();}
   private applySpace(){
@@ -381,6 +384,8 @@ export class TrainingAudio {
     this.stop();
     this.worker?.terminate();
     this.worker=null;
+    for(const worker of this.gunWorkers)worker.terminate();
+    this.gunWorkers.clear();this.warming.clear();
     this.pending.clear();
     for(const g of Object.values(this.channels??{}))g.disconnect();
     this.master?.disconnect();
