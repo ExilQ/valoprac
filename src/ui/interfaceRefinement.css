@@ -130,3 +130,19 @@
  .precision-shell .utility-primary-nav a{min-inline-size:44px;min-block-size:44px}
  .patch-button,.music-control .music-button{min-block-size:44px;min-inline-size:44px}
 }
+
+/* Narrow-screen containment: long English labels, file inputs and single-
+   column grids must not push the page wider than a 320px viewport. */
+.practice-buttons{flex-wrap:wrap}
+.utility-advanced-layout>*{min-width:0}
+.utility-advanced-layout select{max-width:100%}
+.practice-buttons>*{min-width:0;max-width:100%}
+.settings-card input[type=file]{max-width:100%}
+.valorant-import label{grid-template-columns:minmax(0,1fr)}
+.precision-accept .primary-button{min-width:0;white-space:normal}
+.scenario-editor-layout>*{min-width:0}
+@media(max-width:800px){.scenario-editor-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){
+ .history-view .history-overview dd{white-space:normal}
+ .utility-tools-entry,.movement-tool-setup .primary-button{white-space:normal;max-width:100%}
+}
