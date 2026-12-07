@@ -143,9 +143,9 @@ export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
  <p className="field-note">빈 원은 대체 배치입니다. {bot?.motion?'보라색 선은 수비수가 재현할 이동 경로입니다.':'각 고정 수비수는 선택된 위치에서 대기합니다.'}</p>{definition.bots[selected].alternatives.map((point,
    index)=><div className="scenario-coordinate-row" key={index}>{(['x','y','z']as const).map(axis=><label key={axis}>대체 {index+1} {labels[axis]}<input aria-label={`대체 ${index+1} ${labels[axis]}`}
      type="number" step=".1" value={coordinateValue(point[axis])} onChange={e=>update(d=>{d.bots[selected].alternatives[index][axis]=+e.target.value;})}/></label>)}<button type="button"
-       aria-label={`대체 위치 ${index+1} 삭제`} onClick={()=>update(d=>{d.bots[selected].alternatives.splice(index,1);})}>삭제</button></div>)}<div className="scenario-route-actions"><button type="button"
+       aria-label={`대체 위치 ${index+1} 삭제`} onClick={()=>update(d=>{d.bots[selected].alternatives.splice(index,1);})}>삭제</button></div>)}<div className="scenario-route-actions"><button type="button" className="secondary-button"
          disabled={definition.bots[selected].alternatives.length>=4} onClick={()=>update(d=>{const bot=d.bots[selected];bot.alternatives.push({...bot.position,
-           x:bot.position.x+.2});})}>대체 위치 추가</button><button type="button" disabled={definition.bots.length<=1} onClick={()=>{update(d=>{d.bots.splice(selected,1);});
+           x:bot.position.x+.2});})}>대체 위치 추가</button><button type="button" className="secondary-button" disabled={definition.bots.length<=1} onClick={()=>{update(d=>{d.bots.splice(selected,1);});
              setSelected(0);}}>수비수 삭제</button></div></>}
  <button type="button" className="secondary-button" disabled={definition.bots.length>=12} onClick={()=>{const index=definition.bots.length;update(d=>{const b=structuredClone(d.bots[0]);
    b.id=`bot-${Date.now().toString(36)}-${index}`;b.position.x+=1.1;b.alternatives=[];b.movement='hold';delete b.motion;d.bots.push(b);});setSelected(index);}}>수비수 추가</button>
