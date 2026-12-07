@@ -1,4 +1,15 @@
 {
+  "13.03": {
+    "title": "Key bindings and English text",
+    "description": "Fixes to key binding and to English text built from several parts.",
+    "changes": [
+      "The binding panel now explains why a key cannot be bound instead of ignoring it.",
+      "Binding a key that a movement tool uses no longer reassigns every movement tool key; only the conflicting tool moves.",
+      "Scope zoom keys can no longer take a key that a movement tool already uses.",
+      "English labels built from several parts are translated as whole phrases, with no leftover Korean.",
+      "Values such as 2.5x, p95 and 1v1 keep their spelling, and units are spaced consistently."
+    ]
+  },
   "13.02": {
     "title": "Stability and robustness",
     "description": "A codebase-wide audit fixed control, storage, audio and server defects and added runtime checks for movement and bot fire.",
