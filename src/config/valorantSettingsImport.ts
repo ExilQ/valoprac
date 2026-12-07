@@ -3,6 +3,12 @@ import { crosshairConfiguration, crosshairSettings, sanitizeCrosshairDesign } fr
 import type { CrosshairDesign, CrosshairLine } from './crosshair';
 
 export const MAX_SETTINGS_FILE_BYTES = 2 * 1024 * 1024;
+/** Browsers and file managers rename copies ("RiotUserSettings (1).ini",
+ * "RiotUserSettings - Copy.ini"), so accept any small text settings file and
+ * let the parser decide what it contains. */
+export function acceptsSettingsFile(file: { name: string; size: number }) {
+  return /\.(ini|txt)$/i.test(file.name) && file.size <= MAX_SETTINGS_FILE_BYTES;
+}
 const asRecord = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
