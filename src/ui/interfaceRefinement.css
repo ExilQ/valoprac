@@ -146,3 +146,13 @@
  .history-view .history-overview dd{white-space:normal}
  .utility-tools-entry,.movement-tool-setup .primary-button{white-space:normal;max-width:100%}
 }
+
+/* Theme-aware map cards everywhere: premium.css makes the cards transparent,
+   so tactical.css's light-on-dark text vanished on light surfaces. Same
+   tokens as the map library. */
+:root[data-theme] .tactical-map-grid>button{color:var(--ink)}
+:root[data-theme] .tactical-map-grid>button small{color:var(--muted)}
+:root[data-theme] .tactical-map-grid>button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+/* The replay-route entry is a fixed dark panel; its heading must not take
+   the page ink colour from the global h3 rule. */
+.scenario-motion-entry h3{color:inherit}
