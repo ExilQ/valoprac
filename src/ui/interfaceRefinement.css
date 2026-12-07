@@ -170,3 +170,15 @@
 @media(forced-colors:active){
  :root[data-theme] :is(.combat-mode-options,.target-speed-options,.tactical-map-grid,.practice-buttons,.precision-mode-options,.scenario-map-views) [aria-pressed=true]:focus-visible{outline:7px double Highlight;outline-offset:-7px}
 }
+/* The global reset (`*,::file-selector-button{padding:0;border:0 solid}`)
+   leaves the file picker's button as bare text, so it no longer reads as a
+   control. Give it a control boundary (≥3:1, WCAG 1.4.11); the replay
+   library's own, more specific rule still applies there. */
+input[type=file]::file-selector-button{margin-right:10px;padding:7px 12px;border:1px solid var(--control-border);border-radius:var(--radius-control);background:var(--surface-raised);color:var(--ink);font:inherit;cursor:pointer}
+input[type=file]:hover::file-selector-button{border-color:var(--accent)}
+/* The scenario editor's file pickers hide the input inside a label that acts
+   as the button: give that label a control boundary, and show the keyboard
+   ring on it, since the focused 1px transparent input cannot show one. */
+:root[data-theme] .scenario-file-input{border-color:var(--control-border);color:var(--ink)}
+:root[data-theme] .scenario-file-input:hover{border-color:var(--accent)}
+:root[data-theme] .scenario-file-input:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
