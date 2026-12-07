@@ -44,7 +44,7 @@ export function KnifeSelection(){
         <input type="radio" name={group} checked={item.id===skin} onChange={()=>setSkin(equipKnifeSkin(item.id))}/>
         <span className="knife-skin-art"><KnifeSilhouette skin={item.id}/></span>
         <span className="knife-skin-text"><strong>{item.name}</strong><small>{item.style==='fantasy'?'판타지':'실제형'} · {item.description}</small></span>
-        {item.id===skin&&<Check size={15} aria-label="장착"/>}
+        {item.id===skin&&<Check size={15} aria-hidden="true"/>}
       </label>)}
     </div>
     <p className="knife-selection-current" role="status">장착: {current.name}</p>
