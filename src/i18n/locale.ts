@@ -62,9 +62,14 @@ export function translateText(value:string):string{
     // Later (longer) fragments win ties, matching the previous greedy choice.
     if(node.text!==undefined&&!embeddedSingle&&cost[cursor+1]<=cost[index]){cost[index]=cost[cursor+1];choice[index]=cursor+1;text[index]=node.text;}}
  }
- let output='';for(let index=0;index<n;){const end=choice[index];output+=text[index]??value.slice(index,end);index=end;}
+ // Separate a number from an adjacent translated word ("3초" -> "3 s"), but only
+ // where a translated fragment meets other text: fragments such as "p95",
+ // "1v1" or "2.5x" and untranslated input keep their own spelling.
+ let output='',joined=false;for(let index=0;index<n;){const end=choice[index],piece=text[index]??value.slice(index,end),translated=text[index]!==undefined;
+  if(output&&(translated||joined)){const a=output[output.length-1],b=piece[0];if(/[A-Za-z]/.test(a)&&/\d/.test(b)||/\d/.test(a)&&/[A-CE-WYZa-ce-wyz]/.test(b))output+=' ';}
+  output+=piece;joined=translated;index=end;}
  if(HANGUL.test(output)&&missing.size<2000)missing.add(value.slice(0,1000));
- return output.replace(/([A-Za-z])(?=\d)/g,'$1 ').replace(/(\d)(?=[A-CE-Za-ce-z])/g,'$1 ');
+ return output;
 }
 const MESSAGES={
  'rotation.counts':{ko:'{count} 카운트',en:'{count} counts'},

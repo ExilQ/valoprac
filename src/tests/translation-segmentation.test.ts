@@ -18,4 +18,18 @@ describe('English translation of composed labels',()=>{
    if(HANGUL.test(out))left.push(`${a} · ${b} => ${out}`);}
   expect(left).toEqual([]);
  });
+ it('spaces numbers only where a translated word meets them',()=>{
+  expect(translateText('감도0.28')).toBe('Sensitivity 0.28');
+  expect(translateText('5미터')).toBe('5 m');
+  expect(translateText('1.25배 감도')).toBe('1.25x Sensitivity');
+  expect(translateText('3개 · 2개')).toBe('3 · 2 items');
+ });
+ it('keeps the spelling inside translated phrases such as p95, 1v1 and 2.5x',()=>{
+  // The old global pass turned these into "p 95", "1 v 1" and "2.5 x".
+  const glued=english.entries.filter(e=>HANGUL.test(e.source)&&/[A-Za-z]\d|\d[A-Za-z]/.test(e.en)),changed:string[]=[];
+  for(const e of glued){const out=translateText(`${e.source} · 감도`);if(!out.includes(e.en))changed.push(`${e.en} => ${out}`);}
+  expect(glued.length).toBeGreaterThan(20);
+  expect(changed).toEqual([]);
+ });
 });
+
