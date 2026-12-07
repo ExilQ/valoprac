@@ -10,4 +10,9 @@ describe('Unreal data export',()=>{
   expect(run.stderr).toBe('');
   expect(run.status).toBe(0);
  },150000);
+ it('matches the committed map geometry and lighting',()=>{
+  const run=spawnSync(process.execPath,['scripts/export-unreal-maps.mjs','--check'],{encoding:'utf8',timeout:120000});
+  expect(run.stderr).toBe('');
+  expect(run.status).toBe(0);
+ },150000);
 });
