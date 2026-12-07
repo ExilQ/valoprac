@@ -6,8 +6,17 @@ import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import { AUDIO_PROFILES,AUDIO_ACTIONS,type AudioAction } from '../config/audio';
 import { readAudioAssets,saveAudioAsset,deleteAudioAsset,type LocalAudioAsset } from '../storage/audioAssets';
 import { BINDING_ACTIONS,type Settings } from '../engine/types';
+import { isBindableKey } from '../config/settings';
 const actions:Record<AudioAction,string>={fire:'발사',reload:'재장전',equip:'장착',elimination:'제거 확인',bolt:'볼트 회복',scope:'스코프 조작'};
 const bindings:Record<typeof BINDING_ACTIONS[number],string>={forward:'앞으로',backward:'뒤로',left:'왼쪽',right:'오른쪽',walk:'걷기',crouch:'앉기',jump:'점프',reload:'재장전',weapons:'무기 선택'};
+/** Why a key cannot be bound to an action, or null when it can. */
+export function bindingKeyProblem(code:string,action:typeof BINDING_ACTIONS[number],s:Pick<Settings,'bindings'|'operatorZoomBinding'>){
+ if(['Digit1','Digit2','Digit3','Digit4'].includes(code))return '숫자 1·2·3·4는 무기 전환에 사용합니다.';
+ if(!isBindableKey(code))return '이 키는 지정할 수 없습니다. 영문자, 숫자 0·5~9, 공백, Shift·Ctrl·Alt, 방향키를 사용하세요.';
+ if(code===s.operatorZoomBinding)return '오퍼레이터 배율 전환에 사용 중인 키입니다.';
+ if(Object.entries(s.bindings).some(([a,c])=>a!==action&&c===code))return '이미 사용 중인 키입니다.';
+ return null;
+}
 export function AdvancedSettings({section='all'}:{section?:'all'|'graphics'|'controls'|'sensitivity'|'bindings'|'audio'}){
  const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings);const [assets,setAssets]=useState<LocalAudioAsset[]>([]),[authorized,setAuthorized]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{if(section==='all'||section==='audio')void readAudioAssets().then(setAssets).catch(()=>{});},[section]);
@@ -18,11 +27,8 @@ export function AdvancedSettings({section='all'}:{section?:'all'|'graphics'|'con
    if(e.code==='Escape'){e.currentTarget.blur();
    return;}
    e.preventDefault();
-   if(['Digit1','Digit2','Digit3','Digit4'].includes(e.code)){setMessage('숫자 1·2·3·4는 무기 전환에 사용합니다.');
-   return;}
-   if(e.code===s.operatorZoomBinding){setMessage('오퍼레이터 배율 전환에 사용 중인 키입니다.');
-   return;}
-   if(Object.entries(s.bindings).some(([a,c])=>a!==k&&c===e.code)){setMessage('이미 사용 중인 키입니다.');
+   const problem=bindingKeyProblem(e.code,k,s);
+   if(problem){setMessage(problem);
    return;}
    update({bindings:{...s.bindings,[k]:e.code}});
    setMessage('');}}/></label>)}</div><p className="field-note">입력칸을 선택한 뒤 사용할 키를 누르세요. 숫자 1·2·3·4는 무기 전환, 탈출 키는 마우스 잠금 해제입니다. {section!=='bindings'&&' 정조준 감도는 기본 감도 × 해당 배율의 설정값 ÷ 줌 배율로 적용됩니다. 2.5배와 5배는 독립적으로 저장됩니다.'}</p></>}</section>}
