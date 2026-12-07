@@ -1,4 +1,14 @@
 {
+  "13.04": {
+    "title": "Imports, navigation and native client data",
+    "description": "Fixes to settings import, browser navigation, screen-reader text and the data shared with the native client.",
+    "changes": [
+      "VALORANT settings import accepts renamed copies of the settings file, such as \"RiotUserSettings (1).ini\".",
+      "Reloading the results page opens training history instead of the home screen, and Back/Forward reopens a result still in memory.",
+      "English screen readers no longer announce Korean text on the equipped knife.",
+      "Native client weapon meshes, sounds and map data are regenerated from the current browser version, and the build now checks they stay in sync."
+    ]
+  },
   "13.03": {
     "title": "Key bindings and English text",
     "description": "Fixes to key binding and to English text built from several parts.",
