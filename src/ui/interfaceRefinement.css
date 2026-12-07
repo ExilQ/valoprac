@@ -156,3 +156,5 @@
 /* The replay-route entry is a fixed dark panel; its heading must not take
    the page ink colour from the global h3 rule. */
 .scenario-motion-entry h3{color:inherit}
+/* Same panel: the theme focus colour is a dark teal in the light theme, invisible here. */
+:root[data-theme] .scenario-motion-entry :is(a,button,input,select,summary):focus-visible{outline-color:#f7f2e9}

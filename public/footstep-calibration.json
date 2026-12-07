@@ -43,7 +43,7 @@
   "release": "13.0.4",
   "date": "2026-10-24",
   "fixedTimestep": 0.008333333333333333,
-  "applicationTests": 1922,
+  "applicationTests": 1925,
   "brokerTests": 29,
   "requiredScenarios": [
     "A",
