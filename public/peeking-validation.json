@@ -2,7 +2,7 @@
   "schema": 1,
   "release": "13.0.2",
   "patchLabel": "13.02",
-  "generatedAt": "2026-12-07T09:02:21.430Z",
+  "generatedAt": "2026-12-07T09:11:39.967Z",
   "tests": {
     "application": 1900,
     "broker": 29,

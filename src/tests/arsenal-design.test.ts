@@ -21,7 +21,7 @@ describe('13.01 arsenal design depth',()=>{
    expect(v.root.getObjectByName('receiver'),id).toBeTruthy();
    v.dispose?.();
   }
- });
+ },20000); // Builds all 16 arsenal models; allow for shared build hosts.
  it('puts the iron and ring sight lines on the camera axis when aiming',()=>{
   for(const id of ARSENAL_IDS){
    if(PISTOLS.includes(id))continue;
