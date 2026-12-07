@@ -42,21 +42,27 @@ export async function setLocale(next:Locale){
  catch{if(current!==epoch)return;loading=false;error='언어 파일을 불러오지 못했습니다. 다시 선택하세요.';publish();}
 }
 const HANGUL=/[가-힣ㄱ-ㅎㅏ-ㅣ]/;
-/** Longest known source fragments handle legacy composed labels. Unknown text
- * remains visible and is retained locally for coverage checks, never uploaded. */
+/** Known source fragments handle legacy composed labels. The split leaves the
+ * fewest Hangul characters untranslated; ties keep the longest fragment at each
+ * position, so a leading "· 감도" cannot swallow the start of "감도 탐색". Unknown
+ * text remains visible and is retained locally for coverage checks, never uploaded. */
 export function translateText(value:string):string{
  if(locale==='ko'||!catalog||!HANGUL.test(value))return value;
  const match=value.match(/^(\s*)([\s\S]*?)(\s*)$/)!;
  const exact=catalog.get(match[2]);if(exact!==undefined)return match[1]+exact+match[3];
- let output='';for(let index=0;index<value.length;){let node=trie,last:string|undefined,end=index;
-  for(let cursor=index;cursor<value.length;cursor++){const next=node.next.get(value[cursor]);
+ const n=value.length,cost=new Int32Array(n+1),choice=new Int32Array(n),text:(string|undefined)[]=new Array(n);
+ for(let index=n-1;index>=0;index--){
+  // Default: keep this character as is.
+  cost[index]=cost[index+1]+(HANGUL.test(value[index])?1:0);choice[index]=index+1;text[index]=undefined;
+  let node=trie;
+  for(let cursor=index;cursor<n;cursor++){const next=node.next.get(value[cursor]);
     if(!next)break;
     node=next;
     const embeddedSingle=cursor===index&&(HANGUL.test(value[index-1]??'')||HANGUL.test(value[cursor+1]??''));
-    if(node.text!==undefined&&!embeddedSingle){last=node.text;
-    end=cursor+1;}}
-  if(last!==undefined){output+=last;index=end;}else output+=value[index++];
+    // Later (longer) fragments win ties, matching the previous greedy choice.
+    if(node.text!==undefined&&!embeddedSingle&&cost[cursor+1]<=cost[index]){cost[index]=cost[cursor+1];choice[index]=cursor+1;text[index]=node.text;}}
  }
+ let output='';for(let index=0;index<n;){const end=choice[index];output+=text[index]??value.slice(index,end);index=end;}
  if(HANGUL.test(output)&&missing.size<2000)missing.add(value.slice(0,1000));
  return output.replace(/([A-Za-z])(?=\d)/g,'$1 ').replace(/(\d)(?=[A-CE-Za-ce-z])/g,'$1 ');
 }
