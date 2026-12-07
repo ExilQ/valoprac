@@ -16840,6 +16840,11 @@
       "id": "msg_98a41aecd8d8",
       "source": "이 키는 지정할 수 없습니다. 영문자, 숫자 0·5~9, 공백, Shift·Ctrl·Alt, 방향키를 사용하세요.",
       "en": "This key cannot be assigned. Use a letter, 0 or 5-9, Space, Shift, Ctrl, Alt or an arrow key."
+    },
+    {
+      "id": "msg_be4cb106845e",
+      "source": "이동 도구에 사용 중인 키입니다.",
+      "en": "This key is used by a movement tool."
     }
   ]
 }

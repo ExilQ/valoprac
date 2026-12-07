@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {DEFAULT_SETTINGS,isBindableKey,sanitizeSettings} from '../config/settings';
 import {bindingKeyProblem} from '../ui/AdvancedSettings';
+import {scopeBindingError} from '../ui/OperatorScopeControls';
 import {BINDING_ACTIONS} from '../engine/types';
 
 // KeyboardEvent.code values a player can press on common layouts.
@@ -32,5 +33,23 @@ describe('key binding contract',()=>{
   expect(bindingKeyProblem('KeyW','jump',DEFAULT_SETTINGS)).toMatch('이미 사용 중');
   expect(bindingKeyProblem('KeyW','forward',DEFAULT_SETTINGS)).toBeNull();
   expect(bindingKeyProblem('KeyQ','crouch',DEFAULT_SETTINGS)).toBeNull();
+ });
+ it('moves only the movement tool whose key an action takes',()=>{
+  const s=sanitizeSettings(DEFAULT_SETTINGS),tools=s.movementTools.bindings;
+  expect(tools).toEqual({save:'KeyK',restore:'KeyL',takeoff:'KeyT',reset:'KeyY'});
+  const jump=sanitizeSettings({...s,bindings:{...s.bindings,jump:'KeyK'}}).movementTools.bindings;
+  expect(jump.restore).toBe('KeyL');expect(jump.takeoff).toBe('KeyT');expect(jump.reset).toBe('KeyY');
+  expect(['KeyK','KeyL','KeyT','KeyY',...Object.values(s.bindings)]).not.toContain(jump.save);
+  const zoom=sanitizeSettings({...s,operatorZoomBinding:'KeyT'});
+  expect(zoom.operatorZoomBinding).toBe('KeyT');
+  expect({...zoom.movementTools.bindings,takeoff:'-'}).toEqual({...tools,takeoff:'-'});
+  expect(new Set(Object.values(zoom.movementTools.bindings)).size).toBe(4);
+ });
+ it('refuses keys owned by enabled movement tools',()=>{
+  const on=sanitizeSettings({...DEFAULT_SETTINGS,movementTools:{...DEFAULT_SETTINGS.movementTools,enabled:true}});
+  expect(bindingKeyProblem('KeyK','jump',on)).toMatch('이동 도구');
+  expect(scopeBindingError('KeyL',on)).toMatch('이동 도구');
+  expect(bindingKeyProblem('KeyK','jump',DEFAULT_SETTINGS)).toBeNull();
+  expect(scopeBindingError('KeyP',on)).toBeNull();
  });
 });

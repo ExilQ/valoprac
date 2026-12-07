@@ -16,10 +16,13 @@ export function sanitizeMovementTools(raw:unknown,occupied:readonly string[]=[])
  const out=defaultMovementTools(),o=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
  for(const k of ['enabled','showTrajectory','showGhost'] as const)if(typeof o[k]==='boolean')out[k]=o[k];
  const b=o.bindings&&typeof o.bindings==='object'&&!Array.isArray(o.bindings)?o.bindings as Record<string,unknown>:{};
- const used=new Set(occupied),fallback=Array.from('KLTYFGHJNMOQEUIPZXCVBASDWR',c=>`Key${c}`);
- for(const key of ['save','restore','takeoff','reset'] as const){
-  const requested=typeof b[key]==='string'&&/^Key[A-Z]$/.test(b[key])?b[key] as string:out.bindings[key];
-  const selected=!used.has(requested)?requested:fallback.find(code=>!used.has(code));
+ const used=new Set(occupied),fallback=Array.from('KLTYFGHJNMOQEUIPZXCVBASDWR',c=>`Key${c}`),keys=['save','restore','takeoff','reset'] as const;
+ const requested=Object.fromEntries(keys.map(key=>[key,typeof b[key]==='string'&&/^Key[A-Z]$/.test(b[key])?b[key] as string:out.bindings[key]])) as Record<typeof keys[number],string>;
+ // A conflict moves only the tool whose key was taken. Fallbacks skip keys the
+ // other tools still request, so one clash cannot reshuffle every tool key.
+ const wanted=new Set(Object.values(requested));
+ for(const key of keys){
+  const selected=!used.has(requested[key])?requested[key]:fallback.find(code=>!used.has(code)&&!wanted.has(code))??fallback.find(code=>!used.has(code));
   // Standard input reserves fewer than26letterkeys. If an embedding reserves
   // every key, disable tools rather than overriding its movement controls.
   if(!selected){out.enabled=false;return out;}out.bindings[key]=selected;used.add(selected);

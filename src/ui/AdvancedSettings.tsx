@@ -1,5 +1,5 @@
 import {GraphicsQuality} from './GraphicsQuality';
-import {OperatorScopeControls} from './OperatorScopeControls';
+import {OperatorScopeControls,usedByMovementTools} from './OperatorScopeControls';
 import { useEffect, useState } from 'react';
 import { useApp } from '../app/store';
 import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
@@ -10,11 +10,12 @@ import { isBindableKey } from '../config/settings';
 const actions:Record<AudioAction,string>={fire:'발사',reload:'재장전',equip:'장착',elimination:'제거 확인',bolt:'볼트 회복',scope:'스코프 조작'};
 const bindings:Record<typeof BINDING_ACTIONS[number],string>={forward:'앞으로',backward:'뒤로',left:'왼쪽',right:'오른쪽',walk:'걷기',crouch:'앉기',jump:'점프',reload:'재장전',weapons:'무기 선택'};
 /** Why a key cannot be bound to an action, or null when it can. */
-export function bindingKeyProblem(code:string,action:typeof BINDING_ACTIONS[number],s:Pick<Settings,'bindings'|'operatorZoomBinding'>){
+export function bindingKeyProblem(code:string,action:typeof BINDING_ACTIONS[number],s:Pick<Settings,'bindings'|'operatorZoomBinding'>&Partial<Pick<Settings,'movementTools'>>){
  if(['Digit1','Digit2','Digit3','Digit4'].includes(code))return '숫자 1·2·3·4는 무기 전환에 사용합니다.';
  if(!isBindableKey(code))return '이 키는 지정할 수 없습니다. 영문자, 숫자 0·5~9, 공백, Shift·Ctrl·Alt, 방향키를 사용하세요.';
  if(code===s.operatorZoomBinding)return '오퍼레이터 배율 전환에 사용 중인 키입니다.';
  if(Object.entries(s.bindings).some(([a,c])=>a!==action&&c===code))return '이미 사용 중인 키입니다.';
+ if(usedByMovementTools(code,s))return '이동 도구에 사용 중인 키입니다.';
  return null;
 }
 export function AdvancedSettings({section='all'}:{section?:'all'|'graphics'|'controls'|'sensitivity'|'bindings'|'audio'}){
