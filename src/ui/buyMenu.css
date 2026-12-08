@@ -54,3 +54,7 @@
 @media (prefers-reduced-motion:reduce){.buy-card{transition:none}}
 :root .buy-menu .buy-damage td,:root .buy-menu .buy-damage thead th,:root[data-theme] .buy-menu .buy-damage td,:root[data-theme] .buy-menu .buy-damage thead th{color:var(--bm-ink);background:transparent;border-color:var(--bm-line)}
 :root .buy-menu .buy-damage th[scope="row"],:root .buy-menu .buy-damage caption,:root[data-theme] .buy-menu .buy-damage th[scope="row"],:root[data-theme] .buy-menu .buy-damage caption{color:var(--bm-muted);background:transparent;border-color:var(--bm-line)}
+/* On screens shorter than the shop (1024×768 and below) the body row was squeezed to the
+   space left (min-height:0) and its cards spilled under the key-hint footer, text over text.
+   Let the row grow to its content; the whole panel already scrolls. */
+.buy-menu>.buy-menu-body{min-height:auto}
