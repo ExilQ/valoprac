@@ -27,7 +27,7 @@ import {PauseMenu} from '../ui/PauseMenu';
 import '../ui/trainingBrief.css';
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
 export function GameStage({preview=false}:{preview?:boolean}){
-  const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null);
+  const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),launch=useRef<HTMLButtonElement>(null);
   const [telemetry,setTelemetry]=useState<Telemetry>(INITIAL_TELEMETRY),[error,setError]=useState(''),[review,setReview]=useState<ReplayRecording|null>(null),
     [inspectHud,setInspectHud]=useState(false),[shop,setShop]=useState(false);
   const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),primaryWeapon=useApp(s=>s.primaryWeapon),secondaryWeapon=useApp(s=>s.secondaryWeapon),settings=useApp(s=>s.settings),
@@ -68,6 +68,13 @@ export function GameStage({preview=false}:{preview?:boolean}){
   // 12.58: a fixed aspect with black bars shrinks the whole stage (picture and HUD) to that shape.
   const letterbox=!preview&&settings.aspectRatio!=='native'&&settings.aspectFit==='letterbox'?aspectValue(settings.aspectRatio):null;
   const hudScale=useEffectiveHudScale(host,settings.hudScale);
+  // The briefing opened with focus on the page body: Enter did nothing and the start button sat
+  // below the fold at 800×600 and 854×480. Focus it (unless the player already focused something)
+  // and scroll just enough to show it; the keypress counts as the gesture pointer lock needs.
+  const briefing=!preview&&!locked&&!inspectHud&&!shop&&!exerciseResult&&(!started||!!death),launchReady=telemetry.graphicsReady!==false;
+  useEffect(()=>{if(!briefing||!launchReady)return;const button=launch.current,active=document.activeElement;
+   if(!button||(active&&active!==document.body&&active!==document.documentElement))return;
+   button.focus({preventScroll:true});button.scrollIntoView({block:'nearest'});},[briefing,launchReady]);
   return <main aria-label="훈련장" className={`game-stage ${preview?'range-preview':''} ${inspectHud?'hud-inspection':''}`}
     data-aspect={!preview&&settings.aspectRatio!=='native'?`${settings.aspectRatio} ${settings.aspectFit}`:undefined} style={{'--hud-scale':hudScale,
       ...(letterbox?{'--stage-aspect':letterbox}:{})} as CSSProperties}>
@@ -135,7 +142,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
         <GraphicsNotice/><EnvironmentCheck runtime={runtime.current}
           telemetry={telemetry}/><div className="pause-keys"><span><kbd>{movementKeys}</kbd> 이동</span><span><kbd>마우스</kbd> 조준 · 사격</span><span><kbd>{trainingKeyLabel(keys.jump)}</kbd> 점프</span></div>{error&&<div className="inline-notice"><AlertCircle size={16}/>{error}</div>}{telemetry.graphicsReady===false&&telemetry.graphicsPreparation&&<p className="field-note"
             role="status">그래픽 준비 · {({idle:'대기',compiling:'셰이더 컴파일',warming:'렌더링 경로 예열',gpu:'그래픽 처리 완료 대기',ready:'시작 화면 준비',failed:'다시 준비 필요',
-              disposed:'종료'})[telemetry.graphicsPreparation.stage]} · {(telemetry.graphicsPreparation.elapsedMs/1000).toFixed(1)}초{telemetry.graphicsPreparation.completedPrograms!==null&&telemetry.graphicsPreparation.totalPrograms>0?` · ${telemetry.graphicsPreparation.completedPrograms}/${telemetry.graphicsPreparation.totalPrograms} 프로그램`:''}</p>}<button className="primary-button training-launch"
+              disposed:'종료'})[telemetry.graphicsPreparation.stage]} · {(telemetry.graphicsPreparation.elapsedMs/1000).toFixed(1)}초{telemetry.graphicsPreparation.completedPrograms!==null&&telemetry.graphicsPreparation.totalPrograms>0?` · ${telemetry.graphicsPreparation.completedPrograms}/${telemetry.graphicsPreparation.totalPrograms} 프로그램`:''}</p>}<button ref={launch} className="primary-button training-launch"
                 disabled={telemetry.graphicsReady===false} onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume();}}><Play size={17}
                   fill="currentColor"/>{telemetry.graphicsReady===false?'훈련 그래픽 준비 중…':death?'같은 맵에서 즉시 재시도':started?'훈련 계속하기':'클릭하여 훈련 시작'}</button>{error&&telemetry.graphicsReady===false&&<button className="secondary-button"
                     onClick={()=>{setError('');
