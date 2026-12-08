@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {useFocusTrap} from './focusTrap';
 import {X,Check} from 'lucide-react';
 import {ALL_GUNS,ALL_WEAPONS,isSidearm,weaponCategory,weaponCost} from '../config/weapons';
 import type {WeaponCategory} from '../config/arsenal';
@@ -45,6 +46,7 @@ export function BuyMenu({weapon,primary,secondary,shopKey='KeyB',onBuy,onClose}:
  const columns=useMemo(()=>COLUMNS.map(c=>({...c,items:ALL_GUNS.filter(id=>c.categories.includes(weaponCategory(id))).sort((a,
    b)=>c.categories.indexOf(weaponCategory(a))-c.categories.indexOf(weaponCategory(b))||weaponCost(a)-weaponCost(b))})),[]);
  useEffect(()=>{root.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();},[]);
+ useFocusTrap(root);
  useEffect(()=>{
   const key=(event:KeyboardEvent)=>{if(event.repeat)return;const action=shopKeyAction(event.code,shopKey);if(action){event.preventDefault();onClose(action==='resume');}};
   document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);

@@ -3,6 +3,7 @@ import {Play,Settings as SettingsIcon,ShoppingBag,RotateCcw,Save,LogOut,Maximize
 import {SettingsPanel} from './SettingsPanel';
 import {LanguageSelect} from '../i18n/LanguageSelect';
 import {trainingKeyLabel} from './trainingPresentation';
+import {useFocusTrap} from './focusTrap';
 import './pauseMenu.css';
 
 type View='overview'|'settings';
@@ -18,11 +19,12 @@ export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',on
  onResume:()=>void;onResumeLocked:()=>void;onShop:()=>void;onRestart:()=>void;onFinish:()=>void;onExit:()=>void;onInspect:()=>void;onDiagnostics:()=>void;
 }){
  const [view,setView]=useState<View>('overview'),[confirm,setConfirm]=useState<Confirm>(null);
- const resumeButton=useRef<HTMLButtonElement>(null),shopLabel=trainingKeyLabel(shopKey);
+ const resumeButton=useRef<HTMLButtonElement>(null),shopLabel=trainingKeyLabel(shopKey),root=useRef<HTMLDivElement>(null);
+ useFocusTrap(root);
  useEffect(()=>{resumeButton.current?.focus();},[]);
  useEffect(()=>{if(!confirm)return;const t=setTimeout(()=>setConfirm(null),4000);return()=>clearTimeout(t);},[confirm]);
  const ask=(kind:Exclude<Confirm,null>,run:()=>void)=>{if(confirm===kind){setConfirm(null);run();}else setConfirm(kind);};
- return <div className="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-menu-title">
+ return <div className="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-menu-title" ref={root}>
   <nav className="pause-rail" aria-label="일시정지 메뉴">
    <header className="pause-rail-head"><p>일시정지</p><h2 id="pause-menu-title">{title}</h2><span>{subtitle}</span></header>
    <button ref={resumeButton} type="button" className="pause-item pause-resume" disabled={!ready} onClick={onResume}><Play size={18} fill="currentColor" aria-hidden="true"/><span>계속하기</span></button>
