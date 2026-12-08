@@ -181,3 +181,10 @@
 .game-stage .precision-hud .game-bottom-center{transition:opacity .8s ease}
 .game-stage .precision-hud .game-bottom-center[data-faded="true"]{opacity:0}
 @media (prefers-reduced-motion:reduce){.game-stage .precision-hud .game-bottom-center{transition:none}}
+/* Opened explanations in the map and footstep panels pushed the live movement
+   and accuracy readout below the screen edge (from 1024×768 to 1600×900). Keep
+   that readout pinned to the bottom of the dock and let the panels above it
+   scroll within themselves, as the right dock does for the ammo panel. */
+/* .footstep-hud is display:contents, so the map and gauge are the dock's flex items. */
+.game-stage .precision-hud .hud-left-dock :is(.hearing-map,.footstep-gauge){flex-shrink:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-line) transparent}
+.game-stage .precision-hud .hud-left-dock>.braking-hud{flex-shrink:0;margin-top:auto;overflow:visible}
