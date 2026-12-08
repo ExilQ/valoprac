@@ -27,3 +27,13 @@ describe('hit confirmation label stays readable over the 3D scene',()=>{
    expect(contrast(hex(prop(head,'color')),under)).toBeGreaterThanOrEqual(4.5);}
  });
 });
+
+describe('early-shot warning stays readable over the 3D scene',()=>{
+ const body=rule('.game-stage .early-feedback');
+ it('uses the backplate and a fixed colour at 4.5:1 or more on every sampled background',()=>{
+  const m=prop(body,'background').match(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/);expect(m).not.toBeNull();
+  const color=prop(body,'color');expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+  const plate=[1,2,3].map(i=>Number(m![i]));
+  for(const bg of SCENE)expect(contrast(hex(color),over(plate,Number(m![4]),bg))).toBeGreaterThanOrEqual(4.5);
+ });
+});
