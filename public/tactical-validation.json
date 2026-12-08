@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.5",
   "patchLabel": "13.05",
-  "generatedAt": "2026-12-08T10:27:14.660Z",
+  "generatedAt": "2026-12-08T10:55:04.370Z",
   "tests": {
-    "application": 1965,
+    "application": 1986,
     "broker": 29,
     "hosting": 42,
     "passed": true,
@@ -21,7 +21,7 @@
       "weapon": "rifleA",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.05,
+      "maxCoverage": 0.04895833333333333,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -39,7 +39,7 @@
       "weapon": "rifleB",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.05,
+      "maxCoverage": 0.051041666666666666,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -58,36 +58,36 @@
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 125,
       "events": 125,
-      "elapsedMs": 2.428568000000041,
+      "elapsedMs": 1.9696839999999725,
       "dropped": 0,
-      "callbackP95": 0.031427000000007865,
+      "callbackP95": 0.024703999999985626,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 500,
       "events": 500,
-      "elapsedMs": 5.81013999999999,
+      "elapsedMs": 4.0171419999999785,
       "dropped": 0,
-      "callbackP95": 0.010350000000016735,
+      "callbackP95": 0.006739999999979318,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 1000,
       "events": 1000,
-      "elapsedMs": 7.382146000000034,
+      "elapsedMs": 5.70641999999998,
       "dropped": 0,
-      "callbackP95": 0.006317000000024109,
+      "callbackP95": 0.0052609999999617685,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 4000,
       "events": 4000,
-      "elapsedMs": 28.190275999999983,
+      "elapsedMs": 23.292102999999997,
       "dropped": 0,
-      "callbackP95": 0.005419999999958236,
+      "callbackP95": 0.0035829999999918982,
       "physicalDeviceTest": false
     }
   ],

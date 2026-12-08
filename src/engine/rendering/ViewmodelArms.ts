@@ -16,7 +16,9 @@ export interface GripSpec {
  toward:[number,number,number];
  /** Half thickness of the held part (metres). */
  radius:number;
- /** Finger wrap angles (degrees) from knuckle to tip; the knuckle sits past the palm. */
+ /** Finger wrap angles (degrees): the knuckle angle, past the palm, and the tip angle the
+  * curl was authored for on a round part of `radius`. Since 13.06 fingers curl a fixed
+  * length along the measured surface, so only the knuckle angle places them. */
  wrap:[number,number];
  wrist:[number,number,number];
  elbow:[number,number,number];
@@ -34,6 +36,10 @@ export const GLOVE_TINT=0x4d463f,SLEEVE_TINT=0x3c5661;
 /** Ring resolution of arms and fingers, and authored-ring subdivision (12.63). */
 export const ARM_RADIAL_SEGMENTS=18,FINGER_RADIAL_SEGMENTS=12,ARM_RING_SUBDIVISION=3;
 const v=(a:[number,number,number])=>new T.Vector3(...a);
+/** Knuckle-to-tip curl length of the longest gloved finger (metres), the distance
+ * of a finger's centre line from the surface it rests on, and the curl's walk step.
+ * The thumb keeps its authored sweep up to THUMB_CURL_LENGTH. */
+const FINGER_CURL_LENGTH=.11,THUMB_CURL_LENGTH=.072,FINGER_CLEARANCE=.0096,CURL_STEP=4;
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
 // right side, thumb along its left side (a C-hold seen in most modern shooters).
@@ -55,8 +61,10 @@ const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
     -150]}},
   {center:[0,-.118,.074],axis:[0,-.982,.19],side:[-.82,0,-.4],toward:[.3,0,-1],radius:.05,wrap:[40,175],wrist:[-.05,-.168,.112],elbow:[-.24,-.36,.4],thumb:{along:-.058,turn:[-60,-118]}},
  ],
+ // 13.06: the firing hand sits 6 mm lower on the grip so the middle finger
+ // clears the long trigger guard's bottom bar instead of passing through it.
  operator:[
-  {center:[0,-.09,.1],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.006],thumb:{along:-.048,
+  {center:[0,-.096,.102],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.006],thumb:{along:-.048,
     turn:[-35,-150]}},
   {center:[0,0,-.33],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.03,wrap:[52,205],wrist:[-.03,-.072,-.258],elbow:[-.36,-.3,.08],thumb:{along:-.03,turn:[-28,-118]}},
  ],
@@ -73,6 +81,11 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  // Tan synthetic-leather gloves read against dark steel and polymer; the
  // dark teal sleeve separates the arm from the hands (value contrast, not hue only).
  const sleeve=material(surfaces.material('fabric',{tint:SLEEVE_TINT})),glove=material(surfaces.material('rubber',{tint:GLOVE_TINT,roughness:.82}));
+ // Fingers rest on surfaces found by casting rays (see `surface`). Some extruded
+ // profiles face inward, so both faces count while the hands are built.
+ const handSpheres:{center:T.Vector3;radius:number}[]=[],castMaterials=new Set<T.Material>();
+ parent.updateMatrixWorld(true);parent.traverse(o=>{if((o as T.Mesh).isMesh)for(const m of ([] as T.Material[]).concat((o as T.Mesh).material))castMaterials.add(m);});
+ const castSides=[...castMaterials].map(m=>[m,m.side] as const);for(const m of castMaterials)m.side=T.DoubleSide;
  (grips??GRIPS[kind]??GRIPS.rifleA!).forEach((spec,hand)=>{
   const support=hand===1;
   const axis=v(spec.axis).normalize(),center=v(spec.center);
@@ -80,6 +93,52 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const toward=v(spec.toward);toward.addScaledVector(side,-toward.dot(side)).addScaledVector(axis,-toward.dot(axis)).normalize();
   const around=(along:number,degrees:number,distance:number)=>{const a=T.MathUtils.degToRad(degrees);
     return center.clone().addScaledVector(axis,along).addScaledVector(side,Math.cos(a)*distance).addScaledVector(toward,Math.sin(a)*distance);};
+  // 13.06: fingers close on the real surface of what they hold. A circle of
+  // `radius` cut through the corners of flat grips and fore-ends (fingertips
+  // sank up to 15 mm into the part) and floated off their flat sides, so each
+  // finger ring is placed by casting from outside toward the held axis and
+  // resting on the first surface met: the grip, a trigger guard, or the firing
+  // hand cupped by a two-handed pistol hold.
+  const grip=parent.localToWorld(center.clone()),reachFrom=spec.radius*2.6,reachRay=new T.Raycaster(),bound=new T.Sphere();
+  // Only parts near this hand can stop a finger (bounding-sphere filter keeps the cast cheap).
+  const blockers:T.Mesh[]=[];parent.traverseVisible(o=>{const m=o as T.Mesh;if(!m.isMesh||o instanceof T.SkinnedMesh)return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
+   bound.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);if(bound.center.distanceTo(grip)<bound.radius+reachFrom+.03)blockers.push(m);});
+  const sample=new Map<string,number>(),offset=new T.Vector3();
+  const surface=(along:number,degrees:number)=>{
+   const key=`${along.toFixed(4)} ${degrees.toFixed(2)}`,known=sample.get(key);if(known!==undefined)return known;
+   const a=T.MathUtils.degToRad(degrees),dir=side.clone().multiplyScalar(Math.cos(a)).addScaledVector(toward,Math.sin(a));
+   const local=center.clone().addScaledVector(axis,along).addScaledVector(dir,reachFrom);
+   reachRay.set(parent.localToWorld(local.clone()),dir.clone().transformDirection(parent.matrixWorld).negate());reachRay.far=reachFrom;
+   let nearest=reachRay.intersectObjects(blockers,false)[0]?.distance??Infinity;
+   // The firing hand's fingers (spheres along each finger) for the cupping hand.
+   for(const s of handSpheres){offset.subVectors(local,s.center);const b=-offset.dot(dir),c=offset.lengthSq()-s.radius*s.radius,disc=b*b-c;
+    if(disc>=0){const hit=b-Math.sqrt(disc);if(hit>=0&&hit<nearest)nearest=hit;}}
+   const result=nearest<reachFrom?Math.max(reachFrom-nearest,spec.radius*.45):spec.radius;
+   sample.set(key,result);return result;
+  };
+  // The finger is round, so it must clear the surface over its own width, not only
+  // straight below its centre: take the highest surface within a finger's width.
+  const onSurface=(along:number,degrees:number,clearance:number)=>{
+   const spread=T.MathUtils.radToDeg(Math.asin(Math.min(.9,clearance/(spec.radius+clearance)))),width=clearance*.8;
+   // Half-width steps catch thin parts such as a trigger guard between samples.
+   let lift=Math.max(surface(along-width,degrees),surface(along+width,degrees));
+   for(const k of [-1,-.5,0,.5,1])lift=Math.max(lift,surface(along,degrees+spread*k));
+   return around(along,degrees,lift+clearance);
+  };
+  // Each finger curls a fixed length along that surface (a hand does not grow
+  // with the part): the old fixed sweep angle stretched support fingers over
+  // the top of wide fore-ends. Returns the two joints and the tip.
+  const curl=(along:number,from:number,length:number,{marks=[.38,.72,1],turn=1,alongEnd=along,clearance=FINGER_CLEARANCE}={})=>{
+   const out:T.Vector3[]=[],at=(degrees:number,walked:number)=>onSurface(along+(alongEnd-along)*Math.min(1,walked/length),degrees,clearance);
+   let previous=at(from,0),walked=0;
+   for(let degrees=from+CURL_STEP*turn;out.length<marks.length&&Math.abs(degrees-from)<300;degrees+=CURL_STEP*turn){
+    const next=at(degrees,walked),step=next.distanceTo(previous);
+    while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
+    walked+=step;previous=next;
+   }
+   while(out.length<marks.length)out.push(previous.clone());
+   return out;
+  };
   const elbow=v(spec.elbow),wristAt=v(spec.wrist),palmAt=center.clone().addScaledVector(side,spec.radius+.014);
   const bones:T.Bone[]=[],addBone=(at:T.Vector3,p:T.Bone|null)=>{const b=new T.Bone();
     b.position.copy(at);
@@ -132,7 +191,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // the palm (it ended at the wrist and showed as a dark elliptical lid).
   loft([at(.76),at(.8),at(.88),at(.93),wristAt,wristAt.clone().lerp(palmAt,.35)],[[.034,.037],[.035,.038],[.031,.034],[.024,.027],[.021,.022],[.012,.011]],[0,0,1,1,1,1],1);
   // Palm: wrist to the knuckle line, flattened across the palm normal.
-  const knuckles=[0,1,2,3].map(f=>around((f-1.5)*.0198,spec.wrap[0],spec.radius+.013));
+  const knuckles=[0,1,2,3].map(f=>onSurface((f-1.5)*.0198,spec.wrap[0],.013));
   const knuckleMid=knuckles[1].clone().add(knuckles[2]).multiplyScalar(.5);
   // 12.63: the palm starts inside the glove cuff (and narrower than it). It used
   // to start exactly where the cuff ended, with a differently oriented ellipse,
@@ -145,19 +204,19 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   for(let f=0;f<5;f++){
    const thumb=f===4;let points:T.Vector3[];let radii:[number,number][];
    if(thumb){
-    const along=spec.thumb.along,[t0,t1]=spec.thumb.turn,d=spec.radius+.012;
+    const along=spec.thumb.along,[t0,t1]=spec.thumb.turn,authored=T.MathUtils.degToRad(Math.abs(t1-t0))*(spec.radius+.012);
     const base=palmAt.clone().addScaledVector(axis,along*.55).addScaledVector(side,.004);
-    points=[base,around(along,t0,d),around(along*.92,(t0+t1)/2,d),around(along*.86,t1,d)];radii=[[.0128,.0118],[.0113,.0106],[.0101,.0095],[.0085,.008]];
+    points=[base,onSurface(along,t0,.012),...curl(along,t0,Math.min(authored,THUMB_CURL_LENGTH),{marks:[.5,1],turn:Math.sign(t1-t0),alongEnd:along*.86,clearance:.0105})];radii=[[.0128,.0118],[.0113,.0106],[.0101,.0095],[.0085,.008]];
    }else if(f===0&&spec.trigger){
     // Index finger on the trigger: straight first joint, curled pad on the blade.
     const tip=v(spec.trigger),knuckle=knuckles[0];
     const middle=knuckle.clone().lerp(tip,.55).addScaledVector(side,.012);
     points=[knuckle,middle,tip.clone().addScaledVector(side,.006),tip.clone().add(new T.Vector3(-.004,-.006,.004))];radii=[[.0106,.0102],[.01,.0095],[.0091,.0086],[.0079,.0075]];
    }else{
-    const along=(f-1.5)*.0198,d=spec.radius+.0102,[a0,a1]=spec.wrap,span=(a1-a0)*lengths[f];
-    points=[knuckles[f],around(along,a0+span*.38,d),around(along,a0+span*.72,d),around(along,a0+span,d*.97)];radii=[[.0108,.0104],[.0104,.0099],[.0097,.0092],[.0084,.0079]];
+    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f])];radii=[[.0108,.0104],[.0104,.0099],[.0097,.0092],[.0084,.0079]];
    }
    const finger=addBone(points[0],palm),joint=addBone(points[2],finger);fingers.push(finger);
+   if(!support)for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
    const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,[bi,bi,ji,ji],1,undefined,FINGER_RADIAL_SEGMENTS);
   }
   const g=new T.BufferGeometry();
@@ -179,6 +238,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   body.bind(skeleton);
   rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone()});
  });
+ for(const [m,s] of castSides)m.side=s;
  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
  return {dispose(){for(const skeleton of skeletons)skeleton.dispose();},animateBolt(phase:number){boltPhase=T.MathUtils.clamp(phase,0,1);},animate(time:number,speed:number,reload:number,kick:number,
    ads:number){for(let i=0;i<rigs.length;i++){const r=rigs[i];
