@@ -39,6 +39,24 @@ const v=(a:[number,number,number])=>new T.Vector3(...a);
 /** Knuckle-to-tip curl length of the longest gloved finger (metres), the distance
  * of a finger's centre line from the surface it rests on, and the curl's walk step.
  * The thumb keeps its authored sweep up to THUMB_CURL_LENGTH. */
+/** Ring frames along a lofted tube: the tangent and the ring's `u` axis. Flat
+ * parts (palms) orient `u` across `flat`; round parts carry the previous ring's
+ * frame along the curve (parallel transport, 13.06). Picking each ring's frame from
+ * world up flipped it by 90° where a finger ran vertical, twisting the tube into
+ * star-shaped pinches at the joints. */
+export function ringFrames(points:T.Vector3[],flat?:T.Vector3){
+ const out:{tangent:T.Vector3;u:T.Vector3}[]=[];let carried:T.Vector3|null=null;
+ for(let r=0;r<points.length;r++){
+  const tangent=points[Math.min(r+1,points.length-1)].clone().sub(points[Math.max(0,r-1)]).normalize();
+  const reference:T.Vector3=flat?flat.clone():carried??new T.Vector3(0,1,0);if(!carried&&Math.abs(tangent.dot(reference.clone().normalize()))>.95)reference.set(1,0,0);
+  const u:T.Vector3=reference.addScaledVector(tangent,-reference.dot(tangent)).normalize();
+  if(!flat)carried=u.clone();
+  out.push({tangent,u});
+ }
+ return out;
+}
+/** Ring angles of the rounded fingertip pad (radians from the last finger ring). */
+export const FINGERTIP_DOME=[.4,.8,1.15,1.45];
 const FINGER_CURL_LENGTH=.11,THUMB_CURL_LENGTH=.072,FINGER_CLEARANCE=.0096,CURL_STEP=4;
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
@@ -153,7 +171,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const root=addBone(elbow,null),wrist=addBone(wristAt,root),palm=addBone(palmAt,wrist);
   const positions:number[]=[],normals:number[]=[],skinIndices:number[]=[],skinWeights:number[]=[],indices:number[]=[],groups:{start:number;count:number;materialIndex:number}[]=[];
   // Elliptical rings; `flat` orients the thin axis (palms, finger pads).
-  const loft=(authored:T.Vector3[],authoredRadii:[number,number][],authoredBones:number[],materialIndex:number,flat?:T.Vector3,n=ARM_RADIAL_SEGMENTS)=>{
+  const loft=(authored:T.Vector3[],authoredRadii:[number,number][],authoredBones:number[],materialIndex:number,flat?:T.Vector3,n=ARM_RADIAL_SEGMENTS,dome=false)=>{
    // 12.63: rings between the authored ones follow a Catmull-Rom curve, with
    // radii eased and skin weights split between the neighbouring bones, so the
    // forearm, palm and fingers bend smoothly instead of as 4–6 faceted tubes.
@@ -166,11 +184,14 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
      radii.push([authoredRadii[r][0]+(authoredRadii[next][0]-authoredRadii[r][0])*ease,authoredRadii[r][1]+(authoredRadii[next][1]-authoredRadii[r][1])*ease]);
      bonePairs.push([authoredBones[r],authoredBones[next],t]);}
    }
+   // 13.06: fingertips end in a rounded pad. A flat cap at full radius read as a
+   // cut tube, and its shared rim normals lit as a white crescent on every tip.
+   if(dome){const last=points.length-1,tip=points[last].clone().sub(points[last-1]).normalize(),[a,b]=radii[last],reach=Math.max(a,b)*.9;
+    for(const phi of FINGERTIP_DOME){const c=Math.cos(phi);points.push(points[last].clone().addScaledVector(tip,Math.sin(phi)*reach));radii.push([a*c,b*c]);bonePairs.push(bonePairs[last]);}}
    const start=positions.length/3,indexStart=indices.length;
+   const frames=ringFrames(points,flat);
    for(let r=0;r<points.length;r++){
-    const tangent=points[Math.min(r+1,points.length-1)].clone().sub(points[Math.max(0,r-1)]).normalize();
-    const reference=flat?flat.clone():new T.Vector3(0,1,0);if(Math.abs(tangent.dot(reference.clone().normalize()))>.95)reference.set(1,0,0);
-    const u=reference.addScaledVector(tangent,-reference.dot(tangent)).normalize(),w=new T.Vector3().crossVectors(tangent,u).normalize();
+    const {tangent,u}=frames[r],w=new T.Vector3().crossVectors(tangent,u).normalize();
     for(let j=0;j<n;j++){const a=j/n*Math.PI*2,d=w.clone().multiplyScalar(Math.cos(a)*radii[r][0]).addScaledVector(u,Math.sin(a)*radii[r][1]);
       positions.push(...points[r].clone().add(d).toArray());
       normals.push(...d.normalize().toArray());
@@ -217,7 +238,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }
    const finger=addBone(points[0],palm),joint=addBone(points[2],finger);fingers.push(finger);
    if(!support)for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
-   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,[bi,bi,ji,ji],1,undefined,FINGER_RADIAL_SEGMENTS);
+   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,[bi,bi,ji,ji],1,undefined,FINGER_RADIAL_SEGMENTS,true);
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
