@@ -188,3 +188,9 @@
 /* .footstep-hud is display:contents, so the map and gauge are the dock's flex items. */
 .game-stage .precision-hud .hud-left-dock :is(.hearing-map,.footstep-gauge){flex-shrink:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-line) transparent}
 .game-stage .precision-hud .hud-left-dock>.braking-hud{flex-shrink:0;margin-top:auto;overflow:visible}
+/* Hit confirmation sat as bare text on the scene: the headshot label took the
+   menu theme's accent (dark teal in the light theme, 1.7:1 median) and every
+   label fell to about 2.5:1 over mid-grey walls, where no single colour holds.
+   Give it the instrument backplate and theme-independent gameplay colours. */
+.game-stage .hit-confirm{padding:4px 10px;background:rgba(19,26,30,.86);border-bottom:2px solid currentColor;color:#ffcc97;text-shadow:none;white-space:nowrap;line-height:1.35}
+.game-stage .hit-confirm.head{color:#9bdbcc}
