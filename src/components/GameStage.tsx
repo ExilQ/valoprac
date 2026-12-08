@@ -12,6 +12,7 @@ import {GameHUD} from '../ui/GameHUD';
 import {DamageOverlay} from './DamageOverlay';
 import {aspectValue} from '../config/aspect';
 import {PatchNotes} from '../ui/PatchNotes';
+import {useEffectiveHudScale} from '../ui/hudScale';
 import {lazy,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react';
 import { Pause, Play, RotateCcw, Crosshair as CrosshairIcon, LogOut, AlertCircle } from 'lucide-react';
 import { useApp } from '../app/store';
@@ -66,8 +67,9 @@ export function GameStage({preview=false}:{preview?:boolean}){
   const resume=(capture=false)=>{setInspectHud(false);if(!runtime.current){setError('입체 그래픽이 준비되지 않았습니다. 하드웨어 가속을 확인한 뒤 새로고침하세요.');return;}setError('');void runtime.current.resume(capture);};
   // 12.58: a fixed aspect with black bars shrinks the whole stage (picture and HUD) to that shape.
   const letterbox=!preview&&settings.aspectRatio!=='native'&&settings.aspectFit==='letterbox'?aspectValue(settings.aspectRatio):null;
+  const hudScale=useEffectiveHudScale(host,settings.hudScale);
   return <main aria-label="훈련장" className={`game-stage ${preview?'range-preview':''} ${inspectHud?'hud-inspection':''}`}
-    data-aspect={!preview&&settings.aspectRatio!=='native'?`${settings.aspectRatio} ${settings.aspectFit}`:undefined} style={{'--hud-scale':settings.hudScale,
+    data-aspect={!preview&&settings.aspectRatio!=='native'?`${settings.aspectRatio} ${settings.aspectFit}`:undefined} style={{'--hud-scale':hudScale,
       ...(letterbox?{'--stage-aspect':letterbox}:{})} as CSSProperties}>
     <div ref={host} className="webgl-host"/>
     {preview?<><div className="range-shade"/><div className="range-caption"><span className="status-dot"/> 3D 훈련장 미리보기</div><div className="range-target-label"><CrosshairIcon size={14}/> 정밀 판정 · 고정 시간 간격</div>{error&&<p className="preview-error">{error}</p>}</>:<>
