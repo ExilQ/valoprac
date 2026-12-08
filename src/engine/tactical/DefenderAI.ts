@@ -1,5 +1,6 @@
 import {square} from '../math/deterministic';
-import {usesBodyFacing} from '../targets/characterProfile';
+import {usesBodyFacing,usesWeaponHold} from '../targets/characterProfile';
+import {poseWeaponHold} from '../targets/weaponHold';
 import {VALORANT_REFERENCE} from '../../config/valorantReference';
 import {motionPose,type RecordedMotion} from '../../training/scenarios/recordedMotion';
 import type {DefenderPolicy} from '../../training/scenarios/defenderPolicy';
@@ -623,8 +624,9 @@ export class DefenderAI {
   t.updatePose(time,false);
   const aim=['tracking','firing'].includes(m.state)?1:m.state==='recovering'?.8:m.destination?.25:m.state==='alert'||m.state==='listening'?.6:.35;
   m.pose+=(aim-m.pose)*(1-Math.exp(-dt*9));
-  t.leftArm.rotation.set(-m.pose,.0,.4*m.pose);
-  t.rightArm.rotation.set(-1.18*m.pose,0,-.4*m.pose);
+  if(usesWeaponHold(t.characterGeometry))poseWeaponHold(t,m.weapon,m.pose,...defenderAim(m));
+  else{t.leftArm.rotation.set(-m.pose,.0,.4*m.pose);
+   t.rightArm.rotation.set(-1.18*m.pose,0,-.4*m.pose);}
   if(!facing)t.root.rotation.y=Math.atan2(m.face.x,m.face.z);
   t.root.updateMatrixWorld(true);
  }
@@ -784,4 +786,8 @@ export class DefenderAI {
  }
  snapshot():PeekReport{const enabled=this.targets.filter(t=>t.enabled),unclearedAngles=enabled.filter(t=>t.active).length;
    return{...this.report,combatSummary:this.combatSummary(),totalAngles:enabled.length,currentClears:enabled.length-unclearedAngles,unclearedAngles,health:Math.max(0,this.health),episodes:[...this.report.episodes.map(e=>({...e})),...this.current?[{...this.current}]:[]],path:this.report.path.map(vec),lastDeath:this.report.lastDeath?{...this.report.lastDeath,player:vec(this.report.lastDeath.player),defender:vec(this.report.lastDeath.defender),line:this.report.lastDeath.line.map(vec),path:this.report.lastDeath.path.map(vec)}:null,operator:{...this.report.operator}};}
+}
+/** Pitch and yaw the defender's weapon points (radians): aim, recoil and the compensation for it. */
+export function defenderAim(m:Pick<Memory,'motor'|'gun'>):[number,number]{
+ return [m.motor.pitch+m.motor.compensationPitch+m.gun.recoil.pitch*Math.PI/180,m.motor.compensationYaw+m.gun.recoil.yaw*Math.PI/180];
 }

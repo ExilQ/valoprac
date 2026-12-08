@@ -13,13 +13,15 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
+import {heldWeaponPose} from '../targets/weaponHold';
 import {tacticalArchitecture,updateTacticalArchitecture} from './TacticalArchitecture';
 import {PEEK_ZONES,zoneForScenario} from '../tactical/complex';
 import {characterPartGeometry} from './CharacterGeometry';
 import {applyBotAppearance} from './BotAppearance';
 import {createEnemyRim,setEnemyRim,useCharacterFinishes,useEnemyRim,type EnemyHighlight} from './CharacterMaterial';
 import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHighlight';
-import {LEGACY_CHARACTER_GEOMETRY} from '../targets/characterProfile';
+import {LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
+import {defenderAim} from '../tactical/DefenderAI';
 import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
@@ -56,7 +58,6 @@ import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCa
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
 import {subscribeLocale,translateText} from '../../i18n/locale';
-const DEG=Math.PI/180;
 interface Impact {mesh:THREE.Mesh;shot:ShotEvent|null}
 export interface ShaderPreparationReport {revision:number;milliseconds:number;programs:number;method:'parallel'|'synchronous';disposed:boolean;}
 export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gpu'|'ready'|'failed'|'disposed';
@@ -553,12 +554,17 @@ export class RangeRenderer {
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
         const slot=equipped++;
         const pose=(memory as {pose?:number}).pose??.35;
-        this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
-        const pitch=memory.motor.pitch+memory.motor.compensationPitch+memory.gun.recoil.pitch*DEG;
-        this.heldPose.rotation.set((1-pose)*.75-pitch*pose,memory.motor.compensationYaw+memory.gun.recoil.yaw*DEG,0);
-        this.heldPose.scale.setScalar(1);
-        this.heldPose.updateMatrix();
-        this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+        const [pitch,yaw]=defenderAim(memory);
+        if(usesWeaponHold(t.characterGeometry)){
+          // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
+          heldWeaponPose(id,pose,pitch,yaw,this.heldPose);this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
+        }else{
+          this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
+          this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
+          this.heldPose.scale.setScalar(1);
+          this.heldPose.updateMatrix();
+          this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+        }
         this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
         this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
         batch.setMatrixAt(slot,this.heldMatrix);

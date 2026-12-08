@@ -12,7 +12,7 @@ import {ViewmodelMotion,VIEWMODEL_MOTION} from '../engine/rendering/viewmodelMot
 const DT=1/120;
 describe('12.59 bots face you and step relative to where they face',()=>{
   it('is a new hit-model version and keeps 12.58 replays on their own',()=>{
-    expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-5');expect(FIELD_GEOMETRY_VERSIONS).toContain(WORLD_GAIT_FIELD_GEOMETRY);
+    expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-6');expect(FIELD_GEOMETRY_VERSIONS).toContain(WORLD_GAIT_FIELD_GEOMETRY);
     const old=new Target(0,'stationary',new SeededRandom(1),WORLD_GAIT_FIELD_GEOMETRY);old.spawn(0,0,0);old.lookYaw=1;old.updatePose(.5);
     expect(old.root.rotation.y).toBe(0);
   });
