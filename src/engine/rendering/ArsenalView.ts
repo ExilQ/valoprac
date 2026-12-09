@@ -373,7 +373,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    block(rw*.86,rbt-.006,rbt+.002,g-.13,g-.07,dark,root,.003);
   }
  }
- const arms=createArms(root,'rifleA',geometry,material,surfaces,arsenalGrips(id),handAction);
+ const arms=createArms(root,'rifleA',geometry,material,surfaces,arsenalGrips(id),handAction,layout.type==='pistol');
  const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));
  const muzzle=mesh(new T.ConeGeometry(.02,.08,6),flash);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,muzzleY,muzzleZ-.04);muzzle.visible=false;
  // Batch static detail per material (keeps draw calls in the WeaponView budget).

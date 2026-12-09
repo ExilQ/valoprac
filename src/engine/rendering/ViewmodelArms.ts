@@ -114,8 +114,15 @@ const KNOB_SWING=.08;
 const FINGER_OPEN=-.9;
 /** Trigger finger turn (radians) that lays it along the receiver while the fist holds the knob. */
 const INDEX_CLOSE=-.9;
+/** 13.06 reload: how fast the support fingers open off the fore-end (full
+ * opening at reload pose 1 / this). Curled round the fore-end, they cut 12-32
+ * mm into the receiver as the hand slid back toward the magazine well. */
+const RELOAD_FINGER_OPEN=2.5;
+/** 13.06: a pistol's support hand drops straight off the grip during a reload
+ * (metres at mid-reload); the rifle slide back put it into the pistol grip. */
+const SIDEARM_RELOAD_DROP=.09;
 export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary,
-  grips?:[GripSpec,GripSpec],action?:HandAction){
+  grips?:[GripSpec,GripSpec],action?:HandAction,sidearm=false){
  const sheriff=kind==='sheriff';
  let actionAmount=0;
  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3;grip:T.Vector3;curl:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
@@ -343,7 +350,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    r.root.position.copy(r.rest);
    r.wrist.position.copy(r.wristRest);
    r.wrist.rotation.set(0,0,0);
-   if(i===1){r.root.position.y+=reload*(sheriff?.055:-.065);
+   if(i===1&&sidearm&&!sheriff)r.root.position.y-=reload*SIDEARM_RELOAD_DROP;
+   else if(i===1){r.root.position.y+=reload*(sheriff?.055:-.065);
    r.root.position.z+=reload*(sheriff?-.045:.12);
    r.root.position.x-=reload*(sheriff?.04:0);
    r.wrist.rotation.x=reload*(sheriff?-.15:.32);}else{
@@ -354,6 +362,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-kick*.035-.17*grip;r.wrist.rotation.z=-.24*grip;
   }
   let open=0,fist=0;
+  if(i===1&&!sheriff&&reload>0)open=Math.min(1,reload*RELOAD_FINGER_OPEN);
   if(action?.hand===i&&actionAmount>0){const stroke=new T.Vector3(...action.travel).multiplyScalar(actionAmount);
    if(!action.at)r.root.position.add(stroke);
    else{const reach=smooth(0,KNOB_REACH,actionAmount);
