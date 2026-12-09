@@ -99,7 +99,8 @@ export const isScopedArsenal=(id:ArsenalId)=>LAYOUTS[id].layout.type==='long'&&(
 /** Hip framing by weapon type (see viewmodel.ts VIEWMODEL_HIP for the originals). */
 export function arsenalHip(id:ArsenalId){
  const l=LAYOUTS[id].layout;
- if(l.type==='pistol')return {x:.1,y:-.088,z:-.5,yaw:.07,roll:.08};
+ // 13.06: framed like the Sheriff (see VIEWMODEL_HIP): both gloves on screen.
+ if(l.type==='pistol')return {x:.1,y:-.075,z:-.64,yaw:.07,roll:.08};
  const heavy=id==='ares'||id==='odin'||id==='marshal'||id==='outlaw';
  return heavy?{x:.2,y:-.13,z:-.68,yaw:.09,roll:.1}:{x:.19,y:-.122,z:-.58,yaw:.1,roll:.1};
 }

@@ -21,7 +21,9 @@ export const VIEWMODEL_HIP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{x:numb
  // lower-right quarter as one flat slab, now drops mostly below the frame.
  rifleA:{x:.2,y:-.118,z:-.62,yaw:.16,roll:.1,pitch:.02},
  rifleB:{x:.2,y:-.118,z:-.62,yaw:.16,roll:.1,pitch:.02},
- sheriff:{x:.1,y:-.088,z:-.5,yaw:.07,roll:.08,pitch:0},
+ // 13.06: pistols sit farther out and a little higher so both gloves of the
+ // two-handed hold show at 16:9 (only the knuckle tops did, under the HUD).
+ sheriff:{x:.1,y:-.082,z:-.66,yaw:.07,roll:.08,pitch:0},
  operator:{x:.2,y:-.13,z:-.7,yaw:.09,roll:.1,pitch:.03},
 };
 export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,reload:number,time:number,speed:number,swayX:number,swayY:number,out:{position:{set:(x:number,y:number,z:number)=>unknown};rotation:{set:(x:number,y:number,z:number)=>unknown}}){
