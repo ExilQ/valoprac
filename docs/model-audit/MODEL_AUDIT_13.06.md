@@ -1,0 +1,206 @@
+# VALOPRAC model & modelling-design audit log (weapons, knife, arms, hands, motion)
+
+Method: the model probe page `tools/model-probe/model.html` (served by the Vite dev server)
+renders any viewmodel with the game's viewmodel lights from any orbit; `mshot.cjs`
+screenshots it in Xvfb headed Chromium (SwiftShader). Geometry probes run in vitest
+(skinned vertices vs weapon triangles; see `tools/model-probe/probes`). Live checks use
+`gun-live.cjs` (real play, buy menu, ko/en). See `tools/model-probe/README.md`.
+Script names in the entries below are the originals (mshot, mgrid, fpgun → gun-live,
+kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/luminance-error).
+
+## M1 — Grip contact: do fingers touch what they hold? (commit after 13.05)
+- Measured all 20 guns (4 legacy + 16 arsenal), both hands, per finger: gap to the gun,
+  share of finger vertices inside the gun, and depth.
+- Found: finger rings sat on a circle of `radius` around the grip axis. Flat grips:
+  dominant middle/ring/little fingers 15–23 mm inside the grip (fingertips cut by the slab,
+  visible in close-ups); arsenal pistols' support hand 25–35 mm off anything. Fingers'
+  length scaled with the part (fixed sweep angle), so on wide fore-ends (Odin, Bucky) the
+  support fingers stretched long and thin and, once placed on the surface, crossed the top
+  rail in the player's view. Thumb on Odin: a long thin rod with a twisted tip.
+  The Operator's middle finger passed through the long trigger guard's bottom bar.
+- Fixed: rings placed by raycasting toward the held axis (both faces, finger-width
+  dilation with half-width steps for thin parts, no outward clamp), the firing hand's
+  fingers modelled as spheres for the cupping hand, fixed curl length (fingers .11 m,
+  thumb ≤ .072 m), Operator firing grip 6 mm lower. Build cost +20–30 ms per view
+  (first equip), pistols initially 1 s → fixed with the sphere model and sample cache.
+- Result: firing-hand finger depth 15–23 mm → ≤ ~6 mm (ring edges only); no finger centre
+  inside any part; support fingers stay on the sides. Test viewmodel-grip-contact.test.ts
+  (21 cases; all 21 fail on the old code).
+
+## M2 — Fingertip and finger-joint shape
+- Close-ups (Classic support, Vandal firing hand, Odin support from the right, Sheriff).
+- Found: flat full-radius end caps on every finger (cut-tube look, white crescent from
+  shared rim normals). Worse, on the Odin/wide fore-ends the support fingers showed
+  star-shaped pinches at each joint, present before M1 too: ring frames were picked from
+  world up per ring and flipped 90° where the finger ran vertical.
+- Fixed: rounded fingertip pad (4 dome rings, last ring cos 1.45 = 12 % radius);
+  `ringFrames` with parallel transport for round tubes (palms keep their flat axis).
+- Result: pinches gone in renders; tests viewmodel-finger-shape.test.ts (frame rule
+  fails on the old code: 34° jump; built Odin support ratio 4.84 → < 4).
+- Remaining: small dark creases where a curl turns sharply at grip corners (inner side
+  of the tube self-intersects); Sheriff support hand thumb/palm fold.
+
+## M3 — Knife hand: grip contact, finger shape, wrist (commit 289b647)
+- Checked: all six knife skins (field/aether/obsidian forward, tanto saber, karambit ring,
+  kunai reverse): FP renders, orbit close-ups, live slot 3 in ko/en incl. a swing frame;
+  every hand vertex measured against the knife meshes (parity inside test + nearest triangle).
+- Found: box palm with hard corners + torus-ring fingers. Fingers sank 4–5 mm into every
+  round handle, the palm capsule 6–9 mm, thumbs 2–4 mm; karambit ring finger 10 mm clear of
+  everything. Reverse/ring grips: fist detached from the forearm. Sleeve wider at the wrist
+  (.037) than the cuff, its end showing as a disc around the cuff (present before too).
+- Fixed: per-skin hand built by raycasting each handle (5 z samples × 7 angle samples per
+  finger point); lofted finger curls (knuckle lift, joint swellings, dome tip; shared
+  ringFrames/FINGERTIP_DOME); palm = tapered elliptical slab knuckle row → wrist; palm and
+  thumb moved out until no vertex is inside; sleeve tapers to .028 and starts 2 cm inside a
+  flared cuff (.033 → .019).
+- Result: 0 hand vertices inside any knife part on all skins (karambit liner corners needed
+  the ±0.3 rad window); finger gaps ≤ 3.1 mm (resting on cord-ring crests).
+  Test knife-hand-contact.test.ts (8 cases, all fail on old code); ring test in
+  knife-handling-1233 updated to the lofted index finger's path through the ring.
+- Remaining: knife hand has no skinning: during the karambit draw spin the ring passes
+  close to the finger (≈0 mm clearance at worst, not measured per frame).
+
+## M4 — 3rd-person defender weapon and hands (commit 46ee451)
+- Checked: bot.html close renders (rifleA/rifleB/sheriff/operator, low ready → aim, pitch ±.3) plus live complex map.
+- Found: legacy arm rotations left both hands floating off the gun (support hand far from the fore-end, firing hand off the grip); sheriff held one-handed with the free arm hanging.
+- Fixed: weaponHold.ts — gun posed in upper-body space (low-ready angle, aim pitch/yaw, recoil), two-bone reach for both arms (firing hand on grip, support hand on fore-end, searched within reach), body version field-agent-6; goldens pinned to field-agent-5.
+- Test: defender-hold-1306 (both hands within 2 cm over poses × pitch, gun forward within .06 rad, muzzle ahead).
+
+## M5 — Two-handed pistol grip: support hand vs firing hand (commit 8ab6b2b)
+- Checked: Sheriff close renders (right, left, below), baked-glove inside test (3-ray majority parity + depth) for all 20 guns; live Sheriff/Classic (en, ko).
+- Found: on Sheriff and all arsenal sidearms (classic, shorty, frenzy, ghost, bandit) 30–45 % of the support glove's palm/finger vertices were inside the firing glove, up to 20 mm (shard-like see-through look). Cause: the ray-vs-firing-finger sphere test had its sign flipped (never hit); the support palm sat at a fixed distance; the firing palm and fingertip pads were no obstacle.
+- Fixed (ViewmodelArms): sphere hit sign; fingertip-pad and firing-palm stop spheres; support palm lifted onto the firing fingertips and oriented with its knuckles, palm end raised 7 mm; cupping thumb base split with a middle ring. Rifles and SMGs unchanged (0 % before and after).
+- Result: ≤ 4 % of vertices, ≤ 4.2 mm (contact level). Test viewmodel-two-hand-1306 (fails 30–45 % on the old code).
+- Seen, not fixed: pistol hip view shows the hands only at the bottom edge (next candidate); dominant knuckle ridge shows dark shards against the grip side.
+
+## M6 — Pistol hip framing (commit 72d4618)
+- Checked: projected glove/gun extents for all 20 guns at 16:9, 4:3, 21:9 (viewmodel camera, rest pose); fp renders without HUD; live Sheriff (en) with HUD.
+- Found: at 16:9 the sidearms (sheriff, classic, shorty, frenzy, ghost, bandit) showed 45–51 % of the firing glove and 34–40 % of the support glove, support top 8–9 % above the bottom edge — under the HUD band, so the two-handed hold was invisible in play. Rifles/SMGs fine (support glove 100 %, top ~40 %).
+- Fixed: Sheriff hip (.1,-.088,-.5) → (.1,-.082,-.66); arsenal pistol hip → (.1,-.075,-.64). Gun reads ~25 % smaller; slide top 48–50 % (was 45–48 %).
+- Result: both gloves 100 % on screen at 16:9 and 4:3, support top 21–22 %. Live: the hands show above the HUD bar. Test viewmodel-pistol-hip-1306 (6 cases; all fail on the old values).
+- Note: probe page `equip=1` is the START of the draw (drawPose p = 1-equip); use equip=0 for the rest pose.
+
+## M7 — Pump/bolt hand motion (commit d50020d)
+- Checked: support hand on Bucky pump and firing hand on Marshal bolt through the cycle, with model renders over phases a=0..1, a glove-in-gun raycast share, and live fire in Xvfb (screenshots at 250 and 450 ms).
+- Found: the Bucky support hand stayed put while the pump slid out from under it. The Marshal bolt moved by itself while the firing hand stayed on the grip.
+- Fixed:
+  - HandAction in createArms. Bucky: the wrist follows the pump travel.
+  - Marshal: the hand opens, swings .08 out, closes on the knob (clear .02) and follows its travel.
+- Test: viewmodel-hand-action-1306 (fails on old code 2/2, passes on new).
+- Result: Bucky wrist error < 1e-4. Marshal glove-in-gun share is at or below rest +1 % in every phase, and the palm stays within 6 cm of the knob.
+- Residual, not fixed: the Bucky dominant thumb sits 14 mm inside the stock at rest.
+
+## M8 — Firing thumb vs stock (commit 22feff5)
+- Checked: glove-in-gun share per bone, at rest, for all 16 arsenal guns and the 4 legacy guns. Also close-up renders from both sides, and live play with Bulldog, Odin and Ares.
+- Found: the firing thumb (bones 11/12) sat inside solid stocks.
+  - Bulldog, Warden, Ares, Odin: 10–12 % of glove vertices, 17.9 mm deep.
+  - Outlaw: 17.4 mm. Bucky: 14.2 mm. Legacy rifleA: 24 mm.
+  - Cause: behind the grip the surface lift pushes the thumb back and up past the stock's front face, and from there it goes straight into the stock's wrist.
+  - Spectre and Guardian thumbs also touched receiver detail (≈6 mm).
+- Fixed (ViewmodelArms):
+  - thumbBlocked: 3-ray parity on the tube centre and ±radius offsets, every ring and mid-segment, tip included.
+  - When blocked, the thumb's height steps down (THUMB_LOWER_STEPS .8 → 0) until clear.
+  - Guns that were already clear keep their thumb.
+- Result: dominant thumb has 0 stock entries on all guns. Dominant max depth is 6.1 mm on arsenal guns (trigger/palm contact, unchanged); legacy guns are unchanged at 8.5–9.4 mm. rifleA went from 24 mm to 0 in the stock. Close-ups show the thumb along the left side of the grip under the receiver.
+- Test: viewmodel-thumb-stock-1306 (7 guns, all fail on old code).
+  - 12.46 framing: the rifle thumb check is now tied to the palm (thumb no more than 0.1 NDC below the palm), because the rifleA thumb now sits at the bottom edge with the palm.
+- Note: a finer step list (.1) or a .8-radius check left Ares at 1.8 %. Full radius with .2 steps is needed.
+
+## M9 — Gun details showing through the fingers (commit 83353ea)
+- Checked:
+  - close-ups of the support hand on the fore-end from the right and below (Bulldog, Marshal, rifleA);
+  - firing hand from the front;
+  - the same views with the gun hidden on a magenta background;
+  - finger-bone vertices (5–10) inside parts at >0.3 mm for 14 guns;
+  - live Marshal and Spectre.
+- Found: diamond-shaped holes in the support fingers where handguard ribs, vents and rails showed through. Rendering with the gun hidden showed the glove has no holes, so this is the gun poking through, not a mesh defect.
+  - 2–4 % of support finger vertices, 2.5–4.3 mm deep.
+  - Cause 1: each finger was only knuckle + 3 rings (.38/.72/1), so the tube ran straight between joints and cut ribs and edges.
+  - Cause 2: the clearance was measured along the ray, so it shrank by cos θ on slanted faces.
+- Fixed (ViewmodelArms):
+  - finger marks [.19,.38,.55,.72,.86,1] (7 rings; joint bone still at .72);
+  - the centre sample keeps its clearance along the face normal (1/cos, capped by MIN_SURFACE_COS .7; a cap of .5 left index joints 16 mm off the surface);
+  - along-axis samples at ±.5 and ±1 width.
+- Result: support fingers ≤ 0.4 % and ≤ 1.5 mm; firing fingers ≤ 0.7 % and ≤ 1.9 mm. Build time unchanged within noise (±30 ms).
+- Test: viewmodel-finger-rings-1306 (8 guns, all fail on old code with 2–3.8 %).
+- Remaining:
+  - a few small specks on the firing middle and ring fingers at the grip's front (rifleA, Odin). The poke probe finds no gun edges inside there; the glove is not closed, so the parity test on it is unreliable;
+  - dark fingertip interiors seen end-on on support fingertips (Marshal, rifleA: tips look open);
+  - knuckle band shading.
+
+## M10 — Magazine seating in play (commit 8b4f6ae)
+- First checked support fingertips end-on (Marshal, rifleA, hands only on magenta). The tips are closed domes, so the "open tip" candidate was end-on shading: a false alarm.
+- Checked:
+  - RangeRenderer's per-frame part overrides (magazine, cylinder, hammer) against how each model is built;
+  - the probe page given the renderer's rule (game=old/1);
+  - gap from the magazine to the rest of the gun for all 20 guns (3-ray inside test, then nearest triangle);
+  - live Frenzy, Stinger and Ares. The magazines were under the HUD there, so the check was by render.
+- Found:
+  - the renderer set `v.magazine.position.y=-0.06-reload*0.18` for every gun, but arsenal guns build the magazine group at rbt (receiver bottom) or 0 (pistols, parts authored absolutely). In play the Classic, Shorty and Ghost baseplates floated 54 mm below the grip, Bandit's 32 mm, and the Stinger magazine sat 24 mm low (2 mm gap below its well). Others shifted by ±2–20 mm but still overlapped their wells.
+  - Separately, the legacy Operator magazine top stopped 10 mm below the receiver and floated (in the model itself).
+- Fixed:
+  - viewmodel.ts magazineRest() keeps the built height in userData.restY; the renderer drops from there (RELOAD_MAGAZINE_DROP .18).
+  - The Operator magazine profile top is raised from .014 to .026.
+  - The Unreal weapon-meshes export was regenerated (the unreal-export-sync test caught it).
+- Result: every gun's magazine is ≤ 0.2 mm from or inside the gun at rest, and the reload drop is unchanged. Render shows the Classic baseplate seated in the grip.
+- Test: viewmodel-magazine-seat-1306 (source rule plus 20 guns' seat and drop). The source check fails on old code. The old gaps were measured with a probe (oldseat).
+
+## M11 — Knife attack arcs: clipping per frame (commit 2024c15)
+- Checked: all six skins, slashes 0–2 and stab at 1 % phase steps, plus the draw (2 % steps) and rest, at 16:9 and 4:3:
+  - visible vertices nearer than the viewmodel near plane (.03), and triangle edges cut by it on screen;
+  - knife and hand vertices inside the forearm sleeve (tapered cylinder);
+  - whether the sleeve's elbow end comes on screen.
+  Renders of the worst frames (probe page now takes atk/ph/combo/draw for the knife) and live Range swings (field, tanto; burst captures after the press).
+- Found:
+  - No near-plane clipping: the closest on-screen vertex is 325 mm away (karambit draw).
+  - The forearm always pointed at the elbow anchor while the fist turned with the swing keys (up to ~1 rad off). In the forward and saber grips the pommel ran 13–24 mm into the sleeve at the end of each cut and at the stab contact; the tanto palm went 13 mm in too. Visible on screen: the handle came out through the top of the sleeve.
+  - The karambit/kunai draw spin passes the blade through the sleeve (up to 30 mm), but only below the screen edge: not visible, left as is.
+- Fixed: KnifeView limits the wrist bend to MAX_WRIST_BEND .4 rad. Beyond it, the sleeve direction is pulled toward the fist's own forearm line (rest elbow direction carried by the fist rotation). Rest poses are unchanged (bend 0). A sweep of .8/.6/.5 still left 3–21 mm.
+- Result: 0 mm on every attack frame for all skins; sleeve end stays off screen. Live: the pommel now shows below the sleeve.
+- Test: knife-arm-swing-1306 (6 skins × all attack frames < 1 mm, plus rest forearm on the grip line). The four forward/saber skins fail on old code with 20.8–24.1 mm.
+
+## M12 — Viewmodels across graphics presets (commit 0cee0a1)
+- Checked:
+  - live Range at Minimum and Low (Vandal, field knife, Odin, Sheriff). High/Medium stall under software GL ("long display stall" pause), so those were compared by render instead;
+  - the probe page with the game's conditions: Neutral tone mapping at exposure .94, Low's 32 px environment at .8, the Minimum Lambert swap (new params tm/env/envs/envi/min/hemi/ground/lift/fill);
+  - mean luminance and a per-pixel luminance error against Low for rifles, pistol, Odin, Spectre, Marshal, Classic and four knives.
+- Found: on Minimum the weapon scene loses its environment map and every viewmodel material becomes Lambert. Guns, knives and gloves drew at 42–55 % of their Low luminance (steel near black, field blade black). Mean per-pixel error vs Low was 37.6.
+- Fixed:
+  - RangeRenderer keeps a separate SimpleMaterialSwap for the weapon scene, with metalLift: colour × max(0, 1 + lift × metalness);
+  - a hemisphere fill (VIEWMODEL_MINIMUM_FILL: white / 0x909090, 5, metalLift −.4) is shown only on Minimum.
+  - A first fit against an untonemapped probe overshot (Sheriff near white live), so the values were refitted under the game's tone mapping.
+- Result:
+  - mean error 17.5 and luminance bias −5…+0 on guns; knives stay a little dark (the field blade reads by its reflections);
+  - live Vandal keeps its dark receiver with lit hands.
+- Test: viewmodel-minimum-light-1306 (swap scaling and sync, fill hidden by default, separate swaps in the renderer). Fails on old code.
+
+## Next model candidates (see the open list at the end)
+- Firing-finger specks at the grip front (rifleA, Odin).
+- Support thumb wraps vertically around the fore-end instead of lying along it.
+- Dominant knuckle ridge cuts the grip side panel (dark shards in right-side close-ups).
+- Reload magazine/hand contact; clipping during draw.
+- Knife: blade/handle proportions; karambit draw spin vs ring finger (off-screen blade-in-sleeve during the spin).
+- Third-person (bot) weapon models and hands; world metal on Minimum (same Lambert darkening, not checked).
+
+## M13 — reload support-hand clipping (commit d9b6e53)
+- Checked: support glove vs gun parts through the reload (pose .2–1), all rifles/SMGs/shotguns/MGs and sidearms; raycast parity on every 2nd glove vertex. Orbit close-ups at reload .6 (rifleA, bulldog, frenzy, classic).
+- Found: the support hand slid back z +.12 / down .065 with fingers still curled round the fore-end. Inside the gun at pose 1: rifleA 23.7 % / 31.7 mm, operator 23 %, spectre 19 %, bulldog 16 %, judge 16 %, stinger 16 %, marshal 13 %, ares 13 %, odin 8 %. Arsenal sidearms used the same slide: frenzy ~10 %, bandit ~5 %, classic/ghost/shorty 2–3 %.
+- Fix (ViewmodelArms): support fingers open at RELOAD_FINGER_OPEN 2.5 × pose; new `sidearm` arg (ArsenalView passes layout.type==='pistol') drops the support hand straight down by SIDEARM_RELOAD_DROP .09 instead of sliding. Sheriff path unchanged.
+- Result: 0 % for every gun at every pose except spectre ≤1.1 % / 8 mm and stinger 1.9 % at pose .2 (both near the rest overlap). Renders: rifle fingers open below the receiver, pistol hand under the grip catching the magazine.
+- Test: src/tests/viewmodel-reload-hand-1306.test.ts (rifleA, bulldog, marshal, frenzy, bandit at pose .5 and 1: < 2 %; old code 12–15 %).
+
+## Open (handoff, after M13)
+- In progress, not fixed: on rifleA, rifleB, Guardian and Odin the grip's side panel shows
+  through the back of the firing hand as dark shards (orbit 90 close-ups,
+  `id=rifleA&view=o&orbit=90,10,.32&at=0,-.06,.05`). The palm sits `palmLift`
+  (spec.radius + .014) from the grip centre along `side`; the arsenal rifle grip radius
+  is .027 while the grip's real half-width may be larger. Check the grip mesh's
+  half-width against the palm's inner surface in `ViewmodelArms.ts` (palmLift,
+  PALM_HALF_*) and `ArsenalView.ts` (`arsenalGrips`). The fpen probe gives the firing
+  glove's share inside the gun per bone (about 1–2 %, 6–9 mm, mostly the palm bone).
+- Firing-finger specks at the grip front (rifleA, Odin).
+- Support thumb wraps vertically around the fore-end instead of lying along it.
+- Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
+- Clipping during the draw.
+- Knife: blade/handle proportions; karambit draw spin vs ring finger.
+- World metal on Minimum (same Lambert darkening as M12, not checked).
