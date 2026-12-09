@@ -3,7 +3,7 @@ import type {ArsenalId} from '../../config/arsenal';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {mergeStaticArchitecture} from './StaticGeometry';
-import {createArms,type GripSpec} from './ViewmodelArms';
+import {createArms,type GripSpec,type HandAction} from './ViewmodelArms';
 import type {WeaponVisual} from './WeaponView';
 
 /**
@@ -133,6 +133,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
  // Moving action (slide, pump, bolt handle or charging handle) worked on draw and cycling.
  const action=new T.Group();action.name='action';root.add(sights,magazine,cylinder,hammer,action);
  let travel:[number,number,number]=[0,0,0];
+ // The hand that works the action, when one does (pump slide, bolt knob).
+ let handAction:HandAction|undefined;
  const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
  const metal=mat('steel',palette.metal,.34),edge=mat('brushed-metal',0x9aa5a7,.3),dark=mat('painted-metal',palette.dark,.55),polymer=mat('plastic',palette.polymer,.78),rubber=mat('rubber',0x1b2429,
    .95),brass=mat('brushed-metal',0xb8914a,.32);
@@ -252,7 +254,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
     (ff+fb)/2+.012,dark);}
   else{
    // Pump: grooved slide around the tube magazine, on its own named part.
-   const pump=block(fw,fbt,ft,ff,fb,polymer,action,.012);pump.name='pump';travel=[0,0,.07];
+   const pump=block(fw,fbt,ft,ff,fb,polymer,action,.012);pump.name='pump';travel=[0,0,.07];handAction={hand:1,travel};
    for(let z=ff+.016;z<fb-.01;z+=.017)box(fw+.003,.004,.006,0,fbt+fh*.36,z,dark,action);
   }
   // Barrel(s), gas block, shroud and muzzle device.
@@ -279,6 +281,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    tube(.014,rb-.012,rb+.012,mid+.008,metal,root,0,16);
    const handle=tube(.0042,0,.04,0,edge,action);handle.rotation.set(0,0,Math.PI/2-.45);handle.position.set(rw/2+.017,mid+.002,rb-.052);
    const knob=mesh(new T.SphereGeometry(.0095,12,8),dark,action);knob.position.set(rw/2+.034,mid-.01,rb-.052);travel=[0,.008,.055];
+   handAction={hand:0,travel,at:[rw/2+.034,mid-.01,rb-.052],clear:[.02,0,0]};
    block(rw*.9,rbt-.008,rbt+.002,g-.14,g-.06,dark,root,.003);
   }else if(layout.action==='break'){
    const pin=tube(.008,-rw/2-.001,rw/2+.001,0,edge,root,0,14);pin.rotation.set(0,0,Math.PI/2);pin.position.set(0,rbt+.016,rf+.012);
@@ -370,7 +373,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    block(rw*.86,rbt-.006,rbt+.002,g-.13,g-.07,dark,root,.003);
   }
  }
- const arms=createArms(root,'rifleA',geometry,material,surfaces,arsenalGrips(id));
+ const arms=createArms(root,'rifleA',geometry,material,surfaces,arsenalGrips(id),handAction);
  const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));
  const muzzle=mesh(new T.ConeGeometry(.02,.08,6),flash);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,muzzleY,muzzleZ-.04);muzzle.visible=false;
  // Batch static detail per material (keeps draw calls in the WeaponView budget).
@@ -382,5 +385,6 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
     batch.name='batched static detail';parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
  }
  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateAction(amount){const a=Math.max(0,Math.min(1,amount));
+  arms.animateAction(a);
    action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
 }

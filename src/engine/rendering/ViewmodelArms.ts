@@ -95,10 +95,24 @@ const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
 /** Original gloved first-person arms, skinned to elbow, wrist, palm and two
  * joints per digit. Rolled sleeve cuff, padded glove cuff, knuckle ridge and
  * three-segment fingers that wrap the weapon part they hold. */
+/** 13.06: a hand that works the weapon's moving action. `travel` is the part's
+ * full stroke (weapon-root metres). Without `at` the hand rides the part (a pump
+ * under the support hand); with `at` (the bolt knob's rest point) the firing hand
+ * leaves the grip, closes around the knob and follows it. */
+export interface HandAction {hand:0|1;travel:[number,number,number];at?:[number,number,number];clear?:[number,number,number]}
+/** Share of the stroke over which a firing hand moves from the grip to the knob. */
+const KNOB_REACH=.35;
+/** Outward swing (metres) at the middle of the move to the knob. */
+const KNOB_SWING=.08;
+/** Finger opening (radians) at the middle of that move. */
+const FINGER_OPEN=-.9;
+/** Trigger finger turn (radians) that lays it along the receiver while the fist holds the knob. */
+const INDEX_CLOSE=-.9;
 export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary,
-  grips?:[GripSpec,GripSpec]){
+  grips?:[GripSpec,GripSpec],action?:HandAction){
  const sheriff=kind==='sheriff';
- const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
+ let actionAmount=0;
+ const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3;grip:T.Vector3;curl:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
  let boltPhase=0;
  // Tan synthetic-leather gloves read against dark steel and polymer; the
  // dark teal sleeve separates the arm from the hands (value contrast, not hue only).
@@ -284,7 +298,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const skeleton=new T.Skeleton(bones);
   skeletons.push(skeleton);
   body.bind(skeleton);
-  rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone()});
+  rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone(),grip:center.clone(),curl:side.clone().cross(toward).normalize()});
  });
  for(const [m,s] of castSides)m.side=s;
  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -302,5 +316,19 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    // roots stay fixed; the modest wrist excursion remains within arm reach.
    const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-reload),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
    r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-kick*.035-.17*grip;r.wrist.rotation.z=-.24*grip;
-  }for(let j=0;j<r.finger.length;j++)r.finger[j].rotation.z=Math.sin(time*1.9+j*.3)*.006*(1-ads)*Math.min(1,speed+.2);}}};
+  }
+  let open=0,fist=0;
+  if(action?.hand===i&&actionAmount>0){const stroke=new T.Vector3(...action.travel).multiplyScalar(actionAmount);
+   if(!action.at)r.root.position.add(stroke);
+   else{const reach=smooth(0,KNOB_REACH,actionAmount);
+    // The fist closes around the knob (grip centre onto it), held `clear` off the
+    // receiver, and swings out on the way so the thumb clears the stock.
+    r.wrist.position.addScaledVector(new T.Vector3(...action.at).add(stroke).add(new T.Vector3(...(action.clear??[0,0,0]))).sub(r.grip),reach);
+    r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sin(Math.PI*reach);fist=reach;}
+  }
+  for(let j=0;j<r.finger.length;j++){r.finger[j].rotation.set(0,0,Math.sin(time*1.9+j*.3)*.006*(1-ads)*Math.min(1,speed+.2));
+   // Fingers (and the thumb, the other way) open off the grip while the hand travels.
+   // On the knob the trigger finger closes into the fist with the others.
+   if(open>0||fist>0)r.finger[j].quaternion.setFromAxisAngle(r.curl,(j===4?-1:1)*FINGER_OPEN*open+(j===0?INDEX_CLOSE*fist:0));}}},
+  animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);}};
 }
