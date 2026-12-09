@@ -52,3 +52,12 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
  out.position.set(h.x*(1-b)-swayX*.55*(1-b)+d.x,h.y+(a.y-h.y)*b-swayY*.55*(1-b)+bob+d.y,h.z+(a.z-h.z)*b+kick*(id==='sheriff'?.068:.023)+d.z);
  out.rotation.set(kick*(id==='sheriff'?.29:.03)*(1-b*.7)-reload*.17+((h as {pitch?:number}).pitch??0)*(1-b)+d.pitch,h.yaw*(1-b)+d.yaw,-reload*.44+h.roll*(1-b)+d.roll);
 }
+
+/** How far (metres) a magazine drops at the middle of a reload. */
+export const RELOAD_MAGAZINE_DROP=.18;
+/** The height a viewmodel's magazine group was built at, kept on first use so
+ * the reload drop starts from where the model seats it. */
+export function magazineRest(magazine:{position:{y:number};userData:Record<string,unknown>}):number{
+ if(typeof magazine.userData.restY!=='number')magazine.userData.restY=magazine.position.y;
+ return magazine.userData.restY as number;
+}

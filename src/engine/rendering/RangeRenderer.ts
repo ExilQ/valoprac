@@ -26,7 +26,7 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {poseViewmodel,viewmodelVerticalFov} from './viewmodel';
+import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} from './viewmodel';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -1122,7 +1122,10 @@ export class RangeRenderer {
       for(const id of this.builtWeapons){const v=this.visuals[id];
         v.root.visible=id===s.weaponId;
         if(id!==s.weaponId)continue;
-        v.magazine.position.y=-0.06-reloadPose*0.18;
+        // 13.06: the magazine drops from where its model seats it; a fixed
+        // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
+        // and pistol baseplates 6 cm below the grip.
+        v.magazine.position.y=magazineRest(v.magazine)-reloadPose*RELOAD_MAGAZINE_DROP;
         v.cylinder.position.x=-reloadPose*0.09;
         v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;
         v.hammer.rotation.x=-this.gunSlide*0.45;

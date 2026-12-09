@@ -54,7 +54,9 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  // negative-space window, not a large opaque butt-side panel near the camera.
  profile([[.16,.02],[.318,.018],[.367,-.002],[.365,-.09],[.342,-.091],[.309,-.047],[.173,-.042]],.04,polymer,root,[[[.19,.003],[.307,.002],[.347,-.016],[.347,-.065],[.337,-.065],[.306,-.029],[.19,-.027]]]).name='stock';
  profile([[.349,.004],[.369,-.001],[.37,-.093],[.348,-.093]],.044,rubber);profile([[.07,-.03],[.112,-.035],[.145,-.131],[.126,-.147],[.087,-.137],[.059,-.071]],.037,polymer);
- magazine.position.set(0,-.06,-.01);profile([[-.054,.014],[.014,.014],[.015,-.095],[-.047,-.098]],.041,rubber,magazine);
+ // 13.06: the magazine's top reaches into the receiver (it stopped 10 mm short
+ // and the magazine floated below the action).
+ magazine.position.set(0,-.06,-.01);profile([[-.054,.026],[.014,.026],[.015,-.095],[-.047,-.098]],.041,rubber,magazine);
  const guard=new T.CatmullRomCurve3([new T.Vector3(0,-.049,.063),new T.Vector3(0,-.09,.045),new T.Vector3(0,-.093,-.023),new T.Vector3(0,-.045,-.04)]);
  mesh(new T.TubeGeometry(guard,12,.003,6,false),steel);
  profile([[-.005,-.05],[.003,-.074],[.012,-.079],[.006,-.046]],.007,rubber);
