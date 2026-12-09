@@ -62,6 +62,8 @@ const FINGER_CURL_LENGTH=.11,THUMB_CURL_LENGTH=.072,FINGER_CLEARANCE=.0096,CURL_
 const PALM_HALF_LENGTH=.045,PALM_HALF_WIDTH=.042,PALM_HALF_THICKNESS=.021;
 /** Thumb base segments longer than this get a middle ring (metres). */
 const THUMB_BASE_SPLIT=.066;
+/** Most a finger's clearance is stretched on a slanted face (1 / this). */
+const MIN_SURFACE_COS=.7;
 /** Share of the authored thumb height tried, in turn, when the thumb's path is inside a part. */
 const THUMB_LOWER_STEPS=[.8,.6,.4,.2,0];
 /** Ray directions for the inside test (not axis-aligned, so ray hits do not fall on box edges). */
@@ -143,27 +145,36 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // Only parts near this hand can stop a finger (bounding-sphere filter keeps the cast cheap).
   const blockers:T.Mesh[]=[];parent.traverseVisible(o=>{const m=o as T.Mesh;if(!m.isMesh||o instanceof T.SkinnedMesh)return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
    bound.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);if(bound.center.distanceTo(grip)<bound.radius+reachFrom+.03)blockers.push(m);});
-  const sample=new Map<string,number>(),offset=new T.Vector3();
-  const surface=(along:number,degrees:number)=>{
+  // Each sample keeps the surface's distance from the axis and how slanted the
+  // surface is to the ray (1 / cos of the angle to its normal).
+  const sample=new Map<string,[number,number]>(),offset=new T.Vector3(),normal=new T.Vector3();
+  const surfaceHit=(along:number,degrees:number):[number,number]=>{
    const key=`${along.toFixed(4)} ${degrees.toFixed(2)}`,known=sample.get(key);if(known!==undefined)return known;
    const a=T.MathUtils.degToRad(degrees),dir=side.clone().multiplyScalar(Math.cos(a)).addScaledVector(toward,Math.sin(a));
    const local=center.clone().addScaledVector(axis,along).addScaledVector(dir,reachFrom);
    reachRay.set(parent.localToWorld(local.clone()),dir.clone().transformDirection(parent.matrixWorld).negate());reachRay.far=reachFrom;
-   let nearest=reachRay.intersectObjects(blockers,false)[0]?.distance??Infinity;
+   const hit=reachRay.intersectObjects(blockers,false)[0];
+   let nearest=hit?.distance??Infinity,cos=1;
+   if(hit?.face)cos=Math.abs(normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).dot(reachRay.ray.direction));
    // The firing hand's fingers (spheres along each finger) for the cupping hand.
    for(const s of handSpheres){offset.subVectors(local,s.center);const b=offset.dot(dir),c=offset.lengthSq()-s.radius*s.radius,disc=b*b-c;
-    if(disc>=0){const hit=b-Math.sqrt(disc);if(hit>=0&&hit<nearest)nearest=hit;}}
-   const result=nearest<reachFrom?Math.max(reachFrom-nearest,spec.radius*.45):spec.radius;
+    if(disc>=0){const d=b-Math.sqrt(disc);if(d>=0&&d<nearest){nearest=d;cos=Math.abs(offset.addScaledVector(dir,-d).normalize().dot(dir));}}}
+   const result:[number,number]=nearest<reachFrom?[Math.max(reachFrom-nearest,spec.radius*.45),1/Math.max(cos,MIN_SURFACE_COS)]:[spec.radius,1];
    sample.set(key,result);return result;
   };
   // The finger is round, so it must clear the surface over its own width, not only
   // straight below its centre: take the highest surface within a finger's width.
+  // 13.06: the clearance is kept along the surface's normal. Measured along the
+  // ray it shrank by the cosine on faces the ray meets at a slant (the sides of a
+  // fore-end), and those faces cut diamond-shaped holes through the fingers.
   const onSurface=(along:number,degrees:number,clearance:number)=>{
    const spread=T.MathUtils.radToDeg(Math.asin(Math.min(.9,clearance/(spec.radius+clearance)))),width=clearance*.8;
-   // Half-width steps catch thin parts such as a trigger guard between samples.
-   let lift=Math.max(surface(along-width,degrees),surface(along+width,degrees));
-   for(const k of [-1,-.5,0,.5,1])lift=Math.max(lift,surface(along,degrees+spread*k));
-   return around(along,degrees,lift+clearance);
+   const clear=([lift]:[number,number])=>lift+clearance,[centre,slant]=surfaceHit(along,degrees);
+   // Half-width steps catch thin parts (a trigger guard, handguard ribs) between samples.
+   let out=centre+clearance*slant;
+   for(const k of [-1,-.5,.5,1])out=Math.max(out,clear(surfaceHit(along+width*k,degrees)));
+   for(const k of [-1,-.5,.5,1])out=Math.max(out,clear(surfaceHit(along,degrees+spread*k)));
+   return around(along,degrees,out);
   };
   // Each finger curls a fixed length along that surface (a hand does not grow
   // with the part): the old fixed sweep angle stretched support fingers over
@@ -289,12 +300,16 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     const middle=knuckle.clone().lerp(tip,.55).addScaledVector(side,.012);
     points=[knuckle,middle,tip.clone().addScaledVector(side,.006),tip.clone().add(new T.Vector3(-.004,-.006,.004))];radii=[[.0106,.0102],[.01,.0095],[.0091,.0086],[.0079,.0075]];
    }else{
-    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f])];radii=[[.0108,.0104],[.0104,.0099],[.0097,.0092],[.0084,.0079]];
+    // 13.06: rings placed on the surface between the joints too; the tube drawn
+    // straight between joints cut handguard ribs, vents and grip corners.
+    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1]})];
+    radii=[[.0108,.0104],[.0106,.0102],[.0104,.0099],[.0101,.0096],[.0097,.0092],[.0091,.0086],[.0084,.0079]];
    }
+   const curled=points.length===7&&!thumb;
    // A cupping thumb rides over the firing thumb, which lengthens its first
    // segment: an extra ring keeps the tube's rings evenly spaced there.
-   let jointAt=2;
-   if(points[1].distanceTo(points[0])>THUMB_BASE_SPLIT){points.splice(1,0,points[0].clone().lerp(points[1],.5));radii.splice(1,0,[(radii[0][0]+radii[1][0])/2,(radii[0][1]+radii[1][1])/2]);jointAt=3;}
+   let jointAt=curled?4:2;
+   if(points[1].distanceTo(points[0])>THUMB_BASE_SPLIT){points.splice(1,0,points[0].clone().lerp(points[1],.5));radii.splice(1,0,[(radii[0][0]+radii[1][0])/2,(radii[0][1]+radii[1][1])/2]);jointAt++;}
    const finger=addBone(points[0],palm),joint=addBone(points[jointAt],finger);fingers.push(finger);
    if(!support){for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
     // The fingertip pad reaches past the last ring (see FINGERTIP_DOME).
