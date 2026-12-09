@@ -58,6 +58,10 @@ export function ringFrames(points:T.Vector3[],flat?:T.Vector3){
 /** Ring angles of the rounded fingertip pad (radians from the last finger ring). */
 export const FINGERTIP_DOME=[.4,.8,1.15,1.45];
 const FINGER_CURL_LENGTH=.11,THUMB_CURL_LENGTH=.072,FINGER_CLEARANCE=.0096,CURL_STEP=4;
+/** Palm footprint around its centre (metres): along the held part, across it, and its half thickness. */
+const PALM_HALF_LENGTH=.045,PALM_HALF_WIDTH=.042,PALM_HALF_THICKNESS=.021;
+/** Thumb base segments longer than this get a middle ring (metres). */
+const THUMB_BASE_SPLIT=.066;
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
 // right side, thumb along its left side (a C-hold seen in most modern shooters).
@@ -129,7 +133,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    reachRay.set(parent.localToWorld(local.clone()),dir.clone().transformDirection(parent.matrixWorld).negate());reachRay.far=reachFrom;
    let nearest=reachRay.intersectObjects(blockers,false)[0]?.distance??Infinity;
    // The firing hand's fingers (spheres along each finger) for the cupping hand.
-   for(const s of handSpheres){offset.subVectors(local,s.center);const b=-offset.dot(dir),c=offset.lengthSq()-s.radius*s.radius,disc=b*b-c;
+   for(const s of handSpheres){offset.subVectors(local,s.center);const b=offset.dot(dir),c=offset.lengthSq()-s.radius*s.radius,disc=b*b-c;
     if(disc>=0){const hit=b-Math.sqrt(disc);if(hit>=0&&hit<nearest)nearest=hit;}}
    const result=nearest<reachFrom?Math.max(reachFrom-nearest,spec.radius*.45):spec.radius;
    sample.set(key,result);return result;
@@ -157,7 +161,12 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    while(out.length<marks.length)out.push(previous.clone());
    return out;
   };
-  const elbow=v(spec.elbow),wristAt=v(spec.wrist),palmAt=center.clone().addScaledVector(side,spec.radius+.014);
+  // 13.06: a cupping palm rests on the firing hand's fingertips instead of
+  // sitting at a fixed distance from the grip (they poked 10 mm into it).
+  let palmLift=spec.radius+.014;
+  for(const s of handSpheres){const o=s.center.clone().sub(center),out=o.dot(side);
+   if(out>0&&Math.abs(o.dot(axis))<PALM_HALF_LENGTH+s.radius&&Math.abs(o.dot(toward))<PALM_HALF_WIDTH+s.radius)palmLift=Math.max(palmLift,out+s.radius+PALM_HALF_THICKNESS);}
+  const elbow=v(spec.elbow),wristAt=v(spec.wrist),palmAt=center.clone().addScaledVector(side,palmLift);
   const bones:T.Bone[]=[],addBone=(at:T.Vector3,p:T.Bone|null)=>{const b=new T.Bone();
     b.position.copy(at);
     if(p){const absolute=new T.Vector3();
@@ -212,12 +221,22 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // the palm (it ended at the wrist and showed as a dark elliptical lid).
   loft([at(.76),at(.8),at(.88),at(.93),wristAt,wristAt.clone().lerp(palmAt,.35)],[[.034,.037],[.035,.038],[.031,.034],[.024,.027],[.021,.022],[.012,.011]],[0,0,1,1,1,1],1);
   // Palm: wrist to the knuckle line, flattened across the palm normal.
+  const cupping=palmLift>spec.radius+.014;
   const knuckles=[0,1,2,3].map(f=>onSurface((f-1.5)*.0198,spec.wrap[0],.013));
   const knuckleMid=knuckles[1].clone().add(knuckles[2]).multiplyScalar(.5);
+  // A cupping palm ends above the knuckle line so its own half thickness clears
+  // the firing fingers under it (the knuckles keep their finger's clearance).
+  const palmEnd=cupping?knuckleMid.clone().addScaledVector(knuckleMid.clone().sub(center).projectOnPlane(axis).normalize(),.007):knuckleMid;
   // 12.63: the palm starts inside the glove cuff (and narrower than it). It used
   // to start exactly where the cuff ended, with a differently oriented ellipse,
   // so its end cap showed as a dark lid on the back of the wrist.
-  loft([at(.9),wristAt,wristAt.clone().lerp(palmAt,.55),palmAt,knuckleMid],[[.016,.015],[.022,.018],[.035,.02],[.042,.021],[.041,.017]],[1,1,1,2,2],1,side);
+  // A cupping palm turns with the knuckles around the firing fingers: kept flat
+  // across `side`, its wide edge cut into the fingertips under the knuckle line.
+  const palmFlat=cupping?palmAt.clone().add(palmEnd).multiplyScalar(.5).sub(center).projectOnPlane(axis).normalize():side;
+  loft([at(.9),wristAt,wristAt.clone().lerp(palmAt,.55),palmAt,palmEnd],[[.016,.015],[.022,.018],[.035,.02],[.042,.021],[.041,.017]],[1,1,1,2,2],1,palmFlat);
+  // The firing palm is a stop for the cupping fingers too (they ran into it).
+  if(!support)for(const [a,b] of [[wristAt.clone().lerp(palmAt,.55),palmAt],[palmAt,knuckleMid]]){const width=new T.Vector3().crossVectors(b.clone().sub(a).normalize(),side).normalize();
+   for(let s=0;s<=1;s+=.25)for(const k of [-.026,0,.026])handSpheres.push({center:a.clone().lerp(b,s).addScaledVector(width,k),radius:.019});}
   // Knuckle ridge: a low padded bar across the back of the hand.
   loft([knuckles[0].clone().addScaledVector(axis,-.006),knuckles[3].clone().addScaledVector(axis,.006)],[[.0105,.0105],[.0105,.0105]],[2,2],1);
   const fingers:T.Bone[]=[];
@@ -226,7 +245,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    const thumb=f===4;let points:T.Vector3[];let radii:[number,number][];
    if(thumb){
     const along=spec.thumb.along,[t0,t1]=spec.thumb.turn,authored=T.MathUtils.degToRad(Math.abs(t1-t0))*(spec.radius+.012);
-    const base=palmAt.clone().addScaledVector(axis,along*.55).addScaledVector(side,.004);
+    // Rooted where an uncupped palm sits, so a lifted palm does not stretch the thumb.
+    const base=center.clone().addScaledVector(side,spec.radius+.018).addScaledVector(axis,along*.55);
     points=[base,onSurface(along,t0,.012),...curl(along,t0,Math.min(authored,THUMB_CURL_LENGTH),{marks:[.5,1],turn:Math.sign(t1-t0),alongEnd:along*.86,clearance:.0105})];radii=[[.0128,.0118],[.0113,.0106],[.0101,.0095],[.0085,.008]];
    }else if(f===0&&spec.trigger){
     // Index finger on the trigger: straight first joint, curled pad on the blade.
@@ -236,9 +256,16 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }else{
     points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f])];radii=[[.0108,.0104],[.0104,.0099],[.0097,.0092],[.0084,.0079]];
    }
-   const finger=addBone(points[0],palm),joint=addBone(points[2],finger);fingers.push(finger);
-   if(!support)for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
-   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,[bi,bi,ji,ji],1,undefined,FINGER_RADIAL_SEGMENTS,true);
+   // A cupping thumb rides over the firing thumb, which lengthens its first
+   // segment: an extra ring keeps the tube's rings evenly spaced there.
+   let jointAt=2;
+   if(points[1].distanceTo(points[0])>THUMB_BASE_SPLIT){points.splice(1,0,points[0].clone().lerp(points[1],.5));radii.splice(1,0,[(radii[0][0]+radii[1][0])/2,(radii[0][1]+radii[1][1])/2]);jointAt=3;}
+   const finger=addBone(points[0],palm),joint=addBone(points[jointAt],finger);fingers.push(finger);
+   if(!support){for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
+    // The fingertip pad reaches past the last ring (see FINGERTIP_DOME).
+    const n=points.length-1,r=(radii[n][0]+radii[n][1])/2,tip=points[n].clone().sub(points[n-1]).normalize();
+    for(const k of [.5,1])handSpheres.push({center:points[n].clone().addScaledVector(tip,r*.9*k*.6),radius:r*(1-.25*k)});}
+   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,points.map((_,i)=>i<jointAt?bi:ji),1,undefined,FINGER_RADIAL_SEGMENTS,true);
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
