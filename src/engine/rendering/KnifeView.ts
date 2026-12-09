@@ -275,6 +275,9 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // 13.06: the sleeve narrows to the wrist and starts inside the flared glove cuff;
   // it was widest at the wrist and its end showed as a disc around the cuff.
   const forearm=mesh(new T.CylinderGeometry(.037,.028,1,FINGER_RADIAL_SEGMENTS),sleeve,root);
+  /** Most the fist turns away from the forearm line during a swing (radians). */
+  const MAX_WRIST_BEND=.4;
+  const armRest=new T.Vector3(),armHand=new T.Vector3();
   const SLEEVE_START=.02,wristCam=new T.Vector3(),elbowRest=new T.Vector3(),elbowCam=new T.Vector3(),armDir=new T.Vector3(),fistRest=new T.Vector3(),UP=new T.Vector3(0,1,0);
 
   /** Blade tip in knife-local space for each design. */
@@ -324,6 +327,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     // At rest the forearm leaves the wrist along `elbow`; the elbow anchor
     // sits 0.45 m from the wrist in that direction, outside the screen.
     fistRest.set(KNIFE_VIEW_ROOT.x+g.at[0],KNIFE_VIEW_ROOT.y+g.at[1],KNIFE_VIEW_ROOT.z+g.at[2]);
+    armRest.copy(v3(g.elbow).normalize()).applyQuaternion(qb.copy(rest).invert());
     elbowRest.copy(WRIST_H).applyQuaternion(rest).add(fistRest).addScaledVector(v3(g.elbow).normalize(),.45).sub(v3([KNIFE_VIEW_ROOT.x,KNIFE_VIEW_ROOT.y,KNIFE_VIEW_ROOT.z]));
     // Blade tip in H for aim solving.
     tipLocal.copy(TIPS[current]).applyQuaternion(mount.quaternion).add(mount.position);
@@ -381,6 +385,11 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       wristCam.copy(WRIST_H).applyQuaternion(q).add(da);
       elbowCam.copy(elbowRest).addScaledVector(scratch.copy(da).sub(restAt),.5);
       armDir.subVectors(elbowCam,wristCam);const length=armDir.length();armDir.multiplyScalar(1/length);
+      // 13.06: the wrist bends only so far. When a swing turns the fist more than
+      // MAX_WRIST_BEND away from the line to the elbow, the forearm follows the
+      // fist, so the handle never runs back through the sleeve.
+      armHand.copy(armRest).applyQuaternion(q);const bend=armHand.angleTo(armDir);
+      if(bend>MAX_WRIST_BEND)armDir.lerpVectors(armHand,armDir,MAX_WRIST_BEND/bend).normalize();
       forearm.position.copy(wristCam).addScaledVector(armDir,SLEEVE_START+(length-SLEEVE_START)/2);forearm.quaternion.setFromUnitVectors(UP,armDir);
       forearm.scale.set(1,length-SLEEVE_START,1);
       cuff.position.copy(wristCam).addScaledVector(armDir,.012);cuff.quaternion.setFromUnitVectors(UP,armDir);
