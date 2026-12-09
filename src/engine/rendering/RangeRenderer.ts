@@ -40,7 +40,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
-import {VIEWMODEL_LIGHTS,viewmodelLights} from './ViewmodelLighting';
+import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
 import {applyShadowFit,fitDirectionalShadow,shadowCoverage} from './ShadowFit';
 import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,UE_FILMIC_EXPOSURE,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
@@ -87,6 +87,9 @@ export class RangeRenderer {
   private architecture:THREE.Group|null=null;private defenderWeapons=new Map<WeaponId,THREE.InstancedMesh>();private heldMatrix=new THREE.Matrix4();private heldPose=new THREE.Object3D();
   /** Minimum preset: Lambert stand-ins for every PBR surface. */
   private readonly simpleMaterials=new SimpleMaterialSwap();
+  /** 13.06: the viewmodel's own swap scales metal colours (see VIEWMODEL_MINIMUM_FILL). */
+  private readonly simpleViewmodel=new SimpleMaterialSwap({metalLift:VIEWMODEL_MINIMUM_FILL.metalLift});
+  private readonly minimumFill=viewmodelMinimumFill();
   /** 12.52 baked sky occlusion (UE Distance Field AO equivalent), High/Ultra only. */
   private skyOcclusion:SkyOcclusion|null=null;private simpleRecheck=0;
   /** 12.49 Minimum: dynamic resolution and a flat sky (the equirectangular sky
@@ -581,7 +584,7 @@ export class RangeRenderer {
     const visual=createArsenalView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
     visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);
     visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
-    if(this.simpleMaterials.active)this.simpleMaterials.apply([this.weaponScene],true);
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
   }
   private buildWeapon(){
     this.weaponCamera.add(this.weapon);
@@ -589,6 +592,7 @@ export class RangeRenderer {
     this.weaponScene.environment=this.scene.environment;
     this.weaponScene.environmentIntensity=VIEWMODEL_LIGHTS.environment;
     for(const light of viewmodelLights())this.weaponScene.add(light);
+    this.weaponScene.add(this.minimumFill);
     const finishes=loadWeaponFinishes();
     for(const id of WEAPON_ORDER){
       const finish=finishes[id];
@@ -911,7 +915,7 @@ export class RangeRenderer {
     const skyAo=look.enabled&&!!this.captureDynamic;
     if(skyAo&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();}catch{this.skyOcclusion=null;}}
     this.skyOcclusion?.apply([this.scene],skyAo,new Set(this.captureDynamic??[]));
-    this.simpleMaterials.apply([this.scene,this.weaponScene],minimum);
+    this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],minimum);this.minimumFill.visible=minimum;
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
   }
@@ -1173,10 +1177,10 @@ export class RangeRenderer {
       p.mesh.position.addScaledVector(p.velocity,dt);}
     this.updateSurfaceDecals();
     if(this.settings.graphicsPreset==='minimum'&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
-    if(this.simpleMaterials.active){this.simpleMaterials.sync();
+    if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
       this.simpleRecheck+=Math.max(0,elapsed);
       if(this.simpleRecheck>=1){this.simpleRecheck=0;
-      this.simpleMaterials.apply([this.scene,this.weaponScene],true);}}
+      this.simpleMaterials.apply([this.scene],true);this.simpleViewmodel.apply([this.weaponScene],true);}}
     // Moving characters refresh the shadow map at most SHADOW_REFRESH_HZ; a
     // settings or scene change refreshes it at once.
     this.shadowAge+=Math.max(0,elapsed);
@@ -1196,8 +1200,8 @@ export class RangeRenderer {
     if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
     this.knife?.dispose();
     this.knife=null;
-    this.simpleMaterials.apply([this.scene,this.weaponScene],false);
-    this.simpleMaterials.dispose();
+    this.simpleMaterials.apply([this.scene],false);this.simpleViewmodel.apply([this.weaponScene],false);
+    this.simpleMaterials.dispose();this.simpleViewmodel.dispose();
     this.mounted=false;
     this.unsubscribeLocale?.();
     this.localizedSigns.length=0;

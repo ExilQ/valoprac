@@ -15,8 +15,16 @@ import {useEnemyRim,type EnemyRimUniforms} from './CharacterMaterial';
 const ORIGINAL='fullMaterial';
 type Physical=THREE.MeshStandardMaterial;
 
+export interface SimpleMaterialOptions {
+  /** Colour scale for metal: a surface draws at colour x max(0, 1 + metalLift
+   * x metalness). Lambert gives every surface its full colour as diffuse;
+   * physically based metal has little diffuse and reads by what it reflects. */
+  metalLift?:number;
+}
+
 export class SimpleMaterialSwap {
   private readonly simple=new Map<THREE.Material,THREE.MeshLambertMaterial>();
+  constructor(private readonly options:SimpleMaterialOptions={}){}
   private enabled=false;
   get active(){return this.enabled;}
 
@@ -58,7 +66,7 @@ export class SimpleMaterialSwap {
       this.simple.set(material,lambert);
     }
     // Colour and emissive can change at runtime (weapon accent, hit flashes).
-    lambert.color.copy(source.color);lambert.emissive.copy(source.emissive);lambert.emissiveIntensity=source.emissiveIntensity;
+    this.tint(lambert,source);lambert.emissive.copy(source.emissive);lambert.emissiveIntensity=source.emissiveIntensity;
     lambert.opacity=source.opacity;lambert.visible=source.visible;
     return lambert;
   }
@@ -67,9 +75,14 @@ export class SimpleMaterialSwap {
   sync(){
     if(!this.enabled)return;
     for(const [source,lambert] of this.simple){const m=source as Physical;
-      if(!lambert.color.equals(m.color))lambert.color.copy(m.color);
+      this.tint(lambert,m);
       if(!lambert.emissive.equals(m.emissive))lambert.emissive.copy(m.emissive);
       lambert.emissiveIntensity=m.emissiveIntensity;lambert.opacity=m.opacity;lambert.visible=m.visible;}
+  }
+  private tint(lambert:THREE.MeshLambertMaterial,source:Physical){
+    lambert.color.copy(source.color);
+    const lift=(this.options.metalLift??0)*(source.metalness??0);
+    if(lift!==0)lambert.color.multiplyScalar(Math.max(0,1+lift));
   }
   /** Materials created by the swap (originals are owned elsewhere). */
   dispose(){for(const material of this.simple.values())material.dispose();this.simple.clear();}

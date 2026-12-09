@@ -31,3 +31,21 @@ export function viewmodelLights(){
   }
   return lights;
 }
+
+/**
+ * 13.06 Minimum preset: viewmodel materials become Lambert and the weapon scene
+ * loses its environment map, which on other presets supplies much of the fill.
+ * Guns, knives and gloves drew at 42-55 % of their Low luminance. A strong
+ * hemisphere fill stands in for the environment's irradiance. Metal colours are
+ * scaled by (1 + metalLift x metalness): physically based metal has little
+ * diffuse colour, so under the fill a full-colour Lambert steel part would draw
+ * brighter than on Low. Values were fitted per pixel against Low renders
+ * (mean luminance error 37.6 -> 17.5 over five weapons and knives).
+ */
+export const VIEWMODEL_MINIMUM_FILL={sky:0xffffff,ground:0x909090,intensity:5,metalLift:-.4} as const;
+
+/** Hemisphere fill used only on Minimum (hidden otherwise). */
+export function viewmodelMinimumFill(){
+  const F=VIEWMODEL_MINIMUM_FILL,light=new THREE.HemisphereLight(F.sky,F.ground,F.intensity);
+  light.name='viewmodel minimum fill';light.visible=false;return light;
+}
