@@ -62,6 +62,10 @@ const FINGER_CURL_LENGTH=.11,THUMB_CURL_LENGTH=.072,FINGER_CLEARANCE=.0096,CURL_
 const PALM_HALF_LENGTH=.045,PALM_HALF_WIDTH=.042,PALM_HALF_THICKNESS=.021;
 /** Thumb base segments longer than this get a middle ring (metres). */
 const THUMB_BASE_SPLIT=.066;
+/** Share of the authored thumb height tried, in turn, when the thumb's path is inside a part. */
+const THUMB_LOWER_STEPS=[.8,.6,.4,.2,0];
+/** Ray directions for the inside test (not axis-aligned, so ray hits do not fall on box edges). */
+const PARITY_DIRECTIONS=[new T.Vector3(.31,.88,.36),new T.Vector3(-.8,.1,.55),new T.Vector3(.2,-.4,-.9)].map(d=>d.normalize());
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
 // right side, thumb along its left side (a C-hold seen in most modern shooters).
@@ -175,6 +179,17 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    while(out.length<marks.length)out.push(previous.clone());
    return out;
   };
+  // A thumb is blocked when a point on its tube (centre, or a radius toward any
+  // side) lies inside a part: odd hit counts for two of three rays.
+  const parity=new T.Raycaster(),probe=new T.Vector3(),hits=new Map<T.Object3D,number>();
+  const insidePart=(local:T.Vector3)=>{const odd=new Map<T.Object3D,number>();parent.localToWorld(probe.copy(local));
+   for(const d of PARITY_DIRECTIONS){parity.set(probe,d);hits.clear();for(const h of parity.intersectObjects(blockers,false))hits.set(h.object,(hits.get(h.object)??0)+1);
+    for(const [o,n] of hits)if(n%2===1)odd.set(o,(odd.get(o)??0)+1);}
+   for(const n of odd.values())if(n>=2)return true;return false;};
+  const thumbBlocked=(points:T.Vector3[],radii:[number,number][])=>{
+   for(let i=0;i<points.length;i++)for(const s of i<points.length-1?[0,.5]:[0]){const c=points[i].clone().lerp(points[Math.min(i+1,points.length-1)],s),r=radii[i][0];
+    for(const o of [[0,0,0],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]])if(insidePart(c.clone().add(new T.Vector3(...o))))return true;}
+   return false;};
   // 13.06: a cupping palm rests on the firing hand's fingertips instead of
   // sitting at a fixed distance from the grip (they poked 10 mm into it).
   let palmLift=spec.radius+.014;
@@ -258,10 +273,16 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   for(let f=0;f<5;f++){
    const thumb=f===4;let points:T.Vector3[];let radii:[number,number][];
    if(thumb){
-    const along=spec.thumb.along,[t0,t1]=spec.thumb.turn,authored=T.MathUtils.degToRad(Math.abs(t1-t0))*(spec.radius+.012);
+    const [t0,t1]=spec.thumb.turn,authored=T.MathUtils.degToRad(Math.abs(t1-t0))*(spec.radius+.012);
+    radii=[[.0128,.0118],[.0113,.0106],[.0101,.0095],[.0085,.008]];
     // Rooted where an uncupped palm sits, so a lifted palm does not stretch the thumb.
-    const base=center.clone().addScaledVector(side,spec.radius+.018).addScaledVector(axis,along*.55);
-    points=[base,onSurface(along,t0,.012),...curl(along,t0,Math.min(authored,THUMB_CURL_LENGTH),{marks:[.5,1],turn:Math.sign(t1-t0),alongEnd:along*.86,clearance:.0105})];radii=[[.0128,.0118],[.0113,.0106],[.0101,.0095],[.0085,.008]];
+    const build=(along:number)=>[center.clone().addScaledVector(side,spec.radius+.018).addScaledVector(axis,along*.55),onSurface(along,t0,.012),
+     ...curl(along,t0,Math.min(authored,THUMB_CURL_LENGTH),{marks:[.5,1],turn:Math.sign(t1-t0),alongEnd:along*.86,clearance:.0105})];
+    // 13.06: behind a rifle grip the surface lift pushes the thumb back and up,
+    // and on a solid stock that put it up to 18 mm inside the stock's wrist.
+    // The thumb slides down the grip until its path is clear.
+    points=build(spec.thumb.along);
+    for(const k of THUMB_LOWER_STEPS){if(!thumbBlocked(points,radii))break;points=build(spec.thumb.along*k);}
    }else if(f===0&&spec.trigger){
     // Index finger on the trigger: straight first joint, curled pad on the blade.
     const tip=v(spec.trigger),knuckle=knuckles[0];

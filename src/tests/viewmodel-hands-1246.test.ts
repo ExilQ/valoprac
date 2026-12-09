@@ -31,7 +31,11 @@ describe('12.46 viewmodel hands',()=>{
     expect(on(support,12),`${id} support thumb @${aspect.toFixed(2)}`).toBe(true);
     if(id!=='sheriff')expect(on(support,2),`${id} support palm @${aspect.toFixed(2)}`).toBe(true);
     expect(on(dominant,4),`${id} index @${aspect.toFixed(2)}`).toBe(true);
-    expect(on(dominant,12),`${id} thumb @${aspect.toFixed(2)}`).toBe(true);
+    // 13.06: the firing thumb wraps the grip below the receiver instead of
+    // sinking into the stock, so on rifles it sits at the bottom edge with the
+    // palm: across the screen and no more than a tenth below the palm.
+    const thumb=ndc(camera,dominant.skeleton.bones[12].getWorldPosition(new Vector3())),palm=ndc(camera,dominant.skeleton.bones[2].getWorldPosition(new Vector3()));
+    expect(Math.abs(thumb.x)<1&&thumb.y<1&&thumb.y>palm.y-.1,`${id} thumb @${aspect.toFixed(2)}`).toBe(true);
    }finally{dispose();}
   }
  });
