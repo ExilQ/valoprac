@@ -302,9 +302,24 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
   Judge, Bulldog, Guardian and rifleB stay 0.
 - Test: `viewmodel-index-clearance-1306` (7 guns; old code fails on rifleA and Odin).
 
-## Open (after M19)
-- Web of the firing hand vs stock and receiver corner: Odin 4.0, rifleA 4.9, Judge 4.6 mm.
-- A grip-panel speck shows on rifleA's index knuckle.
+## M20 — Web of the firing hand under the receiver and stock
+
+- Checked: firing-glove vertices inside gun parts by bone on rifleA, Odin and Judge; close-ups
+  of the top of the hand from above and from the right, with and without the gun; the firing
+  hand lowered 0, 4 and 8 mm down the grip on those guns.
+- Found: the web of the hand (palm bone, top rear) met the receiver's bottom corner and the
+  front of the stock: rifleA 2.8, Odin 3.7, Judge 4.1 mm of gun inside the glove. The hand's
+  height on the grip is the same on every long gun, so deep receivers and high stocks hit it.
+- Fixed: `GripSpec.drop` lowers the whole hand (centre, wrist, elbow) down the grip axis:
+  rifleA 5 mm, Odin and Judge 8 mm. The trigger point stays where it is; the index chain from
+  M19 keeps the finger clear.
+- Result: gun inside the firing glove rifleA 2.8 -> 1.8, Odin 3.7 -> 1.7, Judge 4.1 -> 1.2 mm.
+  The receiver-corner edges no longer cross the top of Odin's hand. All viewmodel tests pass.
+- Test: `viewmodel-hand-web-1306` (old code 2.8 / 3.7 / 4.1 mm).
+
+## Open (after M20)
+- A thin grip-panel edge still shows through a crease on the back of the firing hand (rifleA,
+  Odin), and on rifleA's index knuckle.
 - Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges).
 - Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
 - Support thumb wraps vertically around the fore-end instead of lying along it.

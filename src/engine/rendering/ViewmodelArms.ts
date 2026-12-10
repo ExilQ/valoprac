@@ -16,6 +16,9 @@ export interface GripSpec {
  toward:[number,number,number];
  /** Half thickness of the held part (metres). */
  radius:number;
+ /** 13.06: how far (metres) the whole hand sits further down `axis`, wrist and elbow with it. Under a
+  * deep receiver or a high stock the web of the hand otherwise met the receiver's corner and the stock. */
+ drop?:number;
  /** Finger wrap angles (degrees): the knuckle angle, past the palm, and the tip angle the
   * curl was authored for on a round part of `radius`. Since 13.06 fingers curl a fixed
   * length along the measured surface, so only the knuckle angle places them. */
@@ -82,7 +85,8 @@ const PARITY_DIRECTIONS=[new T.Vector3(.31,.88,.36),new T.Vector3(-.8,.1,.55),ne
 // right side, thumb along its left side (a C-hold seen in most modern shooters).
 const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
  rifleA:[
-  {center:[0,-.1,.104],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,wrap:[58,232],wrist:[.044,-.15,.172],elbow:[.11,-.36,.42],trigger:[.009,-.066,.024],thumb:{along:-.05,
+  {center:[0,-.1,.104],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,drop:.005,wrap:[58,232],wrist:[.044,-.15,.172],elbow:[.11,-.36,.42],trigger:[.009,-.066,.024],
+   thumb:{along:-.05,
     turn:[-35,-150]}},
   {center:[0,.003,-.262],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.031,wrap:[52,205],wrist:[-.03,-.072,-.19],elbow:[-.34,-.3,.14],thumb:{along:-.03,turn:[-28,-118]}},
  ],
@@ -147,7 +151,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  const castSides=[...castMaterials].map(m=>[m,m.side] as const);for(const m of castMaterials)m.side=T.DoubleSide;
  (grips??GRIPS[kind]??GRIPS.rifleA!).forEach((spec,hand)=>{
   const support=hand===1;
-  const axis=v(spec.axis).normalize(),center=v(spec.center);
+  const axis=v(spec.axis).normalize(),center=v(spec.center).addScaledVector(axis,spec.drop??0);
   const side=v(spec.side).addScaledVector(axis,-v(spec.side).dot(axis)).normalize();
   const toward=v(spec.toward);toward.addScaledVector(side,-toward.dot(side)).addScaledVector(axis,-toward.dot(axis)).normalize();
   const around=(along:number,degrees:number,distance:number)=>{const a=T.MathUtils.degToRad(degrees);
@@ -250,7 +254,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    if(hit)seat=Math.max(seat,seatFrom-hit.distance);}
   const seated=seat+PALM_HALF_THICKNESS+PALM_CLEARANCE>palmLift;
   if(seated)palmLift=seat+PALM_HALF_THICKNESS+PALM_CLEARANCE;
-  const elbow=v(spec.elbow),wristAt=v(spec.wrist),palmAt=center.clone().addScaledVector(side,palmLift);
+  const elbow=v(spec.elbow).addScaledVector(axis,spec.drop??0),wristAt=v(spec.wrist).addScaledVector(axis,spec.drop??0),palmAt=center.clone().addScaledVector(side,palmLift);
   const bones:T.Bone[]=[],addBone=(at:T.Vector3,p:T.Bone|null)=>{const b=new T.Bone();
     b.position.copy(at);
     if(p){const absolute=new T.Vector3();
