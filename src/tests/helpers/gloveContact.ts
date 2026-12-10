@@ -12,10 +12,11 @@ export function gunInsideFiringGlove(id:string,include:(part:T.Mesh)=>boolean,de
  return gunInsideGlove(id,include,depth,false);
 }
 
-/** Same as gunInsideFiringGlove, for the firing (`support` false) or support glove. */
-export function gunInsideGlove(id:string,include:(part:T.Mesh)=>boolean,depth:number,support:boolean){
+/** Same as gunInsideFiringGlove, for the firing (`support` false) or support glove,
+ * optionally at a point `action` (0..1) of the pump/bolt stroke. */
+export function gunInsideGlove(id:string,include:(part:T.Mesh)=>boolean,depth:number,support:boolean,action=0){
  const v=(LEGACY.includes(id)?createWeaponView:createArsenalView)(id as never,g=>g,m=>m);
- v.animate!(0,0,0,0,0);v.root.updateMatrixWorld(true);
+ v.animateAction?.(action);v.animate!(0,0,0,0,0);v.root.updateMatrixWorld(true);
  let glove:T.Mesh|undefined;
  v.root.traverse(o=>{
   if(!(o instanceof T.SkinnedMesh)||o.name.startsWith('support')!==support)return;

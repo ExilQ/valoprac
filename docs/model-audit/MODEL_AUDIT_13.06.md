@@ -266,10 +266,25 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
   nothing else inside either Operator glove.
 - Test: `viewmodel-operator-trigger-1306` (old code 4.6 mm).
 
-## Open (after M17)
+## M18 — Bolt rifle firing palm and the start of the bolt stroke
+
+- Checked: gun surface inside the Marshal firing glove at rest and through the bolt stroke
+  (0-1, finer steps over 0-0.1); side close-ups at rest, at 0.05 and with the fist on the knob.
+- Found: M14 skipped the palm seat for the hand that works the bolt, so the thumbhole grip's
+  side ran 7.9 mm through the back of the hand. Separately, at strokes 0.03-0.05 the middle
+  finger curled up into the grip (2.0 mm before, 5.6 mm once the palm was seated): the
+  hand began to rise toward the knob before the fingers had opened.
+- Fixed: the bolt hand's palm is seated like the others, and its knob target moves with the
+  seat (the fist on the knob is unchanged). The fingers open with a square-root ease, ahead
+  of the hand.
+- Result: Marshal firing glove 7.9 -> 0 mm at rest and 0 through the whole stroke; the
+  knob-pose checks (palm and fingers within 6 cm of the knob) still pass.
+- Test: `viewmodel-bolt-hand-seat-1306` (stroke 0, 0.03, 0.04, 0.05; old code 7.9 / 2.7 /
+  4.5 mm).
+
+## Open (after M18)
 - Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges).
 - Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
-- Marshal firing palm vs grip panel (bolt-knob hand keeps the old palm).
 - Firing-finger specks at the grip front (rifleA, Odin).
 - Support thumb wraps vertically around the fore-end instead of lying along it.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.

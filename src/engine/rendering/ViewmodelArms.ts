@@ -235,7 +235,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // A hand that closes on a bolt knob keeps the old palm: the fist is aligned on the grip centre.
   const seatRay=new T.Raycaster(),seatFrom=spec.radius+3*PALM_HALF_THICKNESS,seatDir=side.clone().transformDirection(parent.matrixWorld).negate();
   let seat=-Infinity;
-  if(!cupping&&!(action?.hand===hand&&action.at))for(const a of PALM_SEAT_ALONG)for(const t of PALM_SEAT_ACROSS){
+  if(!cupping)for(const a of PALM_SEAT_ALONG)for(const t of PALM_SEAT_ACROSS){
    seatRay.set(parent.localToWorld(center.clone().addScaledVector(axis,a).addScaledVector(toward,t).addScaledVector(side,seatFrom)),seatDir);seatRay.far=seatFrom;
    const hit=seatRay.intersectObjects(blockers,false).find(h=>!h.face||normal.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(seatDir)<0);
    if(hit)seat=Math.max(seat,seatFrom-hit.distance);}
@@ -375,7 +375,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const skeleton=new T.Skeleton(bones);
   skeletons.push(skeleton);
   body.bind(skeleton);
-  rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone(),grip:center.clone(),curl:side.clone().cross(toward).normalize()});
+  rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone(),grip:center.clone().addScaledVector(side,palmLift-spec.radius-.014),curl:side.clone().cross(toward).normalize()});
  });
  for(const [m,s] of castSides)m.side=s;
  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -402,8 +402,9 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    else{const reach=smooth(0,KNOB_REACH,actionAmount);
     // The fist closes around the knob (grip centre onto it), held `clear` off the
     // receiver, and swings out on the way so the thumb clears the stock.
+    // 13.06: the fingers open ahead of the hand (square-root ease) so they leave the grip before it rises.
     r.wrist.position.addScaledVector(new T.Vector3(...action.at).add(stroke).add(new T.Vector3(...(action.clear??[0,0,0]))).sub(r.grip),reach);
-    r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sin(Math.PI*reach);fist=reach;}
+    r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sqrt(Math.sin(Math.PI*reach));fist=reach;}
   }
   for(let j=0;j<r.finger.length;j++){r.finger[j].rotation.set(0,0,Math.sin(time*1.9+j*.3)*.006*(1-ads)*Math.min(1,speed+.2));
    // Fingers (and the thumb, the other way) open off the grip while the hand travels.
