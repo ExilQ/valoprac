@@ -317,11 +317,39 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
   The receiver-corner edges no longer cross the top of Odin's hand. All viewmodel tests pass.
 - Test: `viewmodel-hand-web-1306` (old code 2.8 / 3.7 / 4.1 mm).
 
-## Open (after M20)
-- A thin grip-panel edge still shows through a crease on the back of the firing hand (rifleA,
-  Odin), and on rifleA's index knuckle.
-- Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges).
-- Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
+## M21 — Hand mesh winding
+
+Checked: why the Stinger and Spectre support hands showed a flat slab and the firing hands
+showed specks of grip panel through creases, when ray casts found no gun part under the glove.
+
+Found: every first-person hand tube was wound inward. The loft rings turn clockwise about the
+tangent, and the old index order faced each triangle toward the tube's centre (558 of 572
+sleeve triangles; mesh and bone determinants were all +1, so nothing was mirrored). With
+back-face culling the renderer dropped the near wall of each finger, palm and sleeve and drew
+the far wall from inside: in a 6-direction ray grid, 100 % of first hits on the Stinger,
+rifleA and Odin gloves were back faces, and gun parts inside the near wall showed through.
+Hiding the static `batched` detail removed the slab, and drawing the gloves double-sided made
+the hands look solid. The knife hand (palm and finger lofts in `KnifeView`) had the same order.
+The third-person character parts were already wound outward (no back-face first hits).
+
+Fixed: the loft indices and both end caps in `ViewmodelArms` and `KnifeView` are wound outward;
+`computeVertexNormals` runs after, so shading follows. Gloves keep 0 open edges.
+
+Result: back-face first hits on the gloves of Stinger, rifleA, Odin and Classic fell from 100 %
+to 0–0.11 %, and the knife palm and fingers from 100 % to about one ray. Close-ups show solid,
+rounded hands: the Stinger support slab, the specks on the rifleA web and the crease shards on
+the Odin hand are gone. Penetration depths (double-sided probes) are unchanged. The probe page
+gained `hide=` and `ds=1` for this kind of check.
+
+Test: `viewmodel-glove-winding-1306` (gloves of rifleA, Operator, Sheriff, Classic, Stinger,
+Odin and Marshal, and the knife hand meshes, each under 1 % back-face first hits; all 8 cases
+fail on the old order).
+
+## Open (after M21)
+- Re-check the M20 items that were partly culling artifacts: grip-panel specks on the back of
+  the firing hand and the rifleA index knuckle; the palm-to-finger "flat plate" and dark creases.
+- Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges; geometric, unaffected
+  by M21).
 - Support thumb wraps vertically around the fore-end instead of lying along it.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: blade/handle proportions; karambit draw spin vs ring finger.

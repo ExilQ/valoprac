@@ -209,9 +209,10 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       for(let j=0;j<n;j++){const c=Math.cos(j/n*Math.PI*2),s=Math.sin(j/n*Math.PI*2);
         position.push(p.x+(w.x*c*a+u.x*s*b),p.y+(w.y*c*a+u.y*s*b),p.z+(w.z*c*a+u.z*s*b));
         const m=w.clone().multiplyScalar(c*b).addScaledVector(u,s*a).normalize();normal.push(m.x,m.y,m.z);}});
-    for(let r=0;r<pts.length-1;r++)for(let j=0;j<n;j++){const a=r*n+j,b=r*n+(j+1)%n;index.push(a,b,a+n,b,b+n,a+n);}
-    for(let j=1;j<n-1;j++)index.push(0,j+1,j);
-    if(!dome){const e=(pts.length-1)*n;for(let j=1;j<n-1;j++)index.push(e,e+j,e+j+1);}
+    // 13.06: wound outward (see ViewmodelArms' loft); the old order faced the tube inward.
+    for(let r=0;r<pts.length-1;r++)for(let j=0;j<n;j++){const a=r*n+j,b=r*n+(j+1)%n;index.push(a,a+n,b,b,a+n,b+n);}
+    for(let j=1;j<n-1;j++)index.push(0,j,j+1);
+    if(!dome){const e=(pts.length-1)*n;for(let j=1;j<n-1;j++)index.push(e,e+j+1,e+j);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));
     g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setIndex(index);
     const o=mesh(g,glove,parent);o.userData.path=points.map(p=>p.clone());return o;};

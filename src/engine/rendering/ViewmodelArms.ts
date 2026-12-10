@@ -295,8 +295,11 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
       const [b0,b1,t]=bonePairs[r];
       if(b0===b1)skinIndices.push(b0,0,0,0),skinWeights.push(1,0,0,0);else skinIndices.push(b0,b1,0,0),skinWeights.push(1-t,t,0,0);}
    }
-   for(let r=0;r<points.length-1;r++)for(let j=0;j<n;j++){const a=start+r*n+j,b=start+r*n+(j+1)%n,c=a+n,d=b+n;indices.push(a,b,c,b,d,c);}
-   for(let j=1;j<n-1;j++){indices.push(start,start+j+1,start+j);const last=start+(points.length-1)*n;indices.push(last,last+j,last+j+1);}
+   // 13.06: wound outward. The rings turn clockwise about the tangent, so the old
+   // order faced every tube inward: the renderer culled the near wall and drew the far
+   // one from inside, and gun parts inside a hand's near wall showed through it.
+   for(let r=0;r<points.length-1;r++)for(let j=0;j<n;j++){const a=start+r*n+j,b=start+r*n+(j+1)%n,c=a+n,d=b+n;indices.push(a,c,b,b,c,d);}
+   for(let j=1;j<n-1;j++){indices.push(start,start+j,start+j+1);const last=start+(points.length-1)*n;indices.push(last,last+j+1,last+j);}
    const previous=groups[groups.length-1],count=indices.length-indexStart;
    if(previous&&previous.materialIndex===materialIndex&&previous.start+previous.count===indexStart)previous.count+=count;
    else groups.push({start:indexStart,count,materialIndex});

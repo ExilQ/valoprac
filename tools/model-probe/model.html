@@ -23,6 +23,8 @@ const t=+(q.get('t')||0),ads=+(q.get('ads')||0),reload=+(q.get('reload')||0),equ
 poseViewmodel(id,ads,kick,equip,reload,t,0,0,0,v.root);if(q.get('phase'))v.animateAction?.(+q.get('phase'));v.animate?.(t,0,reload,kick,ads);
 if(id==='knife'&&q.get('atk'))v.animate(t,0,{kind:q.get('atk'),phase:+q.get('ph'),combo:+(q.get('combo')||0)},+(q.get('draw')||0));
 if(q.get('hands'))v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false;});
+if(q.get('hide')){const hs=q.get('hide').split(',');v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&hs.some(h=>(o.name||'?').startsWith(h)||o.parent?.name===h))o.visible=false;});}
+if(q.get('ds'))v.root.traverse(o=>{if(o.isSkinnedMesh)for(const m of [].concat(o.material))m.side=2;});
 if(q.get('game'))v.magazine.position.y=(q.get('game')==='old'?-0.06:v.magazine.position.y)-reload*0.18;
 if(q.get('env')){const pm=new T.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04,.1,100,{size:+(q.get('envs')||64)}).texture;scene.environmentIntensity=+(q.get('envi')||VIEWMODEL_LIGHTS.environment);}
 if(q.get('min'))new SimpleMaterialSwap({metalLift:+(q.get('lift')||0)}).apply([scene],true);

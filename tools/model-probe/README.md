@@ -20,6 +20,9 @@ Main query parameters:
 - Pose: `equip` (0 = rest, 1 = start of the draw), `reload` (0..1), `ads`, `kick`,
   `phase` (pump/bolt action), knife `atk=slash|stab`, `ph`, `combo`, `draw`.
 - `game=1` applies the renderer's magazine rule; `hands=1` hides the gun.
+- `hide=a,b` hides gun meshes whose name starts with `a` (or whose parent group is `a`, e.g.
+  `magazine`, `action`, `sights`, `batched`); `ds=1` draws the gloves double-sided (a mesh that looks
+  different with it has faces wound the wrong way).
 - Lighting: `tm` (Neutral tone mapping exposure), `env`/`envs`/`envi` (environment map),
   `min=1` with `lift` (Minimum preset Lambert swap), `hemi`/`ground`, `fill`/`fillc`, `bg`.
 
