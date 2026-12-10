@@ -67,6 +67,8 @@ const PALM_SEAT_ALONG=[-.036,-.018,0,.018,.036],PALM_SEAT_ACROSS=[-.012,0,.012],
 const TRIGGER_PAD_STEPS=[.001,.002,.003,.004,.005,.006,.007,.008,.009,.01,.012];
 /** How far a seated (or cupping) palm ends above the knuckle line, so its edge clears the part too. */
 const PALM_END_LIFT=.007;
+/** 13.06: how far (metres, down the grip) the trigger finger's middle joint may drop to clear the receiver. */
+const INDEX_DROP_STEPS=[.001,.002,.003,.004,.005,.006,.008,.01];
 /** Thumb base segments longer than this get a middle ring (metres). */
 const THUMB_BASE_SPLIT=.066;
 /** Most a finger's clearance is stretched on a slanted face (1 / this). */
@@ -221,6 +223,13 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    for(const [c,rr] of [[from.clone().lerp(to,.5),r],[to,r],[to.clone().addScaledVector(dir,r*.6),r*.8]] as [T.Vector3,number][]){if(insidePart(c))return true;
     for(let k=0;k<8;k++){const a=k/8*Math.PI*2;if(insidePart(c.clone().addScaledVector(u,Math.cos(a)*rr*.95).addScaledVector(w,Math.sin(a)*rr*.95)))return true;}}
    return false;};
+  // The top of the index finger's first two segments (up the grip from the tube
+  // centre): knuckle-middle and the first half of middle-pad. The pad's own contact
+  // with the blade is padBlocked's job.
+  const indexBlocked=(knuckle:T.Vector3,middle:T.Vector3,pad:T.Vector3,r:number)=>{
+   for(const [from,to,ts] of [[knuckle,middle,[.25,.5,.75,1]],[middle,pad,[.25,.5]]] as [T.Vector3,T.Vector3,number[]][])
+    for(const t of ts)if(insidePart(from.clone().lerp(to,t).addScaledVector(axis,-r*.95)))return true;
+   return false;};
   // 13.06: a cupping palm rests on the firing hand's fingertips instead of
   // sitting at a fixed distance from the grip (they poked 10 mm into it).
   let palmLift=spec.radius+.014;
@@ -334,6 +343,10 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     const middle=knuckle.clone().lerp(tip,.55).addScaledVector(side,.012);
     const pad=[tip.clone().addScaledVector(side,.006),tip.clone().add(new T.Vector3(-.004,-.006,.004))];
     radii=[[.0106,.0102],[.01,.0095],[.0091,.0086],[.0079,.0075]];
+    // 13.06: under a deep receiver the straight first joint rode 2-4 mm up into the
+    // receiver's underside; the middle joint drops down the grip until the finger is clear.
+    if(indexBlocked(knuckle,middle,pad[0],radii[1][0]))for(const k of INDEX_DROP_STEPS){const lower=middle.clone().addScaledVector(axis,k);
+     if(!indexBlocked(knuckle,lower,pad[0],radii[1][0])){middle.copy(lower);break;}}
     points=[knuckle,middle,...pad];
     // 13.06: the pad lies across the trigger's front face. Centred on the trigger
     // point, the blade ran 4-5 mm into the fingertip; the pad moves toward the muzzle

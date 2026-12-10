@@ -282,12 +282,32 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
 - Test: `viewmodel-bolt-hand-seat-1306` (stroke 0, 0.03, 0.04, 0.05; old code 7.9 / 2.7 /
   4.5 mm).
 
-## Open (after M18)
+## M19 — Action stroke clipping, and the trigger finger under the receiver
+
+- Checked: gun surface inside both gloves at action stroke 0, 0.25, 0.5, 0.75 and 1 on 18
+  guns. The draw racks the action (slide, charging handle, pump, bolt) with this stroke;
+  the rest of the draw moves gun and arms together. Glove vertices inside gun parts by bone
+  on rifleA, Odin and Judge; side close-ups of the index finger.
+- Found: the action stroke adds no clipping on any gun; the depth is the same from 0 to 1
+  (the Marshal bolt hand is covered by M18). The firing-hand residuals at rest come from two
+  places. The trigger finger's straight first joint rose from the knuckle to the trigger
+  point and rode into the receiver's underside (rifleA 2.4 mm, Odin 4.4 mm). On Odin the
+  trigger point sat only 8 mm below its deep receiver, so the fingertip grazed it too. The
+  web of the hand also presses into the stock and receiver corner (Odin 4.0, rifleA 4.9,
+  Judge 4.6 mm), which is left open below.
+- Fixed: when the top of the index finger's first segments is inside a part, the middle
+  joint drops down the grip (up to 10 mm) until it is clear. Long guns put the trigger point
+  at least 16 mm below the receiver's underside (this changes only Odin).
+- Result: index finger segments inside the gun: rifleA 2.4 -> 0, Odin 4.4 -> 0 mm; Ares,
+  Judge, Bulldog, Guardian and rifleB stay 0.
+- Test: `viewmodel-index-clearance-1306` (7 guns; old code fails on rifleA and Odin).
+
+## Open (after M19)
+- Web of the firing hand vs stock and receiver corner: Odin 4.0, rifleA 4.9, Judge 4.6 mm.
+- A grip-panel speck shows on rifleA's index knuckle.
 - Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges).
 - Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
-- Firing-finger specks at the grip front (rifleA, Odin).
 - Support thumb wraps vertically around the fore-end instead of lying along it.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
-- Clipping during the draw.
 - Knife: blade/handle proportions; karambit draw spin vs ring finger.
 - World metal on Minimum (same Lambert darkening as M12, not checked).

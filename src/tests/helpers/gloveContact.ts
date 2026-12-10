@@ -41,3 +41,27 @@ export function gunInsideGlove(id:string,include:(part:T.Mesh)=>boolean,depth:nu
  });
  return {deep,worst};
 }
+
+/** Vertices of the firing glove skinned to `bones` (mostly) that lie inside a gun part
+ * (3-ray parity against that part) deeper than `depth`. */
+export function fingerInsideGun(id:string,bones:number[],depth:number){
+ const v=(LEGACY.includes(id)?createWeaponView:createArsenalView)(id as never,g=>g,m=>m);
+ v.animate!(0,0,0,0,0);v.root.updateMatrixWorld(true);
+ const parts:T.Mesh[]=[];v.root.traverseVisible(o=>{if(o instanceof T.Mesh&&!(o instanceof T.SkinnedMesh))parts.push(o);});
+ for(const m of parts)for(const mm of ([] as T.Material[]).concat(m.material))mm.side=T.DoubleSide;
+ const tris=new Map<T.Mesh,T.Triangle[]>();
+ for(const m of parts){const pos=m.geometry.attributes.position,ix=m.geometry.index,n=ix?ix.count:pos.count,list:T.Triangle[]=[];
+  const at=(k:number)=>new T.Vector3().fromBufferAttribute(pos,ix?ix.getX(k):k).applyMatrix4(m.matrixWorld);
+  for(let t=0;t<n;t+=3)list.push(new T.Triangle(at(t),at(t+1),at(t+2)));tris.set(m,list);}
+ const ray=new T.Raycaster(),c=new T.Vector3();let deep=0,worst=0;
+ v.root.traverse(o=>{
+  if(!(o instanceof T.SkinnedMesh)||o.name.startsWith('support'))return;
+  const g=o.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+  for(let i=0;i<p.count;i++){if(!bones.includes(sw.getX(i)>=.5?si.getX(i):si.getY(i)))continue;
+   const w=o.getVertexPosition(i,new T.Vector3()).applyMatrix4(o.matrixWorld);
+   for(const m of parts){if(DIRS.filter(d=>{ray.set(w,d);return ray.intersectObject(m,false).length%2===1;}).length<2)continue;
+    let near=Infinity;for(const tr of tris.get(m)!){tr.closestPointToPoint(w,c);near=Math.min(near,c.distanceTo(w));}
+    worst=Math.max(worst,near);if(near>depth)deep++;break;}}
+ });
+ return {deep,worst};
+}

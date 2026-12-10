@@ -106,6 +106,9 @@ export function arsenalHip(id:ArsenalId){
 }
 
 /** Hand placement derived from the layout (same conventions as ViewmodelArms GRIPS). */
+/** 13.06: the trigger pad sits at least this far (metres) below the receiver's underside, so on the
+ * deepest receiver the fingertip rests on the blade instead of riding up into the receiver. */
+const TRIGGER_BELOW_RECEIVER=.016;
 /** Folded bipod leg radius and how far ahead of the fore-end its feet reach (metres). */
 const BIPOD_LEG_R=.0042,BIPOD_REACH=.11;
 export function arsenalGrips(id:ArsenalId):[GripSpec,GripSpec]{
@@ -120,7 +123,8 @@ export function arsenalGrips(id:ArsenalId):[GripSpec,GripSpec]{
  const g=l.grip,[front,back,top,bottom]=l.foreEnd,mid=(front+back)/2,midY=(top+bottom)/2,half=(top-bottom)/2;
  const supportZ=l.action==='pump'?mid+.02:mid;
  return [
-  {center:[0,-.1,g+.034],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,wrap:[58,232],wrist:[.044,-.15,g+.102],elbow:[.11,-.36,g+.35],trigger:[.009,-.066,g-.046],thumb:{along:-.05,
+  {center:[0,-.1,g+.034],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,wrap:[58,232],wrist:[.044,-.15,g+.102],elbow:[.11,-.36,g+.35],
+   trigger:[.009,Math.min(-.066,l.receiver[3]-TRIGGER_BELOW_RECEIVER),g-.046],thumb:{along:-.05,
     turn:[-35,-150]}},
   {center:[0,midY,supportZ],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:half+.008,wrap:[52,205],wrist:[-.03,bottom-.045,supportZ+.072],elbow:[-.34,-.3,supportZ+.4],thumb:{along:-.03,
     turn:[-28,-118]}},
