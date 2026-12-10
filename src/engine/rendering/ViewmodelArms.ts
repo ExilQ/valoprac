@@ -234,7 +234,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // A hand that closes on a bolt knob keeps the old palm: the fist is aligned on the grip centre.
   const seatRay=new T.Raycaster(),seatFrom=spec.radius+3*PALM_HALF_THICKNESS,seatDir=side.clone().transformDirection(parent.matrixWorld).negate();
   let seat=-Infinity;
-  if(!support&&!(action?.hand===hand&&action.at))for(const a of PALM_SEAT_ALONG)for(const t of PALM_SEAT_ACROSS){
+  if(!cupping&&!(action?.hand===hand&&action.at))for(const a of PALM_SEAT_ALONG)for(const t of PALM_SEAT_ACROSS){
    seatRay.set(parent.localToWorld(center.clone().addScaledVector(axis,a).addScaledVector(toward,t).addScaledVector(side,seatFrom)),seatDir);seatRay.far=seatFrom;
    const hit=seatRay.intersectObjects(blockers,false).find(h=>!h.face||normal.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(seatDir)<0);
    if(hit)seat=Math.max(seat,seatFrom-hit.distance);}

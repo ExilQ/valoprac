@@ -234,9 +234,27 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
 - Test: viewmodel-trigger-pad-1306 (6 guns; old code fails all with 4.0–5.2 mm). The
   glove-contact measurement moved to src/tests/helpers/gloveContact.ts (shared with M14).
 
-## Open (after M15)
+## M16 — Support hand against the fore-end
+
+- Checked: gun surface inside the support glove at rest on 20 guns (3-ray parity, depth to
+  the glove), orbit close-ups of the support hand on rifleA, Bulldog, Stinger, Guardian,
+  Odin and Ares.
+- Found: the support palm sat at a fixed distance from the fore-end axis. Rails and edges
+  came 4-9 mm into the hand (rifleA 8.9, Stinger 8.0, Spectre 6.0, Operator 4.8 mm), and the
+  folded bipod of Odin and Ares ran back under the fore-end, through the support palm and
+  fingers (13.7 / 12.9 mm).
+- Fixed: the M14 palm seat now also applies to the support hand when it does not cup; the
+  bipod legs fold forward under the barrel shroud, ending about 11 cm ahead of the fore-end.
+- Result: Odin, Ares, Operator, Judge, Bulldog, Guardian, Warden, Bucky, Outlaw 0 mm;
+  rifleA 1.6, Marshal 1.3, Spectre 3.1, Stinger 4.2, Sheriff 2.6 mm; pistols 0. The support
+  glove inside the gun stays 0 except Stinger's magazine (1.3 %, pre-existing), Spectre 0.4 %
+  and Sheriff 0.1 %.
+- Test: `viewmodel-support-seat-1306` (Odin, Ares, rifleA, Operator, Judge, Bulldog,
+  Guardian; old code 3.5-12.9 mm).
+
+## Open (after M16)
 - Operator index pad: in a detail beside the trigger (5.8 mm) with the guard in front.
-- Odin support hand vs fore-end detail (13.7 mm); check other wide fore-ends.
+- Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges).
 - Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
 - Marshal firing palm vs grip panel (bolt-knob hand keeps the old palm).
 - Firing-finger specks at the grip front (rifleA, Odin).

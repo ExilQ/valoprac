@@ -9,11 +9,16 @@ const BARYCENTRIC=[[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/
 /** Points on the gun's surface (parts `include` accepts) inside the firing glove at rest:
  * 3-ray parity against the posed glove, depth to the glove's nearest triangle. */
 export function gunInsideFiringGlove(id:string,include:(part:T.Mesh)=>boolean,depth:number){
+ return gunInsideGlove(id,include,depth,false);
+}
+
+/** Same as gunInsideFiringGlove, for the firing (`support` false) or support glove. */
+export function gunInsideGlove(id:string,include:(part:T.Mesh)=>boolean,depth:number,support:boolean){
  const v=(LEGACY.includes(id)?createWeaponView:createArsenalView)(id as never,g=>g,m=>m);
  v.animate!(0,0,0,0,0);v.root.updateMatrixWorld(true);
  let glove:T.Mesh|undefined;
  v.root.traverse(o=>{
-  if(!(o instanceof T.SkinnedMesh)||o.name.startsWith('support'))return;
+  if(!(o instanceof T.SkinnedMesh)||o.name.startsWith('support')!==support)return;
   const p=o.geometry.attributes.position,a=new Float32Array(p.count*3),w=new T.Vector3();
   for(let i=0;i<p.count;i++){o.getVertexPosition(i,w).applyMatrix4(o.matrixWorld);a.set([w.x,w.y,w.z],i*3);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setIndex(o.geometry.index);g.computeBoundingBox();

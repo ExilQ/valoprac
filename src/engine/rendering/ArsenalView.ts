@@ -106,6 +106,8 @@ export function arsenalHip(id:ArsenalId){
 }
 
 /** Hand placement derived from the layout (same conventions as ViewmodelArms GRIPS). */
+/** Folded bipod leg radius and how far ahead of the fore-end its feet reach (metres). */
+const BIPOD_LEG_R=.0042,BIPOD_REACH=.11;
 export function arsenalGrips(id:ArsenalId):[GripSpec,GripSpec]{
  const l=LAYOUTS[id].layout;
  if(l.type==='pistol'){const g=l.grip;
@@ -318,8 +320,13 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   }
   if(layout.carry&&layout.shroud){const s=layout.shroud,ty=by+s.r;for(const z of [s.from-.03,s.from-.13])block(.01,ty-.004,ty+.03,z-.005,z+.005,dark,root,.002);tube(.0075,s.from-.024,s.from-.136,
     ty+.034,polymer,root,0,12);}
-  if(layout.bipod){block(.032,fbt-.012,fbt+.002,ff+.006,ff+.036,dark,root,.003);for(const x of [-.012,.012]){tube(.0042,ff+.03,ff+.16,fbt-.012,metal,root,x,8);box(.012,.008,.014,x,fbt-.013,ff+.165,
-    rubber);}}
+  // 13.06: the bipod folds forward under the barrel shroud. Folded back under the
+  // fore-end, its legs ran through the support hand's palm and fingers (13.7 mm).
+  if(layout.bipod){block(.032,fbt-.012,fbt+.002,ff+.006,ff+.036,dark,root,.003);
+   const hinge=new T.Vector3(0,fbt-.008,ff+.026),foot=new T.Vector3(0,by-(layout.shroud?.r??.016)-BIPOD_LEG_R-.0008,ff-BIPOD_REACH);
+   const leg=foot.clone().sub(hinge);
+   for(const x of [-.012,.012]){const o=tube(BIPOD_LEG_R,hinge.z,foot.z,(hinge.y+foot.y)/2,metal,root,x,8);o.scale.y=leg.length()/(hinge.z-foot.z);
+    o.rotation.x=Math.atan2(-leg.z,-leg.y);box(.012,.008,.014,x,foot.y,foot.z-.006,rubber);}}
   // Pistol grip with finger swells and a textured panel, then the trigger guard.
   profile([[g-.004,rbt+.004],[g+.045,rbt+.002],[g+.05,rbt-.02],[g+.074,rbt-.1],[g+.05,rbt-.114],[g+.014,rbt-.106],[g+.01,rbt-.09],[g+.002,rbt-.074],[g+.002,rbt-.058],[g-.006,rbt-.042],[g-.008,
     rbt-.026],[g-.012,rbt-.012]],.034,polymer);
