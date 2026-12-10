@@ -217,8 +217,25 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
   - the palm end shows as a flat plate between the palm and the finger roots (design);
   - Marshal firing palm still meets the grip panel (≈8 mm), see above.
 
-## Open (after M14)
-- Index fingertip vs trigger blade (4–5 mm), most guns.
+## M15 — Index fingertip on the trigger
+- Checked: trigger points inside the firing glove (gunin) and index bones inside any
+  part (recpen at rest) for all 20 guns; close-ups from the front-left, below.
+- Found: the index tip ring was centred on the trigger point, inside the 8 mm blade:
+  4.0–5.4 mm of blade in the fingertip on 18 of 20 guns. The old inside test (tube
+  centre and six axis offsets) missed the thin blade on most guns.
+- Fixed (ViewmodelArms): `padBlocked` samples the last segment and the tip dome at
+  8 turns each; when the pad is inside a part it moves toward the muzzle in 1 mm steps
+  (middle ring half as far) to the first clear spot, and stays put when none is clear
+  (Operator: the pad sits in a detail beside its trigger, and moving it only pushed it
+  into the trigger guard, 5.8 → 9.4 mm).
+- Result: trigger blade in the fingertip ≤ 1.5 mm on all guns but Operator; index
+  bones inside any part fell on 15 guns (rifleA 2.8 → 1.6 mm, Sheriff 2.9 → 0.7, pistols
+  2.3 → 0). Close-ups show the pad against the blade's front face.
+- Test: viewmodel-trigger-pad-1306 (6 guns; old code fails all with 4.0–5.2 mm). The
+  glove-contact measurement moved to src/tests/helpers/gloveContact.ts (shared with M14).
+
+## Open (after M15)
+- Operator index pad: in a detail beside the trigger (5.8 mm) with the guard in front.
 - Odin support hand vs fore-end detail (13.7 mm); check other wide fore-ends.
 - Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
 - Marshal firing palm vs grip panel (bolt-knob hand keeps the old palm).

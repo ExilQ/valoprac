@@ -63,6 +63,8 @@ const PALM_HALF_LENGTH=.045,PALM_HALF_WIDTH=.042,PALM_HALF_THICKNESS=.021;
 /** Palm footprint samples (metres from the grip centre): along the held part, and
  * across it toward the fingers (negative = toward the wrist), and the palm's gap. */
 const PALM_SEAT_ALONG=[-.036,-.018,0,.018,.036],PALM_SEAT_ACROSS=[-.012,0,.012],PALM_CLEARANCE=.0015;
+/** Steps (metres toward the muzzle) tried for an index pad that is inside the trigger. */
+const TRIGGER_PAD_STEPS=[.001,.002,.003,.004,.005,.006,.007,.008,.009,.01,.012];
 /** How far a seated (or cupping) palm ends above the knuckle line, so its edge clears the part too. */
 const PALM_END_LIFT=.007;
 /** Thumb base segments longer than this get a middle ring (metres). */
@@ -213,6 +215,11 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    for(let i=0;i<points.length;i++)for(const s of i<points.length-1?[0,.5]:[0]){const c=points[i].clone().lerp(points[Math.min(i+1,points.length-1)],s),r=radii[i][0];
     for(const o of [[0,0,0],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]])if(insidePart(c.clone().add(new T.Vector3(...o))))return true;}
    return false;};
+  // The trigger pad: rings round the last segment and the dome past it, at 8 turns each.
+  const padBlocked=(from:T.Vector3,to:T.Vector3,r:number)=>{const dir=to.clone().sub(from).normalize(),u=new T.Vector3().crossVectors(dir,Math.abs(dir.y)<.9?new T.Vector3(0,1,0):new T.Vector3(1,0,0)).normalize(),w=new T.Vector3().crossVectors(dir,u);
+   for(const [c,rr] of [[from.clone().lerp(to,.5),r],[to,r],[to.clone().addScaledVector(dir,r*.6),r*.8]] as [T.Vector3,number][]){if(insidePart(c))return true;
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;if(insidePart(c.clone().addScaledVector(u,Math.cos(a)*rr*.95).addScaledVector(w,Math.sin(a)*rr*.95)))return true;}}
+   return false;};
   // 13.06: a cupping palm rests on the firing hand's fingertips instead of
   // sitting at a fixed distance from the grip (they poked 10 mm into it).
   let palmLift=spec.radius+.014;
@@ -324,7 +331,14 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     // Index finger on the trigger: straight first joint, curled pad on the blade.
     const tip=v(spec.trigger),knuckle=knuckles[0];
     const middle=knuckle.clone().lerp(tip,.55).addScaledVector(side,.012);
-    points=[knuckle,middle,tip.clone().addScaledVector(side,.006),tip.clone().add(new T.Vector3(-.004,-.006,.004))];radii=[[.0106,.0102],[.01,.0095],[.0091,.0086],[.0079,.0075]];
+    const pad=[tip.clone().addScaledVector(side,.006),tip.clone().add(new T.Vector3(-.004,-.006,.004))];
+    radii=[[.0106,.0102],[.01,.0095],[.0091,.0086],[.0079,.0075]];
+    points=[knuckle,middle,...pad];
+    // 13.06: the pad lies across the trigger's front face. Centred on the trigger
+    // point, the blade ran 4-5 mm into the fingertip; the pad moves toward the muzzle
+    // (the middle ring half as far) to the first clear spot. With none, it stays.
+    if(padBlocked(pad[0],pad[1],radii[3][0]))for(const k of TRIGGER_PAD_STEPS){const moved=[pad[0].clone().addScaledVector(toward,k/2),pad[1].clone().addScaledVector(toward,k)];
+     if(!padBlocked(moved[0],moved[1],radii[3][0])){points=[knuckle,middle,...moved];break;}}
    }else{
     // 13.06: rings placed on the surface between the joints too; the tube drawn
     // straight between joints cut handguard ribs, vents and grip corners.
