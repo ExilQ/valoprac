@@ -60,6 +60,11 @@ export const FINGERTIP_DOME=[.4,.8,1.15,1.45];
 const FINGER_CURL_LENGTH=.11,THUMB_CURL_LENGTH=.072,FINGER_CLEARANCE=.0096,CURL_STEP=4;
 /** Palm footprint around its centre (metres): along the held part, across it, and its half thickness. */
 const PALM_HALF_LENGTH=.045,PALM_HALF_WIDTH=.042,PALM_HALF_THICKNESS=.021;
+/** Palm footprint samples (metres from the grip centre): along the held part, and
+ * across it toward the fingers (negative = toward the wrist), and the palm's gap. */
+const PALM_SEAT_ALONG=[-.036,-.018,0,.018,.036],PALM_SEAT_ACROSS=[-.012,0,.012],PALM_CLEARANCE=.0015;
+/** How far a seated (or cupping) palm ends above the knuckle line, so its edge clears the part too. */
+const PALM_END_LIFT=.007;
 /** Thumb base segments longer than this get a middle ring (metres). */
 const THUMB_BASE_SPLIT=.066;
 /** Most a finger's clearance is stretched on a slanted face (1 / this). */
@@ -213,6 +218,21 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   let palmLift=spec.radius+.014;
   for(const s of handSpheres){const o=s.center.clone().sub(center),out=o.dot(side);
    if(out>0&&Math.abs(o.dot(axis))<PALM_HALF_LENGTH+s.radius&&Math.abs(o.dot(toward))<PALM_HALF_WIDTH+s.radius)palmLift=Math.max(palmLift,out+s.radius+PALM_HALF_THICKNESS);}
+  const cupping=palmLift>spec.radius+.014;
+  // 13.06: the firing palm rests on the grip's real surface over its footprint.
+  // Set at a fixed distance from the grip axis, the palm slab (turned between the
+  // side and the back strap) let the side panels of flat grips come 7-11 mm through
+  // the back of the hand. Rays from outside the palm, along -side, find the highest
+  // front face under it. (The support palm keeps its own placement.)
+  // A hand that closes on a bolt knob keeps the old palm: the fist is aligned on the grip centre.
+  const seatRay=new T.Raycaster(),seatFrom=spec.radius+3*PALM_HALF_THICKNESS,seatDir=side.clone().transformDirection(parent.matrixWorld).negate();
+  let seat=-Infinity;
+  if(!support&&!(action?.hand===hand&&action.at))for(const a of PALM_SEAT_ALONG)for(const t of PALM_SEAT_ACROSS){
+   seatRay.set(parent.localToWorld(center.clone().addScaledVector(axis,a).addScaledVector(toward,t).addScaledVector(side,seatFrom)),seatDir);seatRay.far=seatFrom;
+   const hit=seatRay.intersectObjects(blockers,false).find(h=>!h.face||normal.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(seatDir)<0);
+   if(hit)seat=Math.max(seat,seatFrom-hit.distance);}
+  const seated=seat+PALM_HALF_THICKNESS+PALM_CLEARANCE>palmLift;
+  if(seated)palmLift=seat+PALM_HALF_THICKNESS+PALM_CLEARANCE;
   const elbow=v(spec.elbow),wristAt=v(spec.wrist),palmAt=center.clone().addScaledVector(side,palmLift);
   const bones:T.Bone[]=[],addBone=(at:T.Vector3,p:T.Bone|null)=>{const b=new T.Bone();
     b.position.copy(at);
@@ -268,12 +288,11 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // the palm (it ended at the wrist and showed as a dark elliptical lid).
   loft([at(.76),at(.8),at(.88),at(.93),wristAt,wristAt.clone().lerp(palmAt,.35)],[[.034,.037],[.035,.038],[.031,.034],[.024,.027],[.021,.022],[.012,.011]],[0,0,1,1,1,1],1);
   // Palm: wrist to the knuckle line, flattened across the palm normal.
-  const cupping=palmLift>spec.radius+.014;
   const knuckles=[0,1,2,3].map(f=>onSurface((f-1.5)*.0198,spec.wrap[0],.013));
   const knuckleMid=knuckles[1].clone().add(knuckles[2]).multiplyScalar(.5);
   // A cupping palm ends above the knuckle line so its own half thickness clears
   // the firing fingers under it (the knuckles keep their finger's clearance).
-  const palmEnd=cupping?knuckleMid.clone().addScaledVector(knuckleMid.clone().sub(center).projectOnPlane(axis).normalize(),.007):knuckleMid;
+  const palmEnd=cupping||seated?knuckleMid.clone().addScaledVector(knuckleMid.clone().sub(center).projectOnPlane(axis).normalize(),PALM_END_LIFT):knuckleMid;
   // 12.63: the palm starts inside the glove cuff (and narrower than it). It used
   // to start exactly where the cuff ended, with a differently oriented ellipse,
   // so its end cap showed as a dark lid on the back of the wrist.

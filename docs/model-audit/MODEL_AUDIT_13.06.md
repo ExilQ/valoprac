@@ -189,15 +189,39 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
 - Result: 0 % for every gun at every pose except spectre ≤1.1 % / 8 mm and stinger 1.9 % at pose .2 (both near the rest overlap). Renders: rifle fingers open below the receiver, pistol hand under the grip catching the magazine.
 - Test: src/tests/viewmodel-reload-hand-1306.test.ts (rifleA, bulldog, marshal, frenzy, bandit at pose .5 and 1: < 2 %; old code 12–15 %).
 
-## Open (handoff, after M13)
-- In progress, not fixed: on rifleA, rifleB, Guardian and Odin the grip's side panel shows
-  through the back of the firing hand as dark shards (orbit 90 close-ups,
-  `id=rifleA&view=o&orbit=90,10,.32&at=0,-.06,.05`). The palm sits `palmLift`
-  (spec.radius + .014) from the grip centre along `side`; the arsenal rifle grip radius
-  is .027 while the grip's real half-width may be larger. Check the grip mesh's
-  half-width against the palm's inner surface in `ViewmodelArms.ts` (palmLift,
-  PALM_HALF_*) and `ArsenalView.ts` (`arsenalGrips`). The fpen probe gives the firing
-  glove's share inside the gun per bone (about 1–2 %, 6–9 mm, mostly the palm bone).
+## M14 — Firing palm against the grip's side panels
+- Checked: gun surface points inside the firing glove (new probe `gunin`: 10 samples per
+  gun triangle, 3-ray parity against the posed glove, depth to its nearest triangle) for
+  all 20 guns; palm footprint heights along the palm normal; orbit close-ups from the
+  right (az 90) and with the gun hidden; live Vandal and Guardian (the firing hand sits
+  under the HUD at 16:9, so the check was by render).
+- Found: the firing palm sat at a fixed `radius + .014` from the grip axis. The palm
+  slab is turned between the grip's side and its back strap, so on flat grips the side
+  panel and the back edge stood 25–29 mm out along the palm normal while the palm's inner
+  face was at 20 mm. Grip parts came 7–11 mm through the back of the hand on rifles
+  (rifleA 10.5, rifleB 11.0, Sheriff 10.0, Operator 8.8 mm) and 6–8 mm on the arsenal
+  guns, seen as dark shards and panel edges on the back of the hand.
+- Fixed (ViewmodelArms): the firing palm is seated on the highest front face found by
+  rays along -side over its footprint (5 × 3 samples, 1.5 mm gap). A seated palm ends
+  7 mm above the knuckle line (PALM_END_LIFT, as the cupping support palm already did).
+  The hand that closes on a bolt knob (Marshal) keeps the old palm: a raised palm moved
+  the fist off the knob and the bolt test caught it.
+- Result: grip-part depth inside the firing glove ≤ 1.5 mm on rifleA, rifleB, Guardian,
+  Classic and Sheriff (0 points deeper than 4 mm); Odin 3.5 mm, Judge 4.1 mm. Renders
+  show the panel no longer on the back of the hand.
+- Test: viewmodel-palm-seat-1306 (5 guns; the old code fails all with 5.4–11 mm).
+- Seen, not fixed:
+  - the trigger blade sits 4–5 mm inside the index fingertip on most guns (the tip is
+    centred on the trigger point instead of resting its pad on the trigger face);
+  - Odin support hand: fore-end detail 13.7 mm inside the support glove;
+  - the palm end shows as a flat plate between the palm and the finger roots (design);
+  - Marshal firing palm still meets the grip panel (≈8 mm), see above.
+
+## Open (after M14)
+- Index fingertip vs trigger blade (4–5 mm), most guns.
+- Odin support hand vs fore-end detail (13.7 mm); check other wide fore-ends.
+- Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
+- Marshal firing palm vs grip panel (bolt-knob hand keeps the old palm).
 - Firing-finger specks at the grip front (rifleA, Odin).
 - Support thumb wraps vertically around the fore-end instead of lying along it.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.

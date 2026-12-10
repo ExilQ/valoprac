@@ -46,6 +46,7 @@ rm -rf src/tests/_probe
 ```
 - `fpen`: share and depth of each glove's vertices inside the gun, per bone, at rest.
 - `recpen`: the same through the reload (`PH=.2,.5,1`).
+- `gunin`: points on the gun's surface inside each glove (the reverse of fpen), by part and depth.
 - `bothands`: the third-person defender's hands against the weapon it holds, over arm poses.
 Console output is hidden in vitest, so results go to the file in `OUT`.
 
