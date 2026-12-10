@@ -59,7 +59,7 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  magazine.position.set(0,-.06,-.01);profile([[-.054,.026],[.014,.026],[.015,-.095],[-.047,-.098]],.041,rubber,magazine);
  const guard=new T.CatmullRomCurve3([new T.Vector3(0,-.049,.063),new T.Vector3(0,-.09,.045),new T.Vector3(0,-.093,-.023),new T.Vector3(0,-.045,-.04)]);
  mesh(new T.TubeGeometry(guard,12,.003,6,false),steel);
- profile([[-.005,-.05],[.003,-.074],[.012,-.079],[.006,-.046]],.007,rubber);
+ profile([[-.005,-.05],[.003,-.074],[.012,-.079],[.006,-.046]],.007,rubber).name='trigger';
  // A 34mm central tube, tapered objective and ocular transitions, low split
  // rings and recessed coated lenses replace the old stack of thick cylinders.
  const scopeY=.09,taper=(front:number,rear:number,length:number,z:number,m:T.Material)=>{const o=mesh(new T.CylinderGeometry(rear,front,length,24),m,sights);

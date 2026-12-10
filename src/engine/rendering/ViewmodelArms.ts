@@ -98,8 +98,9 @@ const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
  ],
  // 13.06: the firing hand sits 6 mm lower on the grip so the middle finger
  // clears the long trigger guard's bottom bar instead of passing through it.
+ // The trigger point sits on the rear face of the swept-back blade, not inside it.
  operator:[
-  {center:[0,-.096,.102],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.006],thumb:{along:-.048,
+  {center:[0,-.096,.102],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.014],thumb:{along:-.048,
     turn:[-35,-150]}},
   {center:[0,0,-.33],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.03,wrap:[52,205],wrist:[-.03,-.072,-.258],elbow:[-.36,-.3,.08],thumb:{along:-.03,turn:[-28,-118]}},
  ],

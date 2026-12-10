@@ -252,8 +252,21 @@ kniflive2 → knife-live, m12q → preset-live, m12lum/m12err → luminance/lumi
 - Test: `viewmodel-support-seat-1306` (Odin, Ares, rifleA, Operator, Judge, Bulldog,
   Guardian; old code 3.5-12.9 mm).
 
-## Open (after M16)
-- Operator index pad: in a detail beside the trigger (5.8 mm) with the guard in front.
+## M17 — Operator index pad
+
+- Checked: gun surface inside the firing glove on the Operator (3-ray parity), with the
+  trigger target swept from 6 to 15 mm behind the blade; side close-ups before and after.
+- Found: the "detail beside the trigger" left open in M15 is the Operator's own trigger, an
+  unnamed swept-back plate batched with other rubber parts. Its trigger point was inside the
+  blade (blade z -0.3 to 9.3 mm at that height, point at 6 mm), so the blade ran 4.7 mm into
+  the fingertip, and M15's pad nudge had no clear step to take.
+- Fixed: the trigger point moved to the blade's rear face (z 14 mm); the blade is named
+  `trigger` (the Unreal mesh export was regenerated).
+- Result: blade inside the fingertip 4.7 mm -> 0.2 mm with the pad touching (0.0 mm gap);
+  nothing else inside either Operator glove.
+- Test: `viewmodel-operator-trigger-1306` (old code 4.6 mm).
+
+## Open (after M17)
 - Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges).
 - Palm-to-finger transition reads as a flat plate; dark creases where curls turn sharply.
 - Marshal firing palm vs grip panel (bolt-knob hand keeps the old palm).
