@@ -157,7 +157,26 @@ chart on the rendered history screen).
   height in both tasks.
 - Test: exercise-target-size-1306 (fails on the old code).
 
+## C9 — Tactical routes on the last two focused maps
+- Checked: which focused maps the tactical routes use (long, garage, site, tower and the peeking lab;
+  none on the vertical crossing or the split-level site); defender anchors and head heights on both;
+  the route list, plan, start and first contact in live play (Xvfb, headed Chromium).
+- Added:
+  - Low room, then the upper ramp (vertical crossing): clear the floor-level rifle angle, return to the
+    corridor and climb the center ramp to the 2.4 m operator angle. Advanced, two defenders.
+  - Two rooms at different heights (split-level site): the floor-level angle, then the 1.2 m upper room
+    up its ramp. Normal, two defenders.
+  Both pass the shared route checks (no threat at spawn, one defender exposed at a time, both revealed,
+  walked to the end by the movement controller, replayed through the common authority).
+- Found in live play: the in-game angle summary showed the map's three angles on every focused-map
+  route, though a route has one or two defenders ("3 defence angles" on the one-defender long lane).
+  Fixed: a route counts its own defenders; free play keeps the map's count.
+- Result: all six focused maps have a route (9 routes). Live play: both routes start in the right map,
+  the plan shows the two-room path, the low defender engages first, and the summary reads 2 angles
+  (long lane: 1).
+- Test: tactical-route-maps-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
+- Tactical routes cover the peeking lab and all six focused maps, not the 12 course maps.

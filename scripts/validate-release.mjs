@@ -88,7 +88,7 @@ assert(warmup.report.completed&&warmup.replay.passed&&warmup.replay.score>0);
 assert(flash.report.completed&&flash.replay.passed&&flash.replay.score===flash.report.score&&flash.report.score>0);
 assert(ghost.repeatEqual&&ghost.liveStateUnchanged&&ghost.sourceFinalVerified&&!ghost.independentGhostRecorder);
 const scenarioRuns=lines.filter(x=>x.benchmark==='scenario-common-replay');
-assert.equal(new Set(scenarioRuns.map(x=>x.route)).size,7);assert.equal(scenarioRuns.length,14);assert(scenarioRuns.every(x=>x.passed&&x.score===1&&x.hits===1));
+assert.equal(new Set(scenarioRuns.map(x=>x.route)).size,9);assert.equal(scenarioRuns.length,18);assert(scenarioRuns.every(x=>x.passed&&x.score===1&&x.hits===1));
 const stage1UI=evidence('STAGE1_UI_ACCURACY'),stage1HUD=evidence('STAGE1_HUD_LAYOUT'),stage1Audio=evidence('STAGE1_AUDIO_ONSETS');
 assert(stage1UI.projection.every(x=>x.passed)&&stage1UI.spread.every(x=>x.passed)&&stage1HUD.passed&&stage1Audio.passed);
 const spatial=evidence('STAGE2_AUDIO_SPATIAL'),environment=evidence('STAGE2_ENVIRONMENT'),crosshair=evidence('STAGE2_CROSSHAIR_BROWSER'),rendering=evidence('STAGE2_RENDERING');

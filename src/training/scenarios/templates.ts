@@ -17,6 +17,18 @@ function researchRoute(id: ScenarioRouteId, bay: string, title: string, objectiv
   difficulty:'고급', recommended:'rifleA', verticalMeters:zone.vertical, sectorCount:1,
  };
 }
+/** Clear the first room's floor-level angle, return to the corridor, then climb the ramp at x. */
+function levelRoute(id:ScenarioRouteId,map:'mid'|'multi',title:string,description:string,objective:string,
+ angles:[number,number],x:number,height:number,difficulty:ScenarioRoute['difficulty']):ScenarioRoute{
+ const level=LEVELS[map],first=level.angles[angles[0]],second=level.angles[angles[1]];
+ return {
+  id,title,description,objective,template:map,
+  route:[clone(level.spawn),p(-2,5),p(0,5),p(0,-4),p(0,5),p(x-2,5),p(x,5),p(x,.5),p(x,-6,height),p(x,-7,height)],
+  spawn:clone(level.spawn),yaw:0,
+  primaryBots:[first,second].map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),
+  difficulty,recommended:'rifleA',verticalMeters:height,sectorCount:2,
+ };
+}
 export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
  {id:'long-lane',title:'깊은 회랑',description:'원본 장거리 회랑의 첫 진입로',objective:'엄폐에서 머리 높이를 유지하며 깊은 오퍼레이터 각을 확인하세요.',template:'long',route:[clone(LEVELS.long.spawn),p(-2,5),p(0,5),p(0,-5)],spawn:clone(LEVELS.long.spawn),yaw:0,primaryBots:[bot('long-1',LEVELS.long.angles[0].position,'operator',LEVELS.long.angles[0].alternatives)],difficulty:'보통',recommended:'rifleA',verticalMeters:0,sectorCount:1},
  {id:'close-corner',title:'좁은 코너 진입',description:'원본 차고의 근접 문틀과 퇴로',objective:'넓게 노출되기 전에 가까운 모서리를 먼저 정리하세요.',template:'garage',route:[clone(LEVELS.garage.spawn),p(-2,5),p(0,5),p(0,-2)],spawn:clone(LEVELS.garage.spawn),yaw:0,primaryBots:[bot('garage-1',LEVELS.garage.angles[0].position,'sheriff',LEVELS.garage.angles[0].alternatives)],difficulty:'입문',recommended:'sheriff',verticalMeters:0,sectorCount:1},
@@ -25,6 +37,12 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
  {id:'sequential',title:'세 개의 분리 사선',description:'피킹 연구실 G 구역의 연결된 각쪼개기 경로',objective:'문틀을 이용해 세 수비수를 한 각씩 드러내세요.',template:'complex',route:clone(g.route),spawn:clone(g.entry),yaw:Math.PI,primaryBots:COMPLEX_LEVEL.angles.filter(a=>g.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),difficulty:'고급',recommended:'rifleA',verticalMeters:0,sectorCount:3},
  researchRoute('sniper-jamb','B','저격수 문틀 피킹','문틀에서 짧게 노출하고 엄폐로 돌아온 뒤 저격수의 다음 사격 전에 다시 진입하세요.'),
  researchRoute('ramp-approach','F','경사로 상단 진입','경사로를 오르며 조준 높이를 바꾸고 2.4m 상단의 수비각을 확인하세요.'),
+ // 13.06 (C9): the vertical crossing and split-level site had no route. Each pairs a floor-level
+ // defender with a raised one, cleared one at a time from separate rooms.
+ levelRoute('split-level','mid','하단 뒤 상단 경사로','원본 수직 중앙 교차로의 하단 방과 경사로 상단',
+  '하단 수비각을 먼저 정리한 뒤 경사로를 오르며 조준을 2.4m 상단 높이로 올리세요.',[0,1],10,2.4,'고급'),
+ levelRoute('tiered-rooms','multi','높이가 다른 두 방','원본 복층 거점의 하단 방과 1.2m 상단 방',
+  '바닥 높이 수비각 뒤 1.2m 상단 수비각으로 넘어갈 때 머리 높이를 다시 맞추세요.',[0,2],22,1.2,'보통'),
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{

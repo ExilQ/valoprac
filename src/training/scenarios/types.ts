@@ -7,10 +7,10 @@ export const SCENARIO_SCHEMA=1 as const;
 export const SCENARIO_CODE_PREFIX='VP-S1.';
 export const MAX_SCENARIO_BYTES=24_000;
 export const MAX_SCENARIO_BOTS=12;
-export const SCENARIO_ROUTE_IDS=['long-lane','close-corner','off-angle','vertical','sequential','sniper-jamb','ramp-approach'] as const;
+export const SCENARIO_ROUTE_IDS=['long-lane','close-corner','off-angle','vertical','sequential','sniper-jamb','ramp-approach','split-level','tiered-rooms'] as const;
 export type ScenarioRouteId=typeof SCENARIO_ROUTE_IDS[number];
-export const SCENARIO_ROUTE_TITLES:Record<ScenarioRouteId,string>={'long-lane':'깊은 회랑','close-corner':'좁은 코너 진입','off-angle':'엄폐 옆 오프앵글',vertical:'계단 위 수비각',sequential:'세 개의 분리 사선','sniper-jamb':'저격수 문틀 피킹','ramp-approach':'경사로 상단 진입'};
-export type ScenarioTemplate='long'|'garage'|'site'|'tower'|'complex';
+export const SCENARIO_ROUTE_TITLES:Record<ScenarioRouteId,string>={'long-lane':'깊은 회랑','close-corner':'좁은 코너 진입','off-angle':'엄폐 옆 오프앵글',vertical:'계단 위 수비각',sequential:'세 개의 분리 사선','sniper-jamb':'저격수 문틀 피킹','ramp-approach':'경사로 상단 진입','split-level':'하단 뒤 상단 경사로','tiered-rooms':'높이가 다른 두 방'};
+export type ScenarioTemplate='long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex';
 export interface ScenarioBot {
  id:string;position:Vec3;weapon:WeaponId;movement:'hold'|'reposition';alternatives:Vec3[];motion?:RecordedMotion;
 }

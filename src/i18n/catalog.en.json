@@ -10902,6 +10902,36 @@
       "en": "Adjust head height to the local floor as you climb the stairs."
     },
     {
+      "id": "msg_285e5fe17b65",
+      "source": "하단 뒤 상단 경사로",
+      "en": "Low room, then the upper ramp"
+    },
+    {
+      "id": "msg_cf47a445399b",
+      "source": "원본 수직 중앙 교차로의 하단 방과 경사로 상단",
+      "en": "Lower room and ramp top in the original vertical crossing"
+    },
+    {
+      "id": "msg_dde26e919929",
+      "source": "하단 수비각을 먼저 정리한 뒤 경사로를 오르며 조준을 2.4m 상단 높이로 올리세요.",
+      "en": "Clear the low angle first, then raise your aim to the 2.4 m upper angle as you climb the ramp."
+    },
+    {
+      "id": "msg_263abc8b6266",
+      "source": "높이가 다른 두 방",
+      "en": "Two rooms at different heights"
+    },
+    {
+      "id": "msg_1be124043a65",
+      "source": "원본 복층 거점의 하단 방과 1.2m 상단 방",
+      "en": "Lower room and 1.2 m upper room in the original split-level site"
+    },
+    {
+      "id": "msg_484c778b16e3",
+      "source": "바닥 높이 수비각 뒤 1.2m 상단 수비각으로 넘어갈 때 머리 높이를 다시 맞추세요.",
+      "en": "Reset your head height as you move from the floor-level angle to the 1.2 m upper angle."
+    },
+    {
       "id": "msg_cf8e80b2c351",
       "source": "세 개의 분리 사선",
       "en": "Three separated sightlines"
