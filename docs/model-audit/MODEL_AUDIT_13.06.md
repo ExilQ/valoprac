@@ -397,7 +397,35 @@ the lower side of the fore-end and ends at its front. Support-glove clipping is 
 Test: `viewmodel-support-thumb-1306` (angle under 55° on eight guns, no part 3.5 mm into the
 support hand on rifleA and Judge).
 
-## Open (after M23)
+## M24 — Knife draw spin against the hand
+
+Checked: the karambit (ring grip, spun once round the index finger) and the kunai (reverse grip,
+flipped end over end about the middle of the handle) through the draw, every 0.05 of the draw:
+each hand vertex tested against the knife meshes (parity, depth to the nearest triangle, morphed
+positions). First-person frames (the probe page now applies `draw` without an attack) and live
+draws with slot 3 in the range.
+
+Found: the hand stayed curled while the knife turned in it. Karambit: middle/ring/little fingers
+up to 7.7 mm inside the blade, the palm 6.7 mm, the thumb 4.7 mm, the index finger 1.5 mm in the
+ring. Kunai: all four fingers up to 7.0 mm, the palm 4.0 mm. The draw is on screen (the hand rises
+into view while the knife turns).
+
+Fixed: each finger (not the one through the karambit ring) gets three morph stages that
+straighten every joint by a third, two thirds and 85 % of its curl, keeping segment lengths.
+Blending between neighbouring stages keeps the finger off the handle, where one straight blend
+from closed to open cut through it. The hand opens from 8 % to 20 % of the draw and closes from 80 % to 92 %. While
+open, the knife slides along the finger axis away from the palm (karambit 14 mm, sliding the ring
+along the index finger; kunai 7 mm) and the thumb moves clear (20 mm / 8 mm). A rigid rotation of
+each finger about its knuckle was tried first and drove the far joints through the handle.
+Rest grips and attacks are unchanged.
+
+Result: karambit worst 0.7 mm (palm, one frame), kunai 0. Frames show an open hand with the knife
+turning beside it; the grip is closed again when the knife is ready.
+
+Test: `knife-draw-spin-1306` (no hand vertex 1 mm inside the knife over the draw, both skins; the
+hand closed at rest).
+
+## Open (after M24)
 - The palm loft's lower surface between the palm centre and the knuckles is not covered by the
   seat (about 5 mm past the assumed slab thickness): Spectre palm 3.1 mm on the round handguard.
 - Stinger support heel on the magazine's front edge (2.9 mm); Spectre thumb and ring finger on
@@ -405,5 +433,6 @@ support hand on rifleA and Judge).
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
-- Knife: blade/handle proportions; karambit draw spin vs ring finger.
+- Knife: blade/handle proportions. The draw-spin blade still passes through the sleeve below the
+  screen edge (M11).
 - World metal on Minimum (same Lambert darkening as M12, not checked).

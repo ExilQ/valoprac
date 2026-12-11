@@ -192,7 +192,15 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // with knuckles, joints and rounded tips instead of uniform torus rings.
   const sleeve=mat('fabric',SLEEVE_TINT),glove=mat('rubber',GLOVE_TINT,.82);
   const hand=new T.Group();hand.name='knife hand';arm.add(hand);
+  /** 13.06: while a knife spins in the hand (draw) the fingers straighten by SPIN_FINGER_OPEN, the knife
+   * slides along the finger axis away from the palm and the thumb moves clear: the spinning blade and
+   * handle went up to 7.7 mm through the curled fingers, palm and thumb. */
+  const SPIN_FINGER_OPEN=.85;
+  const SPIN_CLEAR:Partial<Record<KnifeGrip,{knife:T.Vector3;thumb:T.Vector3}>>={
+    ring:{knife:new T.Vector3(.014,0,0),thumb:new T.Vector3(-.02,0,0)},reverse:{knife:new T.Vector3(.007,0,0),thumb:new T.Vector3(-.008,0,0)}};
   const handBySkin=new Map<KnifeSkinId,T.Group>();
+  /** Per skin: the fingers that open during a draw spin (mesh, knuckle) and the thumb with its rest position. */
+  const spinHands=new Map<KnifeSkinId,{fingers:T.Mesh[];thumb:T.Mesh;thumbRest:T.Vector3}>();
   const capsule=(r:number,from:T.Vector3,to:T.Vector3,parent:T.Object3D)=>{
     const d=to.clone().sub(from),o=mesh(new T.CapsuleGeometry(r,Math.max(.001,d.length()),5,FINGER_RADIAL_SEGMENTS),glove,parent);
     o.position.copy(from).addScaledVector(d,.5);
@@ -200,7 +208,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     return o;};
   // Tube through `points` with elliptical rings ([across w, across u] radii,
   // `u` across `flat` if given) and an optional domed tip.
-  const loft=(points:T.Vector3[],radii:[number,number][],parent:T.Object3D,dome:boolean,flat?:T.Vector3)=>{
+  const loftGeometry=(points:T.Vector3[],radii:[number,number][],dome:boolean,flat?:T.Vector3)=>{
     const pts=points.map(p=>p.clone()),rad=radii.map(r=>[...r] as [number,number]),n=FINGER_RADIAL_SEGMENTS,last=pts.length-1;
     const dir=pts[last].clone().sub(pts[last-1]).normalize(),[ra,rb]=rad[last];
     if(dome)for(const phi of FINGERTIP_DOME){pts.push(pts[last].clone().addScaledVector(dir,Math.sin(phi)*Math.max(ra,rb)*.9));rad.push([ra*Math.cos(phi),rb*Math.cos(phi)]);}
@@ -214,8 +222,17 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     for(let j=1;j<n-1;j++)index.push(0,j,j+1);
     if(!dome){const e=(pts.length-1)*n;for(let j=1;j<n-1;j++)index.push(e,e+j+1,e+j);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));
-    g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setIndex(index);
-    const o=mesh(g,glove,parent);o.userData.path=points.map(p=>p.clone());return o;};
+    g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setIndex(index);return g;};
+  const loft=(points:T.Vector3[],radii:[number,number][],parent:T.Object3D,dome:boolean,flat?:T.Vector3)=>{
+    const o=mesh(loftGeometry(points,radii,dome,flat),glove,parent);o.userData.path=points.map(p=>p.clone());return o;};
+  /** 13.06: the same finger with every joint straightened by `k` (0..1): each segment keeps its
+   * length and turns only (1 - k) of its curl, so the finger opens away from the handle. */
+  const uncurl=(points:T.Vector3[],k:number)=>{const out=[points[0].clone()];let first=0,previous=0;
+    for(let i=0;i<points.length-1;i++){const d=points[i+1].clone().sub(points[i]);let h=Math.atan2(d.y,d.x);
+      if(i===0)first=previous=h;else{h=previous+Math.atan2(Math.sin(h-previous),Math.cos(h-previous));previous=h;}
+      const open=first+(h-first)*(1-k),length=Math.hypot(d.x,d.y);
+      out.push(out[i].clone().add(new T.Vector3(Math.cos(open)*length,Math.sin(open)*length,d.z)));}
+    return out;};
   // Fingers in the hand frame: index first, at the guard end (low z). In the
   // ring grip the index finger goes through the karambit ring (H z -.004) and
   // the other three close up against the ring.
@@ -242,7 +259,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
         push=Math.max(push,surface(Math.atan2(v.y,v.x),v.z,0)+CLEARANCE-Math.hypot(v.x,v.y));}
       if(push<=1e-5)return o;const out=new T.Vector3(o.position.x,o.position.y,0).normalize();o.position.addScaledVector(out,push+.0002);}
       return o;};
-    const ring=pose.fingers==='ring',zs=ring?RING_FINGER_Z:FINGER_Z,knuckles:T.Vector3[]=[];
+    const ring=pose.fingers==='ring',zs=ring?RING_FINGER_Z:FINGER_Z,knuckles:T.Vector3[]=[],opening:T.Mesh[]=[];
     zs.forEach((z,f)=>{const r0=FINGER_RADIUS[f],through=ring&&f===0,points:T.Vector3[]=[],radii:number[]=[];
       let a=KNUCKLE,walked=0,previous:T.Vector3|null=null;
       while(walked<FINGER_LENGTH[f]&&KNUCKLE-a<MAX_WRAP){const t=walked/FINGER_LENGTH[f],ease=T.MathUtils.smoothstep(KNUCKLE-a,0,.9);
@@ -251,7 +268,12 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
         const r=r0*(1-.16*t),rest=through?.0076:Math.max(.0075,...[-.3,-.2,-.1,0,.1,.2,.3].map(da=>surface(a+da,z,r0)))+r+CLEARANCE,rho=rest+.007*(1-ease);
         const p=new T.Vector3(Math.cos(a)*rho,Math.sin(a)*rho,z);if(previous)walked+=p.distanceTo(previous);
         points.push(p);radii.push(r*(1+.05*Math.exp(-(((t-.52)/.06)**2))+.04*Math.exp(-(((t-.8)/.05)**2))));previous=p;a-=.09;}
-      knuckles.push(points[0]);loft(points,radii.map(r=>[r,r] as [number,number]),group,true).name=`knife finger ${f}`;});
+      knuckles.push(points[0]);const ringRadii=radii.map(r=>[r,r] as [number,number]),o=loft(points,ringRadii,group,true);o.name=`knife finger ${f}`;
+      // Opening stages (a third, two thirds, all of it): blending between neighbours keeps the
+      // finger off the handle, where one straight blend from closed to open cut through it.
+      if(!through){const stages=[1,2,3].map(j=>loftGeometry(uncurl(points,SPIN_FINGER_OPEN*j/3),ringRadii,true));
+        o.geometry.morphAttributes.position=stages.map(g=>g.getAttribute('position'));o.geometry.morphAttributes.normal=stages.map(g=>g.getAttribute('normal'));
+        o.updateMorphTargets();opening.push(o);}});
     // Palm: one rounded slab from the knuckle row to the glove cuff at the wrist,
     // its palm face on the grip, so the fist is one mass with the forearm in
     // every grip (the knuckles and the cuff's end sit inside it).
@@ -265,7 +287,8 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     // Thumb: over the index finger (forward), on the spine (saber), or capping the pommel.
     const [from,to]=pose.thumb==='wrap'?[new T.Vector3(-.012,.03,.05),new T.Vector3(-.016,-.002,.022)]:pose.thumb==='spine'?[new T.Vector3(-.006,.03,.05),new T.Vector3(0,.016,.004)]
       :[new T.Vector3(-.012,.032,.045),new T.Vector3(-.006,.008,-.012)];
-    settle(capsule(.0074,from,to,group)).name='knife thumb';
+    const thumb=settle(capsule(.0074,from,to,group));thumb.name='knife thumb';
+    spinHands.set(id,{fingers:opening,thumb,thumbRest:thumb.position.clone()});
     for(const [m,side] of sides)m.side=side;
   }
   mount.position.set(0,0,0);mount.quaternion.identity();root.updateMatrixWorld(true);
@@ -375,11 +398,17 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       da.x+=.04*lift;da.y-=.2*lift;da.z+=.04*lift;
       if(lift>0){qb.setFromEuler(ea.set(.9*lift,0,-.5*lift,'YXZ'));q=qb.multiply(q);}
       spin.rotation.set(0,0,0);spin.position.set(0,0,0);
+      // 13.06: the hand opens while the knife spins in it (ring and reverse grips).
+      const clear=SPIN_CLEAR[grip],open=clear?smooth(.08,.2,e)*(1-smooth(.8,.92,e)):0,held=spinHands.get(current)!;
+      const stage=Math.min(2,Math.floor(open*3)),blend=open*3-stage;
+      for(const o of held.fingers){const w=o.morphTargetInfluences!;w.fill(0);if(stage>0)w[stage-1]=1-blend;if(open>0)w[stage]=open>=1?1:blend;}
+      held.thumb.position.copy(held.thumbRest);if(clear)held.thumb.position.addScaledVector(clear.thumb,open);
       if(e>0&&(grip==='ring'||grip==='reverse')){
         const turn=(grip==='ring'?Math.PI*2:Math.PI)*smooth(.15,.85,e);
         // Spin round the ring (karambit) or the middle of the handle (kunai), about the finger axis (x).
         const pivotZ=grip==='ring'?.107:.05;spin.position.set(0,0,pivotZ);spin.rotateX(grip==='ring'?turn:-turn);spin.translateZ(-pivotZ);
       }
+      if(clear)spin.position.addScaledVector(clear.knife,open);
       arm.position.copy(da);arm.quaternion.copy(q);
       // Forearm from the wrist to the elbow anchor, which follows the fist a
       // little (the shoulder and elbow absorb most of a swing).
