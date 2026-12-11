@@ -5,14 +5,13 @@ import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
 import {clearExerciseBests,recordExerciseBest} from '../training/exercises/personalBest';
 import {SessionReplay} from './SessionReplay';
+import {EXERCISE_TITLES,SCORE_LABEL} from './exerciseLabels';
 import './exerciseTraining.css';
 
-const EXERCISE_TITLES:Record<ExerciseKind,string>={warmup:'1분 워밍업',flash:'플래시 회피 훈련',exposure:'노출 반응 훈련'};
 const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
  warmup:'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.',
  flash:'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.',
  exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
-const SCORE_LABEL:Record<ExerciseKind,string>={warmup:'제거',flash:'회피 성공',exposure:'제거'};
 function exerciseOptions(kind:ExerciseKind,window:number,turn:number,exposure:number):ExerciseOptions{
  if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS};
  if(kind==='exposure')return{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure};

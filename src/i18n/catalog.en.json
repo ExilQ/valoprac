@@ -16880,6 +16880,31 @@
       "id": "msg_18e3000b012a",
       "source": "사선 곳곳에 멈춘 표적이 잠깐 나타납니다. 사라지기 전에 제거하세요. 60초 동안 제거 수와 제거까지 걸린 시간을 기록합니다.",
       "en": "A still target appears briefly at a new spot in the lane. Eliminate it before it hides. For 60 seconds, eliminations and kill times are recorded."
+    },
+    {
+      "id": "msg_144c3ce2f481",
+      "source": "1분 과제 점수 추이",
+      "en": "One-minute task score trend"
+    },
+    {
+      "id": "msg_001a89099a51",
+      "source": "과제",
+      "en": "Task"
+    },
+    {
+      "id": "msg_135abd311891",
+      "source": "1분 과제",
+      "en": "One-minute task"
+    },
+    {
+      "id": "msg_330c5dc286e7",
+      "source": "이 과제를 60초 끝까지 완료하면 점수 추이를 표시합니다.",
+      "en": "Complete this task for the full 60 seconds to see its score trend."
+    },
+    {
+      "id": "msg_8d9bcaaead3a",
+      "source": "최근 1분 과제 점수 추이",
+      "en": "Recent one-minute task scores"
     }
   ]
 }

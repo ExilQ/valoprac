@@ -77,10 +77,29 @@ Test: `tracking-strafe-shapes-1306` (the three shapes differ; field-agent-5 keep
 `tracking-span-return-1306` allows a wide swing 25 turns a minute (others 40), and the
 locomotion test in `tactical-overhaul` allows it 5 m and counts a turn across a stop.
 
+## C4 — One-minute task scores in the history
+
+Checked: where finished one-minute tasks go. They are saved as free-practice sessions (mode
+'free' with the task in the session options). The history screen has one trend, headshot
+accuracy per mode, so the tasks' scores (eliminations, successful avoidances) had no trend at
+all, and each task's headshot accuracy was mixed into the free-practice trend. Only the
+personal best was kept.
+
+Added: a "1분 과제 점수 추이" (one-minute task score trend) chart in the history, one task at a
+time (warm-up, flash, exposure): the last 14 completed runs of the current task version, oldest
+first, with the task's score label. Runs stopped early are left out. The mode trends now leave
+the tasks out. English catalog entries for the new strings.
+
+Result: live play: two 60 s exposure runs in the browser, then the statistics page shows both
+points under 노출 반응 훈련, and an empty-state note under flash.
+
+Test: `exercise-trend-1306` (selection and order, the free-practice trend without tasks, the
+chart on the rendered history screen).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
-- One-minute tasks: distance/size options; results do not appear in the statistics trends.
+- One-minute tasks: distance/size options.
 - Mixed movement uses a 2.4 m span for every sub-pattern, so its long and wide segments are
   shorter than the stand-alone patterns.
