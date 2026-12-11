@@ -11737,9 +11737,9 @@
       "en": "Hold an angle and eliminate passing targets with real 3D aiming and shooting. Compare one score: eliminations."
     },
     {
-      "id": "msg_6aaef7cdde12",
-      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면 신호는 신호에서 멀어지는 각도로 판정합니다.",
-      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle. A side cue is judged by the angle away from the cue."
+      "id": "msg_a59f88d2e997",
+      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽 신호는 신호에서 멀어지는 각도로 판정합니다.",
+      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle. Side and above cues are judged by the angle away from the cue."
     },
     {
       "id": "msg_9f7bf9383d18",
@@ -17037,14 +17037,29 @@
       "en": "From the cue "
     },
     {
-      "id": "msg_134b2cf5434c",
-      "source": "신호 방향은 정면 또는 측면이어야 합니다.",
-      "en": "The cue direction must be front or side."
+      "id": "msg_993b21047471",
+      "source": "신호 방향은 정면·측면·위쪽·무작위 중 하나여야 합니다.",
+      "en": "The cue direction must be front, side, above or mixed."
     },
     {
-      "id": "msg_1ca66aa3f47a",
-      "source": "측면 신호의 회전 기준은 80–150도여야 합니다.",
-      "en": "The turn threshold for a side cue must be 80–150°."
+      "id": "msg_a981bceddee0",
+      "source": "측면·무작위 신호의 회전 기준은 80–150도여야 합니다.",
+      "en": "The turn threshold for side and mixed cues must be 80–150°."
+    },
+    {
+      "id": "msg_0272c18e74d7",
+      "source": "위쪽 · 40°",
+      "en": "Above · 40°"
+    },
+    {
+      "id": "msg_04a2dc1dab2a",
+      "source": "무작위 · 정면·좌우·위",
+      "en": "Mixed · front, left, right, above"
+    },
+    {
+      "id": "msg_791c8c85cd4a",
+      "source": "위쪽 신호 · 아래나 옆으로 돌리세요",
+      "en": "Cue above · Turn down or aside"
     }
   ]
 }

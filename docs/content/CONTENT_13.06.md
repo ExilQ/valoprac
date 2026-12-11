@@ -193,8 +193,21 @@ chart on the rendered history screen).
   appear), 110° towards fails every cue, and the side run replays through the common authority.
 - Test: flash-side-cue-1306 (fails on the old code).
 
+## C11 — Flash cues above the view and in mixed directions
+- Checked: after C10 every cue still came from eye height, and one task always used one direction, so
+  the turn could be planned before the cue.
+- Added: two cue directions. Above: the cue appears 40° over the view (at most 85° up); looking down or
+  aside counts, looking up does not. Mixed: each cue is drawn at random, front a quarter of the time,
+  left or right half, above a quarter. Each direction's lowest threshold is 20° beyond where its cue starts
+  (front and above 60°, side and mixed 80°); the slider follows. The front task is unchanged.
+- Result: seeded runs score on every above cue with a 30° look down and none with a look up or no turn;
+  mixed runs show all four placements, score on every cue turned away from and none turned towards, and
+  replay through the common authority. Live play shows "Cue above · Turn down or aside", the angle
+  growing from 40° as the view drops, and mixed runs alternating above, side and front cues.
+- Test: flash-cue-directions-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- The flash task has no cue from above or below (a side cue is always at eye height).
+- The flash task has no cue from below or behind.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
