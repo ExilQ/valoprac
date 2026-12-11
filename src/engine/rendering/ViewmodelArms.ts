@@ -26,7 +26,7 @@ export interface GripSpec {
  drop?:number;
  /** Finger wrap angles (degrees): the knuckle angle, past the palm, and the tip angle the
   * curl was authored for on a round part of `radius`. Since 13.06 fingers curl a fixed
-  * length along the measured surface, so only the knuckle angle places them. */
+  * length along the measured surface from the knuckle angle, and stop at the tip angle (M27). */
  wrap:[number,number];
  wrist:[number,number,number];
  elbow:[number,number,number];
@@ -81,6 +81,10 @@ const INDEX_DROP_STEPS=[.001,.002,.003,.004,.005,.006,.008,.01];
 const THUMB_BASE_SPLIT=.066;
 /** Most a finger's clearance is stretched on a slanted face (1 / this). */
 const MIN_SURFACE_COS=.7;
+/** 13.06 (M27): a part that a ray meets first but that stands clear of the held part by an empty gap a
+ * finger fits through (the scope over the marshal's fore-end) is skipped: the finger stood up to the scope.
+ * Only hits past this many radii of the held part count. */
+const FLOATING_PART_GAP=2*FINGER_CLEARANCE,FLOATING_PART_RADII=1.3;
 /** Share of the authored thumb height tried, in turn, when the thumb's path is inside a part. */
 /** How far ahead of a lying thumb's path the part must still be there (its tip and a margin). */
 const THUMB_TIP_REACH=.014;
@@ -90,7 +94,7 @@ const PARITY_DIRECTIONS=[new T.Vector3(.31,.88,.36),new T.Vector3(-.8,.1,.55),ne
 // Rifles: firing hand on the pistol grip, index on the trigger, thumb over the
 // receiver's left side; support palm under the fore-end, fingers curling up its
 // right side, thumb along its left side (a C-hold seen in most modern shooters).
-const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
+export const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
  rifleA:[
   {center:[0,-.1,.104],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,drop:.005,wrap:[58,232],wrist:[.044,-.15,.172],elbow:[.11,-.36,.42],trigger:[.009,-.066,.024],
    thumb:{along:-.05,
@@ -181,7 +185,10 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    const a=T.MathUtils.degToRad(degrees),dir=side.clone().multiplyScalar(Math.cos(a)).addScaledVector(toward,Math.sin(a));
    const local=center.clone().addScaledVector(axis,along).addScaledVector(dir,reachFrom);
    reachRay.set(parent.localToWorld(local.clone()),dir.clone().transformDirection(parent.matrixWorld).negate());reachRay.far=reachFrom;
-   const hit=reachRay.intersectObjects(blockers,false)[0];
+   const hits=reachRay.intersectObjects(blockers,false);let first=0;
+   for(let i=0;i<hits.length-1;i++)if(hits[i+1].distance-hits[i].distance>=FLOATING_PART_GAP&&reachFrom-hits[i].distance>spec.radius*FLOATING_PART_RADII
+    &&!insidePart(local.clone().addScaledVector(dir,-(hits[i].distance+hits[i+1].distance)/2)))first=i+1;
+   const hit=hits[first];
    let nearest=hit?.distance??Infinity,cos=1;
    if(hit?.face)cos=Math.abs(normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).dot(reachRay.ray.direction));
    // The firing hand's fingers (spheres along each finger) for the cupping hand.
@@ -207,15 +214,24 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // Each finger curls a fixed length along that surface (a hand does not grow
   // with the part): the old fixed sweep angle stretched support fingers over
   // the top of wide fore-ends. Returns the two joints and the tip.
-  const curl=(along:number,from:number,length:number,{marks=[.38,.72,1],turn=1,alongEnd=along,clearance=FINGER_CLEARANCE}={})=>{
-   const out:T.Vector3[]=[],at=(degrees:number,walked:number)=>onSurface(along+(alongEnd-along)*Math.min(1,walked/length),degrees,clearance);
-   let previous=at(from,0),walked=0;
-   for(let degrees=from+CURL_STEP*turn;out.length<marks.length&&Math.abs(degrees-from)<300;degrees+=CURL_STEP*turn){
-    const next=at(degrees,walked),step=next.distanceTo(previous);
-    while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
-    walked+=step;previous=next;
-   }
-   while(out.length<marks.length)out.push(previous.clone());
+  // 13.06 (M27): `until` stops the walk at that angle. Round a narrow fore-end a full-length finger
+  // went over the top and down the thumb's side; the finger then ends at `until`, its joints closer together.
+  type CurlOptions={marks?:number[];turn?:number;alongEnd?:number;clearance?:number;until?:number};
+  const curl=(along:number,from:number,length:number,{marks=[.38,.72,1],turn=1,alongEnd=along,clearance=FINGER_CLEARANCE,until}:CurlOptions={})=>{
+   const stop=until??from+300*turn;
+   const walk=(length:number)=>{
+    const out:T.Vector3[]=[],at=(degrees:number,walked:number)=>onSurface(along+(alongEnd-along)*Math.min(1,walked/length),degrees,clearance);
+    let previous=at(from,0),walked=0;
+    for(let degrees=from+CURL_STEP*turn;out.length<marks.length&&(stop-degrees)*turn>0;degrees+=CURL_STEP*turn){
+     const next=at(degrees,walked),step=next.distanceTo(previous);
+     while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
+     walked+=step;previous=next;
+    }
+    return {out,walked,previous};
+   };
+   const first=walk(length);if(first.out.length===marks.length)return first.out;
+   const short=walk(first.walked*(1-1e-6)),out=short.out;
+   while(out.length<marks.length)out.push(short.previous.clone());
    return out;
   };
   // 13.06: the support thumb's path along the fore-end (see ThumbLie). The authored turn swept it
@@ -392,7 +408,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }else{
     // 13.06: rings placed on the surface between the joints too; the tube drawn
     // straight between joints cut handguard ribs, vents and grip corners.
-    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1]})];
+    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1],until:spec.wrap[1]})];
     radii=[[.0108,.0104],[.0106,.0102],[.0104,.0099],[.0101,.0096],[.0097,.0092],[.0091,.0086],[.0084,.0079]];
    }
    const curled=points.length===7&&!thumb;

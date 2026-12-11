@@ -456,10 +456,40 @@ hand closed at rest).
 - Fixed: nothing; the contacts are hidden and under 3.1 mm.
 - Test: none (no change).
 
-## Open (after M26)
+## M27 — support fingers past their wrap range; a finger raised to the scope
+- Checked:
+  - where every support finger's curl ends on all 20 guns (temporary instrumentation), and glove vertex
+    moves between the old and new code;
+  - close-ups from the first-person camera, the near side, the top and the far side on the operator,
+    marshal, rifleA and odin, before and after; live play with the marshal and operator (Xvfb, headed Chromium).
+- Found:
+  - operator: the index, middle and ring fingers curled their full length round the narrow fore-end, over
+    the top and down the thumb's side (centre lines at 219-235 degrees, past the grip's 205). From the
+    near side the fingertips showed over the fore-end next to the thumb;
+  - marshal: the ring finger stood straight up toward the scope (73.7 mm off the fore-end axis against
+    50 mm for its neighbours, also visible in first person). The surface ray at the top of the fore-end
+    met the scope first (66 mm off the axis) and the finger rested on the scope's underside. The outlaw's
+    ring finger was raised the same way, by less;
+  - rifleA: the ring finger rests on a raised rail block, 14 mm over its neighbours (left open).
+- Fixed:
+  - the finger curl stops at the grip's tip angle (`wrap[1]`); a finger that reaches it first ends there
+    with its joints closer together. Only the operator (three fingers, 8-19 mm shorter) and the marshal
+    (two fingers, 2-7 mm) change;
+  - the finger surface cast skips a part that stands clear of the held part by an empty gap a finger fits
+    through (checked with the inside test at the gap's middle; the scope mesh is open, so hit parity
+    cannot tell). This moves the marshal and outlaw support fingers onto the fore-end, the bucky's
+    firing thumb off the air beside the receiver onto the grip side, and the spectre's firing thumb a
+    little higher on the grip.
+- Result: operator support fingertips end at the far top edge; the marshal's fingers over the top are
+  49.8-50.6 mm off the axis, none raised. Glove-in-gun and gun-in-glove are unchanged on all five changed
+  hands (marshal support 1.0 to 0 mm).
+- Test: viewmodel-support-finger-reach-1306 (the operator tip angle and the marshal raised finger fail on
+  the old code).
+
+## Open (after M27)
 - Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
   Spectre palm under the handguard and finger bases on the vents.
-- Operator and marshal support fingers curl past their wrap range (212–240° of 205°).
+- rifleA support ring finger rests on a raised rail block, 14 mm over its neighbours (M27).
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
