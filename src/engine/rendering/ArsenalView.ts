@@ -113,6 +113,8 @@ const FIRING_HAND_DROP:Partial<Record<ArsenalId,number>>={odin:.008,judge:.008};
 const TRIGGER_BELOW_RECEIVER=.016;
 /** Folded bipod leg radius and how far ahead of the fore-end its feet reach (metres). */
 const BIPOD_LEG_R=.0042,BIPOD_REACH=.11;
+/** Half length of the support palm along the fore-end plus a gap, and the shortest slotted strip drawn. */
+const SUPPORT_PALM_REACH=.05,SLOTTED_STRIP_MIN=.02;
 export function arsenalGrips(id:ArsenalId):[GripSpec,GripSpec]{
  const l=LAYOUTS[id].layout;
  if(l.type==='pistol'){const g=l.grip;
@@ -253,8 +255,11 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   // Handguard variants.
   const fMid=(ft+fbt)/2,fh=ft-fbt;
   if(!woodFront&&ft<rt)block(fw*.7,ft-.004,rt,ff+.004,fb,dark,root,.003);
-  if(layout.handguard==='slotted'){block(fw,fbt,ft,ff,fb,polymer,root,.008);for(let z=ff+.02;z<fb-.012;z+=.028)for(const s of [-1,1])box(.002,fh*.32,.017,s*(fw/2+.0004),fMid+.003,z,dark);block(.014,
-    fbt-.005,fbt+.001,ff+.01,ff+.07,dark,root,.002);}
+  if(layout.handguard==='slotted'){block(fw,fbt,ft,ff,fb,polymer,root,.008);for(let z=ff+.02;z<fb-.012;z+=.028)for(const s of [-1,1])box(.002,fh*.32,.017,s*(fw/2+.0004),fMid+.003,z,dark);
+   // 13.06: the strip under the front stops ahead of the support palm. On the Stinger's short
+   // fore-end it ran under the whole palm and stood 4 mm inside it; a strip too short to read is left out.
+   const stripEnd=Math.min(ff+.07,arsenalGrips(id)[1].center[2]-SUPPORT_PALM_REACH);
+   if(stripEnd-(ff+.01)>=SLOTTED_STRIP_MIN)block(.014,fbt-.005,fbt+.001,ff+.01,stripEnd,dark,root,.002);}
   else if(layout.handguard==='ribbed'){block(fw,fbt,ft,ff,fb,polymer,root,.01);for(let z=ff+.012;z<fb-.006;z+=.016)box(fw+.003,fh*.72,.0045,0,fMid-.002,z,dark);}
   else if(layout.handguard==='tube'){tube(fh/2,ff,fb,fMid,polymer,root,0,14);for(let z=ff+.02;z<fb-.012;z+=.026)for(const s of [-1,1])box(.003,fh*.24,.012,s*fh/2,fMid,z,dark);}
   else if(layout.handguard==='shield'){block(fw,fbt,ft,ff,fb,polymer,root,.012);for(let z=ff+.026;z<fb-.02;z+=.05)for(const s of [-1,1])box(.002,fh*.42,.034,s*(fw/2+.0004),fMid,z,dark);}

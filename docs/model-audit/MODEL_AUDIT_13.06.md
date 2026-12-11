@@ -345,11 +345,36 @@ Test: `viewmodel-glove-winding-1306` (gloves of rifleA, Operator, Sheriff, Class
 Odin and Marshal, and the knife hand meshes, each under 1 % back-face first hits; all 8 cases
 fail on the old order).
 
-## Open (after M21)
-- Re-check the M20 items that were partly culling artifacts: grip-panel specks on the back of
-  the firing hand and the rifleA index knuckle; the palm-to-finger "flat plate" and dark creases.
-- Support hand residuals: Stinger 4.2 mm, Spectre 3.1 mm (fore-end edges; geometric, unaffected
-  by M21).
+## M22 — Re-check after M21, and the Stinger support strip
+
+Checked: the M20 items that M21 might have explained. Close-ups of the rifleA and Odin firing
+hands (back of the hand, web, bottom of the grip) and the Stinger and Spectre support hands from
+below show no grip-panel specks, slabs or crease shards. Geometry: gun surface inside the firing
+glove is under 2 mm on rifleA (1.8), Odin (1.7), Stinger (1.3, trigger) and 0 on Spectre and
+Classic, so the specks were the culled near wall, not penetration.
+
+Found: the remaining Stinger support residual (4.2 mm) is the strip under the front of the
+slotted handguard. It runs 1–7 cm behind the fore-end front; on the Stinger's 10 cm fore-end that
+is under the whole seated support palm (centre z −0.17, half length 4.5 cm), and its lower face
+(6 mm deep) stood inside the palm. The seat had found it, but the palm loft's lower surface
+between the palm centre and the knuckles reaches about 5 mm past the slab thickness the seat
+assumes. On the Guardian the same strip sits well ahead of the hand.
+
+Fixed: the strip ends 5 cm ahead of the support grip centre, and is left out where less than
+2 cm would remain (Stinger). The Guardian keeps its full strip; the Unreal export is unchanged.
+
+Result: Stinger support 4.2 → 2.9 mm. The remainder is the heel of the support hand on the
+magazine's front edge (z −0.113) and the fingertips on the top rail (2.3 mm). Spectre's 3.1 mm
+is the palm on the bottom of the round handguard, plus the thumb and ring finger on its side
+vents (2.3 mm).
+
+Test: `viewmodel-slotted-strip-1306` (Stinger support hand under 3.5 mm; 4.2 mm on the old code).
+
+## Open (after M22)
+- The palm loft's lower surface between the palm centre and the knuckles is not covered by the
+  seat (about 5 mm past the assumed slab thickness): Spectre palm 3.1 mm on the round handguard.
+- Stinger support heel on the magazine's front edge (2.9 mm); Spectre thumb and ring finger on
+  the side vents (2.3 mm).
 - Support thumb wraps vertically around the fore-end instead of lying along it.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: blade/handle proportions; karambit draw spin vs ring finger.
