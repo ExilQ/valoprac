@@ -1,6 +1,7 @@
 import {Matrix4,Object3D,Quaternion,Vector3} from 'three';
 import type {WeaponId} from '../types';
 import type {Target} from './Target';
+import {characterPartSourceGeometry} from '../rendering/CharacterGeometry';
 
 /** 13.06 (field-agent-6): defenders hold their weapon with both hands.
  * Before, the gun was placed in front of the body by one formula and the arms
@@ -70,6 +71,28 @@ function reach(arm:Object3D,forearm:Object3D,target:Vector3,side:number){
  arm.quaternion.copy(qa);
 }
 
+/** 13.07 (M32): centre of each glove (vertices below y -0.16) in its forearm part's normalized frame.
+ * The arm meshes are drawn 51 mm in from their joints, so aiming the joint at the grip left the firing
+ * glove 46 mm inside and 51 mm behind the pistol grip and the support glove up to 30 mm off the fore-end. */
+const GLOVES=new Map<number,Vector3>();
+function gloveCentre(index:number){let c=GLOVES.get(index);if(c)return c;
+ const p=characterPartSourceGeometry(index).getAttribute('position');c=new Vector3();let n=0;
+ for(let i=0;i<p.count;i++)if(p.getY(i)<-.16){c.x+=p.getX(i);c.y+=p.getY(i);c.z+=p.getZ(i);n++;}
+ c.multiplyScalar(1/Math.max(1,n));GLOVES.set(index,c);return c;}
+const aim=new Vector3(),glove=new Vector3();
+/** Reaches so the glove centre, not the forearm joint line, lands on `target` (upper-body space). */
+/** How far the support glove may end from its point on the fore-end (m). */
+const SUPPORT_TOLERANCE=.008,GRASP_PASSES=3;
+/** Reaches so the glove centre, not the forearm joint line, lands on `target` (upper-body space);
+ * returns how far the glove ends from it (out of reach). */
+function grasp(t:Target,arm:Object3D,index:number,target:Vector3,side:number){
+ const part=t.parts[index],forearm=part.node;aim.copy(target);let miss=0;
+ for(let k=0;k<GRASP_PASSES;k++){reach(arm,forearm,aim,side);arm.updateMatrix();forearm.updateMatrix();
+  glove.copy(gloveCentre(index)).multiply(part.size).applyMatrix4(forearm.matrix).applyMatrix4(arm.matrix);
+  miss=v.subVectors(target,glove).length();aim.add(v);}
+ return miss;
+}
+
 const gun=new Object3D(),hand=new Vector3();
 /** Poses the arms of a field-agent-6 defender onto its weapon (upper-body space). */
 export function poseWeaponHold(t:Target,weapon:WeaponId,pose:number,pitch:number,yaw:number){
@@ -77,9 +100,11 @@ export function poseWeaponHold(t:Target,weapon:WeaponId,pose:number,pitch:number
  t.upper.rotation.y=h.blade;
  t.leftArm.position.set(-.34,1.36,PROTRACTION*p);t.rightArm.position.set(.34,1.36,PROTRACTION*p);
  heldWeaponPose(weapon,p,pitch,yaw,gun);m.copy(gun.matrix);
- reach(t.rightArm,t.parts[6].node,hand.set(...h.grip).applyMatrix4(m),1);
+ grasp(t,t.rightArm,6,hand.set(...h.grip).applyMatrix4(m),1);
  // Support hand: as far forward along the underside as the left arm reaches.
  const [z0,z1]=h.support.z;let z=z1;
  for(let i=0;i<12&&z>z0;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);if(hand.distanceTo(t.leftArm.position)<=REACH_MAX-.01)break;z=Math.max(z0,z-(z1-z0)/10);}
- reach(t.leftArm,t.parts[4].node,hand.set(h.support.x,h.support.y,z).applyMatrix4(m),-1);
+ // 13.07 (M32): the drawn glove, not the joint line, must reach the point: step back while it falls short.
+ for(let i=0;i<6;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);
+  if(grasp(t,t.leftArm,4,hand,-1)<=SUPPORT_TOLERANCE||z<=z0)break;z=Math.max(z0,z-(z1-z0)/10);}
 }

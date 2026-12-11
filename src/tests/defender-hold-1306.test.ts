@@ -5,14 +5,18 @@ import {SeededRandom} from '../engine/simulation/random';
 import {heldWeaponPose,poseWeaponHold} from '../engine/targets/weaponHold';
 import {FACING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,usesBodyFacing,usesWeaponHold} from '../engine/targets/characterProfile';
 import type {WeaponId} from '../engine/types';
+import {characterPartGeometry} from '../engine/rendering/CharacterGeometry';
 
 // 13.06: before, the gun and the arms were posed by two unrelated formulas;
 // the firing hand sat 10–13 cm off the pistol grip and the support hand
 // 24–47 cm to the left of the gun at every pose.
 const GUNS:WeaponId[]=['rifleA','rifleB','sheriff','operator'];
 const target=new Target(0,'stationary',new SeededRandom(3));target.spawn(0,0,0);
-const handEnd=(forearm:number)=>{const part=target.parts[forearm];
- return new T.Vector3(0,-part.size.y/2,0).applyMatrix4(part.node.matrixWorld).applyMatrix4(new T.Matrix4().copy(target.upper.matrixWorld).invert());};
+// 13.07 (M32): the hands are measured where they are drawn, at the centre of each glove mesh. The arm meshes
+// sit 51 mm in from their joints, so the joint line's end met the grip while the drawn glove did not.
+const handEnd=(forearm:number)=>{const part=target.parts[forearm],p=characterPartGeometry(forearm).getAttribute('position'),c=new T.Vector3();let n=0;
+ for(let i=0;i<p.count;i++)if(p.getY(i)<-.16){c.x+=p.getX(i);c.y+=p.getY(i);c.z+=p.getZ(i);n++;}
+ return c.multiplyScalar(1/n).multiply(part.size).applyMatrix4(part.node.matrixWorld).applyMatrix4(new T.Matrix4().copy(target.upper.matrixWorld).invert());};
 const gunLocal=(weapon:WeaponId,pose:number,pitch:number,p:T.Vector3)=>p.clone().applyMatrix4(new T.Matrix4().copy(heldWeaponPose(weapon,pose,pitch,0,new T.Object3D()).matrix).invert());
 
 describe('13.06 defenders hold their weapon with both hands',()=>{
@@ -32,7 +36,8 @@ describe('13.06 defenders hold their weapon with both hands',()=>{
    const support=gunLocal(weapon,pose,pitch,handEnd(4));
    if(weapon==='sheriff')expect(Math.hypot(support.x+.035,support.y+.075,support.z+.01),label).toBeLessThan(.02);
    else{expect(Math.abs(support.x),label).toBeLessThan(.02);expect(Math.abs(support.y+.04),label).toBeLessThan(.02);
-    expect(support.z,label).toBeGreaterThan(.05);expect(support.z,label).toBeLessThan(weapon==='operator'?.41:.31);}
+    // The drawn glove at low ready with the muzzle down reaches the magazine well (z .045), the length of the arm.
+    expect(support.z,label).toBeGreaterThan(.04);expect(support.z,label).toBeLessThan(weapon==='operator'?.41:.31);}
   }
  });
  it('keeps the gun forward of the chest and pointing where the defender aims',()=>{

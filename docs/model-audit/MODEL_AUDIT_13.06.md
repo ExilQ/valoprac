@@ -565,11 +565,29 @@ hand closed at rest).
   inside the sleeve under 1 mm). Renders and live play show a full fist in proportion with the sleeve.
 - Test: knife-glove-size-1306 (finger thickness, spacing and palm span on all skins; fails on the old code).
 
-## Open (after M31)
+## M32 — third-person gloves against the grip
+- Checked: the defender's glove size and where the drawn glove sits on rifleA, the operator and the
+  Sheriff at low ready, half and aimed, pitch −0.3 to 0.3 (geometry probe in the gun frame), close
+  renders under the game's lights, and live play on a tactical route (defenders engage normally).
+- Glove size: 103 × 93 × 114 mm, a stylised fist about a fifth larger than a real gloved hand; no change.
+- Found: the arm meshes are drawn 51 mm in from their joints, and the hold aimed the joint line at the
+  grip. The drawn firing glove sat 46 mm inside and 51 mm behind the rifle's pistol grip and beside the
+  Sheriff's grip; the support glove was up to 30 mm off the fore-end's centre line. The 13.06 hold test
+  measured the joint line, so it passed.
+- Fixed in `weaponHold`: each arm reaches so the centre of the drawn glove lands on its point (three IK
+  passes, each correcting by the glove's error). The support point is first picked by the joint's reach,
+  then stepped back while the glove falls short. A hold costs 9.5 µs instead of 3.8 µs per defender pose.
+- Result: firing glove within 0.5 mm of the grip at every pose and pitch; support glove on the centre
+  line under the fore-end when aimed. At low ready with the muzzle down the support glove reaches the
+  magazine well (45 mm ahead of the grip), the length of the arm. Renders show the fist round the grip.
+- Tests: defender-glove-grip-1306 (new) and defender-hold-1306 (now measures the drawn glove); both fail
+  on the old code.
+
+## Open (after M32)
 - Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
   Spectre palm under the handguard and finger bases on the vents.
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Third person: the defender's hand size against its weapon grips has not been measured.
+- Third person: the arm meshes still sit 51 mm in from their joints; arm swing while running is unchecked.
