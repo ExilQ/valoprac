@@ -17090,6 +17090,31 @@
       "id": "msg_91293f85ce45",
       "source": "넓은 배치는 자체 거리(7–10m)를 쓰므로 거리 옵션과 함께 쓸 수 없습니다.",
       "en": "The wide spread uses its own distance (7–10 m), so it cannot be combined with a distance band."
+    },
+    {
+      "id": "msg_6ddcdc405ffa",
+      "source": "결투장",
+      "en": "Arena"
+    },
+    {
+      "id": "msg_822493f9f584",
+      "source": "근접 결투실",
+      "en": "Close duel room"
+    },
+    {
+      "id": "msg_2f79ba1c429f",
+      "source": "10m 안팎에서 맞붙는 좁은 결투장입니다. 짧은 피킹과 빠른 첫 사격을 연습합니다.",
+      "en": "A tight duel arena where fights start at about 10 m. Practise short peeks and a fast first shot."
+    },
+    {
+      "id": "msg_d46bac5a1fd4",
+      "source": "약 18m",
+      "en": "about 18 m"
+    },
+    {
+      "id": "msg_4d2e3c180f36",
+      "source": "약 10m",
+      "en": "about 10 m"
     }
   ]
 }

@@ -224,6 +224,24 @@ chart on the rendered history screen).
   shows 0/40 for an idle run.
 - Test: exercise-exposure-spread-1306 (fails on the old code).
 
+## C13 — Close duel room
+- Checked: where every duel contact begins, with a scripted player that peeks and fires for 90 s per weapon
+  (rifleA, Sheriff, operator); start visibility and the peek lines from each side (eye-to-eye rays over
+  ±3 m offsets); live play of both arenas (Xvfb, headed Chromium).
+- Found: the duel had one arena, and every contact began 17.6–18.6 m away (47 contacts with rifleA and the
+  Sheriff, 44 with the operator), so the duel trained a single range.
+- Added:
+  - Close duel room (`duel-close`): the first arena's mirrored start behind a central pillar at half the
+    depth, with its own cover and palette. Both sides start hidden; a 1–2 m step from either side opens
+    the line;
+  - an arena select in the duel setup (each arena with its fight range). The choice stays local until the
+    duel starts, so other modes keep their map; the arena last played stays selected.
+- Result: close-room contacts begin 9.6–10.7 m away (59 contacts, 26 rounds with rifleA); the scripted
+  player wins 23 of 26 there against 27 of 28 in the first arena. Live: the select lists both arenas, the
+  round starts behind cover, and on a 1.3 s peek the bot steps out about 10 m away.
+- Test: duel-arenas-1306 (fails on the old code); duel-feel-1253 now expects both arenas. The Unreal map
+  export was regenerated (29 maps).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

@@ -1,9 +1,11 @@
+import {useState} from 'react';
 import {Swords,Target,TrendingUp,AlertTriangle,Dumbbell} from 'lucide-react';
 import {useApp} from '../app/store';
 import type {Settings} from '../engine/types';
 import {BOT_MOVEMENT_STYLES,BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice} from '../engine/tactical/botMovementStyles';
 import {analyzeDuel,DUEL_MIN_ROUNDS,type DuelDrill,type DuelInsight,type DuelLive,type DuelRecord} from '../training/duel/duel';
 import {DEFENDER_SKILL_LABELS} from './CombatControls';
+import {DUEL_COURSES,isDuelMap} from '../config/mapCourses';
 
 const pct=(v:number|null)=>v===null?'—':`${Math.round(v*100)}%`;
 const deg=(v:number|null)=>v===null?'—':`${v.toFixed(1)}°`;
@@ -12,15 +14,23 @@ const sec=(v:number|null)=>v===null?'—':`${v.toFixed(2)}초`;
 /** Settings that start the 1:1 duel. */
 export const DUEL_SETTINGS:Partial<Settings>={practiceMap:'duel',drill:'none',targetCount:1,analysisWall:false,exposureEnabled:true,eliminationRule:'damage'};
 
-/** Map selection card: pick the bot's movement style and skill, then start. */
+/** 13.07: where the fights in each arena begin (measured contact distances). */
+const DUEL_ARENA_RANGES:Readonly<Record<(typeof DUEL_COURSES)[number]['id'],string>>={duel:'약 18m','duel-close':'약 10m'};
+/** Map selection card: pick the arena, the bot's movement style and skill, then start. */
 export function DuelSetup(){
   const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setMode=useApp(x=>x.setMode),start=useApp(x=>x.start);
   const style:BotMovementChoice=s.botMovement==='off'?'random':s.botMovement;
-  const begin=()=>{setMode('free');update({...DUEL_SETTINGS,botMovement:style});start();};
+  // 13.07: the arena last played stays selected; any other map starts the first arena. The choice is
+  // local until the duel starts, so it never changes the map of other modes.
+  const [arena,setArena]=useState<string>(isDuelMap(s.practiceMap)?s.practiceMap:'duel');
+  const begin=()=>{setMode('free');update({...DUEL_SETTINGS,practiceMap:arena as Settings['practiceMap'],botMovement:style});start();};
   return <section className="duel-setup data-card" aria-label="1:1 봇 결투">
     <header><h2><Swords size={20} aria-hidden="true"/> 1:1 봇 결투</h2>
       <p>봇 한 명과 라운드제로 싸웁니다. 봇은 이동(좌우 무빙·멈춤·지글·와이드), 조준(반응·초탄·추적·반동 제어), 피킹(엄폐 확인·피킹·재피킹) AI를 함께 씁니다. 끝나면 교전 기록으로 내 습관과 문제점, 개선 방향을 알려드립니다.</p></header>
     <div className="duel-setup-controls">
+      <label className="practice-select">결투장<select aria-label="결투장" value={arena} onChange={e=>setArena(e.target.value)}>
+        {DUEL_COURSES.map(c=><option key={c.id} value={c.id}>{c.title} · {DUEL_ARENA_RANGES[c.id]}</option>)}
+      </select></label>
       <label className="practice-select">봇 움직임<select aria-label="봇 움직임" value={style} onChange={e=>update({botMovement:e.target.value as BotMovementChoice})}>
         <option value="random">매 라운드 무작위</option>
         {BOT_MOVEMENT_STYLE_IDS.map(id=><option key={id} value={id}>{BOT_MOVEMENT_STYLES[id].name}</option>)}
