@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "release": "13.0.6",
-  "patchLabel": "13.06",
-  "generatedAt": "2026-12-11T18:02:14.723Z",
+  "release": "13.0.7",
+  "patchLabel": "13.07",
+  "generatedAt": "2026-12-11T18:11:07.348Z",
   "captureRelease": "11.0.0",
   "capturePatchLabel": "11.00",
   "captureEvidenceDirectory": "docs/interface-11.00",
