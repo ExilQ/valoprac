@@ -486,10 +486,33 @@ hand closed at rest).
 - Test: viewmodel-support-finger-reach-1306 (the operator tip angle and the marshal raised finger fail on
   the old code).
 
-## Open (after M27)
+## M28 — a support fingertip climbing rifleA's front sight frame
+- Checked:
+  - the surface rays under rifleA's ring finger (M27 left it 14 mm over its neighbours), then the largest
+    outward surface step in every finger's curl on all 20 guns;
+  - close-ups from the far side, the near side and the first-person camera on rifleA and the Stinger,
+    before and after; glove vertex moves on all 20 guns; live play with both (Xvfb, headed Chromium).
+- Found:
+  - rifleA: at 186-190 degrees the ring finger's rays meet the front sight frame's lower bar, 39-49 mm off
+    the fore-end axis and only 7 mm over the fore-end top (too close for M27's floating-part rule). The
+    surface steps out 10-17 mm in one curl step and the finger climbed on top of the frame: 64.4 mm high
+    against 51.3 mm for the index and middle fingers, its tip showing beside the sight in first person;
+  - largest steps elsewhere: fingertips stepping onto rail edges up to 8.5 mm (spectre, bucky, bulldog,
+    guardian, odin), the Stinger's index finger 17.4 mm onto the rail top, and the sheriff's cupping hand
+    16.7 mm over the firing fingers (intended).
+- Fixed: a finger's curl ends where the surface steps out by more than 9.5 mm in one step (a cupping hand
+  is exempt); the fingertip meets the part's side. Only rifleA's ring finger and the Stinger's index
+  finger change.
+- Result: rifleA's ring finger is level with the others and below the sight frame; the Stinger's index
+  finger ends against the rail's side. Glove-in-gun and gun-in-glove are unchanged on both.
+- Test: viewmodel-finger-wall-1306 (fails on the old code); viewmodel-support-finger-reach-1306 now
+  includes rifleA.
+- Noted: rifleA's open sight posts in the probe page show their top blades detached above the frames.
+
+## Open (after M28)
 - Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
   Spectre palm under the handguard and finger bases on the vents.
-- rifleA support ring finger rests on a raised rail block, 14 mm over its neighbours (M27).
+- rifleA open sight posts: the top blades look detached above their frames in the probe page (M28).
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.

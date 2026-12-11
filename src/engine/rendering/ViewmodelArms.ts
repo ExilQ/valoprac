@@ -85,6 +85,9 @@ const MIN_SURFACE_COS=.7;
  * finger fits through (the scope over the marshal's fore-end) is skipped: the finger stood up to the scope.
  * Only hits past this many radii of the held part count. */
 const FLOATING_PART_GAP=2*FINGER_CLEARANCE,FLOATING_PART_RADII=1.3;
+/** 13.06 (M28): outward surface step (metres, per curl step) that ends a finger's curl. Fingertips still step up
+ * onto rail edges (up to 8.5 mm); a cupping hand still rides over the firing fingers. */
+const FINGER_WALL_STEP=.0095;
 /** Share of the authored thumb height tried, in turn, when the thumb's path is inside a part. */
 /** How far ahead of a lying thumb's path the part must still be there (its tip and a margin). */
 const THUMB_TIP_REACH=.014;
@@ -216,14 +219,18 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // the top of wide fore-ends. Returns the two joints and the tip.
   // 13.06 (M27): `until` stops the walk at that angle. Round a narrow fore-end a full-length finger
   // went over the top and down the thumb's side; the finger then ends at `until`, its joints closer together.
-  type CurlOptions={marks?:number[];turn?:number;alongEnd?:number;clearance?:number;until?:number};
-  const curl=(along:number,from:number,length:number,{marks=[.38,.72,1],turn=1,alongEnd=along,clearance=FINGER_CLEARANCE,until}:CurlOptions={})=>{
+  // 13.06 (M28): `wall` (metres) also stops it where the surface steps out by more than that in one step: a part
+  // that stands just off the held one (rifleA's front sight frame, 7 mm over the fore-end) is a wall the
+  // fingertip meets, not a surface to climb (the ring finger stood up onto the frame).
+  type CurlOptions={marks?:number[];turn?:number;alongEnd?:number;clearance?:number;until?:number;wall?:number};
+  const radial=(p:T.Vector3)=>offset.subVectors(p,center).projectOnPlane(axis).length();
+  const curl=(along:number,from:number,length:number,{marks=[.38,.72,1],turn=1,alongEnd=along,clearance=FINGER_CLEARANCE,until,wall=Infinity}:CurlOptions={})=>{
    const stop=until??from+300*turn;
    const walk=(length:number)=>{
     const out:T.Vector3[]=[],at=(degrees:number,walked:number)=>onSurface(along+(alongEnd-along)*Math.min(1,walked/length),degrees,clearance);
     let previous=at(from,0),walked=0;
     for(let degrees=from+CURL_STEP*turn;out.length<marks.length&&(stop-degrees)*turn>0;degrees+=CURL_STEP*turn){
-     const next=at(degrees,walked),step=next.distanceTo(previous);
+     const next=at(degrees,walked),step=next.distanceTo(previous);if(radial(next)-radial(previous)>wall)break;
      while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
      walked+=step;previous=next;
     }
@@ -408,7 +415,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }else{
     // 13.06: rings placed on the surface between the joints too; the tube drawn
     // straight between joints cut handguard ribs, vents and grip corners.
-    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1],until:spec.wrap[1]})];
+    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1],until:spec.wrap[1],wall:cupping?Infinity:FINGER_WALL_STEP})];
     radii=[[.0108,.0104],[.0106,.0102],[.0104,.0099],[.0101,.0096],[.0097,.0092],[.0091,.0086],[.0084,.0079]];
    }
    const curled=points.length===7&&!thumb;

@@ -39,8 +39,8 @@ describe('13.06 support fingers stay on the held fore-end',()=>{
   const widest=Math.max(...fingers.filter(f=>f.angle>90).map(f=>f.angle));
   expect(widest).toBeLessThan(spec.wrap[1]+20);
  },60000);
- // rifleA's ring finger rests on a raised rail block (14 mm over its neighbours): an open audit item.
- for(const id of ALL.filter(id=>id!=='rifleA'))
+ // rifleA's ring finger climbed onto the front sight frame (15 mm over its neighbours) until M28.
+ for(const id of ALL)
   it(`${id}: no support finger stands off the fore-end above the others`,()=>{
    // Over the top of the fore-end, the farthest point from the axis of the index, middle and ring
    // fingers (the little finger is shorter and ends lower). Marshal before M27: 50.6, 49.8, 73.7 mm.
