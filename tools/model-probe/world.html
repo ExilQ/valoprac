@@ -1,0 +1,41 @@
+<!doctype html><html><body style="margin:0;overflow:hidden"><canvas id="c"></canvas>
+<script type="module">
+// The third-person defender under the game's world lighting and surface materials
+// (RangeRenderer.buildTargets/buildDefenderWeapons): `preset=low|minimum|medium`,
+// `map` (arenaLight), `gun`, `pose`, `orbit=az,el,dist`, `at`, `hide=body|gun`.
+import * as T from 'three';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {Target} from '/src/engine/targets/Target.ts';
+import {SeededRandom} from '/src/engine/simulation/random.ts';
+import {characterPartGeometry} from '/src/engine/rendering/CharacterGeometry.ts';
+import {defenderWeaponGeometry} from '/src/engine/rendering/DefenderWeaponGeometry.ts';
+import {heldWeaponPose,poseWeaponHold} from '/src/engine/targets/weaponHold.ts';
+import {SurfaceMaterialLibrary,writeWorldScaleUV} from '/src/engine/rendering/SurfaceMaterials.ts';
+import {useCharacterFinishes} from '/src/engine/rendering/CharacterMaterial.ts';
+import {SimpleMaterialSwap} from '/src/engine/rendering/SimpleMaterials.ts';
+import {VISUAL_MATERIALS} from '/src/config/materials.ts';
+import {arenaLight} from '/src/config/arenaAppearance.ts';
+const q=new URLSearchParams(location.search),pose=+(q.get('pose')||1),gun=q.get('gun')||'rifleA',preset=q.get('preset')||'low',hide=q.get('hide')||'';
+const [az,el,dist]=(q.get('orbit')||'60,10,2').split(',').map(Number),[tx,ty,tz]=(q.get('at')||'0,1.1,.2').split(',').map(Number);
+const light=arenaLight(q.get('map')||'tactical');
+const Wd=innerWidth,H=innerHeight,r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.setSize(Wd,H);r.outputColorSpace=T.SRGBColorSpace;
+r.toneMapping=T.NeutralToneMapping;r.toneMappingExposure=light.exposure;
+const scene=new T.Scene();scene.background=new T.Color(q.get('bg')?+q.get('bg'):light.horizon);
+scene.add(new T.HemisphereLight(light.ambient,light.ground,light.ambientIntensity));
+const sun=new T.DirectionalLight(light.sun,light.sunIntensity);sun.position.set(-8,14,8);sun.target.position.set(0,0,-16);scene.add(sun,sun.target);
+const fill=new T.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);scene.add(fill);
+if(preset==='medium'){const pm=new T.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04,.1,100,{size:64}).texture;scene.environmentIntensity=light.environmentIntensity;}
+const lib=new SurfaceMaterialLibrary({quality:'low',anisotropy:1});
+const t=new Target(0,'stationary',new SeededRandom(1));t.spawn(0,0,0);t.updatePose(0,false);poseWeaponHold(t,gun,pose,0,0);t.root.updateMatrixWorld(true);
+const byFamily=new Map();
+if(!hide.includes('body'))t.parts.forEach((p,j)=>{const family=j===0?'composite':'fabric';let m=byFamily.get(family);
+ if(!m){m=useCharacterFinishes(lib.material(family,{tint:0xffffff,vertexColors:true,roughness:1,normalStrength:.12}));byFamily.set(family,m);}
+ const g=characterPartGeometry(j);writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);
+ const mesh=new T.Mesh(g,m);mesh.matrixAutoUpdate=false;mesh.matrix.copy(p.node.matrixWorld).scale(p.size);scene.add(mesh);});
+if(!hide.includes('gun')){const g=defenderWeaponGeometry(gun);writeWorldScaleUV(g,VISUAL_MATERIALS['painted-metal'].metersPerTile);
+ const mesh=new T.Mesh(g,lib.material('painted-metal',{tint:0xffffff,vertexColors:true}));mesh.matrixAutoUpdate=false;
+ mesh.matrix.multiplyMatrices(t.upper.matrixWorld,heldWeaponPose(gun,pose,0,0,new T.Object3D()).matrix);scene.add(mesh);}
+if(preset==='minimum')new SimpleMaterialSwap({metalLift:+(q.get('lift')||0)}).apply([scene],true);
+const cam=new T.PerspectiveCamera(+(q.get('fov')||30),Wd/H,.01,50);const a=az*Math.PI/180,e=el*Math.PI/180;cam.position.set(tx+Math.sin(a)*Math.cos(e)*dist,ty+Math.sin(e)*dist,tz+Math.cos(a)*Math.cos(e)*dist);cam.lookAt(tx,ty,tz);
+r.render(scene,cam);document.title='ready';
+</script></body></html>

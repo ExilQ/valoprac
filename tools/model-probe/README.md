@@ -27,6 +27,8 @@ Main query parameters:
   `min=1` with `lift` (Minimum preset Lambert swap), `hemi`/`ground`, `fill`/`fillc`, `bg`.
 
 `bot.html` renders the third-person defender holding its weapon.
+`world.html` renders it under the game's world lights and surface materials: `preset=low|minimum|medium`,
+`map` (arena light), `gun`, `pose`, `hide=body|gun`, `bg=16711935` (magenta, skipped by `luminance.py`), `lift`.
 
 ## Screenshots
 ```

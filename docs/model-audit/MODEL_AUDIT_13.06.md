@@ -425,7 +425,20 @@ turning beside it; the grip is closed again when the knife is ready.
 Test: `knife-draw-spin-1306` (no hand vertex 1 mm inside the knife over the draw, both skins; the
 hand closed at rest).
 
-## Open (after M24)
+## M25 — world metal on Minimum (no defect)
+- Checked:
+  - a new probe page (`tools/model-probe/world.html`) that draws the field-agent-6 defender and its weapon with the
+    game's world lights (hemisphere, sun, fill, Neutral tone mapping), the surface material library and the
+    Minimum Lambert swap; gun and body measured apart on magenta for rifleA, sheriff and operator from two sides;
+  - live corner-peeking map at Low and Minimum (Xvfb, headed Chromium), mean luminance of walls, trim, skirt and floor.
+- Found: the M12 darkening does not apply to the world. Low already draws the world scene without an environment map
+  (only the weapon scene keeps one), so the Lambert swap is compared with the same direct light. Defender body
+  0.99–1.00 of Low; defender guns 0.91–0.94 facing the sun side (Lambert has no sun highlight) and 1.23–1.24 on the other
+  side (full diffuse); map surfaces +2 to +6 %. Medium is brighter than both (its environment map), as intended.
+- Fixed: nothing. The world swap keeps no metal lift; a lift like the viewmodel's would darken world metal below Low.
+- Test: none (no change). The probe page is kept for later lighting checks.
+
+## Open (after M25)
 - The palm loft's lower surface between the palm centre and the knuckles is not covered by the
   seat (about 5 mm past the assumed slab thickness): Spectre palm 3.1 mm on the round handguard.
 - Stinger support heel on the magazine's front edge (2.9 mm); Spectre thumb and ring finger on
@@ -435,4 +448,4 @@ hand closed at rest).
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: blade/handle proportions. The draw-spin blade still passes through the sleeve below the
   screen edge (M11).
-- World metal on Minimum (same Lambert darkening as M12, not checked).
+- Third-person guns read near black at Low and Minimum (mean luminance about 30 of 255, Medium about 50).
