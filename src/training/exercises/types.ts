@@ -8,7 +8,16 @@ export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
  distance?:ExposureDistance;
  /** 13.06: target size; left out for the standard size (earlier runs). */
  size?:ExerciseTargetSize;}
-export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;responseWindowSeconds:number;turnThresholdDegrees:number;}
+export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;responseWindowSeconds:number;turnThresholdDegrees:number;
+ /** 13.07: where the cue comes from; left out for the standard cue straight ahead (earlier runs). */
+ cueDirection?:FlashCueDirection;}
+/** front: the cue appears along the current view. side: it appears 60° to the left or right at eye height,
+ * and the turn is measured away from the cue, so turning towards it does not count. */
+export type FlashCueDirection='front'|'side';
+/** 13.07: horizontal angle of a side cue from the view, in degrees. */
+export const FLASH_SIDE_CUE_DEGREES=60;
+/** 13.07: lowest turn threshold for a side cue, so the view must still turn at least 20° away from it. */
+export const FLASH_SIDE_MINIMUM_TURN_DEGREES=FLASH_SIDE_CUE_DEGREES+20;
 /** 13.06: a target shows beside the line for a short window and hides again unless eliminated. */
 export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;exposureSeconds:number;
  /** 13.06: distance band of the shown targets; left out for the standard band (earlier runs). */
@@ -44,7 +53,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(Object.getPrototypeOf(raw)!==Object.prototype&&Object.getPrototypeOf(raw)!==null))throw new ExerciseValidationError('훈련 과제 설정의 형식이 올바르지 않습니다.');
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
- const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees']:o.kind==='exposure'?[...base,'exposureSeconds','distance','size']:[...base,'distance','size'];
+ const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']:o.kind==='exposure'?[...base,'exposureSeconds','distance','size']:[...base,'distance','size'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
@@ -59,7 +68,11 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize)};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
- return{schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:response,turnThresholdDegrees:turn};
+ // The front cue is stored without the key, so earlier runs keep their options and replay checks.
+ const cue=o.cueDirection??'front';
+ if(cue!=='front'&&cue!=='side')throw new ExerciseValidationError('신호 방향은 정면 또는 측면이어야 합니다.');
+ if(cue==='side'&&turn<FLASH_SIDE_MINIMUM_TURN_DEGREES)throw new ExerciseValidationError('측면 신호의 회전 기준은 80–150도여야 합니다.');
+ return{schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:response,turnThresholdDegrees:turn,...(cue==='side'?{cueDirection:'side' as const}:{})};
 }
 
 export interface ExerciseContext {
@@ -69,6 +82,9 @@ export interface ExerciseContext {
 }
 export interface FlashCue {
  id:number;cueTime:number;deadline:number;source:Vec3;initialDirection:Vec3;
+ /** 13.07: direction from the eye to a side cue (left out for a front cue, whose source lies along initialDirection).
+  * maximumTurnDegrees and the threshold are then measured from this direction. */
+ sourceDirection?:Vec3;
  movementOnset:number|null;maximumTurnDegrees:number;completionTime:number|null;
  success:boolean|null;
 }

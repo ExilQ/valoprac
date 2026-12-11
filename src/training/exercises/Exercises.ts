@@ -1,11 +1,15 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,WARMUP_DISTANCES,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,WARMUP_DISTANCES,FLASH_SIDE_CUE_DEGREES,validateExerciseOptions,
  type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 const EPS=1e-9,DEG=180/Math.PI;
 function direction(yaw:number,pitch:number):Vec3{return{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};}
-function cueCopy(cue:FlashCue):FlashCue{return{...cue,source:{...cue.source},initialDirection:{...cue.initialDirection}};}
+function cueCopy(cue:FlashCue):FlashCue{
+ const copy={...cue,source:{...cue.source},initialDirection:{...cue.initialDirection}};
+ if(cue.sourceDirection)copy.sourceDirection={...cue.sourceDirection};
+ return copy;}
+const angleDegrees=(a:Vec3,b:Vec3)=>Math.acos(Math.max(-1,Math.min(1,a.x*b.x+a.y*b.y+a.z*b.z)))*DEG;
 const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 
 /** A deterministic task controller around the existing movement, Target.step,
@@ -125,14 +129,20 @@ export class Exercises {
   const end=this.startTime+this.options.durationSeconds;
   if(!this.active&&ctx.time+EPS>=this.nextCueAt&&ctx.time+this.options.responseWindowSeconds<=end+EPS){
    const forward=direction(ctx.viewYaw,ctx.viewPitch),p=ctx.movement.position;
-   this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source:{x:p.x+forward.x*6,y:p.y+ctx.movement.eyeHeight+forward.y*6,z:p.z+forward.z*6},initialDirection:forward,movementOnset:null,maximumTurnDegrees:0,completionTime:null,success:null};
+   // 13.07: a side cue draws its side from the task's random stream; front cues draw nothing, so earlier runs replay.
+   const side=this.options.cueDirection==='side'?(this.rng.next()<.5?1:-1):0;
+   const toSource=side?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):forward,d=EXERCISE_PROTOCOL.flash.cueDistanceMeters;
+   const source={x:p.x+toSource.x*d,y:p.y+ctx.movement.eyeHeight+toSource.y*d,z:p.z+toSource.z*d};
+   this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source,initialDirection:forward,
+    ...(side?{sourceDirection:toSource}:{}),movementOnset:null,maximumTurnDegrees:side?angleDegrees(forward,toSource):0,completionTime:null,success:null};
   }
   const cue=this.active;if(!cue)return;
-  const current=direction(ctx.viewYaw,ctx.viewPitch),dot=current.x*cue.initialDirection.x+current.y*cue.initialDirection.y+current.z*cue.initialDirection.z;
-  const turn=Math.acos(Math.max(-1,Math.min(1,dot)))*DEG;
+  // Onset is any turn of the view; the threshold is the angle away from the cue (the start view for a front cue).
+  const current=direction(ctx.viewYaw,ctx.viewPitch),moved=angleDegrees(current,cue.initialDirection);
+  const turn=cue.sourceDirection?angleDegrees(current,cue.sourceDirection):moved;
   if(ctx.time<=cue.deadline+EPS){
    cue.maximumTurnDegrees=Math.max(cue.maximumTurnDegrees,turn);
-   if(turn+EPS>=EXERCISE_PROTOCOL.flash.movementOnsetDegrees)cue.movementOnset??=ctx.time;
+   if(moved+EPS>=EXERCISE_PROTOCOL.flash.movementOnsetDegrees)cue.movementOnset??=ctx.time;
    if(turn+EPS>=this.options.turnThresholdDegrees){cue.completionTime=ctx.time;cue.success=true;}
   }
   if(cue.success===true||ctx.time+EPS>=cue.deadline){

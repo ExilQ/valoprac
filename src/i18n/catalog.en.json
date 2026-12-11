@@ -11737,9 +11737,9 @@
       "en": "Hold an angle and eliminate passing targets with real 3D aiming and shooting. Compare one score: eliminations."
     },
     {
-      "id": "msg_3e2a4263b634",
-      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.",
-      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle."
+      "id": "msg_6aaef7cdde12",
+      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면 신호는 신호에서 멀어지는 각도로 판정합니다.",
+      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle. A side cue is judged by the angle away from the cue."
     },
     {
       "id": "msg_9f7bf9383d18",
@@ -17005,6 +17005,46 @@
       "id": "msg_46591b077676",
       "source": "표적 거리는 가까이·기본·멀리 중 하나여야 합니다.",
       "en": "Target distance must be close, standard or long."
+    },
+    {
+      "id": "msg_3ac96b57af21",
+      "source": "신호 방향",
+      "en": "Cue direction"
+    },
+    {
+      "id": "msg_a73ea5f9d58e",
+      "source": "정면",
+      "en": "Front"
+    },
+    {
+      "id": "msg_548b72283e9d",
+      "source": "측면 · 좌우 60°",
+      "en": "Side · 60° left or right"
+    },
+    {
+      "id": "msg_aed4e35f3318",
+      "source": "오른쪽 신호 · 왼쪽으로 돌리세요",
+      "en": "Cue on the right · Turn left"
+    },
+    {
+      "id": "msg_d2089e5e95f2",
+      "source": "왼쪽 신호 · 오른쪽으로 돌리세요",
+      "en": "Cue on the left · Turn right"
+    },
+    {
+      "id": "msg_c20c5f8e3ae3",
+      "source": "신호에서 ",
+      "en": "From the cue "
+    },
+    {
+      "id": "msg_134b2cf5434c",
+      "source": "신호 방향은 정면 또는 측면이어야 합니다.",
+      "en": "The cue direction must be front or side."
+    },
+    {
+      "id": "msg_1ca66aa3f47a",
+      "source": "측면 신호의 회전 기준은 80–150도여야 합니다.",
+      "en": "The turn threshold for a side cue must be 80–150°."
     }
   ]
 }

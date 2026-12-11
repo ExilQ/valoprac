@@ -176,7 +176,25 @@ chart on the rendered history screen).
   (long lane: 1).
 - Test: tactical-route-maps-1306 (fails on the old code).
 
+## C10 — Side cue for the flash task
+- Checked: where the flash cue comes from (always 6 m straight along the current view, so every cue
+  is avoided with the same turn in either direction); the setup, banner and result in live play.
+  Also measured course-map routes: from the spawn, only 9 of the 13 courses have a valid two-sector
+  path, 80–180 m long, and courses with raised sectors fail the wall/height checks. The course mode
+  already walks every sector, so no course routes were added.
+- Added: a cue direction setting (front, side). A side cue appears 60° left or right at eye height, its
+  sound comes from that side, the banner names the side and the way to turn, and the turn is measured
+  away from the cue, so turning towards it never counts. The front cue is stored without the new key and
+  draws nothing new from the random stream, so earlier runs, records and replays are unchanged.
+- Found in live play: at the lowest threshold (60°) a side cue counted as avoided with no turn. Fixed:
+  a side cue needs a threshold of at least 80° (a 20° turn away); the slider and validation follow.
+- Result: live play shows "Cue on the right · Turn left" and "From the cue 60°"; a turn away clears the
+  cue and scores, a turn towards it does not. Seeded runs: 45° away succeeds on every cue (both sides
+  appear), 110° towards fails every cue, and the side run replays through the common authority.
+- Test: flash-side-cue-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- Tactical routes cover the peeking lab and all six focused maps, not the 12 course maps.
+- The flash task has no cue from above or below (a side cue is always at eye height).
+- The one-minute tasks run only in the free range; none uses a focused map's angles.
