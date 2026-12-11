@@ -11,6 +11,17 @@ const MIXED_PATTERNS=['short','long','reactive','stopGo','wide','crouch'] as con
 /** field-agent-6 strafe shapes: a wide swing's reach and its hold at the edge (s); a long
  * strafe's timer, long enough that it turns at the edge of its span. */
 const WIDE_SWING_SPAN=4.2,WIDE_SWING_HOLD=[.2,.34] as const,LONG_RUN_SECONDS=[2.4,3.4] as const;
+/** Half the x range a pattern swings over around its centre (m). */
+function swingSpan(pattern:Behavior,distinct:boolean){
+  return pattern==='short'?.85:distinct&&pattern==='wide'?WIDE_SWING_SPAN:pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
+}
+/** field-agent-6 mixed movement keeps each sub-pattern for two turns (one run edge to edge). */
+const MIXED_TURNS=2;
+/** field-agent-6 mixed movement: a new sub-pattern swings around where the target is, kept within
+ * a wide swing's reach of the anchor, so a short sub-pattern stays short wherever it starts. */
+function mixedCentre(anchor:number,x:number,pattern:Behavior){
+  const room=Math.max(0,WIDE_SWING_SPAN-swingSpan(pattern,true));return Math.min(anchor+room,Math.max(anchor-room,x));
+}
 const localRay=new Ray(),localHit=new Vector3(),worldHit=new Vector3(),model=new Matrix4(),modelInverse=new Matrix4();
 /** Fastest a field-agent-5 body turns toward where it looks (rad/s): half a turn in ~0.26 s. */
 export const BODY_TURN_RATE=12;
@@ -34,6 +45,10 @@ export class Target {
   shotsReceived=0;
   /** field-agent-6 wide swing: no x drive until this time (a hold at the edge). */
   declare holdUntil?:number;
+  /** field-agent-6 mixed movement: x the current sub-pattern swings around. */
+  declare mixCentre?:number;
+  /** field-agent-6 mixed movement: turns left before the next sub-pattern. */
+  declare mixTurns?:number;
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
   /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
    * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
@@ -87,7 +102,7 @@ export class Target {
     this.phase=this.rng.range(0,6.28);
     this.nextChange=time+this.rng.range(0.65,1.5);
     // Set only where it is used: an own field enters the replay checksum of every version.
-    if(usesDistinctStrafes(this.characterGeometry))this.holdUntil=-1;
+    if(usesDistinctStrafes(this.characterGeometry)){this.holdUntil=-1;if(this.behavior==='mixed'){this.mixCentre=this.anchor.x;this.mixTurns=MIXED_TURNS;}}
     this.direction=this.rng.next()>0.5?1:-1;
     this.directionZ=0;
     this.velocity.set(0,0,0);
@@ -102,10 +117,11 @@ export class Target {
     if(pattern==='mixed')pattern=MIXED_PATTERNS[Math.floor(this.phase)%6];
     const moving=pattern!=='stationary'&&pattern!=='appearing';
     const distinct=usesDistinctStrafes(this.characterGeometry);
-    const span=this.behavior==='mixed'?2.4:pattern==='short'?.85:distinct&&pattern==='wide'?WIDE_SWING_SPAN
-     :pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
-    const outward=usesSpanReturn(this.characterGeometry)?(this.position.x-this.anchor.x)*this.direction>0:this.velocity.x*this.direction>0;
-    const atEdge=Math.abs(this.position.x-this.anchor.x)>span&&outward;
+    // field-agent-6: a mixed target moves with each sub-pattern's own span (it used 2.4 m for all of them).
+    const span=this.behavior==='mixed'&&!distinct?2.4:swingSpan(pattern,distinct);
+    const centre=this.mixCentre??this.anchor.x;
+    const outward=usesSpanReturn(this.characterGeometry)?(this.position.x-centre)*this.direction>0:this.velocity.x*this.direction>0;
+    const atEdge=Math.abs(this.position.x-centre)>span&&outward;
     if(moving&&(time>=this.nextChange||atEdge)){
       this.direction*=-1;
       const complexity=BOT_DIFFICULTY[this.difficulty].complexity;
@@ -115,7 +131,9 @@ export class Target {
       this.changeAt=time;
       this.reactionRecorded=false;
       if(['random','reactive','mixed'].includes(this.behavior))this.directionZ=this.rng.range(-.6,.6);
-      if(this.behavior==='mixed')this.phase=this.rng.range(0,6);
+      if(this.mixTurns===undefined){if(this.behavior==='mixed')this.phase=this.rng.range(0,6);}
+      else if(--this.mixTurns<=0){this.mixTurns=MIXED_TURNS;this.phase=this.rng.range(0,6);
+        this.mixCentre=mixedCentre(this.anchor.x,this.position.x,MIXED_PATTERNS[Math.floor(this.phase)%6]);}
     }
     let desired=moving?this.direction*MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier)):0;
     // Explicit stop windows, not a sinusoidal position path.

@@ -96,10 +96,23 @@ points under 노출 반응 훈련, and an empty-state note under flash.
 Test: `exercise-trend-1306` (selection and order, the free-practice trend without tasks, the
 chart on the rendered history screen).
 
+## C5 — Mixed movement segments
+- Checked: mean run length per sub-pattern in the mixed tracking pattern (복합) over 60 s at 120 Hz,
+  against each pattern on its own; live mixed tracking run (Xvfb, headed Chromium).
+- Found: mixed used a 2.4 m span for every sub-pattern and re-rolled the sub-pattern at every turn,
+  so every segment ran about 4 m (short 4.1, long 4.0, wide 4.0, reactive 4.2). On their own: short
+  2.05, long 6.7, wide 9.1 m. The mix lost its variety.
+- Changed (field-agent-6 only; earlier replays keep the old motion):
+  - each sub-pattern uses its own span and is kept for two turns;
+  - a new sub-pattern swings around where the target is, kept within a wide swing's reach (4.2 m)
+    of the anchor, so a short segment stays short wherever it starts.
+- Result: short 2.0, reactive 3.4, stop-go 3.7, crouch 3.8, long 5.9, wide 6.8 m; reach 4.7 m
+  (the same as the wide pattern on its own).
+- Test: tracking-mixed-segments-1306 (fails on the old code: short segments 4.1 m). The
+  tactical-overhaul position bound for mixed now matches wide's.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
 - One-minute tasks: distance/size options.
-- Mixed movement uses a 2.4 m span for every sub-pattern, so its long and wide segments are
-  shorter than the stand-alone patterns.
