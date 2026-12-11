@@ -646,3 +646,35 @@ hand closed at rest).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Elbow and upper arm off screen: the forearm swing (M34) is not yet checked against the screen edge
   at wide fields of view.
+
+## M35 — sleeve open end on screen; the Stinger support thumb
+- **Checked:**
+  - the sleeve's open end (the ring nearest the elbow) through the bolt and knob strokes now that the
+    forearm swings (M34), on the operator, marshal, bucky, rifleA, spectre and outlaw at 4:3, 16:10 and 16:9,
+    projected through the viewmodel camera;
+  - the support thumb's last joint against the barrel axis, and gun-into-glove depth, on all 14 long
+    guns; side close-ups (orbit −90°, 12°) of the Stinger and Spectre; a trace of the thumb's lie path
+    (`lieAlong`) on the Stinger.
+- **Found:**
+  - the sleeve end stays at least 1.8 screen heights below the frame everywhere (no defect);
+  - the Stinger support thumb stood straight up the side of the handguard, 77.9° off the barrel (all
+    other long guns 37–47°), its tip up at the top rail. The trace showed why: 6 mm ahead of the thumb's
+    root the ray leaves the 10 cm handguard, so the lie had 6 mm of its 3 cm forward run and fell back to
+    the authored turn. A longer handguard alone did not help (the hand moved with its middle), and moving
+    the hand back puts its heel on the magazine (M26). Letting a short run still use the lie only reached
+    67.6° and changed the Spectre's thumb (46.7° → 61.8°), so it was not kept.
+- **Fixed:** long-gun layouts take an optional `support` z for the support hand. The Stinger's handguard now
+  runs from −0.26 (was −0.22) with the hand kept at −0.17; the barrel and flash hider still stand 3 cm and
+  more past it. Firing-trigger motion was also looked at: neither the trigger blade nor the index moves on a
+  shot, so animating only the finger would push its pad into the blade; left as it is.
+- **Result:** Stinger thumb 37.6° off the barrel, lying along the lower side and ending at the handguard's
+  front; support-glove depth 2.34 → 1.54 mm, firing glove 1.34 mm; other guns unchanged.
+- **Test:** `src/tests/stinger-support-thumb-1306.test.ts` (fails on the old code: 77.9°);
+  `src/tests/sleeve-end-offscreen-1306.test.ts` (guard for the M34 swing; passes on the old code too).
+
+## Open (after M35)
+- Hidden support contacts under 3.1 mm (M26): Spectre palm under the handguard and finger bases on the vents;
+  re-measure the Stinger's after M35.
+- Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).

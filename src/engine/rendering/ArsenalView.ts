@@ -25,6 +25,8 @@ interface LongLayout {
  receiver:[front:number,back:number,top:number,bottom:number,width:number];
  foreEnd:[front:number,back:number,top:number,bottom:number,width:number];
  handguard:Handguard;
+ /** 13.07: z of the support hand's centre, where it is not the fore-end's middle. */
+ support?:number;
  barrel:{end:number;r:number;double?:boolean;fluted?:boolean;y?:number};
  shroud?:{from:number;to:number;r:number;vented?:boolean};
  muzzle:Muzzle;
@@ -54,7 +56,8 @@ const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>
  ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,grip:.06},palette:{metal:0x6a777c,polymer:0x39444a,dark:0x22292d,accent:0x9fb8bd}},
  bandit:{layout:{type:'pistol',action:'slide',slide:[-.16,.082,.038,.028],comp:true,hammer:true,magazineDrop:.018,grip:.062},palette:{metal:0x7a7d7e,polymer:0x403a35,dark:0x24221f,accent:0xd08a4e}},
  // Submachine guns.
- stinger:{layout:{type:'long',receiver:[-.12,.1,.038,-.036,.05],foreEnd:[-.22,-.12,.024,-.022,.042],handguard:'slotted',barrel:{end:-.29,r:.01},muzzle:'hider',stock:'wire',magazine:{kind:'box',
+ stinger:{layout:{type:'long',receiver:[-.12,.1,.038,-.036,.05],foreEnd:[-.26,-.12,.024,-.022,.042],handguard:'slotted',support:-.17,
+   barrel:{end:-.29,r:.01},muzzle:'hider',stock:'wire',magazine:{kind:'box',
    length:.13,width:.03},sight:'iron',action:'blowback',grip:.05},palette:{metal:0x55666e,polymer:0x354750,dark:0x1f282d,accent:0x83c49a}},
  spectre:{layout:{type:'long',receiver:[-.13,.11,.04,-.04,.052],foreEnd:[-.24,-.13,.026,-.026,.046],handguard:'tube',barrel:{end:-.26,r:.011},shroud:{from:-.24,to:-.44,r:.024},muzzle:'crown',
    stock:'skeleton',magazine:{kind:'curved',length:.16,width:.032},sight:'ring',action:'blowback',grip:.05},palette:{metal:0x526068,polymer:0x2f3a44,dark:0x1c2228,accent:0xa596d6}},
@@ -125,7 +128,7 @@ export function arsenalGrips(id:ArsenalId):[GripSpec,GripSpec]{
   ];
  }
  const g=l.grip,[front,back,top,bottom]=l.foreEnd,mid=(front+back)/2,midY=(top+bottom)/2,half=(top-bottom)/2;
- const supportZ=l.action==='pump'?mid+.02:mid;
+ const supportZ=l.support??(l.action==='pump'?mid+.02:mid);
  return [
   {center:[0,-.1,g+.034],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,drop:FIRING_HAND_DROP[id],wrap:[58,232],wrist:[.044,-.15,g+.102],elbow:[.11,-.36,g+.35],
    trigger:[.009,Math.min(-.066,l.receiver[3]-TRIGGER_BELOW_RECEIVER),g-.046],thumb:{along:-.05,

@@ -7,8 +7,8 @@ import {gunInsideGlove} from './helpers/gloveContact';
 // 13.06: the support thumb was swept round the fore-end by its authored turn, so its last
 // joint stood 77-90 degrees off the barrel axis: a thumb raised straight up the side of the
 // fore-end. It now turns less while it moves toward the muzzle and lies along the side
-// (37-47 degrees), stopping at the fore-end's front. A fore-end too short for that (the
-// Stinger's) keeps the authored turn.
+// (37-47 degrees), stopping at the fore-end's front. A fore-end too short for that keeps the
+// authored turn (13.07: the Stinger's no longer is, see stinger-support-thumb-1306).
 const LEGACY=['rifleA','rifleB','operator','sheriff'];
 function supportThumbAngle(id:string){
  const v=(LEGACY.includes(id)?createWeaponView:createArsenalView)(id as never,g=>g,m=>m);
