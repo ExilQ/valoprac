@@ -2,22 +2,32 @@ import type {Target} from '../../engine/targets/Target';
 import type {Vec3,WeaponId} from '../../engine/types';
 
 export const EXERCISE_VERSION='exercises-1.0.0';
-export type ExerciseKind='warmup'|'flash';
+export type ExerciseKind='warmup'|'flash'|'exposure';
 export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;}
 export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;responseWindowSeconds:number;turnThresholdDegrees:number;}
-export type ExerciseOptions=WarmupOptions|FlashOptions;
+/** 13.06: a target shows beside the line for a short window and hides again unless eliminated. */
+export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;exposureSeconds:number;}
+export type ExerciseOptions=WarmupOptions|FlashOptions|ExposureOptions;
 export const DEFAULT_WARMUP_OPTIONS:WarmupOptions={schema:1,kind:'warmup',durationSeconds:60};
 export const DEFAULT_FLASH_OPTIONS:FlashOptions={schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:.8,turnThresholdDegrees:100};
+export const DEFAULT_EXPOSURE_OPTIONS:ExposureOptions={schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:.9};
 
 /** Original trainer protocol. These are not native VALORANT ability timings. */
-export const EXERCISE_PROTOCOL={version:EXERCISE_VERSION,warmup:{distanceMeters:20,startX:2.9,exitX:3.05,speedMultiplier:.7,minimumGapSeconds:.35,maximumGapSeconds:.65},flash:{movementOnsetDegrees:1,minimumRestSeconds:.75,maximumRestSeconds:1.5,cueDistanceMeters:6},nativeParityVerified:false} as const;
+export const EXERCISE_PROTOCOL={version:EXERCISE_VERSION,warmup:{distanceMeters:20,startX:2.9,exitX:3.05,speedMultiplier:.7,minimumGapSeconds:.35,maximumGapSeconds:.65},flash:{movementOnsetDegrees:1,minimumRestSeconds:.75,maximumRestSeconds:1.5,cueDistanceMeters:6},
+ exposure:{minimumX:-7,maximumX:7,nearZ:-12,farZ:-23,minimumJumpMeters:2.5,minimumGapSeconds:.4,maximumGapSeconds:.9},nativeParityVerified:false} as const;
 
 export class ExerciseValidationError extends Error {constructor(message:string){super(message);this.name='ExerciseValidationError';}}
 export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(Object.getPrototypeOf(raw)!==Object.prototype&&Object.getPrototypeOf(raw)!==null))throw new ExerciseValidationError('훈련 과제 설정의 형식이 올바르지 않습니다.');
- const o=raw as Record<string,unknown>,keys=o.kind==='flash'?['schema','kind','durationSeconds','responseWindowSeconds','turnThresholdDegrees']:['schema','kind','durationSeconds'];
- if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||(o.kind!=='warmup'&&o.kind!=='flash'))throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
+ const o=raw as Record<string,unknown>;
+ const base=['schema','kind','durationSeconds'];
+ const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees']:o.kind==='exposure'?[...base,'exposureSeconds']:base;
+ const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
+ if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS};
+ if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
+  if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
+  return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  return{schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:response,turnThresholdDegrees:turn};
@@ -44,8 +54,10 @@ export interface WarmupReport {appearances:number;
   targetActive:boolean;
   nextTargetAt:number|null;}
 export interface FlashReport {cues:number;successes:number;failures:number;successRate:number;meanOnsetSeconds:number|null;meanCompletionSeconds:number|null;events:FlashCue[];active:FlashCue|null;}
+export interface ExposureReport {appearances:number;eliminations:number;escaped:number;shots:number;hits:number;headshots:number;hitAccuracy:number;
+ meanKillSeconds:number|null;fastestKillSeconds:number|null;killSeconds:number[];targetActive:boolean;}
 export interface ExerciseReport {
  schema:1;version:string;kind:ExerciseKind;durationSeconds:60;elapsedSeconds:number;completed:boolean;score:number;
- warmup?:WarmupReport;flash?:FlashReport;
+ warmup?:WarmupReport;flash?:FlashReport;exposure?:ExposureReport;
 }
 export interface ExercisePersonalBest {schema:1;protocol:string;kind:ExerciseKind;weapon:WeaponId;physics:string;score:number;recordedAt:number;}

@@ -2,17 +2,32 @@ import {Button,Panel} from '../components/utility/Controls';
 import {useEffect,useState} from 'react';
 import type {SessionData,WeaponId} from '../engine/types';
 import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
-import {DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
+import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
 import {clearExerciseBests,recordExerciseBest} from '../training/exercises/personalBest';
 import {SessionReplay} from './SessionReplay';
 import './exerciseTraining.css';
 
+const EXERCISE_TITLES:Record<ExerciseKind,string>={warmup:'1분 워밍업',flash:'플래시 회피 훈련',exposure:'노출 반응 훈련'};
+const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
+ warmup:'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.',
+ flash:'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.',
+ exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
+const SCORE_LABEL:Record<ExerciseKind,string>={warmup:'제거',flash:'회피 성공',exposure:'제거'};
+function exerciseOptions(kind:ExerciseKind,window:number,turn:number,exposure:number):ExerciseOptions{
+ if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS};
+ if(kind==='exposure')return{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure};
+ return{...DEFAULT_FLASH_OPTIONS,responseWindowSeconds:window,turnThresholdDegrees:turn};
+}
+
 export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options:ExerciseOptions,weapon:WeaponId)=>void}){
  const [weapon,setWeapon]=useState<WeaponId>('rifleA'),[window,setWindow]=useState(.8),[turn,setTurn]=useState(100),[message,setMessage]=useState('');
- return <Panel className="exercise-setup"><p className="eyebrow">60초 · 독자적인 훈련 과제</p><h2>{kind==='warmup'?'1분 워밍업':'플래시 회피 훈련'}</h2><p>{kind==='warmup'?'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.':'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.'}</p>
+ const [exposure,setExposure]=useState(DEFAULT_EXPOSURE_OPTIONS.exposureSeconds);
+ return <Panel className="exercise-setup"><p className="eyebrow">60초 · 독자적인 훈련 과제</p><h2>{EXERCISE_TITLES[kind]}</h2><p>{EXERCISE_SUMMARY[kind]}</p>
   <label className="practice-select">사용 무기<select value={weapon} onChange={e=>setWeapon(e.target.value as WeaponId)}>{WEAPON_ORDER.map(id=><option value={id} key={id}>{ALL_WEAPONS[id].name}</option>)}</select></label>
   {kind==='flash'&&<div className="exercise-option-row"><label>반응 창 <strong>{window.toFixed(2)}초</strong><input aria-label="플래시 반응 창" type="range" min="0.25" max="1.5" step="0.05" value={window} onChange={e=>setWindow(+e.target.value)}/></label><label>회전 기준 <strong>{turn}°</strong><input aria-label="플래시 회전 기준" type="range" min="60" max="150" step="5" value={turn} onChange={e=>setTurn(+e.target.value)}/></label></div>}
-  <Button onClick={()=>onStart(kind==='warmup'?{...DEFAULT_WARMUP_OPTIONS}:{...DEFAULT_FLASH_OPTIONS,responseWindowSeconds:window,turnThresholdDegrees:turn},weapon)}>1분 훈련 시작</Button>
+  {kind==='exposure'&&<div className="exercise-option-row"><label>노출 시간 <strong>{exposure.toFixed(2)}초</strong>
+   <input aria-label="표적 노출 시간" type="range" min="0.4" max="1.6" step="0.05" value={exposure} onChange={e=>setExposure(+e.target.value)}/></label></div>}
+  <Button onClick={()=>onStart(exerciseOptions(kind,window,turn,exposure),weapon)}>1분 훈련 시작</Button>
   <p className="field-note">입력과 판정은 공통 엔진·리플레이를 사용합니다. 첫 진입에는 그래픽 준비가 필요하며, 완료 후 다시 시작할 때 렌더러를 재사용합니다. 실제 게임의 능력 효과나 반응속도 검사를 그대로 복제한 과제가 아닙니다.</p>
   <button className="back-button" onClick={()=>setMessage(clearExerciseBests()?'이 브라우저의 1분 과제 최고 기록을 지웠습니다.':'최고 기록을 지우지 못했습니다.')}>1분 과제 최고 기록 지우기</button>{message&&<p role="status">{message}</p>}
  </Panel>;
@@ -23,10 +38,12 @@ export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cu
 export function ExerciseResults({session,onRetry,onDetails,onExit}:{session:SessionData;onRetry:()=>void;onDetails?:()=>void;onExit:()=>void}){
  const report=session.exercise,[best,setBest]=useState<{score:number|null;improved:boolean;saved:boolean}>({score:null,improved:false,saved:true});
  useEffect(()=>{setBest(recordExerciseBest(session));},[session.id]);if(!report)return null;
- const flash=report.flash,warmup=report.warmup;
- return <section className="exercise-results"><p className="eyebrow">{report.completed?'60초 훈련 완료':'훈련 조기 종료'}</p><h2>{report.kind==='warmup'?'1분 워밍업':'플래시 회피 훈련'}</h2><div className="exercise-score"><strong>{report.score}</strong><span>{report.kind==='warmup'?'제거':'회피 성공'}</span></div><p>같은 버전·시드·무기·이동 물리·과제 설정의 최고 기록 <b>{best.score??'—'}</b>{best.improved?' · 새 기록':''}</p>
+ const flash=report.flash,warmup=report.warmup,exposure=report.exposure,ms=(v:number|null)=>v===null?'—':Math.round(v*1000)+'ms';
+ return <section className="exercise-results"><p className="eyebrow">{report.completed?'60초 훈련 완료':'훈련 조기 종료'}</p><h2>{EXERCISE_TITLES[report.kind]}</h2><div className="exercise-score"><strong>{report.score}</strong><span>{SCORE_LABEL[report.kind]}</span></div><p>같은 버전·시드·무기·이동 물리·과제 설정의 최고 기록 <b>{best.score??'—'}</b>{best.improved?' · 새 기록':''}</p>
   {warmup&&<p>발사 {warmup.shots}발 · 명중률 {warmup.hitAccuracy.toFixed(1)}% · 지나간 표적 {warmup.escaped}개</p>}
   {flash&&<div className="exercise-result-metrics"><span>성공률 <b>{flash.successRate.toFixed(1)}%</b></span><span>회전 시작 평균 <b>{flash.meanOnsetSeconds===null?'—':Math.round(flash.meanOnsetSeconds*1000)+'ms'}</b></span><span>기준 도달 평균 <b>{flash.meanCompletionSeconds===null?'—':Math.round(flash.meanCompletionSeconds*1000)+'ms'}</b></span></div>}
+  {exposure&&<div className="exercise-result-metrics"><span>제거 <b>{exposure.eliminations}/{exposure.appearances}</b></span>
+   <span>평균 제거 시간 <b>{ms(exposure.meanKillSeconds)}</b></span><span>최단 제거 <b>{ms(exposure.fastestKillSeconds)}</b></span><span>명중률 <b>{exposure.hitAccuracy.toFixed(1)}%</b></span></div>}
   {!best.saved&&<p role="status">최고 기록을 저장하지 못했습니다. 현재 결과는 계속 확인할 수 있습니다.</p>}
   <div className="exercise-result-actions"><Button onClick={onRetry}>같은 설정으로 즉시 재시작</Button>{onDetails&&<button className="secondary-button" onClick={onDetails}>상세 결과</button>}<button className="secondary-button" onClick={onExit}>훈련장으로</button></div><SessionReplay session={session}/>
  </section>;

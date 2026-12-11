@@ -16845,6 +16845,41 @@
       "id": "msg_be4cb106845e",
       "source": "이동 도구에 사용 중인 키입니다.",
       "en": "This key is used by a movement tool."
+    },
+    {
+      "id": "msg_6ad2cdd8be15",
+      "source": "노출 반응 훈련",
+      "en": "Exposure reaction training"
+    },
+    {
+      "id": "msg_d6bc1c17f515",
+      "source": "노출 반응",
+      "en": "Exposure reaction"
+    },
+    {
+      "id": "msg_06677dbc3faf",
+      "source": "표적 노출 시간",
+      "en": "Target exposure time"
+    },
+    {
+      "id": "msg_ac5e2aa91bfe",
+      "source": "최단 제거",
+      "en": "Fastest elimination"
+    },
+    {
+      "id": "msg_c1bc6a17dce2",
+      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.",
+      "en": "A still target appears briefly at a new spot in the lane and then hides. Eliminate it within the exposure time. The score is eliminations; each kill time is recorded."
+    },
+    {
+      "id": "msg_668de5f733bb",
+      "source": "노출 시간은 0.4–1.6초여야 합니다.",
+      "en": "Exposure time must be 0.4–1.6 s."
+    },
+    {
+      "id": "msg_18e3000b012a",
+      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타납니다. 사라지기 전에 제거하세요. 60초 동안 제거 수와 제거까지 걸린 시간을 기록합니다.",
+      "en": "A still target appears briefly at a new spot in the lane. Eliminate it before it hides. For 60 seconds, eliminations and kill times are recorded."
     }
   ]
 }

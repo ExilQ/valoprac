@@ -16,6 +16,8 @@ export class Exercises {
  private startTime=0;private elapsed=0;private initialized=false;private done=false;
  private appearances=0;private escaped=0;private firstTargetAt:number|null=null;private nextTargetAt:number|null=null;
  private stats={eliminations:0,shots:0,heads:0,bodies:0,limbs:0};
+ // 13.06 exposure: when the shown target appeared, its x (so the next one moves), and kill times.
+ private shownAt:number|null=null;private lastX:number|null=null;private killSeconds:number[]=[];
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -31,10 +33,12 @@ export class Exercises {
   this.nextTargetAt=null;
   this.events=[];
   this.active=null;
+  this.shownAt=null;this.lastX=null;this.killSeconds=[];
   this.nextCueId=1;
   this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
   this.hideTargets(ctx);
   if(this.options.kind==='warmup')this.spawn(ctx);
+  else if(this.options.kind==='exposure')this.nextTargetAt=ctx.time+this.rng.range(.6,1);
   else this.nextCueAt=ctx.time+this.rng.range(.8,1.3);
  }
  private hideTargets(ctx:ExerciseContext){for(const target of ctx.targets){target.enabled=false;target.active=false;target.velocity.set(0,0,0);}}
@@ -46,27 +50,48 @@ export class Exercises {
   target.anchor.set(0,0,-15);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
   this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
+ /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
+ private show(ctx:ExerciseContext){
+  const target=ctx.targets[0];if(!target||this.options.kind!=='exposure')return;const e=EXERCISE_PROTOCOL.exposure;
+  let x=this.rng.range(e.minimumX,e.maximumX);
+  if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
+  if(x<e.minimumX||x>e.maximumX)x=this.lastX!==null&&this.lastX>0?this.lastX-e.minimumJumpMeters*1.5:(this.lastX??0)+e.minimumJumpMeters*1.5;
+  const z=this.rng.range(e.farZ,e.nearZ);
+  target.enabled=true;target.scale=1;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  target.spawn(x,z,ctx.time);
+  this.lastX=x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
+ }
  /** A manual target reset changes the target appearance, not the session clock,
   * random stream or score. Its existing Simulation command is replayed normally. */
- resetTargets(ctx:ExerciseContext){this.hideTargets(ctx);if(!this.done&&this.options.kind==='warmup')this.spawn(ctx);}
+ resetTargets(ctx:ExerciseContext){this.hideTargets(ctx);if(!this.done&&this.options.kind==='warmup')this.spawn(ctx);
+  if(this.options.kind==='exposure'){this.shownAt=null;if(!this.done&&this.nextTargetAt===null)this.scheduleTarget(ctx);}}
  private scheduleTarget(ctx:ExerciseContext){
   if(this.nextTargetAt!==null||this.done)return;
-  this.nextTargetAt=ctx.time+this.rng.range(EXERCISE_PROTOCOL.warmup.minimumGapSeconds,EXERCISE_PROTOCOL.warmup.maximumGapSeconds);
+  const gap=this.options.kind==='exposure'?EXERCISE_PROTOCOL.exposure:EXERCISE_PROTOCOL.warmup;
+  this.nextTargetAt=ctx.time+this.rng.range(gap.minimumGapSeconds,gap.maximumGapSeconds);
  }
  beforeTargets(ctx:ExerciseContext,_dt:number){
   if(!this.initialized)this.initialize(ctx);
   // Configuration edits cannot accidentally re-enable the ordinary free-range
   // targets while this protocol owns its target slots.
-  for(let i=this.options.kind==='warmup'?1:0;i<ctx.targets.length;i++){ctx.targets[i].enabled=false;ctx.targets[i].active=false;}
+  for(let i=this.options.kind==='flash'?0:1;i<ctx.targets.length;i++){ctx.targets[i].enabled=false;ctx.targets[i].active=false;}
   if(this.done)return;
   if(this.options.kind==='warmup'){
    const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=1;t.behavior='long';t.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;t.difficulty='normal';
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.spawn(ctx);
+  }else if(this.options.kind==='exposure'){
+   const t=ctx.targets[0];if(!t)return;t.enabled=true;
+   if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.show(ctx);
   }
  }
  afterTargets(ctx:ExerciseContext,_dt:number){
-  if(this.done||this.options.kind!=='warmup')return;
+  if(this.done)return;
   const t=ctx.targets[0];if(!t)return;
+  if(this.options.kind==='exposure'){
+   if(t.active&&this.shownAt!==null&&ctx.time+EPS>=this.shownAt+this.options.exposureSeconds){t.eliminate(ctx.time);this.escaped++;this.shownAt=null;this.scheduleTarget(ctx);}
+   return;
+  }
+  if(this.options.kind!=='warmup')return;
   if(t.active&&Math.abs(t.position.x)>=EXERCISE_PROTOCOL.warmup.exitX){t.eliminate(ctx.time);this.escaped++;}
   if(!t.active)this.scheduleTarget(ctx);
  }
@@ -77,9 +102,13 @@ export class Exercises {
   if(this.done)return;
   if(this.options.kind==='warmup'){
    if(ctx.targets[0]&&!ctx.targets[0].active)this.scheduleTarget(ctx);
+  }else if(this.options.kind==='exposure'){
+   // A shown target that is no longer active and was not hidden by the window was eliminated this tick.
+   const t=ctx.targets[0];
+   if(t&&!t.active&&this.shownAt!==null){this.killSeconds.push(ctx.time-this.shownAt);if(this.killSeconds.length>256)this.killSeconds.shift();this.shownAt=null;this.scheduleTarget(ctx);}
   }else this.flashStep(ctx);
   if(this.elapsed+EPS>=this.options.durationSeconds){
-   this.done=true;this.nextTargetAt=null;
+   this.done=true;this.nextTargetAt=null;this.shownAt=null;
    if(this.active){this.active.success=false;this.events.push(cueCopy(this.active));this.active=null;}
    for(const target of ctx.targets)if(target.active)target.eliminate(ctx.time);
   }
@@ -110,10 +139,18 @@ export class Exercises {
    const hits=this.stats.heads+this.stats.bodies+this.stats.limbs;
    return{...base,score:this.stats.eliminations,warmup:{appearances:this.appearances,escaped:this.escaped,eliminations:this.stats.eliminations,shots:this.stats.shots,hits,headshots:this.stats.heads,hitAccuracy:this.stats.shots?hits/this.stats.shots*100:0,firstTargetAt:this.firstTargetAt,targetActive:this.nextTargetAt===null&&!this.done,nextTargetAt:this.nextTargetAt===null?null:this.nextTargetAt-this.startTime}};
   }
+  if(this.options.kind==='exposure'){
+   const hits=this.stats.heads+this.stats.bodies+this.stats.limbs,kills=this.killSeconds;
+   return{...base,score:this.stats.eliminations,exposure:{appearances:this.appearances,eliminations:this.stats.eliminations,escaped:this.escaped,shots:this.stats.shots,hits,headshots:this.stats.heads,
+    hitAccuracy:this.stats.shots?hits/this.stats.shots*100:0,
+    meanKillSeconds:mean(kills),fastestKillSeconds:kills.length?Math.min(...kills):null,killSeconds:[...kills],targetActive:this.shownAt!==null}};
+  }
   const successes=this.events.filter(e=>e.success).length,failures=this.events.length-successes,onsets=this.events.flatMap(e=>e.movementOnset===null?[]:[e.movementOnset-e.cueTime]),completions=this.events.flatMap(e=>e.completionTime===null?[]:[e.completionTime-e.cueTime]);
   return{...base,score:successes,flash:{cues:this.events.length+Number(!!this.active),successes,failures,successRate:this.events.length?successes/this.events.length*100:0,meanOnsetSeconds:mean(onsets),meanCompletionSeconds:mean(completions),events:this.events.map(cueCopy),active:this.currentCue}};
  }
  /** All controller state that can affect subsequent targets/cues/outcomes.
   * UI records and local personal-best storage never enter this state. */
- integrityState(){return{version:EXERCISE_VERSION,options:{...this.options},rngState:(this.rng as unknown as {state:number}).state,startTime:this.startTime,elapsed:this.elapsed,initialized:this.initialized,completed:this.done,appearances:this.appearances,escaped:this.escaped,firstTargetAt:this.firstTargetAt,nextTargetAt:this.nextTargetAt,nextCueAt:this.nextCueAt,nextCueId:this.nextCueId,active:this.currentCue,events:this.events.map(cueCopy),stats:{...this.stats}};}
+ integrityState(){return{version:EXERCISE_VERSION,options:{...this.options},rngState:(this.rng as unknown as {state:number}).state,startTime:this.startTime,elapsed:this.elapsed,initialized:this.initialized,completed:this.done,appearances:this.appearances,escaped:this.escaped,firstTargetAt:this.firstTargetAt,nextTargetAt:this.nextTargetAt,nextCueAt:this.nextCueAt,nextCueId:this.nextCueId,active:this.currentCue,events:this.events.map(cueCopy),stats:{...this.stats},
+  // Only the exposure task adds state, so warm-up and flash replays keep their recorded checksums.
+  ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds]}}:{})};}
 }
