@@ -242,8 +242,23 @@ chart on the rendered history screen).
 - Test: duel-arenas-1306 (fails on the old code); duel-feel-1253 now expects both arenas. The Unreal map
   export was regenerated (29 maps).
 
+## C14 — Warm-up target speed
+- Checked: the warm-up crossing's top speed, time per crossing and crossings per minute over passive 60 s
+  runs (seeds 1, 7, 42); the setup and a full fast run in live play (Xvfb, headed Chromium).
+- Found: every crossing ran at 0.7 of the run speed (3.78 m/s top speed, 1.57 s a crossing, 29 crossings a
+  minute), so the warm-up never trained a full-speed strafe or a slow, readable one.
+- Added: a target speed select in the warm-up setup: slow (0.45 of the run speed, 2.4 m/s), standard and
+  fast (the full 5.4 m/s run speed). Standard is stored without a key, so earlier runs keep their options,
+  personal bests and replay checks; each speed has its own personal best and score trend.
+- Result: slow 2.43 m/s, 2.37–2.47 s a crossing, 20–21 crossings; standard unchanged (3.78 m/s, 1.57 s,
+  29); fast 5.40 m/s, 1.15–1.17 s, 36. Live: the select lists the three speeds, and a passive fast run
+  ended with 36 targets passed.
+- Test: exercise-warmup-pace-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- The flash task has no cue from below or behind.
+- The flash task has no cue from below or behind. Measured for C14: a cue 40° below the view at the 6 m
+  cue distance would sit about 2.3 m under the range floor, so a low cue needs its own distance.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
+- The warm-up crossing always runs straight across; no stop or direction change inside a crossing.

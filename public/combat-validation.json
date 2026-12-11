@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-11T19:31:59.815Z",
+  "generatedAt": "2026-12-11T19:51:52.607Z",
   "baseline": {
     "capturedAt": "2026-10-27T11:18:10.647214+00:00",
     "sourceCommit": "59295203ddd2d54ffb1495b7b456508b81d0f7c9",
@@ -833,7 +833,7 @@
   "release": "13.0.7",
   "patchLabel": "13.07",
   "tests": {
-    "application": 2222,
+    "application": 2225,
     "broker": 29,
     "hosting": 42,
     "passed": true,

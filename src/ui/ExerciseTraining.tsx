@@ -2,7 +2,7 @@ import {Button,Panel} from '../components/utility/Controls';
 import {useEffect,useState} from 'react';
 import type {SessionData,WeaponId} from '../engine/types';
 import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
-import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExposureDistance,type ExposureSpread,type FlashCueDirection,type FlashCue,FLASH_MINIMUM_TURN_DEGREES,type ExerciseTargetSize,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
+import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExposureDistance,type ExposureSpread,type FlashCueDirection,type WarmupPace,type FlashCue,FLASH_MINIMUM_TURN_DEGREES,type ExerciseTargetSize,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
 import {clearExerciseBests,recordExerciseBest} from '../training/exercises/personalBest';
 import {SessionReplay} from './SessionReplay';
 import {EXERCISE_TITLES,SCORE_LABEL} from './exerciseLabels';
@@ -22,11 +22,14 @@ const SIZE_LABELS:Record<ExerciseTargetSize,string>={small:'작게 · 0.7배',st
 const SPREAD_LABELS:Record<ExposureSpread,string>={lane:'사선 · 정면 ±23°',wide:'넓게 · 좌우 60° · 7–10m'};
 /** 13.07: flash cue directions (FlashCueDirection). */
 const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',mixed:'무작위 · 정면·좌우·위'};
-type ExerciseChoices={window:number;turn:number;exposure:number;distance:ExposureDistance;size:ExerciseTargetSize;cue:FlashCueDirection;spread:ExposureSpread};
-function exerciseOptions(kind:ExerciseKind,{window,turn,exposure,distance,size,cue,spread}:ExerciseChoices):ExerciseOptions{
+/** 13.07: warm-up crossing speeds (WARMUP_PACES). */
+const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
+type ExerciseChoices={window:number;turn:number;exposure:number;distance:ExposureDistance;size:ExerciseTargetSize;cue:FlashCueDirection;spread:ExposureSpread;
+ pace:WarmupPace};
+function exerciseOptions(kind:ExerciseKind,{window,turn,exposure,distance,size,cue,spread,pace}:ExerciseChoices):ExerciseOptions{
  // Standard distance and size are left out, as validateExerciseOptions stores them.
  const extras={...(distance==='standard'?{}:{distance}),...(size==='standard'?{}:{size})};
- if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras};
+ if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras,...(pace==='standard'?{}:{pace})};
  // The wide arc has its own distance, so it leaves the band out.
  if(kind==='exposure')return spread==='wide'?{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...(size==='standard'?{}:{size}),spread}
   :{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...extras};
@@ -37,6 +40,7 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
  const [weapon,setWeapon]=useState<WeaponId>('rifleA'),[window,setWindow]=useState(.8),[turn,setTurn]=useState(100),[message,setMessage]=useState('');
  const [exposure,setExposure]=useState(DEFAULT_EXPOSURE_OPTIONS.exposureSeconds),[distance,setDistance]=useState<ExposureDistance>('standard'),[size,setSize]=useState<ExerciseTargetSize>('standard');
  const [cue,setCue]=useState<FlashCueDirection>('front'),[spread,setSpread]=useState<ExposureSpread>('lane');
+ const [pace,setPace]=useState<WarmupPace>('standard');
  // A cue away from the front starts part-way turned, so its threshold starts 20° beyond that angle.
  const minimumTurn=FLASH_MINIMUM_TURN_DEGREES[cue];
  const pickCue=(next:FlashCueDirection)=>{setCue(next);setTurn(t=>Math.max(t,FLASH_MINIMUM_TURN_DEGREES[next]));};
@@ -46,7 +50,9 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
   {kind==='flash'&&<div className="exercise-option-row"><label>신호 방향<select aria-label="플래시 신호 방향" value={cue} onChange={e=>pickCue(e.target.value as FlashCueDirection)}>
    {(Object.keys(CUE_DIRECTION_LABELS) as FlashCueDirection[]).map(id=><option value={id} key={id}>{CUE_DIRECTION_LABELS[id]}</option>)}</select></label></div>}
   {kind==='warmup'&&<div className="exercise-option-row"><label>표적 거리<select aria-label="웜업 표적 거리" value={distance} onChange={e=>setDistance(e.target.value as ExposureDistance)}>
-   {(Object.keys(WARMUP_DISTANCE_LABELS) as ExposureDistance[]).map(id=><option value={id} key={id}>{WARMUP_DISTANCE_LABELS[id]}</option>)}</select></label></div>}
+   {(Object.keys(WARMUP_DISTANCE_LABELS) as ExposureDistance[]).map(id=><option value={id} key={id}>{WARMUP_DISTANCE_LABELS[id]}</option>)}</select></label>
+   <label>표적 속도<select aria-label="웜업 표적 속도" value={pace} onChange={e=>setPace(e.target.value as WarmupPace)}>
+    {(Object.keys(PACE_LABELS) as WarmupPace[]).map(id=><option value={id} key={id}>{PACE_LABELS[id]}</option>)}</select></label></div>}
   {kind==='exposure'&&<div className="exercise-option-row"><label>노출 시간 <strong>{exposure.toFixed(2)}초</strong>
    <input aria-label="표적 노출 시간" type="range" min="0.4" max="1.6" step="0.05" value={exposure} onChange={e=>setExposure(+e.target.value)}/></label>
    <label>표적 배치<select aria-label="노출 표적 배치" value={spread} onChange={e=>setSpread(e.target.value as ExposureSpread)}>
@@ -55,7 +61,7 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
     {(Object.keys(DISTANCE_LABELS) as ExposureDistance[]).map(id=><option value={id} key={id}>{DISTANCE_LABELS[id]}</option>)}</select></label>}</div>}
   {kind!=='flash'&&<div className="exercise-option-row"><label>표적 크기<select aria-label="훈련 표적 크기" value={size} onChange={e=>setSize(e.target.value as ExerciseTargetSize)}>
    {(Object.keys(SIZE_LABELS) as ExerciseTargetSize[]).map(id=><option value={id} key={id}>{SIZE_LABELS[id]}</option>)}</select></label></div>}
-  <Button onClick={()=>onStart(exerciseOptions(kind,{window,turn,exposure,distance,size,cue,spread}),weapon)}>1분 훈련 시작</Button>
+  <Button onClick={()=>onStart(exerciseOptions(kind,{window,turn,exposure,distance,size,cue,spread,pace}),weapon)}>1분 훈련 시작</Button>
   <p className="field-note">입력과 판정은 공통 엔진·리플레이를 사용합니다. 첫 진입에는 그래픽 준비가 필요하며, 완료 후 다시 시작할 때 렌더러를 재사용합니다. 실제 게임의 능력 효과나 반응속도 검사를 그대로 복제한 과제가 아닙니다.</p>
   <button className="back-button" onClick={()=>setMessage(clearExerciseBests()?'이 브라우저의 1분 과제 최고 기록을 지웠습니다.':'최고 기록을 지우지 못했습니다.')}>1분 과제 최고 기록 지우기</button>{message&&<p role="status">{message}</p>}
  </Panel>;

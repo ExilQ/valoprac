@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,validateExerciseOptions,
  type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
@@ -19,6 +19,8 @@ export class Exercises {
  private get targetScale(){
   return EXERCISE_TARGET_SIZES[this.options.kind==='flash'?'standard':this.options.size??'standard'];
  }
+ /** 13.07: the warm-up crossing's share of the run speed (WARMUP_PACES). */
+ private get warmupSpeed(){return this.options.kind==='warmup'&&this.options.pace?WARMUP_PACES[this.options.pace]:EXERCISE_PROTOCOL.warmup.speedMultiplier;}
  readonly ownsTargets=true;
  readonly options:ExerciseOptions;
  private rng:SeededRandom;
@@ -54,7 +56,7 @@ export class Exercises {
  private spawn(ctx:ExerciseContext){
   const target=ctx.targets[0];if(!target)return;
   const sign=this.rng.next()<.5?-1:1;
-  target.enabled=true;target.scale=this.targetScale;target.behavior='long';target.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;target.difficulty='normal';
+  target.enabled=true;target.scale=this.targetScale;target.behavior='long';target.speedMultiplier=this.warmupSpeed;target.difficulty='normal';
   const z=this.options.kind==='warmup'?WARMUP_DISTANCES[this.options.distance??'standard']:WARMUP_DISTANCES.standard;
   target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,z,ctx.time);
   target.anchor.set(0,0,z);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
@@ -103,7 +105,7 @@ export class Exercises {
   for(let i=this.options.kind==='flash'?0:1;i<ctx.targets.length;i++){ctx.targets[i].enabled=false;ctx.targets[i].active=false;}
   if(this.done)return;
   if(this.options.kind==='warmup'){
-   const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=this.targetScale;t.behavior='long';t.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;t.difficulty='normal';
+   const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=this.targetScale;t.behavior='long';t.speedMultiplier=this.warmupSpeed;t.difficulty='normal';
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.spawn(ctx);
   }else if(this.options.kind==='exposure'){
    const t=ctx.targets[0];if(!t)return;t.enabled=true;

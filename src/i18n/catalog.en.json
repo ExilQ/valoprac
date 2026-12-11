@@ -17115,6 +17115,31 @@
       "id": "msg_4d2e3c180f36",
       "source": "약 10m",
       "en": "about 10 m"
+    },
+    {
+      "id": "msg_52fa3be60796",
+      "source": "웜업 표적 속도",
+      "en": "Warm-up target speed"
+    },
+    {
+      "id": "msg_454ffa1b9896",
+      "source": "느리게 · 2.4m/s",
+      "en": "Slow · 2.4 m/s"
+    },
+    {
+      "id": "msg_02361c2de6dd",
+      "source": "기본 · 3.8m/s",
+      "en": "Standard · 3.8 m/s"
+    },
+    {
+      "id": "msg_b64014208a73",
+      "source": "빠르게 · 5.4m/s 달리기",
+      "en": "Fast · 5.4 m/s run"
+    },
+    {
+      "id": "msg_c13fd51a8aaa",
+      "source": "표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.",
+      "en": "Target speed must be slow, standard or fast."
     }
   ]
 }
