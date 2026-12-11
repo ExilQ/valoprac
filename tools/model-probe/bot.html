@@ -11,11 +11,12 @@ const W=innerWidth,H=innerHeight,r=new T.WebGLRenderer({canvas:document.getEleme
 const scene=new T.Scene();scene.background=new T.Color('#8a9298');scene.add(new T.HemisphereLight(0xffffff,0x555555,1.4));const d=new T.DirectionalLight(0xffffff,1.6);d.position.set(2,4,3);scene.add(d);
 const t=new Target(0,'stationary',new SeededRandom(1));t.spawn(0,0,0);t.updatePose(0,false);
 const motor={pitch:+(q.get('pitch')||0)};
-const legacy=q.get('legacy');if(legacy){t.leftArm.rotation.set(-pose,0,.4*pose);t.rightArm.rotation.set(-1.18*pose,0,-.4*pose);}else poseWeaponHold(t,gun,pose,motor.pitch,0);t.root.updateMatrixWorld(true);
+const run=q.get('run');if(run){const [sp,ph]=run.split(',').map(Number);t.gaitPhase=ph;t.gaitClock=1;t.velocity.set(0,0,sp);t.lookYaw=0;t.bodyYaw=0;t.updatePose(1,false);}
+const legacy=q.get('legacy');if(run){}else if(legacy){t.leftArm.rotation.set(-pose,0,.4*pose);t.rightArm.rotation.set(-1.18*pose,0,-.4*pose);}else poseWeaponHold(t,gun,pose,motor.pitch,0);t.root.updateMatrixWorld(true);
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8});
 t.parts.forEach((p,j)=>{const m=new T.Mesh(characterPartGeometry(j),mat);m.matrixAutoUpdate=false;m.matrix.copy(p.node.matrixWorld).scale(p.size);scene.add(m);});
 const g=new T.Mesh(defenderWeaponGeometry(gun),new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3}));g.matrixAutoUpdate=false;
-if(legacy){const o=new T.Object3D();o.position.set(.13,.9+.37*pose,.1+.35*pose);o.rotation.set((1-pose)*.75-motor.pitch*pose,0,0);o.updateMatrix();g.matrix.multiplyMatrices(t.root.matrixWorld,o.matrix);}else g.matrix.multiplyMatrices(t.upper.matrixWorld,heldWeaponPose(gun,pose,motor.pitch,0,new T.Object3D()).matrix);scene.add(g);
+if(legacy){const o=new T.Object3D();o.position.set(.13,.9+.37*pose,.1+.35*pose);o.rotation.set((1-pose)*.75-motor.pitch*pose,0,0);o.updateMatrix();g.matrix.multiplyMatrices(t.root.matrixWorld,o.matrix);}else g.matrix.multiplyMatrices(t.upper.matrixWorld,heldWeaponPose(gun,pose,motor.pitch,0,new T.Object3D()).matrix);if(!run)scene.add(g);
 const cam=new T.PerspectiveCamera(+(q.get('fov')||30),W/H,.01,50);const a=az*Math.PI/180,e=el*Math.PI/180;cam.position.set(tx+Math.sin(a)*Math.cos(e)*dist,ty+Math.sin(e)*dist,tz+Math.cos(a)*Math.cos(e)*dist);cam.lookAt(tx,ty,tz);
 r.render(scene,cam);document.title='ready';
 </script></body></html>

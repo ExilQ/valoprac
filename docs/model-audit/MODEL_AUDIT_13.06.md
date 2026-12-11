@@ -591,3 +591,28 @@ hand closed at rest).
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Third person: the arm meshes still sit 51 mm in from their joints; arm swing while running is unchecked.
+
+## M33 — third-person arm swing while running (no defect)
+- Checked:
+  - every drawn arm vertex (upper arms and forearms with their gloves) against the torso and leg meshes over 16
+    gait phases, running forward, diagonally and backward at 0, 2.5 and 5.4 m/s and crouch-walking at 2 m/s
+    (point-in-mesh rays on the drawn part geometry);
+  - which arm swings with which leg (gaitPose signs); side, front and back renders of an unarmed bot mid-stride
+    at full speed (`bot.html` gained `run=speed,phase` for this).
+- Found:
+  - forearms and gloves never enter the torso or the legs in any phase; only the top 5-6 shoulder vertices of the
+    upper arm sit inside the torso, standing still as well as running (the shoulder joint);
+  - the swing reaches 0.43 rad (25 degrees) at full run and is contralateral (each arm swings back as its own leg
+    steps forward); side-steps keep the arms still. The drawn arms' 51 mm inward offset (M32) leaves them on the
+    shoulders, clear of the hips.
+- Fixed: nothing. Armed defenders take their arms from the weapon hold (M32), which overrides the swing.
+- Test: none (no change). Live play not repeated: free-range bots face the player and side-step, so their arms do
+  not swing in play; the renders show the running pose.
+
+## Open (after M33)
+- Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
+  Spectre palm under the handguard and finger bases on the vents.
+- Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
+  lower edge of the fore-end rather than mid-side.
+- Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
