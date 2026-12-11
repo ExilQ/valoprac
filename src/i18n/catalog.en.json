@@ -17185,6 +17185,16 @@
       "id": "msg_fb29c345f777",
       "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽·아래쪽 신호는 신호에서 멀어지는 각도로 판정합니다.",
       "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle. Side, above and below cues are judged by the angle away from the cue."
+    },
+    {
+      "id": "msg_bbb4850db567",
+      "source": "중간에 한 번 되돌아감 · 0.6–1m",
+      "en": "Turns back once midway · 0.6–1 m"
+    },
+    {
+      "id": "msg_56c6af3b7a4a",
+      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감 중 하나여야 합니다.",
+      "en": "Target motion must be straight, stop once or turn back once."
     }
   ]
 }

@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
  type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
@@ -30,7 +30,7 @@ export class Exercises {
  // 13.06 exposure: when the shown target appeared, its x (so the next one moves), and kill times.
  private shownAt:number|null=null;private lastX:number|null=null;private lastBearing:number|null=null;private killSeconds:number[]=[];
  // 13.07 warm-up stop: where the current crossing brakes (null once it has) and how long it holds.
- private stopX:number|null=null;private stopHold=0;
+ private stopX:number|null=null;private stopHold=0;private turnX:number|null=null;private returnX:number|null=null;private turnBack=0;
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -46,7 +46,7 @@ export class Exercises {
   this.nextTargetAt=null;
   this.events=[];
   this.active=null;
-  this.shownAt=null;this.lastX=null;this.lastBearing=null;this.killSeconds=[];this.stopX=null;this.stopHold=0;
+  this.shownAt=null;this.lastX=null;this.lastBearing=null;this.killSeconds=[];this.stopX=null;this.stopHold=0;this.turnX=null;this.returnX=null;
   this.nextCueId=1;
   this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
   this.hideTargets(ctx);
@@ -65,6 +65,9 @@ export class Exercises {
   // The stop is drawn only for stopping runs, so straight runs keep their random stream.
   if(this.options.kind==='warmup'&&this.options.motion==='stop'){const s=WARMUP_STOP;target.holdUntil=-1;
    this.stopX=this.rng.range(-s.span,s.span);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);}
+  // A reversing run draws its turn point and back distance; the doubled-back run takes longer than the 4 s turn.
+  if(this.options.kind==='warmup'&&this.options.motion==='reverse'){const r=WARMUP_REVERSE;target.nextChange=ctx.time+30;
+   this.turnX=this.rng.range(-r.span,r.span);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);this.returnX=null;}
   this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
  /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
@@ -114,6 +117,10 @@ export class Exercises {
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.spawn(ctx);
    // A stopping crossing brakes once it reaches its stop point (Target holds desired speed at 0 until holdUntil).
    if(this.stopX!==null&&t.active&&(t.position.x-this.stopX)*t.direction>=0){t.holdUntil=ctx.time+this.stopHold;this.stopX=null;}
+   // A reversing crossing turns at its turn point, runs back turnBack metres past it, then turns again.
+   if(this.turnX!==null&&t.active&&(t.position.x-this.turnX)*t.direction>=0){
+    t.direction*=-1;this.returnX=this.turnX+t.direction*this.turnBack;this.turnX=null;}
+   else if(this.returnX!==null&&t.active&&(t.position.x-this.returnX)*t.direction>=0){t.direction*=-1;this.returnX=null;}
   }else if(this.options.kind==='exposure'){
    const t=ctx.targets[0];if(!t)return;t.enabled=true;
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.show(ctx);
@@ -201,6 +208,7 @@ export class Exercises {
  integrityState(){return{version:EXERCISE_VERSION,options:{...this.options},rngState:(this.rng as unknown as {state:number}).state,startTime:this.startTime,elapsed:this.elapsed,initialized:this.initialized,completed:this.done,appearances:this.appearances,escaped:this.escaped,firstTargetAt:this.firstTargetAt,nextTargetAt:this.nextTargetAt,nextCueAt:this.nextCueAt,nextCueId:this.nextCueId,active:this.currentCue,events:this.events.map(cueCopy),stats:{...this.stats},
   // Only the exposure task adds state, so warm-up and flash replays keep their recorded checksums.
   ...(this.options.kind==='warmup'&&this.options.motion==='stop'?{warmup:{stopX:this.stopX,stopHold:this.stopHold}}:{}),
+  ...(this.options.kind==='warmup'&&this.options.motion==='reverse'?{warmup:{turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX}}:{}),
   ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds],
    // 13.07: only the wide arc adds its last bearing, so lane runs keep their recorded checksums.
    ...(this.options.spread==='wide'?{lastBearing:this.lastBearing}:{})}}:{})};}

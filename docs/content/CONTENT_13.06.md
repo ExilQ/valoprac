@@ -305,11 +305,27 @@ chart on the rendered history screen).
   "아래쪽 신호 · 위나 옆으로 돌리세요" with 40° from the cue, and the minute completes.
 - Test: flash-below-cue-1306 (fails on the old code); flash-cue-directions-1306 now accepts the direction.
 
+## C18 — Reversing crossing for the warm-up
+- Checked: crossings in 60 s runs at each pace for straight, stopping and reversing motion; where each crossing
+  turns and how far it runs back; the setup and a full minute in live play (Xvfb, headed Chromium).
+- Found: the warm-up target always ran one way across (straight, or with one stop since C15), so the task never
+  trained a target that counter-strafes. Live play of the first build also found that the setup passed only the
+  stop motion on to the run, so a newly listed motion would have been dropped silently (28 crossings, a straight run).
+- Added: a reversing motion. Each crossing turns once at a drawn point within 1 m of the lane's middle, runs back
+  0.6-1 m past it, turns again and runs on across. The draws happen only for reversing runs, so straight and
+  stopping runs, personal bests and replays are unchanged. The setup now passes every non-straight motion.
+- Result: every crossing turns back exactly twice in velocity and ends on the far side; 16 / 21 / 25 crossings a
+  minute at slow / standard / fast (20 / 29 / 36 straight), each lasting 3.4 / 2.4 / 2.0 s; the run with a firing
+  player replays. Live: the select lists "중간에 한 번 되돌아감 · 0.6–1m", the target visibly doubles back, and the
+  minute ends with 21 crossings, matching the simulation.
+- Test: exercise-warmup-reverse-1306 (fails on the old code, including the setup check).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
-- The warm-up crossing never reverses inside a crossing (a stop was added in C15).
+- Warm-up crossings change only once (one stop or one turn back); a crossing that strings several together
+  (stop, turn, stop) is not built.
 - A player who stands outside the bot's held angle (for example at the duel spawn) is never found: the bot
   keeps peeking its own angle and forgets the player. Clearing or advancing on a silent player is not built.

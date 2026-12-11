@@ -10,13 +10,17 @@ export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
  size?:ExerciseTargetSize;
  /** 13.07: crossing speed; left out for the standard pace (earlier runs). */
  pace?:Exclude<WarmupPace,'standard'>;
- /** 13.07: 'stop' halts each crossing once (WARMUP_STOP); left out for a straight crossing (earlier runs). */
- motion?:'stop';}
+ /** 13.07: 'stop' halts each crossing once (WARMUP_STOP); 13.09: 'reverse' turns back once (WARMUP_REVERSE);
+  * left out for a straight crossing (earlier runs). */
+ motion?:'stop'|'reverse';}
 /** 13.07: every warm-up crossing ran straight across at one speed. A stopping crossing brakes once at a
  * random point within `span` metres of the lane's middle, holds for minimumSeconds-maximumSeconds and runs on,
  * like a strafe that stops to shoot. */
-export type WarmupMotion='straight'|'stop';
+export type WarmupMotion='straight'|'stop'|'reverse';
 export const WARMUP_STOP={span:1.2,minimumSeconds:.35,maximumSeconds:.6} as const;
+/** 13.09: a reversing crossing turns once at a random point within `span` metres of the lane's middle, runs back
+ * minimumMeters-maximumMeters past that point (a counter-strafe), then turns again and runs on across. */
+export const WARMUP_REVERSE={span:1,minimumMeters:.6,maximumMeters:1} as const;
 /** 13.07: every warm-up crossing ran at 0.7 of the run speed (3.8 m/s). Slow crosses at 0.45 (2.4 m/s),
  * fast at the full run speed (5.4 m/s), as a full-speed strafe. Standard is EXERCISE_PROTOCOL's own value. */
 export type WarmupPace='slow'|'standard'|'fast';
@@ -98,9 +102,10 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(o.kind==='warmup'){const pace=o.pace===undefined?'standard':o.pace;
    if(typeof pace!=='string'||!Object.hasOwn(WARMUP_PACES,pace))throw new ExerciseValidationError('표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.');
    const motion=o.motion===undefined?'straight':o.motion;
-   if(motion!=='straight'&&motion!=='stop')throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤 중 하나여야 합니다.');
+   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse')
+    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감 중 하나여야 합니다.');
    return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize),...(pace==='standard'?{}:{pace:pace as 'slow'|'fast'}),
-    ...(motion==='stop'?{motion}:{})};}}
+    ...(motion==='straight'?{}:{motion})};}}
  if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
   if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
   // The lane is stored without the key; the wide arc has its own distance, so it takes no distance band.

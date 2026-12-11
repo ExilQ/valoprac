@@ -25,13 +25,13 @@ const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side
 /** 13.07: warm-up crossing speeds (WARMUP_PACES). */
 const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
 /** 13.07: warm-up crossing motion (WARMUP_STOP). */
-const MOTION_LABELS:Record<WarmupMotion,string>={straight:'그대로 지나감',stop:'중간에 한 번 멈춤 · 0.35–0.6초'};
-type ExerciseChoices={window:number;turn:number;exposure:number;distance:ExposureDistance;size:ExerciseTargetSize;cue:FlashCueDirection;spread:ExposureSpread;
+export const MOTION_LABELS:Record<WarmupMotion,string>={straight:'그대로 지나감',stop:'중간에 한 번 멈춤 · 0.35–0.6초',reverse:'중간에 한 번 되돌아감 · 0.6–1m'};
+export type ExerciseChoices={window:number;turn:number;exposure:number;distance:ExposureDistance;size:ExerciseTargetSize;cue:FlashCueDirection;spread:ExposureSpread;
  pace:WarmupPace;motion:WarmupMotion};
-function exerciseOptions(kind:ExerciseKind,{window,turn,exposure,distance,size,cue,spread,pace,motion}:ExerciseChoices):ExerciseOptions{
+export function exerciseOptions(kind:ExerciseKind,{window,turn,exposure,distance,size,cue,spread,pace,motion}:ExerciseChoices):ExerciseOptions{
  // Standard distance and size are left out, as validateExerciseOptions stores them.
  const extras={...(distance==='standard'?{}:{distance}),...(size==='standard'?{}:{size})};
- if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras,...(pace==='standard'?{}:{pace}),...(motion==='stop'?{motion}:{})};
+ if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras,...(pace==='standard'?{}:{pace}),...(motion==='straight'?{}:{motion})};
  // The wide arc has its own distance, so it leaves the band out.
  if(kind==='exposure')return spread==='wide'?{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...(size==='standard'?{}:{size}),spread}
   :{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...extras};
