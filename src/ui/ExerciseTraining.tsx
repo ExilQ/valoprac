@@ -14,8 +14,10 @@ const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
  exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
 /** 13.06: exposure target distance bands (EXPOSURE_DISTANCES). */
 const DISTANCE_LABELS:Record<ExposureDistance,string>={close:'가까이 · 8–15m',standard:'기본 · 17–28m',long:'멀리 · 26–32m'};
+/** 13.06: warm-up crossing lane distances (WARMUP_DISTANCES). */
+const WARMUP_DISTANCE_LABELS:Record<ExposureDistance,string>={close:'가까이 · 10m',standard:'기본 · 20m',long:'멀리 · 30m'};
 function exerciseOptions(kind:ExerciseKind,window:number,turn:number,exposure:number,distance:ExposureDistance):ExerciseOptions{
- if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS};
+ if(kind==='warmup')return distance==='standard'?{...DEFAULT_WARMUP_OPTIONS}:{...DEFAULT_WARMUP_OPTIONS,distance};
  if(kind==='exposure')return distance==='standard'?{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure}:{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,distance};
  return{...DEFAULT_FLASH_OPTIONS,responseWindowSeconds:window,turnThresholdDegrees:turn};
 }
@@ -26,6 +28,8 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
  return <Panel className="exercise-setup"><p className="eyebrow">60초 · 독자적인 훈련 과제</p><h2>{EXERCISE_TITLES[kind]}</h2><p>{EXERCISE_SUMMARY[kind]}</p>
   <label className="practice-select">사용 무기<select value={weapon} onChange={e=>setWeapon(e.target.value as WeaponId)}>{WEAPON_ORDER.map(id=><option value={id} key={id}>{ALL_WEAPONS[id].name}</option>)}</select></label>
   {kind==='flash'&&<div className="exercise-option-row"><label>반응 창 <strong>{window.toFixed(2)}초</strong><input aria-label="플래시 반응 창" type="range" min="0.25" max="1.5" step="0.05" value={window} onChange={e=>setWindow(+e.target.value)}/></label><label>회전 기준 <strong>{turn}°</strong><input aria-label="플래시 회전 기준" type="range" min="60" max="150" step="5" value={turn} onChange={e=>setTurn(+e.target.value)}/></label></div>}
+  {kind==='warmup'&&<div className="exercise-option-row"><label>표적 거리<select aria-label="웜업 표적 거리" value={distance} onChange={e=>setDistance(e.target.value as ExposureDistance)}>
+   {(Object.keys(WARMUP_DISTANCE_LABELS) as ExposureDistance[]).map(id=><option value={id} key={id}>{WARMUP_DISTANCE_LABELS[id]}</option>)}</select></label></div>}
   {kind==='exposure'&&<div className="exercise-option-row"><label>노출 시간 <strong>{exposure.toFixed(2)}초</strong>
    <input aria-label="표적 노출 시간" type="range" min="0.4" max="1.6" step="0.05" value={exposure} onChange={e=>setExposure(+e.target.value)}/></label>
    <label>표적 거리<select aria-label="노출 표적 거리" value={distance} onChange={e=>setDistance(e.target.value as ExposureDistance)}>

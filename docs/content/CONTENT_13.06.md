@@ -127,8 +127,23 @@ chart on the rendered history screen).
   showed a large near target in the close band and a small far target in the long band.
 - Test: exercise-exposure-distance-1306 (fails on the old code).
 
+## C7 — Warm-up crossing distance
+- Checked: the warm-up's crossing lane in 60 s passive runs (lane z, range and widest bearing of the
+  target); live runs of the close and long lanes (Xvfb, headed Chromium).
+- Found: the warm-up target always crossed 20 m away.
+- Added:
+  - a target distance option for the warm-up: close 10 m, standard 20 m, long 30 m;
+  - the crossing keeps its width and speed in metres, so the near lane sweeps a wider, faster angle and
+    the far lane gives a smaller target;
+  - the standard lane is stored without a key, so earlier runs, personal bests and replay checks are
+    unchanged, and the score trend (C6) keeps each lane's runs apart.
+- Result: every target crosses in the chosen lane (mean range under 11 m close, over 19 m standard, over
+  29 m long); the close lane reaches over 1.8 times the standard lane's bearing. Live runs showed a large
+  near target in the close lane and a small far one in the long lane.
+- Test: exercise-warmup-distance-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
-- One-minute tasks: a size option, and a distance option for the crossing-target warmup.
+- One-minute tasks: a target size option.

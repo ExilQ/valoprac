@@ -3,7 +3,9 @@ import type {Vec3,WeaponId} from '../../engine/types';
 
 export const EXERCISE_VERSION='exercises-1.0.0';
 export type ExerciseKind='warmup'|'flash'|'exposure';
-export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;}
+export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
+ /** 13.06: distance of the crossing lane; left out for the standard 20 m lane (earlier runs). */
+ distance?:ExposureDistance;}
 export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;responseWindowSeconds:number;turnThresholdDegrees:number;}
 /** 13.06: a target shows beside the line for a short window and hides again unless eliminated. */
 export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;exposureSeconds:number;
@@ -15,6 +17,9 @@ export type ExposureDistance='close'|'standard'|'long';
  * comparable. The standard band is the original exposure lane. */
 export const EXPOSURE_DISTANCES:Readonly<Record<ExposureDistance,{nearZ:number;farZ:number;maximumX:number}>>={
  close:{nearZ:-3,farZ:-10,maximumX:4},standard:{nearZ:-12,farZ:-23,maximumX:7},long:{nearZ:-21,farZ:-27,maximumX:8}};
+/** 13.06: z of the warm-up's crossing lane per band (the player starts at z=5: 10, 20 and 30 m). The crossing
+ * keeps its width and speed in metres, so a near target sweeps a wider, faster angle and a far one is smaller. */
+export const WARMUP_DISTANCES:Readonly<Record<ExposureDistance,number>>={close:-5,standard:-15,long:-25};
 export type ExerciseOptions=WarmupOptions|FlashOptions|ExposureOptions;
 export const DEFAULT_WARMUP_OPTIONS:WarmupOptions={schema:1,kind:'warmup',durationSeconds:60};
 export const DEFAULT_FLASH_OPTIONS:FlashOptions={schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:.8,turnThresholdDegrees:100};
@@ -29,15 +34,16 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(Object.getPrototypeOf(raw)!==Object.prototype&&Object.getPrototypeOf(raw)!==null))throw new ExerciseValidationError('훈련 과제 설정의 형식이 올바르지 않습니다.');
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
- const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees']:o.kind==='exposure'?[...base,'exposureSeconds','distance']:base;
+ const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees']:o.kind==='exposure'?[...base,'exposureSeconds','distance']:[...base,'distance'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
- if(o.kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS};
- if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
-  if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
+ if(o.kind==='warmup'||o.kind==='exposure'){
+  // The standard band is stored without the key, so earlier runs keep their options and replay checks.
   const distance=o.distance===undefined?'standard':o.distance;
   if(typeof distance!=='string'||!Object.hasOwn(EXPOSURE_DISTANCES,distance))throw new ExerciseValidationError('표적 거리는 가까이·기본·멀리 중 하나여야 합니다.');
-  // The standard band is stored without the key, so earlier runs keep their options and replay checks.
+  if(o.kind==='warmup')return distance==='standard'?{...DEFAULT_WARMUP_OPTIONS}:{...DEFAULT_WARMUP_OPTIONS,distance:distance as ExposureDistance};}
+ if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds,distance=o.distance??'standard';
+  if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
   return distance==='standard'?{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window}
    :{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,distance:distance as ExposureDistance};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;

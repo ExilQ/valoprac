@@ -16912,6 +16912,26 @@
       "en": "Exposure target distance"
     },
     {
+      "id": "msg_6c8d162b0263",
+      "source": "웜업 표적 거리",
+      "en": "Warm-up target distance"
+    },
+    {
+      "id": "msg_7cbce8996e0c",
+      "source": "가까이 · 10m",
+      "en": "Close · 10 m"
+    },
+    {
+      "id": "msg_45e60712ed8e",
+      "source": "기본 · 20m",
+      "en": "Standard · 20 m"
+    },
+    {
+      "id": "msg_a6a85d1ba11b",
+      "source": "멀리 · 30m",
+      "en": "Long · 30 m"
+    },
+    {
       "id": "msg_c1e2afe767fc",
       "source": "가까이 · 8–15m",
       "en": "Close · 8–15 m"

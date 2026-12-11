@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXPOSURE_DISTANCES,validateExerciseOptions,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXPOSURE_DISTANCES,WARMUP_DISTANCES,validateExerciseOptions,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 const EPS=1e-9,DEG=180/Math.PI;
@@ -46,8 +46,9 @@ export class Exercises {
   const target=ctx.targets[0];if(!target)return;
   const sign=this.rng.next()<.5?-1:1;
   target.enabled=true;target.scale=1;target.behavior='long';target.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;target.difficulty='normal';
-  target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,-15,ctx.time);
-  target.anchor.set(0,0,-15);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
+  const z=this.options.kind==='warmup'?WARMUP_DISTANCES[this.options.distance??'standard']:WARMUP_DISTANCES.standard;
+  target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,z,ctx.time);
+  target.anchor.set(0,0,z);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
   this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
  /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
