@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,WARMUP_DISTANCES,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,validateExerciseOptions,
  type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
@@ -26,7 +26,7 @@ export class Exercises {
  private appearances=0;private escaped=0;private firstTargetAt:number|null=null;private nextTargetAt:number|null=null;
  private stats={eliminations:0,shots:0,heads:0,bodies:0,limbs:0};
  // 13.06 exposure: when the shown target appeared, its x (so the next one moves), and kill times.
- private shownAt:number|null=null;private lastX:number|null=null;private killSeconds:number[]=[];
+ private shownAt:number|null=null;private lastX:number|null=null;private lastBearing:number|null=null;private killSeconds:number[]=[];
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -42,7 +42,7 @@ export class Exercises {
   this.nextTargetAt=null;
   this.events=[];
   this.active=null;
-  this.shownAt=null;this.lastX=null;this.killSeconds=[];
+  this.shownAt=null;this.lastX=null;this.lastBearing=null;this.killSeconds=[];
   this.nextCueId=1;
   this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
   this.hideTargets(ctx);
@@ -63,6 +63,7 @@ export class Exercises {
  /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
  private show(ctx:ExerciseContext){
   const target=ctx.targets[0];if(!target||this.options.kind!=='exposure')return;const e=EXERCISE_PROTOCOL.exposure;
+  if(this.options.spread==='wide'){this.showWide(ctx,target);return;}
   const band=EXPOSURE_DISTANCES[this.options.distance??'standard'],minimumX=-band.maximumX,maximumX=band.maximumX;
   let x=this.rng.range(minimumX,maximumX);
   if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
@@ -71,6 +72,20 @@ export class Exercises {
   target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
   target.spawn(x,z,ctx.time);
   this.lastX=x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
+ }
+ /** 13.07: one target on the wide arc, at least minimumJumpDegrees from the last one (one draw for the
+  * bearing from the allowed stretches either side of it, one for the distance), facing the player. */
+ private showWide(ctx:ExerciseContext,target:ExerciseContext['targets'][number]){
+  const w=EXPOSURE_WIDE,last=this.lastBearing;
+  const left=last===null?[-w.maximumDegrees,w.maximumDegrees]:[-w.maximumDegrees,Math.max(-w.maximumDegrees,last-w.minimumJumpDegrees)];
+  const right=last===null?[w.maximumDegrees,w.maximumDegrees]:[Math.min(w.maximumDegrees,last+w.minimumJumpDegrees),w.maximumDegrees];
+  const leftLength=left[1]-left[0],pick=this.rng.range(0,leftLength+right[1]-right[0]);
+  const bearing=pick<leftLength?left[0]+pick:right[0]+pick-leftLength,distance=this.rng.range(w.nearMeters,w.farMeters);
+  const o=w.origin,x=o.x+Math.sin(bearing/DEG)*distance,z=o.z-Math.cos(bearing/DEG)*distance;
+  target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  const p=ctx.movement.position;target.lookYaw=Math.atan2(p.x-x,p.z-z);
+  target.spawn(x,z,ctx.time);
+  this.lastX=x;this.lastBearing=bearing;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
  /** A manual target reset changes the target appearance, not the session clock,
   * random stream or score. Its existing Simulation command is replayed normally. */
@@ -173,5 +188,7 @@ export class Exercises {
   * UI records and local personal-best storage never enter this state. */
  integrityState(){return{version:EXERCISE_VERSION,options:{...this.options},rngState:(this.rng as unknown as {state:number}).state,startTime:this.startTime,elapsed:this.elapsed,initialized:this.initialized,completed:this.done,appearances:this.appearances,escaped:this.escaped,firstTargetAt:this.firstTargetAt,nextTargetAt:this.nextTargetAt,nextCueAt:this.nextCueAt,nextCueId:this.nextCueId,active:this.currentCue,events:this.events.map(cueCopy),stats:{...this.stats},
   // Only the exposure task adds state, so warm-up and flash replays keep their recorded checksums.
-  ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds]}}:{})};}
+  ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds],
+   // 13.07: only the wide arc adds its last bearing, so lane runs keep their recorded checksums.
+   ...(this.options.spread==='wide'?{lastBearing:this.lastBearing}:{})}}:{})};}
 }

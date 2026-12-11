@@ -206,6 +206,24 @@ chart on the rendered history screen).
   growing from 40° as the view drops, and mixed runs alternating above, side and front cues.
 - Test: flash-cue-directions-1306 (fails on the old code).
 
+## C12 — Wide spread for the exposure task
+- Checked: the bearing of every exposure target from the start view over 60 s in all three distance bands
+  (40 targets each), and the angle between consecutive targets; a live wide run (Xvfb, headed Chromium).
+- Found: every target stood within 23 degrees of the start view (median 8–11 degrees, mean jump 12–19,
+  close/standard/long), so the task never asked for a large flick; the lane rectangles cannot reach wider
+  angles inside the range's walls at their distances.
+- Added:
+  - a target spread option: lane (the original placement) or wide. Wide shows targets up to 60 degrees
+    either side, 7–10 m from the start, each at least 30 degrees from the last (one draw for the bearing
+    from the allowed stretches, one for the distance), turned to face the player as it appears;
+  - the wide arc has its own distance, so it takes no distance band (validation rejects the pair and the
+    setup hides the distance select); the lane is stored without a key, so earlier runs, bests, trends and
+    replay checks are unchanged. Only a wide run adds its last bearing to the integrity state.
+- Result: wide runs: 40 targets, largest bearing 59.4 degrees, median 30.9, mean jump 60.8. Live: targets
+  appear at the screen edge and near the centre, the distance select is hidden, and the results screen
+  shows 0/40 for an idle run.
+- Test: exercise-exposure-spread-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

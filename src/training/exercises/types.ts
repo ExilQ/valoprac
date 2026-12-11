@@ -29,7 +29,15 @@ export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;ex
  /** 13.06: distance band of the shown targets; left out for the standard band (earlier runs). */
  distance?:ExposureDistance;
  /** 13.06: target size; left out for the standard size (earlier runs). */
- size?:ExerciseTargetSize;}
+ size?:ExerciseTargetSize;
+ /** 13.07: 'wide' spreads the targets across EXPOSURE_WIDE's arc; left out for the lane (earlier runs). */
+ spread?:'wide';}
+export type ExposureSpread='lane'|'wide';
+/** 13.07: the lanes keep every target within about 23 degrees of the start view (median 8-11 degrees, mean
+ * jump 12-19). The wide arc shows targets up to 60 degrees either side, 7-10 m from the start, and each one
+ * at least 30 degrees from the last, so every target needs a flick. It has its own distance, measured from
+ * the player's start (origin). */
+export const EXPOSURE_WIDE={maximumDegrees:60,minimumJumpDegrees:30,nearMeters:7,farMeters:10,origin:{x:0,z:5}} as const;
 export type ExposureDistance='close'|'standard'|'long';
 export type ExerciseTargetSize='small'|'standard'|'large';
 /** 13.06: target scale per size (body and hitboxes together, as the free range's target size setting). */
@@ -59,7 +67,8 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(Object.getPrototypeOf(raw)!==Object.prototype&&Object.getPrototypeOf(raw)!==null))throw new ExerciseValidationError('훈련 과제 설정의 형식이 올바르지 않습니다.');
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
- const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']:o.kind==='exposure'?[...base,'exposureSeconds','distance','size']:[...base,'distance','size'];
+ const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']
+  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread']:[...base,'distance','size'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
@@ -71,7 +80,12 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(o.kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize)};}
  if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
   if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
-  return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize)};}
+  // The lane is stored without the key; the wide arc has its own distance, so it takes no distance band.
+  const spread=o.spread===undefined?'lane':o.spread;
+  if(spread!=='lane'&&spread!=='wide')throw new ExerciseValidationError('표적 배치는 사선·넓게 중 하나여야 합니다.');
+  if(spread==='wide'&&(o.distance??'standard')!=='standard')throw new ExerciseValidationError('넓은 배치는 자체 거리(7–10m)를 쓰므로 거리 옵션과 함께 쓸 수 없습니다.');
+  return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize),
+   ...(spread==='wide'?{spread}:{})};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  // The front cue is stored without the key, so earlier runs keep their options and replay checks.

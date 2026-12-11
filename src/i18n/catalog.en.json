@@ -16897,9 +16897,9 @@
       "en": "Fastest elimination"
     },
     {
-      "id": "msg_c1bc6a17dce2",
-      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.",
-      "en": "A still target appears briefly at a new spot in the lane and then hides. Eliminate it within the exposure time. The score is eliminations; each kill time is recorded."
+      "id": "msg_4cb62c1037fe",
+      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 넓은 배치는 표적이 좌우 60°까지 흩어져 매번 크게 돌려야 합니다. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.",
+      "en": "A still target appears briefly at a new spot in the lane and then hides. Eliminate it within the exposure time. The wide spread scatters targets up to 60° to either side, so each one needs a large turn. The score is eliminations; each kill time is recorded."
     },
     {
       "id": "msg_668de5f733bb",
@@ -17060,6 +17060,36 @@
       "id": "msg_791c8c85cd4a",
       "source": "위쪽 신호 · 아래나 옆으로 돌리세요",
       "en": "Cue above · Turn down or aside"
+    },
+    {
+      "id": "msg_91d7cb8ce888",
+      "source": "표적 배치",
+      "en": "Target spread"
+    },
+    {
+      "id": "msg_303b27dd6f5c",
+      "source": "노출 표적 배치",
+      "en": "Exposure target spread"
+    },
+    {
+      "id": "msg_600c2faf251b",
+      "source": "사선 · 정면 ±23°",
+      "en": "Lane · ±23° ahead"
+    },
+    {
+      "id": "msg_2c13597d8105",
+      "source": "넓게 · 좌우 60° · 7–10m",
+      "en": "Wide · 60° either side · 7–10 m"
+    },
+    {
+      "id": "msg_b40fa25465a3",
+      "source": "표적 배치는 사선·넓게 중 하나여야 합니다.",
+      "en": "Target spread must be lane or wide."
+    },
+    {
+      "id": "msg_91293f85ce45",
+      "source": "넓은 배치는 자체 거리(7–10m)를 쓰므로 거리 옵션과 함께 쓸 수 없습니다.",
+      "en": "The wide spread uses its own distance (7–10 m), so it cannot be combined with a distance band."
     }
   ]
 }
