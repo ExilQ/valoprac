@@ -545,11 +545,31 @@ hand closed at rest).
   break its match with the rest of the scene.
 - Test: none (no change).
 
-## Open (after M30)
+## M31 — knife glove size against the firearm glove
+- Checked: knife blade, handle and hand proportions on all six skins (geometry probe in the skin frame),
+  then the knife hand against the firearm glove at the same scale (orbit renders at 0.3 m), in the
+  first-person view and in live play (Xvfb, headed Chromium; field knife and karambit).
+- Blades and handles are in proportion: blades 152–192 mm (karambit 112 mm chord), 4.2–5 mm thick,
+  handles 94–122 mm, 16–24 mm across, all longer than the fist.
+- Found: the knife glove was two thirds the size of the firearm glove. Fingers 13.6–14 mm thick and
+  15 mm apart (firearm: about 21 mm, knuckles 19.8 mm apart), palm 62–65 mm across the handle (firearm
+  84 mm), thumb 14.8 mm thick. Next to the 74 mm sleeve the fist looked like a child's hand.
+- Fixed in `KnifeView`: fingers 16.6–19.6 mm thick and 18–19.5 mm apart, about 12 % longer so they still
+  wrap the thicker grip, palm 78–80 mm across, thumb 20.4 mm. The karambit index through the ring stays
+  slimmer (82 %) so it clears the ring. The draw spin moves the knife and thumb further clear (ring
+  18 mm / 30 mm, reverse 10 mm / 15 mm).
+- Also fixed: `settle`, which moves a hand part out of the handle, took its direction from the part's
+  position; the lofted palm is built in place at the origin, so it was never moved. It now moves along
+  the deepest vertex's direction from the axis (the larger karambit palm was 1.1 mm into a liner).
+- Result: every knife hand test passes as before (contact under 0.5 mm, draw spin under 1 mm, swings
+  inside the sleeve under 1 mm). Renders and live play show a full fist in proportion with the sleeve.
+- Test: knife-glove-size-1306 (finger thickness, spacing and palm span on all skins; fails on the old code).
+
+## Open (after M31)
 - Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
   Spectre palm under the handguard and finger bases on the vents.
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
-- Knife: blade/handle proportions. The draw-spin blade still passes through the sleeve below the
-  screen edge (M11).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the defender's hand size against its weapon grips has not been measured.

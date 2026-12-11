@@ -197,7 +197,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
    * handle went up to 7.7 mm through the curled fingers, palm and thumb. */
   const SPIN_FINGER_OPEN=.85;
   const SPIN_CLEAR:Partial<Record<KnifeGrip,{knife:T.Vector3;thumb:T.Vector3}>>={
-    ring:{knife:new T.Vector3(.014,0,0),thumb:new T.Vector3(-.02,0,0)},reverse:{knife:new T.Vector3(.007,0,0),thumb:new T.Vector3(-.008,0,0)}};
+    ring:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.03,0,0)},reverse:{knife:new T.Vector3(.01,0,0),thumb:new T.Vector3(-.015,0,0)}};
   const handBySkin=new Map<KnifeSkinId,T.Group>();
   /** Per skin: the fingers that open during a draw spin (mesh, knuckle) and the thumb with its rest position. */
   const spinHands=new Map<KnifeSkinId,{fingers:T.Mesh[];thumb:T.Mesh;thumbRest:T.Vector3}>();
@@ -236,8 +236,12 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // Fingers in the hand frame: index first, at the guard end (low z). In the
   // ring grip the index finger goes through the karambit ring (H z -.004) and
   // the other three close up against the ring.
-  const FINGER_Z=[.021,.036,.051,.066],RING_FINGER_Z=[-.004,.0278,.0428,.0578];
-  const FINGER_LENGTH=[.074,.08,.075,.061],FINGER_RADIUS=[.0068,.007,.0066,.0059];
+  // 13.07 (M31): sized to the firearm glove (knuckles 19.8 mm apart, fingers about 21 mm thick at the base):
+  // the knife glove had 13–14 mm fingers 15 mm apart and a 62 mm palm, two thirds of the same glove on a gun.
+  const FINGER_Z=[.021,.0405,.0595,.0775],RING_FINGER_Z=[-.004,.03,.0495,.0675];
+  const FINGER_LENGTH=[.083,.09,.084,.068],FINGER_RADIUS=[.0095,.0098,.0092,.0083];
+  /** The finger through the karambit ring curls round the handle axis inside the ring's hole, so it stays slimmer. */
+  const THROUGH_RING_SCALE=.82;
   /** Knuckle and fingertip angles about the handle (radians, +x = 0, +y = π/2). */
   const KNUCKLE=.45,MAX_WRAP=4.5,CLEARANCE=.0006;
   const WRIST_H=new T.Vector3(.008,.05,.05);
@@ -254,13 +258,16 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
         caster.set(rayFrom,rayDir);caster.far=REACH;const hit=caster.intersectObject(design,true)[0];if(hit)best=Math.max(best,REACH-hit.distance);}
       return best;};
     /** Move a rounded part straight out from the axis until none of its vertices is inside the handle. */
-    const settle=(o:T.Mesh)=>{for(let k=0;k<4;k++){o.updateMatrixWorld(true);const p=o.geometry.attributes.position,v=new T.Vector3();let push=0;
+    // 13.07 (M31): a part built in place (position at the origin, as the lofted palm) has no direction of its own,
+    // so it moves out along the axis-to-vertex direction of its deepest vertex; before, it was never moved.
+    const settle=(o:T.Mesh)=>{for(let k=0;k<6;k++){o.updateMatrixWorld(true);const p=o.geometry.attributes.position,v=new T.Vector3(),out=new T.Vector3();let push=0;
       for(let i=0;i<p.count;i++){v.fromBufferAttribute(p as T.BufferAttribute,i).applyMatrix4(o.matrixWorld);
-        push=Math.max(push,surface(Math.atan2(v.y,v.x),v.z,0)+CLEARANCE-Math.hypot(v.x,v.y));}
-      if(push<=1e-5)return o;const out=new T.Vector3(o.position.x,o.position.y,0).normalize();o.position.addScaledVector(out,push+.0002);}
+        const need=surface(Math.atan2(v.y,v.x),v.z,0)+CLEARANCE-Math.hypot(v.x,v.y);if(need>push){push=need;out.set(v.x,v.y,0);}}
+      if(push<=1e-5)return o;if(Math.hypot(o.position.x,o.position.y)>1e-6)out.set(o.position.x,o.position.y,0);
+      o.position.addScaledVector(out.normalize(),push+.0002);}
       return o;};
     const ring=pose.fingers==='ring',zs=ring?RING_FINGER_Z:FINGER_Z,knuckles:T.Vector3[]=[],opening:T.Mesh[]=[];
-    zs.forEach((z,f)=>{const r0=FINGER_RADIUS[f],through=ring&&f===0,points:T.Vector3[]=[],radii:number[]=[];
+    zs.forEach((z,f)=>{const through=ring&&f===0,r0=FINGER_RADIUS[f]*(through?THROUGH_RING_SCALE:1),points:T.Vector3[]=[],radii:number[]=[];
       let a=KNUCKLE,walked=0,previous:T.Vector3|null=null;
       while(walked<FINGER_LENGTH[f]&&KNUCKLE-a<MAX_WRAP){const t=walked/FINGER_LENGTH[f],ease=T.MathUtils.smoothstep(KNUCKLE-a,0,.9);
         // The knuckle rides above the palm; the rest of the finger lies on the grip.
@@ -282,12 +289,12 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     const along=wristEnd.clone().sub(knuckle),length=along.length();along.normalize();
     const across=new T.Vector3(0,0,1).addScaledVector(along,-along.z).normalize();
     // Broad at the knuckles, narrowing to the wrist; the knuckle end is rounded over.
-    const PALM:[number,number,number][]=[[-.17,.006,.016],[-.1,.01,.026],[0,.0125,.03],[.3,.0135,.031],[.6,.0135,.028],[.85,.0125,.023],[1.05,.0115,.019]];
+    const PALM:[number,number,number][]=[[-.17,.008,.021],[-.1,.0135,.034],[0,.017,.039],[.3,.018,.041],[.6,.018,.037],[.85,.017,.03],[1.05,.0155,.025]];
     settle(loft(PALM.map(([t])=>knuckle.clone().addScaledVector(along,t*length)),PALM.map(([,a,b])=>[a,b] as [number,number]),group,false,across)).name='knife palm';
     // Thumb: over the index finger (forward), on the spine (saber), or capping the pommel.
     const [from,to]=pose.thumb==='wrap'?[new T.Vector3(-.012,.03,.05),new T.Vector3(-.016,-.002,.022)]:pose.thumb==='spine'?[new T.Vector3(-.006,.03,.05),new T.Vector3(0,.016,.004)]
       :[new T.Vector3(-.012,.032,.045),new T.Vector3(-.006,.008,-.012)];
-    const thumb=settle(capsule(.0074,from,to,group));thumb.name='knife thumb';
+    const thumb=settle(capsule(.0102,from,to,group));thumb.name='knife thumb';
     spinHands.set(id,{fingers:opening,thumb,thumbRest:thumb.position.clone()});
     for(const [m,side] of sides)m.side=side;
   }
