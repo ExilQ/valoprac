@@ -529,7 +529,23 @@ hand closed at rest).
 - Test: sight-post-attachment-1306 (fails on the old code); viewmodel-finger-wall-1306 measures the frame
   above its new base.
 
-## Open (after M29)
+## M30 — third-person guns at Low and Minimum (no defect)
+- Checked: the defender's gun alone and the body alone (magenta background) under the game's world lights on the
+  world probe page, for rifleA, operator and sheriff from both sides at Low, Medium and Minimum; the third-person
+  palette against the first-person one.
+- Found:
+  - gun luminance at Low is 16-36 of 255 against 34-56 at Medium (Minimum 20-45); the body drops too (45-59 against
+    70-80), so most of the difference is the whole scene losing Medium's environment map;
+  - relative to the body the gun is 0.40-0.44 at Low and 0.51 at Medium: its 0.24 metalness loses the reflected
+    environment, about 15-20 % of its contrast with the body;
+  - the third-person palette is not darker than the first-person one (steel 0x5d6c73 against 0x3e484d; near-black
+    0x161e22 against 0x1c282f). The first-person gun reads brighter at Low only because the weapon scene keeps its
+    environment map there.
+- Fixed: nothing. Low draws the world without an environment map by design (M25), and a lift for the gun alone would
+  break its match with the rest of the scene.
+- Test: none (no change).
+
+## Open (after M30)
 - Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
   Spectre palm under the handguard and finger bases on the vents.
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
@@ -537,4 +553,3 @@ hand closed at rest).
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: blade/handle proportions. The draw-spin blade still passes through the sleeve below the
   screen edge (M11).
-- Third-person guns read near black at Low and Minimum (mean luminance about 30 of 255, Medium about 50).
