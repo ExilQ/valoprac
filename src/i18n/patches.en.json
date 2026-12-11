@@ -1,4 +1,20 @@
 {
+  "13.06": {
+    "title": "Hands, grips and moving-target training",
+    "description": "A measured pass over first- and third-person hands on every weapon and the knife, and new and reworked movement in the training modes.",
+    "changes": [
+      "Fingers, palms and thumbs rest on the real surface of every grip and fore-end, with rounded fingertips, untwisted joints and hand meshes that light correctly from all sides.",
+      "The trigger finger rests on the trigger and stays below the receiver; the firing hand sits lower under deep receivers and high stocks, and its thumb clears solid stocks.",
+      "The support palm seats on the fore-end, the thumb lies along it, and handguard details no longer show through the fingers. Bipods fold forward clear of the hand.",
+      "Hands work the pump and bolt actions, the support hand opens during reloads, and magazines stay seated during play.",
+      "Pistols use a two-handed grip with the support hand cupping the firing hand, and the hip view shows both hands.",
+      "The knife hand is fitted to each handle, swings keep the handle out of the sleeve, and the hand opens while spinning knives turn on draw.",
+      "Defenders hold their weapon with both hands, and their arm hit boxes follow the visible hold.",
+      "Weapons and hands stay lit on the Minimum graphics preset.",
+      "New one-minute exposure reaction task, and a score trend for one-minute tasks in the history.",
+      "Moving targets no longer stall at the edge of their range. Strafe, long strafe and wide swing now move differently, and mixed movement keeps each pattern's own range. Replays recorded before 13.06 keep their original motion."
+    ]
+  },
   "13.05": {
     "title": "HUD legibility and layout",
     "description": "In-game text and markers now stay readable over the scene. The HUD, scope and shop now fit narrow and short screens, and the in-game menus work fully from the keyboard.",
