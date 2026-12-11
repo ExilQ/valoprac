@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "release": "13.0.7",
-  "patchLabel": "13.07",
-  "generatedAt": "2026-12-11T20:39:30.248Z",
+  "release": "13.0.8",
+  "patchLabel": "13.08",
+  "generatedAt": "2026-12-11T20:46:38.398Z",
   "tests": {
     "application": 2240,
     "broker": 29,
@@ -36,8 +36,8 @@
     "casts": 20000,
     "triangles": 2883,
     "bvhNodes": 789,
-    "elapsedMilliseconds": 574.843406,
-    "meanMicroseconds": 28.742170299999998,
+    "elapsedMilliseconds": 522.989286,
+    "meanMicroseconds": 26.149464299999998,
     "gpuTested": false,
     "inputLatencyMeasured": false
   },

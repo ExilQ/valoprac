@@ -1,4 +1,17 @@
 {
+  "13.08": {
+    "title": "Wide exposure, close duels and warm-up motion",
+    "description": "New spread, arena, speed and motion options for the one-minute tasks and the duel, and steadier arms during bolt actions.",
+    "changes": [
+      "The exposure task can spread its targets up to 60 degrees either side, 7–10 m away, so every target needs a flick.",
+      "A close duel room fights at about 10 m, and the duel setup lets you choose the arena.",
+      "The warm-up target can cross slowly, at the standard pace or at full run speed.",
+      "The warm-up target can stop once mid-crossing before it runs on.",
+      "The forearm follows the hand through the bolt and knob actions, so the glove cuff stays on the sleeve.",
+      "The Stinger's support thumb lies along a longer handguard instead of standing up its side.",
+      "Earlier runs, personal bests and replays keep their original settings."
+    ]
+  },
   "13.07": {
     "title": "Glove fit, open sights and training options",
     "description": "A second measured pass over hands and sights, and new distance, size and direction options for the one-minute tasks, the flash task and tactical routes.",
