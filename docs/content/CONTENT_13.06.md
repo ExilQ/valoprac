@@ -320,6 +320,23 @@ chart on the rendered history screen).
   minute ends with 21 crossings, matching the simulation.
 - Test: exercise-warmup-reverse-1306 (fails on the old code, including the setup check).
 
+## C19 — Duel bots clear a silent player's side
+- Checked: rounds and the longest stretch without a round in 90 s duels with a scripted player who stands 0, 0.6,
+  -0.8 or 1.2 m off the spawn line (off the bot's held angle) or -1.6 m (on it), in both arenas at beginner and
+  expert; traces of the bot's position and peek phase; a minute standing still at the spawn in live play (Xvfb,
+  headed Chromium) in both arenas.
+- Found: a bot only ever peeked its own held angle. Against a player off that angle it won the first two rounds
+  and then peeked an empty angle for the rest of the run: 2 rounds in 90 s, 76-85 s without a round.
+- Added (field-agent-8, duels only): each full peek that finds no one reaches 0.8 m further across, up to 4 m more.
+  A bot that finds the player on that far line fights round it (a narrow 0.4 m strafe, no forward push) instead of
+  round its old angle; a sighting on the held angle resets the reach. A first build that also walked the bot back
+  to its starting depth after a fight cost on-angle rounds (26 to 16-22 in 90 s) and was dropped. field-agent-7
+  replays keep their bot behaviour and checksum.
+- Result: off the held angle 3-7 rounds in 90 s with the longest gap 18-55 s (was 2 rounds, 76-85 s); on the held
+  angle 26-28 rounds, the longest gap 5-10 s, as before. Live: standing still at the spawn the bot found the player
+  three times in a minute in each arena.
+- Test: duel-clearing-1306 (fails on the old code); version pins moved to field-agent-8.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -327,5 +344,5 @@ chart on the rendered history screen).
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
 - Warm-up crossings change only once (one stop or one turn back); a crossing that strings several together
   (stop, turn, stop) is not built.
-- A player who stands outside the bot's held angle (for example at the duel spawn) is never found: the bot
-  keeps peeking its own angle and forgets the player. Clearing or advancing on a silent player is not built.
+- Duel bots now widen their peek to find a silent player (C19) but never advance on one; a gap of 40-55 s
+  can still pass in some arena and offset pairs before the widened peek reaches the player.

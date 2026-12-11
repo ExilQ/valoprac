@@ -8,7 +8,7 @@ import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {BOT_MOVEMENT_STYLES,BotMovementController} from '../engine/tactical/botMovementStyles';
 import {SeededRandom} from '../engine/simulation/random';
-import {FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,WEAPON_HOLD_FIELD_GEOMETRY,usesLineHold,usesWeaponHold,
+import {FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,usesLineHold,usesWeaponHold,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
 
 // 13.09 (field-agent-7). A duel bot that saw the player crossed the sight line again and again at
@@ -31,9 +31,9 @@ function duel(map:string,skill:string,geometry:CharacterGeometryVersion,seconds=
  const r=sim.snapshot().duel!;return{rounds:r.rounds.length,wins:r.rounds.filter(x=>x.result==='win').length,contacts:r.contacts.length};
 }
 describe('duel bots stop on the line where they saw the player (field-agent-7)',()=>{
- it('is the current version; earlier bodies keep their behaviour',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-7');expect(FIELD_GEOMETRY_VERSIONS).toContain(WEAPON_HOLD_FIELD_GEOMETRY);
-  expect(usesLineHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesLineHold(WEAPON_HOLD_FIELD_GEOMETRY)).toBe(false);
+ it('field-agent-7 and later hold the line; earlier bodies keep their behaviour',()=>{
+  expect(LINE_HOLD_FIELD_GEOMETRY).toBe('field-agent-7');expect(FIELD_GEOMETRY_VERSIONS).toContain(WEAPON_HOLD_FIELD_GEOMETRY);
+  expect(usesLineHold(LINE_HOLD_FIELD_GEOMETRY)&&usesLineHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesLineHold(WEAPON_HOLD_FIELD_GEOMETRY)).toBe(false);
   expect(usesWeaponHold(FIELD_CHARACTER_GEOMETRY)&&usesWeaponHold(WEAPON_HOLD_FIELD_GEOMETRY)).toBe(true);
  });
  it('rounds resolve against a narrow held angle in both arenas at every skill',()=>{

@@ -12,12 +12,14 @@ export const FACING_FIELD_GEOMETRY='field-agent-5';
 /** 13.06: defenders hold their weapon with both hands; the arm hit boxes follow the hold (replays up to 13.08). */
 export const WEAPON_HOLD_FIELD_GEOMETRY='field-agent-6';
 /** 13.09: same body; duel bots stop on the line where they last saw you and peek past the angle they hold. */
-export const FIELD_CHARACTER_GEOMETRY='field-agent-7';
+export const LINE_HOLD_FIELD_GEOMETRY='field-agent-7';
+/** 13.09: same body; a duel bot that finds no one widens each peek until it clears the player's side. */
+export const FIELD_CHARACTER_GEOMETRY='field-agent-8';
 export type CharacterGeometryVersion=typeof LEGACY_CHARACTER_GEOMETRY|typeof PREVIOUS_FIELD_GEOMETRY|typeof TAILORED_FIELD_GEOMETRY|typeof CLOCK_GAIT_FIELD_GEOMETRY
- |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof FIELD_CHARACTER_GEOMETRY;
+ |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof LINE_HOLD_FIELD_GEOMETRY|typeof FIELD_CHARACTER_GEOMETRY;
 /** Every version a replay header may name besides the legacy one. */
-export const FIELD_GEOMETRY_VERSIONS:readonly CharacterGeometryVersion[]=[PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY,CLOCK_GAIT_FIELD_GEOMETRY,WORLD_GAIT_FIELD_GEOMETRY,FACING_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
-/** The field-agent-3 body (agent panels, proportions) is shared by 3 to 7. */
+export const FIELD_GEOMETRY_VERSIONS:readonly CharacterGeometryVersion[]=[PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY,CLOCK_GAIT_FIELD_GEOMETRY,WORLD_GAIT_FIELD_GEOMETRY,FACING_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,LINE_HOLD_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
+/** The field-agent-3 body (agent panels, proportions) is shared by 3 to 8. */
 export function usesAgentBody(version:CharacterGeometryVersion){return version===CLOCK_GAIT_FIELD_GEOMETRY||usesDirectionalGait(version);}
 export function usesDirectionalGait(version:CharacterGeometryVersion){return version===WORLD_GAIT_FIELD_GEOMETRY||usesBodyFacing(version);}
 /** 12.59: the body turns (rate-limited) and the gait runs in its own axes. */
@@ -28,7 +30,12 @@ export function usesWeaponHold(version:CharacterGeometryVersion){return version=
  * and its first peek reaches past the angle it holds even from cover two metres away.
  * Up to field-agent-6 a narrow held angle was only crossed at speed and a short-peek style
  * could stop short of its own angle, so a duel could run without a round. */
-export function usesLineHold(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesLineHold(version:CharacterGeometryVersion){return version===LINE_HOLD_FIELD_GEOMETRY||usesClearingPeek(version);}
+/** 13.09: in a duel, every peek that ends without sight or sound of the player reaches further out
+ * (CLEAR_STEP, up to CLEAR_MAX) until the bot sees across the player's side. Up to field-agent-7 a
+ * short-peek style never looked past its own cover, so a player who held still off its angle was
+ * never found and the round never ended. */
+export function usesClearingPeek(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true
