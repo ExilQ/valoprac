@@ -249,7 +249,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   box(.002,.016,.052,rw/2+.0004,mid+.013,(rf+rb)/2-.012,dark);box(.002,.009,.034,rw/2+.0011,mid+.013,(rf+rb)/2-.012,edge);
   if(layout.action==='gas'||layout.action==='blowback'||layout.action==='belt'){box(.002,.006,.09,-rw/2-.0004,mid+.017,rf+.075,dark);box(.012,.009,.014,-rw/2-.006,mid+.017,rf+.04,accent,action);
     travel=[0,0,.07];}
-  box(.0024,.006,.018,-rw/2-.0012,rbt+.018,g-.006,accent);
+  // 13.09: the selector sits on the narrower lower receiver (it stood 2 mm off its side).
+  box(.0024,.006,.018,-rw/2+.001,rbt+.018,g-.006,accent);
   // Top rail with cross slots over the receiver (and the handguard when it carries one).
   const railFront=woodFront?rf+.006:ff+.006;
   if(layout.action==='belt'){block(rw-.006,rt0-.004,rt,rf+.02,rb-.03,metal,root,.006);box(.016,.006,.012,-.012,rt+.002,rb-.038,accent);}
@@ -311,7 +312,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    for(const x of [-.0088,.0088])box(.0048,.02,.012,x,railTop+.016,rb-.034,dark,sights);
    ring(.0056,.0018,0,sightY,rb-.034,dark,sights);box(.012,.004,.006,0,sightY-.008,rb-.034,dark,sights);
    const fz=layout.frontSight??ff+.022,base=layout.frontSight?by+layout.barrel.r:railTop-.002;
-   block(.012,base,sightY-.009,fz-.007,fz+.007,dark,sights,.002);
+   // 13.09: the base is wide enough to carry the protective ears (they hung 1.4 mm beside it).
+   block(.0156,base,sightY-.009,fz-.007,fz+.007,dark,sights,.002);
    for(const x of [-.0092,.0092])box(.0036,.018,.01,x,sightY-.003,fz,dark,sights);
    box(.0028,.012,.004,0,sightY-.004,fz,dark,sights);box(.0016,.0016,.001,0,sightY+.0002,fz+.0025,accent,sights);
   }else if(layout.sight==='ring'){

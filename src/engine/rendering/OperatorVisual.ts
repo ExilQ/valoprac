@@ -66,9 +66,10 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
    o.rotation.x=Math.PI/2;
    o.position.set(0,scopeY,z);
    return o;};
- tube(.017,.23,0,scopeY,-.04,steel,sights,24);taper(.032,.017,.08,-.205,polymer);tube(.032,.013,0,scopeY,-.251,rubber,sights,24);tube(.028,.004,0,scopeY,-.254,glass,sights,24);
+ // 13.09: the tube reaches the objective bell (it stopped 10 mm short) and the mounts stand on the receiver.
+ tube(.017,.24,0,scopeY,-.045,steel,sights,24);taper(.032,.017,.08,-.205,polymer);tube(.032,.013,0,scopeY,-.251,rubber,sights,24);tube(.028,.004,0,scopeY,-.254,glass,sights,24);
  taper(.017,.023,.045,.08,steel);tube(.024,.035,0,scopeY,.12,rubber,sights,24);tube(.02,.004,0,scopeY,.132,glass,sights,24);
- for(const z of [-.12,.035]){tube(.0205,.011,0,scopeY,z,edge,sights,24);const mount=mesh(new T.BoxGeometry(.026,.033,.021),steel,sights);mount.position.set(0,.055,z);}
+ for(const z of [-.12,.035]){tube(.0205,.011,0,scopeY,z,edge,sights,24);const mount=mesh(new T.BoxGeometry(.026,.0365,.021),steel,sights);mount.position.set(0,.05325,z);}
  const turret=mesh(new T.CylinderGeometry(.012,.012,.021,16),rubber,sights);
  turret.position.set(0,.115,-.025);
  const wind=mesh(new T.CylinderGeometry(.01,.01,.018,12),rubber,sights);

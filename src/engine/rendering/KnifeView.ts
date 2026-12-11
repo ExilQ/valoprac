@@ -151,13 +151,14 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   });
   make('karambit',g=>{
     blade('karambit',steelGun,g);
-    tube(.0105,.0112,.086,.004,g10,g);
-    box(.0236,.004,.084,0,.0098,.047,liner,g);box(.0236,.004,.084,0,-.0098,.047,liner,g);
+    // 13.09: the handle and liners start at the blade's root (they began 2.9 mm behind it; the kunai's 3 mm).
+    tube(.0105,.0112,.09,0,g10,g);
+    box(.0236,.004,.088,0,.0098,.045,liner,g);box(.0236,.004,.088,0,-.0098,.045,liner,g);
     const finger=ring(.019,.0048,.107,steelGun,g);finger.rotation.y=Math.PI/2;finger.position.y=-.002;
   });
   make('kunai',g=>{
     blade('kunai',steelGun,g);
-    tube(.0078,.0082,.094,.003,cord,g);
+    tube(.0078,.0082,.097,0,cord,g);
     for(let i=0;i<9;i++)ring(.0083,.0016,.009+i*.0098,cord,g);
     const end=ring(.0135,.0032,.112,steelGun,g);end.rotation.y=Math.PI/2;
   });

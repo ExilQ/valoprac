@@ -756,3 +756,35 @@ hand closed at rest).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
+
+## M39 — floating parts on the first-person guns and knives
+- **Checked:** whether every part of each model touches the rest of it, on all 20 first-person guns and the six
+  knife skins. Each mesh was split into its triangle islands (batched meshes hold many parts), islands whose
+  boxes come within 1 mm were joined, and every island outside the largest group was reported with its gap.
+  Side, angled and first-person close-ups before and after.
+- **Found:**
+  - Operator: the scope tube stopped 10 mm short of the objective bell, a visible break in the scope, and both
+    scope mounts stood 2.5 mm above the receiver.
+  - Sheriff: the rear sight ears floated 4.5 mm above the frame with nothing under them.
+  - rifleB: the shared left-side magazine release stood 1.5 mm off its narrower receiver.
+  - Arsenal long guns (11, Stinger to Odin): the selector stood 2 mm off the narrower lower receiver; on the iron-sighted guns
+    (Stinger, Bucky, Judge, Bulldog, Guardian) the front sight's protective ears hung 1.4 mm beside their base.
+  - Karambit and kunai: the handle began 2.9 / 3 mm behind the blade's root (the fingers hid it from the first
+    check, which counted the hand as part of the model).
+  - Aether: the two blade shards and their lit seam float ahead of the handle by design; kept.
+  - Kunai's first report was the glove's own shell against the sleeve, not the knife.
+- **Fixed:** the scope tube reaches the bell and the mounts reach the receiver; the Sheriff's ears stand on a low
+  base on the frame; rifleB's release sits on its receiver side; the arsenal selector sits on the lower receiver
+  and the front sight base is wide enough to carry the ears (the sight picture is unchanged); the karambit and
+  kunai handles start at the blade. The Unreal mesh export was regenerated.
+- **Result:** every gun is one group and every knife skin but the aether (its three floating blade pieces) is
+  one piece.
+- **Test:** `src/tests/gun-parts-attached-1306.test.ts` (old code fails 14 guns and the knife skins).
+
+## Open (after M39)
+- Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
+- Third-person guns (DefenderWeaponGeometry) have not had the floating-part check.

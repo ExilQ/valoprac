@@ -66,7 +66,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     tube(.018,.208,0,.031,-.183,dark,root,8).name="barrel";tube(.021,.009,0,.031,-.29,edge,root,8);tube(.012,.011,0,.031,-.296,dark);
     profile([[-.282,.014],[-.075,.014],[-.075,-.004],[-.245,-.004],[-.274,.002]],.027,steel);
     plate(.027,.007,.225,0,.054,-.173,dark);plate(.006,.012,.016,0,.062,-.265,dark);
-    for(const x of [-.017,.017])plate(.004,.009,.022,x,.062,.061,dark);
+    // 13.09: the rear sight ears stand on a base on the frame (they floated 4.5 mm above it).
+    plate(.038,.0055,.022,0,.0555,.061,dark);for(const x of [-.017,.017])plate(.004,.009,.022,x,.062,.061,dark);
     cylinder.position.set(0,-.002,.018);
     // Radially scalloped longitudinal cylinder wall; chambers and extractor appear on rear face.
     const vertices:number[]=[],indices:number[]=[],n=60,half=.043;
@@ -144,7 +145,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     // the hip view reads as a working rifle: selector, magazine release,
     // T-handle, a hand stop ahead of the support hand and a slotted muzzle.
     plate(.004,.009,.032,-.0345,-.011,.07,edge);fastener(-.0345,-.011,.084,.0045);
-    fastener(-.034,-.031,-.035,.0062);
+    // 13.09: on the narrower rifleB receiver the release sits on its side (it stood 1.5 mm off it).
+    fastener(phantom?-.0322:-.034,-.031,-.035,.0062);
     plate(.052,.008,.012,0,.05,.121,edge);plate(.012,.007,.034,0,.049,.1,dark);
     plate(.03,.02,.009,0,-.032,phantom?-.336:-.316,polymer);
     if(!phantom)for(let i=0;i<3;i++)plate(.022,.004,.005,0,.023,-.552-i*.011,rubber);
