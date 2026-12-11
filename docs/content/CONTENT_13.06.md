@@ -255,10 +255,27 @@ chart on the rendered history screen).
   ended with 36 targets passed.
 - Test: exercise-warmup-pace-1306 (fails on the old code).
 
+## C15 — Stopping crossing for the warm-up
+- Checked: per crossing, the time the target stands still (speed under 0.05 m/s), where it stops and any
+  reversal, over passive 60 s runs at each pace (seeds 1, 7, 42); the setup and a full run in live play
+  (Xvfb, headed Chromium).
+- Found: every crossing ran straight across without slowing (0 s still on every crossing), so the warm-up
+  never trained the shot at a target that brakes to shoot.
+- Added: a target motion select: straight (as before) or stop once. A stopping crossing brakes at a point
+  drawn within 1.2 m of the lane's middle, holds 0.35–0.6 s, and runs on in the same direction (through the
+  target's own hold, so it decelerates and re-accelerates with the movement model). Straight runs are stored
+  without a key and draw no extra random numbers, so earlier runs, personal bests and replays are unchanged;
+  the stop has its own personal best and score trend.
+- Result: every crossing but the one cut by the minute's end stops once, with no reversal; still time
+  0.18–0.51 s (braking is part of the hold), stop points within ±1.7 m. A minute holds 18 crossings at the
+  slow pace (2.85 s each), 23–24 at standard (2.0–2.1 s) and 28–29 fast (1.6 s). Live: the select lists both
+  motions, the target holds left of the middle and runs on, and a passive run ends with 23 passed.
+- Test: exercise-warmup-stop-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - The flash task has no cue from below or behind. Measured for C14: a cue 40° below the view at the 6 m
   cue distance would sit about 2.3 m under the range floor, so a low cue needs its own distance.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
-- The warm-up crossing always runs straight across; no stop or direction change inside a crossing.
+- The warm-up crossing never reverses inside a crossing (a stop was added in C15).

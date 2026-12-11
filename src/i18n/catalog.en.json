@@ -17140,6 +17140,31 @@
       "id": "msg_c13fd51a8aaa",
       "source": "표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.",
       "en": "Target speed must be slow, standard or fast."
+    },
+    {
+      "id": "msg_feb8f98d1532",
+      "source": "표적 움직임",
+      "en": "Target motion"
+    },
+    {
+      "id": "msg_4ba05d29abdc",
+      "source": "웜업 표적 움직임",
+      "en": "Warm-up target motion"
+    },
+    {
+      "id": "msg_c56de84eb884",
+      "source": "그대로 지나감",
+      "en": "Straight across"
+    },
+    {
+      "id": "msg_e2389fe75e8e",
+      "source": "중간에 한 번 멈춤 · 0.35–0.6초",
+      "en": "Stops once midway · 0.35–0.6 s"
+    },
+    {
+      "id": "msg_b96187c5a6d8",
+      "source": "표적 움직임은 그대로·한 번 멈춤 중 하나여야 합니다.",
+      "en": "Target motion must be straight or stop once."
     }
   ]
 }

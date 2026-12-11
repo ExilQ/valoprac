@@ -9,7 +9,14 @@ export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
  /** 13.06: target size; left out for the standard size (earlier runs). */
  size?:ExerciseTargetSize;
  /** 13.07: crossing speed; left out for the standard pace (earlier runs). */
- pace?:Exclude<WarmupPace,'standard'>;}
+ pace?:Exclude<WarmupPace,'standard'>;
+ /** 13.07: 'stop' halts each crossing once (WARMUP_STOP); left out for a straight crossing (earlier runs). */
+ motion?:'stop';}
+/** 13.07: every warm-up crossing ran straight across at one speed. A stopping crossing brakes once at a
+ * random point within `span` metres of the lane's middle, holds for minimumSeconds-maximumSeconds and runs on,
+ * like a strafe that stops to shoot. */
+export type WarmupMotion='straight'|'stop';
+export const WARMUP_STOP={span:1.2,minimumSeconds:.35,maximumSeconds:.6} as const;
 /** 13.07: every warm-up crossing ran at 0.7 of the run speed (3.8 m/s). Slow crosses at 0.45 (2.4 m/s),
  * fast at the full run speed (5.4 m/s), as a full-speed strafe. Standard is EXERCISE_PROTOCOL's own value. */
 export type WarmupPace='slow'|'standard'|'fast';
@@ -74,7 +81,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
  const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']
-  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread']:[...base,'distance','size','pace'];
+  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread']:[...base,'distance','size','pace','motion'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
@@ -85,7 +92,10 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(typeof size!=='string'||!Object.hasOwn(EXERCISE_TARGET_SIZES,size))throw new ExerciseValidationError('표적 크기는 작게·기본·크게 중 하나여야 합니다.');
   if(o.kind==='warmup'){const pace=o.pace===undefined?'standard':o.pace;
    if(typeof pace!=='string'||!Object.hasOwn(WARMUP_PACES,pace))throw new ExerciseValidationError('표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.');
-   return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize),...(pace==='standard'?{}:{pace:pace as 'slow'|'fast'})};}}
+   const motion=o.motion===undefined?'straight':o.motion;
+   if(motion!=='straight'&&motion!=='stop')throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤 중 하나여야 합니다.');
+   return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize),...(pace==='standard'?{}:{pace:pace as 'slow'|'fast'}),
+    ...(motion==='stop'?{motion}:{})};}}
  if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
   if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
   // The lane is stored without the key; the wide arc has its own distance, so it takes no distance band.
