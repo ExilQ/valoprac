@@ -616,3 +616,33 @@ hand closed at rest).
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+
+## M34 — forearm stretch during the bolt and knob actions
+- **Checked:** whether the first-person forearm keeps its length and line while a hand action moves the
+  wrist: the operator bolt cycle (`animateBolt`) and the marshal knob reach (`animateAction`), plus the
+  pump (bucky), reloads and the draw on outlaw, rifleA, sheriff and spectre. A geometry probe measured
+  |wrist − elbow| against the rest length and the bend between that line and the elbow bone's own axis
+  (the glove cuff sits on that seam). Orbit close-ups at bolt .3 and action .5; live play with the operator
+  and marshal bought from the buy menu, firing and sampling frames through the bolt cycle.
+  `tools/model-probe/model.html` gained `bolt=` (operator bolt cycle 0..1).
+- **Found:** both actions moved only the wrist bone while the elbow stayed put. The operator forearm
+  stretched to 1.106× its length and bent 16.2° at the cuff; the marshal to 1.215× and 19.5°. The
+  close-ups showed the glove cuff kinked and sheared off the sleeve end with its opening visible. Every
+  other weapon and the reloads stayed rigid (the pump moves the whole support arm).
+- **Fixed:** `ViewmodelArms.animate` now swings the forearm toward the moved wrist about a pivot 0.3 m
+  behind the elbow, keeps its length, places the wrist at the same point the action asked for and takes
+  the forearm's turn back out of the hand, so the grip on the bolt and knob is unchanged.
+- **Result:** all weapons rigid in every phase (length within 0.5 %, bend under 0.5°); the cuff stays on
+  the sleeve through the stroke. The hand still travels over 6 cm to the bolt.
+- **Test:** `src/tests/forearm-follow-1306.test.ts` (fails on the old code: length off by 6 % and 3 % at
+  phase .1). `operator-art.test.ts` now reads the hand's bolt travel in the arm's frame.
+
+## Open (after M34)
+- Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
+  Spectre palm under the handguard and finger bases on the vents.
+- Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
+  lower edge of the fore-end rather than mid-side.
+- Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Elbow and upper arm off screen: the forearm swing (M34) is not yet checked against the screen edge
+  at wide fields of view.

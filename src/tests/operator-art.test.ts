@@ -25,8 +25,10 @@ describe('Operator original viewmodel and tactical architecture',()=>{
    const bolt=v.root.getObjectByName('articulated bolt assembly')!;
    expect(bolt.parent).toBe(v.root);expect(v.magazine.parent).toBe(v.root);
    const rig=v.root.getObjectByName('dominant arm · articulated glove') as SkinnedMesh,wrist=rig.skeleton.bones[1],rest=wrist.position.clone();
+   // 13.07 (M34): the forearm swings to carry the wrist, so the hand's travel is read in the arm's frame.
+   const hand=()=>{v.root.updateMatrixWorld(true);return wrist.parent!.parent!.worldToLocal(wrist.getWorldPosition(new Vector3()));},restHand=hand();
    v.animateBolt?.(.5);v.animate?.(0,0,0,0,0);v.root.updateMatrixWorld(true);rig.skeleton.update();
-   expect(bolt.position.z).toBeCloseTo(.075,5);expect(bolt.rotation.z).toBeCloseTo(.6,5);expect(wrist.position.z-rest.z).toBeGreaterThan(.06);
+   expect(bolt.position.z).toBeCloseTo(.075,5);expect(bolt.rotation.z).toBeCloseTo(.6,5);expect(hand().z-restHand.z).toBeGreaterThan(.06);
    for(const value of rig.skeleton.boneMatrices)expect(Number.isFinite(value)).toBe(true);
    v.animateBolt?.(0);v.animate?.(0,0,0,0,0);expect(wrist.position.distanceTo(rest)).toBe(0);expect(bolt.position.z).toBe(0);expect(bolt.rotation.z).toBe(0);
   }finally{v.dispose?.();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}

@@ -138,6 +138,11 @@ export interface HandAction {hand:0|1;travel:[number,number,number];at?:[number,
 const KNOB_REACH=.35;
 /** Outward swing (metres) at the middle of the move to the knob. */
 const KNOB_SWING=.08;
+/** 13.07: when a hand action moves the wrist (bolt grip, knob reach) the forearm swings toward it about a
+ * pivot this far (metres) behind the elbow, keeping its length; the hand keeps its own turn. The elbow
+ * stayed put, so the forearm stretched up to 21 % and bent up to 20 degrees at the glove cuff, which
+ * sheared off the sleeve end. */
+const FOREARM_PIVOT=.3;
 /** Finger opening (radians) at the middle of that move. */
 const FINGER_OPEN=-.9;
 /** Trigger finger turn (radians) that lays it along the receiver while the fist holds the knob. */
@@ -451,9 +456,10 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  });
  for(const [m,s] of castSides)m.side=s;
  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
+ const forearmDirection=new T.Vector3(),forearmTarget=new T.Vector3(),forearmPivot=new T.Vector3(),forearmTurn=new T.Quaternion();
  return {dispose(){for(const skeleton of skeletons)skeleton.dispose();},animateBolt(phase:number){boltPhase=T.MathUtils.clamp(phase,0,1);},animate(time:number,speed:number,reload:number,kick:number,
    ads:number){for(let i=0;i<rigs.length;i++){const r=rigs[i];
-   r.root.position.copy(r.rest);
+   r.root.position.copy(r.rest);r.root.quaternion.identity();
    r.wrist.position.copy(r.wristRest);
    r.wrist.rotation.set(0,0,0);
    if(i===1&&sidearm&&!sheriff)r.root.position.y-=reload*SIDEARM_RELOAD_DROP;
@@ -478,6 +484,13 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     r.wrist.position.addScaledVector(new T.Vector3(...action.at).add(stroke).add(new T.Vector3(...(action.clear??[0,0,0]))).sub(r.grip),reach);
     r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sqrt(Math.sin(Math.PI*reach));fist=reach;}
   }
+  // 13.07: a moved wrist carries the forearm with it (FOREARM_PIVOT); the wrist keeps its world turn.
+  if(r.wrist.position.distanceToSquared(r.wristRest)>1e-10){
+   const length=r.wristRest.length(),rest=forearmDirection.copy(r.wristRest).divideScalar(length);
+   const target=forearmTarget.copy(r.root.position).add(r.wrist.position),pivot=forearmPivot.copy(r.root.position).addScaledVector(rest,-FOREARM_PIVOT);
+   const aim=target.clone().sub(pivot).normalize();
+   r.root.quaternion.setFromUnitVectors(rest,aim);r.root.position.copy(target).addScaledVector(aim,-length);
+   r.wrist.position.copy(r.wristRest);r.wrist.quaternion.premultiply(forearmTurn.copy(r.root.quaternion).invert());}
   for(let j=0;j<r.finger.length;j++){r.finger[j].rotation.set(0,0,Math.sin(time*1.9+j*.3)*.006*(1-ads)*Math.min(1,speed+.2));
    // Fingers (and the thumb, the other way) open off the grip while the hand travels.
    // On the knob the trigger finger closes into the fist with the others.

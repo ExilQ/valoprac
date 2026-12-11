@@ -20,7 +20,7 @@ for(const l of viewmodelLights())cam.add(l);if(!q.get('env')&&!q.get('min'))scen
 const v=id==='knife'?createKnifeView(g=>g,m=>m,undefined,q.get('skin')||'field'):ARSENAL_IDS.includes(id)?createArsenalView(id,g=>g,m=>m):createWeaponView(id,g=>g,m=>m);
 cam.add(v.root);
 const t=+(q.get('t')||0),ads=+(q.get('ads')||0),reload=+(q.get('reload')||0),equip=+(q.get('equip')||1),kick=+(q.get('kick')||0);
-poseViewmodel(id,ads,kick,equip,reload,t,0,0,0,v.root);if(q.get('phase'))v.animateAction?.(+q.get('phase'));v.animate?.(t,0,reload,kick,ads);
+poseViewmodel(id,ads,kick,equip,reload,t,0,0,0,v.root);if(q.get('phase'))v.animateAction?.(+q.get('phase'));if(q.get('bolt'))v.animateBolt?.(+q.get('bolt'));v.animate?.(t,0,reload,kick,ads);
 if(id==='knife'&&(q.get('atk')||q.get('draw')))v.animate(t,0,q.get('atk')?{kind:q.get('atk'),phase:+q.get('ph'),combo:+(q.get('combo')||0)}:null,+(q.get('draw')||0));
 if(q.get('hands'))v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false;});
 if(q.get('hide')){const hs=q.get('hide').split(',');v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&hs.some(h=>(o.name||'?').startsWith(h)||o.parent?.name===h))o.visible=false;});}
