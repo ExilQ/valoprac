@@ -151,12 +151,20 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     plate(.026,.009,.34,0,.048,-.087,dark);
     for(let z=-.225;z<.075;z+=.022)plate(.031,.003,.008,0,.055,z,steel);
     // Open, narrow sight posts align with the real crosshair; no housing crosses the aim ray.
-    for(const z of [-.33,.092])for(const x of [-.035,.035])plate(.0038,.025,.009,x,.1435,z,dark,sights);
+    // 13.06 (M29): rifleB's front frame sits 15 mm further forward so its base clears the support index finger.
+    const front=phantom?-.345:-.33;
+    for(const z of [front,.092])for(const x of [-.035,.035])plate(.0038,.025,.009,x,.1435,z,dark,sights);
     // 12.63: each post now stands on a leg down to the rail / receiver (they
     // floated 8 cm above it). Legs stay at x = ±35 mm, clear of the aim line.
-    for(const z of [-.33,.092])for(const x of [-.035,.035])plate(.0042,.064,.008,x,.078,z,dark,sights);
-    for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,-.33,edge,sights);
-    plate(.066,.003,.009,0,.112,-.33,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
+    // 13.06 (M29): the legs reach the blades (they stopped 21 mm short, so the blades floated).
+    for(const z of [front,.092])for(const x of [-.035,.035])plate(.0042,.085,.008,x,.0885,z,dark,sights);
+    // Each frame stands on a base clamped to the body: the legs sit outside the narrow
+    // handguard (top 31 mm, rifleB 36 mm) and on the receiver edge, so without it they hung in the air.
+    // With its 3.2 mm bevel each base sinks about 0.3 mm into the surface below it.
+    plate(.078,phantom?.0071:.0123,.012,0,phantom?.04245:.03985,front,dark,sights).name='sight base';
+    plate(.078,.001,.012,0,.0486,.092,dark,sights).name='sight base';
+    for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,front,edge,sights);
+    plate(.066,.003,.009,0,.112,front,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
   }
   const arms=createArms(root,id as 'rifleA'|'rifleB'|'sheriff',geometry,material,surfaces);
   const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));

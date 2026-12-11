@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.6",
   "patchLabel": "13.06",
-  "generatedAt": "2026-12-11T13:57:47.741Z",
+  "generatedAt": "2026-12-11T14:18:03.444Z",
   "tests": {
-    "application": 2175,
+    "application": 2177,
     "broker": 29,
     "hosting": 42,
     "passed": true,
@@ -21,7 +21,7 @@
       "weapon": "rifleA",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.05,
+      "maxCoverage": 0.05416666666666667,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -39,7 +39,7 @@
       "weapon": "rifleB",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.053125,
+      "maxCoverage": 0.057291666666666664,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -58,36 +58,36 @@
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 125,
       "events": 125,
-      "elapsedMs": 2.1260659999999802,
+      "elapsedMs": 2.76302400000003,
       "dropped": 0,
-      "callbackP95": 0.023507999999992535,
+      "callbackP95": 0.0322280000000319,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 500,
       "events": 500,
-      "elapsedMs": 8.58770400000003,
+      "elapsedMs": 7.806973000000028,
       "dropped": 0,
-      "callbackP95": 0.007948999999996431,
+      "callbackP95": 0.007114999999998872,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 1000,
       "events": 1000,
-      "elapsedMs": 5.927082000000041,
+      "elapsedMs": 6.623935000000017,
       "dropped": 0,
-      "callbackP95": 0.004668000000037864,
+      "callbackP95": 0.004458999999997104,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 4000,
       "events": 4000,
-      "elapsedMs": 26.931734000000006,
+      "elapsedMs": 33.37980900000002,
       "dropped": 0,
-      "callbackP95": 0.0031439999999633983,
+      "callbackP95": 0.00552999999996473,
       "physicalDeviceTest": false
     }
   ],

@@ -19,7 +19,10 @@ function ringFingerAndSight(){
   const w=glove!.getVertexPosition(i,new T.Vector3()).applyMatrix4(glove!.matrixWorld).applyMatrix4(toRoot);
   const up=w.clone().sub(center).projectOnPlane(axis).y;
   if(bone>=7)ring=Math.max(ring,up);else others=Math.max(others,up);}
- const frame=new T.Box3().setFromObject(sight!).applyMatrix4(toRoot);
+ // M29 stood the frame on a base clamped to the fore-end; the frame is the legs and bars above it.
+ const frame=new T.Box3();
+ sight!.traverse(o=>{if(o instanceof T.Mesh&&o.name!=='sight base')frame.union(new T.Box3().setFromObject(o));});
+ frame.applyMatrix4(toRoot);
  return {ring,others,frameBottom:frame.min.y-center.y};
 }
 describe('13.06 support fingertips stop at a wall',()=>{

@@ -509,10 +509,29 @@ hand closed at rest).
   includes rifleA.
 - Noted: rifleA's open sight posts in the probe page show their top blades detached above the frames.
 
-## Open (after M28)
+## M29 — rifle open sights standing on the gun
+- Checked:
+  - every part of rifleA's and rifleB's open sight group, split back out of its batches: whether each
+    touches another part and, through them, rests on the gun body (rays from each part's bottom face);
+  - the body surface under each sight leg; side, top and three-quarter close-ups before and after; glove
+    vertices and glove/gun penetration on both rifles; live hip and ADS play with both (Xvfb, headed Chromium).
+- Found:
+  - the four top blades (y 131-156 mm) floated 21 mm over their legs, which stopped at 110 mm; the front
+    caps floated with them;
+  - the leg frames themselves hung in the air: the legs sit at x ±35 mm, outside the handguard (top 31 mm
+    on rifleA and 36 mm on rifleB, about ±25 mm wide), so the front legs ended 15 mm over nothing; the rear
+    legs reached the receiver edge with about 1 mm to spare.
+- Fixed: the legs run up into the blades, and each frame stands on a low base clamped to the handguard or
+  to the receiver behind the rail (sunk about 0.3 mm). rifleB's front frame moved 15 mm forward, because
+  its base would otherwise sit under the support hand's index finger and cut its wrap short.
+- Result: every sight part rests on the gun; the sight picture, the clear ADS head rays and the gloves are
+  unchanged (glove vertices move 0.0 mm on both rifles across reload; penetration probes identical).
+- Test: sight-post-attachment-1306 (fails on the old code); viewmodel-finger-wall-1306 measures the frame
+  above its new base.
+
+## Open (after M29)
 - Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
   Spectre palm under the handguard and finger bases on the vents.
-- rifleA open sight posts: the top blades look detached above their frames in the probe page (M28).
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
