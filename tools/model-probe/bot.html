@@ -9,7 +9,7 @@ import {heldWeaponPose,poseWeaponHold} from '/src/engine/targets/weaponHold.ts';
 const q=new URLSearchParams(location.search),pose=+(q.get('pose')||1),gun=q.get('gun')||'rifleA',[az,el,dist]=(q.get('orbit')||'60,10,2').split(',').map(Number),[tx,ty,tz]=(q.get('at')||'0,1.1,.2').split(',').map(Number);
 const W=innerWidth,H=innerHeight,r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});r.setSize(W,H);r.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();scene.background=new T.Color('#8a9298');scene.add(new T.HemisphereLight(0xffffff,0x555555,1.4));const d=new T.DirectionalLight(0xffffff,1.6);d.position.set(2,4,3);scene.add(d);
-const t=new Target(0,'stationary',new SeededRandom(1));t.spawn(0,0,0);t.updatePose(0,false);
+const t=new Target(0,'stationary',new SeededRandom(1));t.spawn(0,0,0);t.crouch=+(q.get('crouch')||0);t.updatePose(0,false);
 const motor={pitch:+(q.get('pitch')||0)};
 const run=q.get('run');if(run){const [sp,ph]=run.split(',').map(Number);t.gaitPhase=ph;t.gaitClock=1;t.velocity.set(0,0,sp);t.lookYaw=0;t.bodyYaw=0;t.updatePose(1,false);}
 const legacy=q.get('legacy');if(run){}else if(legacy){t.leftArm.rotation.set(-pose,0,.4*pose);t.rightArm.rotation.set(-1.18*pose,0,-.4*pose);}else poseWeaponHold(t,gun,pose,motor.pitch,0);t.root.updateMatrixWorld(true);

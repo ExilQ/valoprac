@@ -678,3 +678,29 @@ hand closed at rest).
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
+
+## M36 — third-person hold while crouched (no defect in play)
+- **Checked:** the defender's held gun against its own body parts (3-ray parity, every second gun vertex) and
+  the floor, for rifleA, the operator and the sheriff at crouch 0, 0.5 and 1, hold pose 0 to 1 and pitch −0.3
+  to 0.3; the drawn firing glove against the grip while crouched; where DefenderAI lets the hold pose settle;
+  orbit renders of crouched holds (`bot.html` gained `crouch=`).
+- **Found:**
+  - the gun never enters the legs or the head at any crouch; the 38–49 gun vertices inside the torso at every
+    pose, standing or crouched, are the stock in the shoulder pocket;
+  - at low ready (pose 0) a fully crouched operator's muzzle reaches 3.6 cm below the floor (from crouch
+    about 0.9). In play the hold pose never settles below 0.25 (moving 0.25, holding 0.35, alert 0.6,
+    firing 1) and crouches are queued only around shots, so this pose is not reached; at pose 0.25 the
+    crouched operator's lowest point is 12 cm up, rifleA 30 cm, the sheriff 58 cm;
+  - the firing glove stays on the grip while crouched (within 5 mm, as standing).
+- **Fixed:** nothing (no reachable defect). Changing the low-ready angle with the crouch would also move the
+  arm hit boxes and recorded replays, for a pose that does not occur.
+- **Test:** `src/tests/defender-crouch-hold-1306.test.ts` (guard: crouched gun at least 10 cm off the floor and
+  glove on the grip at the poses DefenderAI uses).
+
+## Open (after M36)
+- Hidden support contacts under 3.1 mm (M26): Spectre palm under the handguard and finger bases on the vents;
+  re-measure the Stinger's after M35.
+- Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
+- Third person: arsenal guns share the rifle hold (holdFor maps every non-sheriff, non-operator weapon to it).
