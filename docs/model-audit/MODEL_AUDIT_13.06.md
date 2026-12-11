@@ -732,3 +732,27 @@ hand closed at rest).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
 
+## M38 — Stinger and Spectre support contacts after M35, and their reload (no defect in play)
+- Checked:
+  - glove-in-gun (fpen) and gun-in-glove (gunin) at rest on the Stinger and the Spectre after M35's longer handguard;
+  - the reload (recpen, pose 0.02-1) on all 16 arsenal guns, then the Stinger and Spectre with the hand motion and
+    the magazine drop taken apart; side, under and first-person close-ups at reload 0, 0.1, 0.15 and 0.2;
+  - the magazine and every support-glove vertex inside it projected through the viewmodel camera at 4:3 and 16:9.
+- Found:
+  - at rest both are as M26 left them or better: no glove vertex inside the gun on the Stinger, 0.4 % (0.8 mm) on the
+    Spectre; gun points in the glove at most 2.9 mm (Stinger) and 3.1 mm (Spectre), all hidden;
+  - early in the reload (pose 0.05-0.3) the dropping magazine runs 5-13 mm into the Stinger's support wrist and
+    5-10 mm into the Spectre's (every other gun under 1 mm): their support hand rests just ahead of the magazine, so
+    the drop alone reaches the heel (5 mm) and the hand's way back to the magazine adds the rest. Squaring the back
+    travel or moving the hand aside left 5 mm or pushed the fingers into the receiver;
+  - none of it can be seen: from the first reload frame the gun is lowered so far that the magazine's top projects
+    at NDC -1.18 (4:3) to -1.57 (16:9) or lower, and the glove points inside it lower still.
+- Fixed: nothing (hidden at every aspect).
+- Test: reload-support-offscreen-1306 (guard: the contact exists and stays below the frame at 4:3 and 16:9).
+
+## Open (after M38)
+- Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
