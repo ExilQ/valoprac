@@ -290,11 +290,25 @@ chart on the rendered history screen).
   bot stopped in view and won the round (health 70, 30, 0), and round 2 started.
 - Test: duel-line-hold-1306 (fails on the old code).
 
+## C17 — Flash cues from below
+- Checked: where a cue 40° under the view would sit at the 6 m cue distance, from a level view and a raised
+  one; 60 s runs turning up, turning down and not turning; the setup, the cue text and a full run in live
+  play (Xvfb, headed Chromium).
+- Found: the flash task had no cue from below. At 6 m a cue 40° under a level view sits 3.9 m below the eye,
+  2.3 m under the floor.
+- Added: a below direction (40° under the view, threshold at least 60°). A below cue that would sit lower than
+  0.3 m over the player's feet is brought in until it does: 2.08 m away from a level view (1.64 m eye height);
+  from a view raised enough it keeps the full 6 m. The mixed setting is unchanged (front, side, above), so
+  earlier mixed runs and replays keep their cues.
+- Result: every below cue starts 40° from the view and 0.3 m over the floor; turning up 30° scores every cue,
+  turning down or not at all scores none, and the run replays. Live: the select lists "아래쪽 · 40°", cues read
+  "아래쪽 신호 · 위나 옆으로 돌리세요" with 40° from the cue, and the minute completes.
+- Test: flash-below-cue-1306 (fails on the old code); flash-cue-directions-1306 now accepts the direction.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- The flash task has no cue from below or behind. Measured for C14: a cue 40° below the view at the 6 m
-  cue distance would sit about 2.3 m under the range floor, so a low cue needs its own distance.
+- The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
 - The warm-up crossing never reverses inside a crossing (a stop was added in C15).
 - A player who stands outside the bot's held angle (for example at the duel spawn) is never found: the bot

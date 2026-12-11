@@ -10,7 +10,7 @@ import './exerciseTraining.css';
 
 const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
  warmup:'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.',
- flash:'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽 신호는 신호에서 멀어지는 각도로 판정합니다.',
+ flash:'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽·아래쪽 신호는 신호에서 멀어지는 각도로 판정합니다.',
  exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 넓은 배치는 표적이 좌우 60°까지 흩어져 매번 크게 돌려야 합니다. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
 /** 13.06: exposure target distance bands (EXPOSURE_DISTANCES). */
 const DISTANCE_LABELS:Record<ExposureDistance,string>={close:'가까이 · 8–15m',standard:'기본 · 17–28m',long:'멀리 · 26–32m'};
@@ -21,7 +21,7 @@ const SIZE_LABELS:Record<ExerciseTargetSize,string>={small:'작게 · 0.7배',st
 /** 13.07: exposure target spread (EXPOSURE_WIDE). */
 const SPREAD_LABELS:Record<ExposureSpread,string>={lane:'사선 · 정면 ±23°',wide:'넓게 · 좌우 60° · 7–10m'};
 /** 13.07: flash cue directions (FlashCueDirection). */
-const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',mixed:'무작위 · 정면·좌우·위'};
+const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',below:'아래쪽 · 40°',mixed:'무작위 · 정면·좌우·위'};
 /** 13.07: warm-up crossing speeds (WARMUP_PACES). */
 const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
 /** 13.07: warm-up crossing motion (WARMUP_STOP). */
@@ -74,7 +74,9 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
 export function flashCueTitle(cue:Pick<FlashCue,'initialDirection'|'sourceDirection'>){const s=cue.sourceDirection;
  if(!s)return '회피 신호 · 시야를 돌리세요';
  const v=cue.initialDirection;
- if(Math.asin(Math.min(1,s.y))-Math.asin(Math.min(1,v.y))>20*Math.PI/180)return '위쪽 신호 · 아래나 옆으로 돌리세요';
+ const rise=Math.asin(Math.max(-1,Math.min(1,s.y)))-Math.asin(Math.max(-1,Math.min(1,v.y)));
+ if(rise>20*Math.PI/180)return '위쪽 신호 · 아래나 옆으로 돌리세요';
+ if(rise<-20*Math.PI/180)return '아래쪽 신호 · 위나 옆으로 돌리세요';
  // Right of the start view is +x when looking down -z: cross(view, source).y < 0 means the cue is on the right.
  const right=v.z*s.x-v.x*s.z<0;
  return right?'오른쪽 신호 · 왼쪽으로 돌리세요':'왼쪽 신호 · 오른쪽으로 돌리세요';}

@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
  type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
@@ -157,12 +157,15 @@ export class Exercises {
    // A mixed task first draws the cue's direction: front a quarter of the time, side half, above a quarter.
    const chosen=this.options.cueDirection??'front',r=chosen==='mixed'?this.rng.next():0;
    const place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen;
-   const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above';
-   const pitch=Math.min(ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG,85/DEG);
-   const toSource=side?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):above?direction(ctx.viewYaw,pitch):forward,d=EXERCISE_PROTOCOL.flash.cueDistanceMeters;
-   const source={x:p.x+toSource.x*d,y:p.y+ctx.movement.eyeHeight+toSource.y*d,z:p.z+toSource.z*d};
+   const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above',below=place==='below',off=!!side||above||below;
+   const pitch=below?Math.max(ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG,-85/DEG):Math.min(ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG,85/DEG);
+   const toSource=side?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):above||below?direction(ctx.viewYaw,pitch):forward;
+   // 13.09: a below cue comes in until it sits over the floor (the 6 m distance would put it under it).
+   const eye=ctx.movement.eyeHeight,full=EXERCISE_PROTOCOL.flash.cueDistanceMeters;
+   const d=below&&toSource.y<0?Math.min(full,(eye-FLASH_BELOW_CLEARANCE_METERS)/-toSource.y):full;
+   const source={x:p.x+toSource.x*d,y:p.y+eye+toSource.y*d,z:p.z+toSource.z*d};
    this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source,initialDirection:forward,
-    ...(side||above?{sourceDirection:toSource}:{}),movementOnset:null,maximumTurnDegrees:side||above?angleDegrees(forward,toSource):0,completionTime:null,success:null};
+    ...(off?{sourceDirection:toSource}:{}),movementOnset:null,maximumTurnDegrees:off?angleDegrees(forward,toSource):0,completionTime:null,success:null};
   }
   const cue=this.active;if(!cue)return;
   // Onset is any turn of the view; the threshold is the angle away from the cue (the start view for a front cue).
