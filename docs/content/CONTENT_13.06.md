@@ -31,9 +31,30 @@ found the ready screen showing the flash briefing for the new task; fixed.
 
 Test: `exercise-exposure-1306`.
 
+## C2 — Moving targets that stood still
+
+Checked: the tracking mode's movement patterns, 60 s each in the simulation (four targets):
+share of time standing still, direction changes per minute, speed, lateral range.
+
+Found: with the default horizontal strafe, targets stood still 84–90 % of the time (short strafe
+95 %, stop-and-go up to 97 %) and changed direction 0–14 times a minute. A target that overshot its
+strafe span while braking (about 0.3 m) turned back, and the span test (its velocity along its own
+direction) was then true again, so it flipped every tick and stayed pinned just outside the span.
+The same target code runs the free range's moving targets.
+
+Fixed: from field-agent-6 (13.06, unreleased) a target outside its span turns only while it heads
+away from its anchor. Replays recorded on field-agent-5 and earlier keep the old test and verify.
+
+Result: every pattern now moves 94–100 % of the time with 58–118 direction changes a minute
+(stop-and-go 5–6 % still by design, crouch 21–25 % crouched). Live play (tracking mode, four frames
+0.7 s apart) shows all four targets moving.
+
+Test: `tracking-span-return-1306` (nine patterns, and the field-agent-5 case).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
 - One-minute tasks: distance/size options; results do not appear in the statistics trends.
-- Tracking mode: check the six movement patterns for variety and fairness.
+- Tracking patterns: 'long' and 'wide' produce identical motion (same span and timing), and
+  'strafe' is nearly the same; give them distinct shapes.

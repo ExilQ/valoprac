@@ -23,6 +23,11 @@ export function usesBodyFacing(version:CharacterGeometryVersion){return version=
 /** 13.06: defenders' arms reach their weapon (engine/targets/weaponHold.ts). */
 export function usesWeaponHold(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
+/** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
+ * Up to field-agent-5 the test was its velocity along its own direction, which stays true
+ * after it turns back, so a target that overshot flipped every tick and stood still. */
+export function usesSpanReturn(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+
 export function usesTailoredRig(version:CharacterGeometryVersion){
  return version===TAILORED_FIELD_GEOMETRY||usesAgentBody(version);
 }

@@ -1,6 +1,6 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
 import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
@@ -95,7 +95,8 @@ export class Target {
     if(pattern==='mixed')pattern=MIXED_PATTERNS[Math.floor(this.phase)%6];
     const moving=pattern!=='stationary'&&pattern!=='appearing';
     const span=this.behavior==='mixed'?2.4:pattern==='short'?.85:pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
-    if(moving&&(time>=this.nextChange||Math.abs(this.position.x-this.anchor.x)>span&&this.velocity.x*this.direction>0)){
+    const outward=usesSpanReturn(this.characterGeometry)?(this.position.x-this.anchor.x)*this.direction>0:this.velocity.x*this.direction>0;
+    if(moving&&(time>=this.nextChange||Math.abs(this.position.x-this.anchor.x)>span&&outward)){
       this.direction*=-1;
       const complexity=BOT_DIFFICULTY[this.difficulty].complexity;
       this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));
