@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,validateExerciseOptions,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXPOSURE_DISTANCES,validateExerciseOptions,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 const EPS=1e-9,DEG=180/Math.PI;
@@ -53,10 +53,11 @@ export class Exercises {
  /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
  private show(ctx:ExerciseContext){
   const target=ctx.targets[0];if(!target||this.options.kind!=='exposure')return;const e=EXERCISE_PROTOCOL.exposure;
-  let x=this.rng.range(e.minimumX,e.maximumX);
+  const band=EXPOSURE_DISTANCES[this.options.distance??'standard'],minimumX=-band.maximumX,maximumX=band.maximumX;
+  let x=this.rng.range(minimumX,maximumX);
   if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
-  if(x<e.minimumX||x>e.maximumX)x=this.lastX!==null&&this.lastX>0?this.lastX-e.minimumJumpMeters*1.5:(this.lastX??0)+e.minimumJumpMeters*1.5;
-  const z=this.rng.range(e.farZ,e.nearZ);
+  if(x<minimumX||x>maximumX)x=this.lastX!==null&&this.lastX>0?this.lastX-e.minimumJumpMeters*1.5:(this.lastX??0)+e.minimumJumpMeters*1.5;
+  const z=this.rng.range(band.farZ,band.nearZ);
   target.enabled=true;target.scale=1;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
   target.spawn(x,z,ctx.time);
   this.lastX=x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;

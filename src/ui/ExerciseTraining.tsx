@@ -2,7 +2,7 @@ import {Button,Panel} from '../components/utility/Controls';
 import {useEffect,useState} from 'react';
 import type {SessionData,WeaponId} from '../engine/types';
 import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
-import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
+import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,type ExerciseKind,type ExposureDistance,type ExerciseOptions,type ExerciseReport} from '../training/exercises/types';
 import {clearExerciseBests,recordExerciseBest} from '../training/exercises/personalBest';
 import {SessionReplay} from './SessionReplay';
 import {EXERCISE_TITLES,SCORE_LABEL} from './exerciseLabels';
@@ -12,21 +12,25 @@ const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
  warmup:'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.',
  flash:'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.',
  exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
-function exerciseOptions(kind:ExerciseKind,window:number,turn:number,exposure:number):ExerciseOptions{
+/** 13.06: exposure target distance bands (EXPOSURE_DISTANCES). */
+const DISTANCE_LABELS:Record<ExposureDistance,string>={close:'가까이 · 8–15m',standard:'기본 · 17–28m',long:'멀리 · 26–32m'};
+function exerciseOptions(kind:ExerciseKind,window:number,turn:number,exposure:number,distance:ExposureDistance):ExerciseOptions{
  if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS};
- if(kind==='exposure')return{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure};
+ if(kind==='exposure')return distance==='standard'?{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure}:{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,distance};
  return{...DEFAULT_FLASH_OPTIONS,responseWindowSeconds:window,turnThresholdDegrees:turn};
 }
 
 export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options:ExerciseOptions,weapon:WeaponId)=>void}){
  const [weapon,setWeapon]=useState<WeaponId>('rifleA'),[window,setWindow]=useState(.8),[turn,setTurn]=useState(100),[message,setMessage]=useState('');
- const [exposure,setExposure]=useState(DEFAULT_EXPOSURE_OPTIONS.exposureSeconds);
+ const [exposure,setExposure]=useState(DEFAULT_EXPOSURE_OPTIONS.exposureSeconds),[distance,setDistance]=useState<ExposureDistance>('standard');
  return <Panel className="exercise-setup"><p className="eyebrow">60초 · 독자적인 훈련 과제</p><h2>{EXERCISE_TITLES[kind]}</h2><p>{EXERCISE_SUMMARY[kind]}</p>
   <label className="practice-select">사용 무기<select value={weapon} onChange={e=>setWeapon(e.target.value as WeaponId)}>{WEAPON_ORDER.map(id=><option value={id} key={id}>{ALL_WEAPONS[id].name}</option>)}</select></label>
   {kind==='flash'&&<div className="exercise-option-row"><label>반응 창 <strong>{window.toFixed(2)}초</strong><input aria-label="플래시 반응 창" type="range" min="0.25" max="1.5" step="0.05" value={window} onChange={e=>setWindow(+e.target.value)}/></label><label>회전 기준 <strong>{turn}°</strong><input aria-label="플래시 회전 기준" type="range" min="60" max="150" step="5" value={turn} onChange={e=>setTurn(+e.target.value)}/></label></div>}
   {kind==='exposure'&&<div className="exercise-option-row"><label>노출 시간 <strong>{exposure.toFixed(2)}초</strong>
-   <input aria-label="표적 노출 시간" type="range" min="0.4" max="1.6" step="0.05" value={exposure} onChange={e=>setExposure(+e.target.value)}/></label></div>}
-  <Button onClick={()=>onStart(exerciseOptions(kind,window,turn,exposure),weapon)}>1분 훈련 시작</Button>
+   <input aria-label="표적 노출 시간" type="range" min="0.4" max="1.6" step="0.05" value={exposure} onChange={e=>setExposure(+e.target.value)}/></label>
+   <label>표적 거리<select aria-label="노출 표적 거리" value={distance} onChange={e=>setDistance(e.target.value as ExposureDistance)}>
+    {(Object.keys(DISTANCE_LABELS) as ExposureDistance[]).map(id=><option value={id} key={id}>{DISTANCE_LABELS[id]}</option>)}</select></label></div>}
+  <Button onClick={()=>onStart(exerciseOptions(kind,window,turn,exposure,distance),weapon)}>1분 훈련 시작</Button>
   <p className="field-note">입력과 판정은 공통 엔진·리플레이를 사용합니다. 첫 진입에는 그래픽 준비가 필요하며, 완료 후 다시 시작할 때 렌더러를 재사용합니다. 실제 게임의 능력 효과나 반응속도 검사를 그대로 복제한 과제가 아닙니다.</p>
   <button className="back-button" onClick={()=>setMessage(clearExerciseBests()?'이 브라우저의 1분 과제 최고 기록을 지웠습니다.':'최고 기록을 지우지 못했습니다.')}>1분 과제 최고 기록 지우기</button>{message&&<p role="status">{message}</p>}
  </Panel>;

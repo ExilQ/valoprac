@@ -16905,6 +16905,31 @@
       "id": "msg_8d9bcaaead3a",
       "source": "최근 1분 과제 점수 추이",
       "en": "Recent one-minute task scores"
+    },
+    {
+      "id": "msg_2f9658fef350",
+      "source": "노출 표적 거리",
+      "en": "Exposure target distance"
+    },
+    {
+      "id": "msg_c1e2afe767fc",
+      "source": "가까이 · 8–15m",
+      "en": "Close · 8–15 m"
+    },
+    {
+      "id": "msg_4cb3e1a4f961",
+      "source": "기본 · 17–28m",
+      "en": "Standard · 17–28 m"
+    },
+    {
+      "id": "msg_32604a0e0ca1",
+      "source": "멀리 · 26–32m",
+      "en": "Long · 26–32 m"
+    },
+    {
+      "id": "msg_46591b077676",
+      "source": "표적 거리는 가까이·기본·멀리 중 하나여야 합니다.",
+      "en": "Target distance must be close, standard or long."
     }
   ]
 }

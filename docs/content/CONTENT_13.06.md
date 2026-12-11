@@ -111,8 +111,24 @@ chart on the rendered history screen).
 - Test: tracking-mixed-segments-1306 (fails on the old code: short segments 4.1 m). The
   tactical-overhaul position bound for mixed now matches wide's.
 
+## C6 — Exposure task distance bands
+- Checked: where the one-minute exposure task shows its targets (60 s runs in the simulation) and how the
+  score trend groups runs; live runs of the new close and long bands (Xvfb, headed Chromium).
+- Found: every target showed 17–28 m away, with no way to train close or long range. The score trend
+  (C4) also mixed runs with different exposure times, so scores from easier and harder settings sat
+  on one line.
+- Added:
+  - a target distance option: close 8–15 m (narrower lane, ±4 m), standard 17–28 m (the original lane),
+    long 26–32 m (the free range's limit, ±8 m);
+  - the standard band is stored without a key, so earlier runs keep their options, personal bests and
+    replay checks, and an explicit standard band draws the same targets;
+  - the score trend follows the settings of the newest run and leaves out runs with other settings.
+- Result: mean target range 11.6 m close, 22.6 m standard, 29.2 m long (one seeded 60 s run each); live runs
+  showed a large near target in the close band and a small far target in the long band.
+- Test: exercise-exposure-distance-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
-- One-minute tasks: distance/size options.
+- One-minute tasks: a size option, and a distance option for the crossing-target warmup.
