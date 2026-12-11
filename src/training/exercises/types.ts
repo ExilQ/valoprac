@@ -5,13 +5,20 @@ export const EXERCISE_VERSION='exercises-1.0.0';
 export type ExerciseKind='warmup'|'flash'|'exposure';
 export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
  /** 13.06: distance of the crossing lane; left out for the standard 20 m lane (earlier runs). */
- distance?:ExposureDistance;}
+ distance?:ExposureDistance;
+ /** 13.06: target size; left out for the standard size (earlier runs). */
+ size?:ExerciseTargetSize;}
 export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;responseWindowSeconds:number;turnThresholdDegrees:number;}
 /** 13.06: a target shows beside the line for a short window and hides again unless eliminated. */
 export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;exposureSeconds:number;
  /** 13.06: distance band of the shown targets; left out for the standard band (earlier runs). */
- distance?:ExposureDistance;}
+ distance?:ExposureDistance;
+ /** 13.06: target size; left out for the standard size (earlier runs). */
+ size?:ExerciseTargetSize;}
 export type ExposureDistance='close'|'standard'|'long';
+export type ExerciseTargetSize='small'|'standard'|'large';
+/** 13.06: target scale per size (body and hitboxes together, as the free range's target size setting). */
+export const EXERCISE_TARGET_SIZES:Readonly<Record<ExerciseTargetSize,number>>={small:.7,standard:1,large:1.4};
 /** Lane rectangle per distance band (the player starts at z=5, so close is 8–15 m, standard 17–28 m and
  * long 26–32 m, the free range's own limit). Nearer lanes are narrower so the turn to reach a target stays
  * comparable. The standard band is the original exposure lane. */
@@ -29,23 +36,27 @@ export const DEFAULT_EXPOSURE_OPTIONS:ExposureOptions={schema:1,kind:'exposure',
 export const EXERCISE_PROTOCOL={version:EXERCISE_VERSION,warmup:{distanceMeters:20,startX:2.9,exitX:3.05,speedMultiplier:.7,minimumGapSeconds:.35,maximumGapSeconds:.65},flash:{movementOnsetDegrees:1,minimumRestSeconds:.75,maximumRestSeconds:1.5,cueDistanceMeters:6},
  exposure:{minimumX:-7,maximumX:7,nearZ:-12,farZ:-23,minimumJumpMeters:2.5,minimumGapSeconds:.4,maximumGapSeconds:.9},nativeParityVerified:false} as const;
 
+/** Distance and size keys, each left out at its standard value so earlier runs keep their options and replay checks. */
+function extras(distance:ExposureDistance,size:ExerciseTargetSize):{distance?:ExposureDistance;size?:ExerciseTargetSize}{
+ return{...(distance==='standard'?{}:{distance}),...(size==='standard'?{}:{size})};}
 export class ExerciseValidationError extends Error {constructor(message:string){super(message);this.name='ExerciseValidationError';}}
 export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(Object.getPrototypeOf(raw)!==Object.prototype&&Object.getPrototypeOf(raw)!==null))throw new ExerciseValidationError('훈련 과제 설정의 형식이 올바르지 않습니다.');
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
- const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees']:o.kind==='exposure'?[...base,'exposureSeconds','distance']:[...base,'distance'];
+ const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees']:o.kind==='exposure'?[...base,'exposureSeconds','distance','size']:[...base,'distance','size'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
   // The standard band is stored without the key, so earlier runs keep their options and replay checks.
   const distance=o.distance===undefined?'standard':o.distance;
   if(typeof distance!=='string'||!Object.hasOwn(EXPOSURE_DISTANCES,distance))throw new ExerciseValidationError('표적 거리는 가까이·기본·멀리 중 하나여야 합니다.');
-  if(o.kind==='warmup')return distance==='standard'?{...DEFAULT_WARMUP_OPTIONS}:{...DEFAULT_WARMUP_OPTIONS,distance:distance as ExposureDistance};}
- if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds,distance=o.distance??'standard';
+  const size=o.size===undefined?'standard':o.size;
+  if(typeof size!=='string'||!Object.hasOwn(EXERCISE_TARGET_SIZES,size))throw new ExerciseValidationError('표적 크기는 작게·기본·크게 중 하나여야 합니다.');
+  if(o.kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize)};}
+ if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
   if(typeof window!=='number'||!Number.isFinite(window)||window<.4||window>1.6)throw new ExerciseValidationError('노출 시간은 0.4–1.6초여야 합니다.');
-  return distance==='standard'?{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window}
-   :{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,distance:distance as ExposureDistance};}
+  return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize)};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  return{schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:response,turnThresholdDegrees:turn};

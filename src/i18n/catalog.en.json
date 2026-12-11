@@ -16917,6 +16917,31 @@
       "en": "Warm-up target distance"
     },
     {
+      "id": "msg_c3b092236832",
+      "source": "훈련 표적 크기",
+      "en": "Training target size"
+    },
+    {
+      "id": "msg_d1bfc85bb86a",
+      "source": "작게 · 0.7배",
+      "en": "Small · 0.7×"
+    },
+    {
+      "id": "msg_4431d30ae7d5",
+      "source": "기본 · 1배",
+      "en": "Standard · 1×"
+    },
+    {
+      "id": "msg_96161ced102e",
+      "source": "크게 · 1.4배",
+      "en": "Large · 1.4×"
+    },
+    {
+      "id": "msg_980c003424f7",
+      "source": "표적 크기는 작게·기본·크게 중 하나여야 합니다.",
+      "en": "Target size must be small, standard or large."
+    },
+    {
       "id": "msg_7cbce8996e0c",
       "source": "가까이 · 10m",
       "en": "Close · 10 m"

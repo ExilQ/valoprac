@@ -1,5 +1,6 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXPOSURE_DISTANCES,WARMUP_DISTANCES,validateExerciseOptions,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,WARMUP_DISTANCES,validateExerciseOptions,
+ type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 const EPS=1e-9,DEG=180/Math.PI;
@@ -10,6 +11,10 @@ const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.l
 /** A deterministic task controller around the existing movement, Target.step,
  * weapon and hit authority. It never drives the player's camera or movement. */
 export class Exercises {
+ /** 13.06: scale of the warm-up and exposure targets (EXERCISE_TARGET_SIZES). */
+ private get targetScale(){
+  return EXERCISE_TARGET_SIZES[this.options.kind==='flash'?'standard':this.options.size??'standard'];
+ }
  readonly ownsTargets=true;
  readonly options:ExerciseOptions;
  private rng:SeededRandom;
@@ -45,7 +50,7 @@ export class Exercises {
  private spawn(ctx:ExerciseContext){
   const target=ctx.targets[0];if(!target)return;
   const sign=this.rng.next()<.5?-1:1;
-  target.enabled=true;target.scale=1;target.behavior='long';target.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;target.difficulty='normal';
+  target.enabled=true;target.scale=this.targetScale;target.behavior='long';target.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;target.difficulty='normal';
   const z=this.options.kind==='warmup'?WARMUP_DISTANCES[this.options.distance??'standard']:WARMUP_DISTANCES.standard;
   target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,z,ctx.time);
   target.anchor.set(0,0,z);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
@@ -59,7 +64,7 @@ export class Exercises {
   if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
   if(x<minimumX||x>maximumX)x=this.lastX!==null&&this.lastX>0?this.lastX-e.minimumJumpMeters*1.5:(this.lastX??0)+e.minimumJumpMeters*1.5;
   const z=this.rng.range(band.farZ,band.nearZ);
-  target.enabled=true;target.scale=1;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
   target.spawn(x,z,ctx.time);
   this.lastX=x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
@@ -79,7 +84,7 @@ export class Exercises {
   for(let i=this.options.kind==='flash'?0:1;i<ctx.targets.length;i++){ctx.targets[i].enabled=false;ctx.targets[i].active=false;}
   if(this.done)return;
   if(this.options.kind==='warmup'){
-   const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=1;t.behavior='long';t.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;t.difficulty='normal';
+   const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=this.targetScale;t.behavior='long';t.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;t.difficulty='normal';
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.spawn(ctx);
   }else if(this.options.kind==='exposure'){
    const t=ctx.targets[0];if(!t)return;t.enabled=true;

@@ -142,8 +142,22 @@ chart on the rendered history screen).
   near target in the close lane and a small far one in the long lane.
 - Test: exercise-warmup-distance-1306 (fails on the old code).
 
+## C8 — One-minute task target size
+- Checked: the scale of the active target in 60 s passive warm-up and exposure runs, and its height found by
+  casting rays at the target (hitboxes, not only the model); live runs of a large exposure target and a
+  small warm-up target (Xvfb, headed Chromium).
+- Found: both tasks always used the standard size; the free range's target size setting (0.5–2×) does not
+  reach them.
+- Added:
+  - a target size option for the warm-up and the exposure task: small 0.7×, standard 1×, large 1.4×. Body
+    and hitboxes scale together;
+  - the standard size is stored without a key, like the distance options, so earlier runs, personal bests
+    and replay checks are unchanged, and the score trend keeps each size apart. The flash task rejects it.
+- Result: every shown target has the chosen scale; the measured target height is 0.7× and 1.4× the standard
+  height in both tasks.
+- Test: exercise-target-size-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
-- One-minute tasks: a target size option.
