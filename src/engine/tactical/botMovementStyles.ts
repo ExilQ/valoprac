@@ -53,6 +53,10 @@ export const UNAWARE_WAIT=2.5;
 export const TAP_MAX_SECONDS=.22,TAP_SETTLE_SECONDS=.07;
 /** Lateral distances (m) searched for the side that hides the bot from its held angle. */
 export const COVER_SEARCH=[.9,1.4,2] as const;
+/** Extra hold (s) after braking on the remembered sight line, long enough to react and fire. */
+export const LINE_HOLD=.45;
+/** field-agent-7: a full peek runs at least this far (m) past the held angle. */
+export const LINE_PAST=.3;
 export const BOT_KINEMATICS={acceleration:22,braking:32,counterBraking:40,crouchSeconds:.275,crouchSpeed:.36};
 export interface StyleWorld {
   /** Floor height at (x,z) reachable from y, or null when blocked. */
@@ -91,7 +95,24 @@ export class BotMovementController {
   burstFor():number|null{return this.style.pattern==='cane'&&this.phase==='fight'&&this.caneState==='spray'?this.sprayBurst:this.tapping?1:null;}
   /** Called by the AI with the result of the bot's shot. */
   shotResult(hit:boolean){this.lastHit=hit;}
-  constructor(readonly style:BotMovementStyle){}
+  /** Lateral offset where the bot last saw the player (unset: not seen since the last stop on it).
+   * Both fields stay unset before field-agent-7, so earlier replays keep their checksum. */
+  private line?:number;
+  /** field-agent-7: stop on the remembered sight line and peek past the held angle. */
+  readonly lineHold?:true;
+  constructor(readonly style:BotMovementStyle,lineHold=false){if(lineHold)this.lineHold=true;}
+  /** How far a full peek runs from cover: the style's peek, and from field-agent-7 at least
+   * LINE_PAST beyond the held angle (cover can be two metres away, more than some styles peek). */
+  private get peekReach(){return this.lineHold?Math.max(this.style.peek,this.coverDistance+LINE_PAST):this.style.peek;}
+  /** Stop on the remembered sight line: true when the bot, not seeing the player, would brake to a
+   * stop on it now. Without this a narrow held angle is only ever crossed at speed. */
+  private brakeOnLine(body:StyleBody,ctx:StyleContext,lateral:number,lat:{x:number;z:number}){
+    if(!this.lineHold||ctx.seen||this.line===undefined)return false;
+    const v=Math.abs(body.velocity.x*lat.x+body.velocity.z*lat.z),ahead=(this.line-lateral)*this.dir;
+    // One stop per sighting: if the player is not there any more, the bot moves on.
+    if(ahead>0&&ahead<=v*v/(2*BOT_KINEMATICS.braking)+v*ctx.dt){this.line=undefined;return true;}
+    return false;
+  }
   /** Signed lateral side with cover (−1/1), or 0 in the open. */
   get coverSide(){return this.cover;}
   private axis(face:Vec3){return{x:-face.z,z:face.x};}
@@ -109,7 +130,7 @@ export class BotMovementController {
     const s=this.style,lat=this.axis(ctx.face),t=ctx.time;
     const lateral=(body.position.x-this.origin.x)*lat.x+(body.position.z-this.origin.z)*lat.z;
     // Phase changes use only what the bot perceives (seen / known), never a hidden player position.
-    if(ctx.seen){this.lostAt=-1;
+    if(ctx.seen){this.lostAt=-1;if(this.lineHold)this.line=lateral;
       if(this.phase!=='fight'){this.phase='fight';
       this.moving=false;
       this.caneState='strafe';
@@ -122,10 +143,10 @@ export class BotMovementController {
     if(this.phase==='hide'){
       wishLateral=toHome;
       if(t>=this.until&&!toHome){this.phase='peek';this.moving=true;this.dir=outward;
-        this.jiggle=this.jigglesLeft>0;this.segmentEnds=t+(this.jiggle?ctx.rng.range(s.strafe[0],s.strafe[1]):s.peek/Math.max(.5,ctx.runSpeed)+.12);}
+        this.jiggle=this.jigglesLeft>0;this.segmentEnds=t+(this.jiggle?ctx.rng.range(s.strafe[0],s.strafe[1]):this.peekReach/Math.max(.5,ctx.runSpeed)+.12);}
     }else if(this.phase==='peek'){
       if(this.moving){wishLateral=this.dir;
-        if(t>=this.segmentEnds||Math.abs(lateral-home)>=s.peek){this.moving=false;
+        if(t>=this.segmentEnds||Math.abs(lateral-home)>=this.peekReach||!this.jiggle&&this.brakeOnLine(body,ctx,lateral,lat)){this.moving=false;
         this.segmentEnds=t+(this.jiggle?s.stop[0]*.5:ctx.rng.range(s.stop[0],s.stop[1])+.4);}}
       else if(t>=this.segmentEnds){this.phase='return';}
     }else if(this.phase==='fight'&&s.pattern==='cane'){
@@ -161,7 +182,8 @@ export class BotMovementController {
             this.tapStep=tap?1:3;
             const w=!tap&&s.wide?s.wide.stop:s.stop;
             this.segmentEnds=t+ctx.rng.range(w[0],w[1]);}
-        }else if(t>=this.segmentEnds||pastLeash||ctx.wantsShot&&minimum){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);}
+        }else if(this.brakeOnLine(body,ctx,lateral,lat)){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1])+LINE_HOLD;}
+        else if(t>=this.segmentEnds||pastLeash||ctx.wantsShot&&minimum){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);}
         if(this.tapStep===1){this.tapShot=false;this.slowSince=-1;this.segmentEnds=t+TAP_MAX_SECONDS;}
       }else if(s.pattern==='tapWide'&&this.tapStep===1&&t<this.segmentEnds){
         // Rough brake: only down to the deadzone, one tap, then swipe on without settling.

@@ -272,6 +272,24 @@ chart on the rendered history screen).
   motions, the target holds left of the middle and runs on, and a passive run ends with 23 passed.
 - Test: exercise-warmup-stop-1306 (fails on the old code).
 
+## C16 — Duel bots commit to a narrow held angle
+- Checked: duel rounds, contacts and the bot's first shot over 45–60 s against a scripted player that holds
+  an angle 1.6 m to one side of spawn, at the spawn and 1.6 m to the other side, reacting 0.3 s after the
+  bot's head appears, at beginner and expert in both arenas; live play in the close room (Xvfb, headed Chromium).
+- Found: once a bot had seen the player it crossed the sight line again and again at 1.7–3.9 m/s and never
+  stopped on it. Against the narrow angle the close room ended no round in a minute at any skill (16–21
+  contacts of 0.13–0.15 s, the bot never fired) and the original arena none at expert (28 contacts). A
+  style whose peek is shorter than its cover distance (cover can be 2 m away) also stopped short of the
+  angle it holds.
+- Fixed (field-agent-7; field-agent-6 and earlier replays keep the old movement and checksum): a bot that
+  lost sight of the player brakes to a stop on the line where it last saw them, once per sighting, and holds
+  0.45 s beyond its stop window; a full peek runs at least 0.3 m past the held angle. The new state is unset
+  on earlier versions, so their checksums are unchanged (pinned).
+- Result: against the narrow angle 16–18 rounds a minute in both arenas; the expert now wins 4–9 of them
+  (first shot 0.09–0.11 s after contact), the beginner 3–5. Live: holding the angle without firing, the
+  bot stopped in view and won the round (health 70, 30, 0), and round 2 started.
+- Test: duel-line-hold-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -279,3 +297,5 @@ chart on the rendered history screen).
   cue distance would sit about 2.3 m under the range floor, so a low cue needs its own distance.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
 - The warm-up crossing never reverses inside a crossing (a stop was added in C15).
+- A player who stands outside the bot's held angle (for example at the duel spawn) is never found: the bot
+  keeps peeking its own angle and forgets the player. Clearing or advancing on a silent player is not built.

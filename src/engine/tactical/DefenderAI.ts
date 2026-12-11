@@ -1,5 +1,5 @@
 import {square} from '../math/deterministic';
-import {usesBodyFacing,usesWeaponHold} from '../targets/characterProfile';
+import {usesBodyFacing,usesLineHold,usesWeaponHold} from '../targets/characterProfile';
 import {poseWeaponHold} from '../targets/weaponHold';
 import {VALORANT_REFERENCE} from '../../config/valorantReference';
 import {motionPose,type RecordedMotion} from '../../training/scenarios/recordedMotion';
@@ -582,7 +582,7 @@ export class DefenderAI {
   // Nothing is stored when styles are off: memory is part of the replay checksum.
   const choice=this.settings.botMovement;
   if(!choice||choice==='off'||this.sectors[t.id]?.motion||this.policy)return null;
-  const style=chooseStyle(choice,m.rng);if(style)m.style=new BotMovementController(style);return m.style??null;
+  const style=chooseStyle(choice,m.rng);if(style)m.style=new BotMovementController(style,usesLineHold(t.characterGeometry));return m.style??null;
  }
  /** Style of a bot, for the HUD and death replay. */
  styleOf(id:number):BotMovementStyleId|null{return this.memories[id]?.style?.style.id??null;}
