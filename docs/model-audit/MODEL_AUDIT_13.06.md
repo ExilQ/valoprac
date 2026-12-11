@@ -438,11 +438,28 @@ hand closed at rest).
 - Fixed: nothing. The world swap keeps no metal lift; a lift like the viewmodel's would darken world metal below Low.
 - Test: none (no change). The probe page is kept for later lighting checks.
 
-## Open (after M25)
-- The palm loft's lower surface between the palm centre and the knuckles is not covered by the
-  seat (about 5 mm past the assumed slab thickness): Spectre palm 3.1 mm on the round handguard.
-- Stinger support heel on the magazine's front edge (2.9 mm); Spectre thumb and ring finger on
-  the side vents (2.3 mm).
+## M26 — residual support-hand contacts on the Stinger and Spectre (no change)
+- Checked:
+  - glove-in-gun (fpen) and gun-in-glove (gunin) at rest on stinger, spectre, odin and bulldog, now with the nearest glove
+    bone for every point deeper than 1.5 mm;
+  - end angle of every finger's curl on all 16 guns (temporary instrumentation), and close-ups from the first-person
+    camera, below, the near side and the far side.
+- Found:
+  - glove vertices inside the gun are 0.4 % at most (0.8 mm) on both;
+  - Stinger: the support wrist's heel meets the magazine's front edge (2.9 mm, wrist bone, underneath), and the middle and
+    ring fingertips rest on the rail's far top edge (1.6–2.3 mm). Spectre: the palm under the round handguard (3.1 mm) and
+    the index and ring finger bases on the side vents (1.7–2.2 mm);
+  - every support finger ends inside its grip's wrap range (156–204° of 205°, except the operator and marshal, whose
+    support hands curl round a narrow stock-side fore-end);
+  - none of these points can be seen from the first-person camera or the side close-ups. The Stinger fingertips that
+    show over the fore-end in first person are the far-side wrap reaching the rail edge, as a real wrap-around grip does.
+- Fixed: nothing; the contacts are hidden and under 3.1 mm.
+- Test: none (no change).
+
+## Open (after M26)
+- Hidden support contacts under 3.1 mm (M26): Stinger heel on the magazine front edge and fingertips on the rail edge;
+  Spectre palm under the handguard and finger bases on the vents.
+- Operator and marshal support fingers curl past their wrap range (212–240° of 205°).
 - Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
   lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
