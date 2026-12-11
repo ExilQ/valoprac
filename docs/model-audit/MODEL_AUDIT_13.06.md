@@ -370,12 +370,40 @@ vents (2.3 mm).
 
 Test: `viewmodel-slotted-strip-1306` (Stinger support hand under 3.5 mm; 4.2 mm on the old code).
 
-## Open (after M22)
+## M23 — Support thumb along the fore-end
+
+Checked: the support thumb on rifleA, rifleB, Operator, Odin, Spectre, Stinger, Bulldog, Judge
+and Bucky, in side close-ups (orbit −90°, 15°) and by the direction of the thumb's last joint
+(bones 11 → 12) against the fore-end axis.
+
+Found: the support thumb's authored turn (−28° → −118°) swept it round the fore-end, so its last
+joint stood 77–90° off the barrel axis: on every rifle and arsenal long gun the thumb was raised
+straight up the side of the fore-end, at right angles to the barrel. A first version that moved
+it forward ran past the fore-end's front onto the suppressor (Spectre) and the barrel shroud
+(Judge): an off-the-part ray reported the nominal radius as a surface.
+
+Fixed: rifle and arsenal support specs carry a `lie` (`SUPPORT_THUMB_LIE`): the thumb turns only
+to −62° while moving up to 6 cm toward the muzzle, then runs along the side. It stops moving
+forward where a ray a tip's length ahead misses, meets a part much nearer or farther than here,
+or passes the arsenal fore-end's front (`front`). With less than half its run available it keeps
+the authored turn (Stinger, 10 cm fore-end). The glove-winding test now casts 49 × 49 rays per
+side: with 25 × 25 a small support glove was met ~100 times and one ray on overlapping fingertips
+read as 1 % (0.17 % at the finer grid).
+
+Result: last thumb joint 37–47° off the axis (was 77–90°) on eight guns; the thumb lies along
+the lower side of the fore-end and ends at its front. Support-glove clipping is unchanged or lower
+(Spectre 28 → 22 points, worst 3.1 mm; others unchanged). Unreal export unchanged.
+
+Test: `viewmodel-support-thumb-1306` (angle under 55° on eight guns, no part 3.5 mm into the
+support hand on rifleA and Judge).
+
+## Open (after M23)
 - The palm loft's lower surface between the palm centre and the knuckles is not covered by the
   seat (about 5 mm past the assumed slab thickness): Spectre palm 3.1 mm on the round handguard.
 - Stinger support heel on the magazine's front edge (2.9 mm); Spectre thumb and ring finger on
   the side vents (2.3 mm).
-- Support thumb wraps vertically around the fore-end instead of lying along it.
+- Stinger support thumb still stands up (fore-end too short to lie along); the thumb rides on the
+  lower edge of the fore-end rather than mid-side.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: blade/handle proportions; karambit draw spin vs ring finger.
 - World metal on Minimum (same Lambert darkening as M12, not checked).

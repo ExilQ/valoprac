@@ -3,7 +3,7 @@ import type {ArsenalId} from '../../config/arsenal';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {mergeStaticArchitecture} from './StaticGeometry';
-import {createArms,type GripSpec,type HandAction} from './ViewmodelArms';
+import {createArms,SUPPORT_THUMB_LIE,type GripSpec,type HandAction} from './ViewmodelArms';
 import type {WeaponVisual} from './WeaponView';
 
 /**
@@ -131,7 +131,7 @@ export function arsenalGrips(id:ArsenalId):[GripSpec,GripSpec]{
    trigger:[.009,Math.min(-.066,l.receiver[3]-TRIGGER_BELOW_RECEIVER),g-.046],thumb:{along:-.05,
     turn:[-35,-150]}},
   {center:[0,midY,supportZ],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:half+.008,wrap:[52,205],wrist:[-.03,bottom-.045,supportZ+.072],elbow:[-.34,-.3,supportZ+.4],thumb:{along:-.03,
-    turn:[-28,-118]}},
+    turn:[-28,-118],lie:{...SUPPORT_THUMB_LIE,front:front-supportZ}}},
  ];
 }
 

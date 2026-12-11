@@ -3,6 +3,11 @@ import type {WeaponId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS} from '../../config/materials';
 
+/** 13.06: a support thumb that lies along the fore-end. It turns from turn[0] to `to` (degrees)
+ * while moving `forward` metres toward the muzzle, then runs straight along the part. `front` (along the
+ * grip axis) is where the part ends, so the tip stays off a muzzle device as thick as the fore-end. */
+export interface ThumbLie {to:number;forward:number;front?:number}
+export const SUPPORT_THUMB_LIE:ThumbLie={to:-62,forward:.06};
 /** How one hand holds one part of the weapon (weapon-root metres, -z = muzzle).
  * Fingers wrap around `axis` starting on the palm `side` and turning toward
  * `toward`; the thumb turns the other way. See docs/VIEWMODEL_12.46.md. */
@@ -28,7 +33,7 @@ export interface GripSpec {
  /** Index fingertip on this trigger point instead of wrapping. */
  trigger?:[number,number,number];
  /** Thumb: position along axis (metres, negative = above the index) and turn (degrees). */
- thumb:{along:number;turn:[number,number]};
+ thumb:{along:number;turn:[number,number];lie?:ThumbLie};
 }
 
 /** Shared first-person palette (gun hands and the knife hand). */
@@ -77,6 +82,8 @@ const THUMB_BASE_SPLIT=.066;
 /** Most a finger's clearance is stretched on a slanted face (1 / this). */
 const MIN_SURFACE_COS=.7;
 /** Share of the authored thumb height tried, in turn, when the thumb's path is inside a part. */
+/** How far ahead of a lying thumb's path the part must still be there (its tip and a margin). */
+const THUMB_TIP_REACH=.014;
 const THUMB_LOWER_STEPS=[.8,.6,.4,.2,0];
 /** Ray directions for the inside test (not axis-aligned, so ray hits do not fall on box edges). */
 const PARITY_DIRECTIONS=[new T.Vector3(.31,.88,.36),new T.Vector3(-.8,.1,.55),new T.Vector3(.2,-.4,-.9)].map(d=>d.normalize());
@@ -88,12 +95,12 @@ const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
   {center:[0,-.1,.104],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,drop:.005,wrap:[58,232],wrist:[.044,-.15,.172],elbow:[.11,-.36,.42],trigger:[.009,-.066,.024],
    thumb:{along:-.05,
     turn:[-35,-150]}},
-  {center:[0,.003,-.262],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.031,wrap:[52,205],wrist:[-.03,-.072,-.19],elbow:[-.34,-.3,.14],thumb:{along:-.03,turn:[-28,-118]}},
+  {center:[0,.003,-.262],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.031,wrap:[52,205],wrist:[-.03,-.072,-.19],elbow:[-.34,-.3,.14],thumb:{along:-.03,turn:[-28,-118],lie:SUPPORT_THUMB_LIE}},
  ],
  rifleB:[
   {center:[0,-.1,.108],axis:[0,-.958,.287],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,wrap:[58,232],wrist:[.044,-.15,.178],elbow:[.11,-.36,.42],trigger:[.009,-.066,.029],thumb:{along:-.05,
     turn:[-35,-150]}},
-  {center:[0,.002,-.285],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.032,wrap:[52,205],wrist:[-.03,-.074,-.212],elbow:[-.34,-.3,.12],thumb:{along:-.03,turn:[-28,-118]}},
+  {center:[0,.002,-.285],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.032,wrap:[52,205],wrist:[-.03,-.074,-.212],elbow:[-.34,-.3,.12],thumb:{along:-.03,turn:[-28,-118],lie:SUPPORT_THUMB_LIE}},
  ],
  // Two-handed revolver hold: the support hand cups the firing fingers from the
  // left, its thumb pointing forward along the frame below the cylinder.
@@ -108,7 +115,7 @@ const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>>={
  operator:[
   {center:[0,-.096,.102],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.014],thumb:{along:-.048,
     turn:[-35,-150]}},
-  {center:[0,0,-.33],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.03,wrap:[52,205],wrist:[-.03,-.072,-.258],elbow:[-.36,-.3,.08],thumb:{along:-.03,turn:[-28,-118]}},
+  {center:[0,0,-.33],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.03,wrap:[52,205],wrist:[-.03,-.072,-.258],elbow:[-.36,-.3,.08],thumb:{along:-.03,turn:[-28,-118],lie:SUPPORT_THUMB_LIE}},
  ],
 };
 
@@ -168,8 +175,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    bound.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);if(bound.center.distanceTo(grip)<bound.radius+reachFrom+.03)blockers.push(m);});
   // Each sample keeps the surface's distance from the axis and how slanted the
   // surface is to the ray (1 / cos of the angle to its normal).
-  const sample=new Map<string,[number,number]>(),offset=new T.Vector3(),normal=new T.Vector3();
-  const surfaceHit=(along:number,degrees:number):[number,number]=>{
+  const sample=new Map<string,[number,number,boolean]>(),offset=new T.Vector3(),normal=new T.Vector3();
+  const surfaceHit=(along:number,degrees:number):[number,number,boolean]=>{
    const key=`${along.toFixed(4)} ${degrees.toFixed(2)}`,known=sample.get(key);if(known!==undefined)return known;
    const a=T.MathUtils.degToRad(degrees),dir=side.clone().multiplyScalar(Math.cos(a)).addScaledVector(toward,Math.sin(a));
    const local=center.clone().addScaledVector(axis,along).addScaledVector(dir,reachFrom);
@@ -180,7 +187,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    // The firing hand's fingers (spheres along each finger) for the cupping hand.
    for(const s of handSpheres){offset.subVectors(local,s.center);const b=offset.dot(dir),c=offset.lengthSq()-s.radius*s.radius,disc=b*b-c;
     if(disc>=0){const d=b-Math.sqrt(disc);if(d>=0&&d<nearest){nearest=d;cos=Math.abs(offset.addScaledVector(dir,-d).normalize().dot(dir));}}}
-   const result:[number,number]=nearest<reachFrom?[Math.max(reachFrom-nearest,spec.radius*.45),1/Math.max(cos,MIN_SURFACE_COS)]:[spec.radius,1];
+   const result:[number,number,boolean]=nearest<reachFrom?[Math.max(reachFrom-nearest,spec.radius*.45),1/Math.max(cos,MIN_SURFACE_COS),true]:[spec.radius,1,false];
    sample.set(key,result);return result;
   };
   // The finger is round, so it must clear the surface over its own width, not only
@@ -190,7 +197,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // fore-end), and those faces cut diamond-shaped holes through the fingers.
   const onSurface=(along:number,degrees:number,clearance:number)=>{
    const spread=T.MathUtils.radToDeg(Math.asin(Math.min(.9,clearance/(spec.radius+clearance)))),width=clearance*.8;
-   const clear=([lift]:[number,number])=>lift+clearance,[centre,slant]=surfaceHit(along,degrees);
+   const clear=([lift]:readonly [number,...unknown[]])=>lift+clearance,[centre,slant]=surfaceHit(along,degrees);
    // Half-width steps catch thin parts (a trigger guard, handguard ribs) between samples.
    let out=centre+clearance*slant;
    for(const k of [-1,-.5,.5,1])out=Math.max(out,clear(surfaceHit(along+width*k,degrees)));
@@ -210,6 +217,26 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }
    while(out.length<marks.length)out.push(previous.clone());
    return out;
+  };
+  // 13.06: the support thumb's path along the fore-end (see ThumbLie). The authored turn swept it
+  // round the part, so it stood straight up the side of the fore-end like a raised finger.
+  // Where the part ends (a tip's length ahead the ray meets nothing, or a muzzle device or a
+  // step much nearer or farther than here) it stops moving forward and only finishes its turn.
+  // With less than half its forward run there it returns nothing and the authored turn is used.
+  const lieAlong=(along:number,from:number,lie:ThumbLie,length:number,marks:number[],clearance:number)=>{
+   const onPart=(at:number,deg:number)=>{const [lift,,hit]=surfaceHit(at-THUMB_TIP_REACH,deg),here=surfaceHit(along,deg)[0];
+    return hit&&lift>here*.7&&lift<here*1.4;};
+   const out:T.Vector3[]=[];let previous=onSurface(along,from,clearance),walked=0,a=along;
+   for(let u=0,k=0;out.length<marks.length&&k<400;k++){
+    const nextU=u+.02,tryA=along-lie.forward*nextU,deg=from+(lie.to-from)*Math.min(1,nextU);
+    if(onPart(tryA,deg)&&tryA-THUMB_TIP_REACH>=(lie.front??-Infinity))a=tryA;
+    const next=onSurface(a,deg,clearance);
+    u=nextU;const step=next.distanceTo(previous);if(step<1e-6&&u>1)break;
+    while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
+    walked+=step;previous=next;
+   }
+   while(out.length<marks.length)out.push(previous.clone());
+   return along-a<lie.forward*.5?undefined:out;
   };
   // A thumb is blocked when a point on its tube (centre, or a radius toward any
   // side) lies inside a part: odd hit counts for two of three rays.
@@ -337,8 +364,10 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     const [t0,t1]=spec.thumb.turn,authored=T.MathUtils.degToRad(Math.abs(t1-t0))*(spec.radius+.012);
     radii=[[.0128,.0118],[.0113,.0106],[.0101,.0095],[.0085,.008]];
     // Rooted where an uncupped palm sits, so a lifted palm does not stretch the thumb.
+    const lie=spec.thumb.lie;
     const build=(along:number)=>[center.clone().addScaledVector(side,spec.radius+.018).addScaledVector(axis,along*.55),onSurface(along,t0,.012),
-     ...curl(along,t0,Math.min(authored,THUMB_CURL_LENGTH),{marks:[.5,1],turn:Math.sign(t1-t0),alongEnd:along*.86,clearance:.0105})];
+     ...(lie&&lieAlong(along,t0,lie,THUMB_CURL_LENGTH,[.5,1],.0105)
+      ||curl(along,t0,Math.min(authored,THUMB_CURL_LENGTH),{marks:[.5,1],turn:Math.sign(t1-t0),alongEnd:along*.86,clearance:.0105}))];
     // 13.06: behind a rifle grip the surface lift pushes the thumb back and up,
     // and on a solid stock that put it up to 18 mm inside the stock's wrist.
     // The thumb slides down the grip until its path is clear.
