@@ -51,10 +51,36 @@ Result: every pattern now moves 94–100 % of the time with 58–118 direction c
 
 Test: `tracking-span-return-1306` (nine patterns, and the field-agent-5 case).
 
+## C3 — Distinct strafe shapes
+
+Checked: the tracking mode's horizontal patterns (수평 스트레이핑 'strafe', 긴 스트레이프 'long',
+와이드 스윙 'wide'), 60 s each in the simulation: mean run between turns, reach from the anchor,
+turns per minute, holds.
+
+Found: 'long' and 'wide' shared one span (3.1 m) and one timer, so they produced the same motion
+to the last digit (6.2 m runs, 3.4 m reach, 61 turns a minute); 'strafe' differed only slightly
+(4.3 m runs, 2.7 m reach). The menu offers three names for what plays as one pattern.
+
+Fixed: from field-agent-6 (13.06, unreleased) a long strafe gets a 2.4–3.4 s timer, so it runs
+edge to edge of its 3.1 m span without holding. A wide swing reaches 4.2 m and, on reaching
+the edge, holds for 0.2–0.34 s before swinging back. 'strafe' is unchanged. The hold time is
+a target field set only on field-agent-6, so it is in the checksum only for those replays.
+Replays recorded on field-agent-5 and earlier keep the shared motion and verify; the golden
+checksums are unchanged.
+
+Result: strafe 4.3 m runs / 2.7 m reach / 65 turns a minute; long 6.7 m / 3.4 m / 43; wide
+9.1 m / 4.7 m / 30, with a 0.16 s hold at each edge (7 % still). Live play in the tracking mode
+(wide swing, six frames 0.45 s apart) shows the four targets swinging across the lane and staying
+visible.
+
+Test: `tracking-strafe-shapes-1306` (the three shapes differ; field-agent-5 keeps long = wide).
+`tracking-span-return-1306` allows a wide swing 25 turns a minute (others 40), and the
+locomotion test in `tactical-overhaul` allows it 5 m and counts a turn across a stop.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - Tactical routes cover the peeking lab and four focused maps, not the 12 course maps.
 - One-minute tasks: distance/size options; results do not appear in the statistics trends.
-- Tracking patterns: 'long' and 'wide' produce identical motion (same span and timing), and
-  'strafe' is nearly the same; give them distinct shapes.
+- Mixed movement uses a 2.4 m span for every sub-pattern, so its long and wide segments are
+  shorter than the stand-alone patterns.

@@ -1,6 +1,6 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
 import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
@@ -8,6 +8,9 @@ import type { Behavior, HitZone } from '../types';
 import { SeededRandom } from '../simulation/random';
 export interface HitPart {zone:HitZone;node:Object3D;shape:'sphere'|'box';size:Vector3;inverse:Matrix4;box:Box3;sphere:Sphere}
 const MIXED_PATTERNS=['short','long','reactive','stopGo','wide','crouch'] as const;
+/** field-agent-6 strafe shapes: a wide swing's reach and its hold at the edge (s); a long
+ * strafe's timer, long enough that it turns at the edge of its span. */
+const WIDE_SWING_SPAN=4.2,WIDE_SWING_HOLD=[.2,.34] as const,LONG_RUN_SECONDS=[2.4,3.4] as const;
 const localRay=new Ray(),localHit=new Vector3(),worldHit=new Vector3(),model=new Matrix4(),modelInverse=new Matrix4();
 /** Fastest a field-agent-5 body turns toward where it looks (rad/s): half a turn in ~0.26 s. */
 export const BODY_TURN_RATE=12;
@@ -29,6 +32,8 @@ export class Target {
   spawnAt=0;
   generation=0;
   shotsReceived=0;
+  /** field-agent-6 wide swing: no x drive until this time (a hold at the edge). */
+  declare holdUntil?:number;
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
   /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
    * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
@@ -81,6 +86,8 @@ export class Target {
     this.health=150;
     this.phase=this.rng.range(0,6.28);
     this.nextChange=time+this.rng.range(0.65,1.5);
+    // Set only where it is used: an own field enters the replay checksum of every version.
+    if(usesDistinctStrafes(this.characterGeometry))this.holdUntil=-1;
     this.direction=this.rng.next()>0.5?1:-1;
     this.directionZ=0;
     this.velocity.set(0,0,0);
@@ -94,12 +101,17 @@ export class Target {
     let pattern=this.behavior;
     if(pattern==='mixed')pattern=MIXED_PATTERNS[Math.floor(this.phase)%6];
     const moving=pattern!=='stationary'&&pattern!=='appearing';
-    const span=this.behavior==='mixed'?2.4:pattern==='short'?.85:pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
+    const distinct=usesDistinctStrafes(this.characterGeometry);
+    const span=this.behavior==='mixed'?2.4:pattern==='short'?.85:distinct&&pattern==='wide'?WIDE_SWING_SPAN
+     :pattern==='long'||pattern==='wide'?3.1:pattern==='peek'?1.25:2.4;
     const outward=usesSpanReturn(this.characterGeometry)?(this.position.x-this.anchor.x)*this.direction>0:this.velocity.x*this.direction>0;
-    if(moving&&(time>=this.nextChange||Math.abs(this.position.x-this.anchor.x)>span&&outward)){
+    const atEdge=Math.abs(this.position.x-this.anchor.x)>span&&outward;
+    if(moving&&(time>=this.nextChange||atEdge)){
       this.direction*=-1;
       const complexity=BOT_DIFFICULTY[this.difficulty].complexity;
-      this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));
+      if(distinct&&(pattern==='long'||pattern==='wide'))this.nextChange=time+this.rng.range(...LONG_RUN_SECONDS);
+      else this.nextChange=time+this.rng.range((pattern==='short'?.28:.55)*(1.3-complexity*.3),(pattern==='reactive'?.8:1.4)*(1.4-complexity*.4));
+      if(distinct&&pattern==='wide'&&atEdge)this.holdUntil=time+this.rng.range(...WIDE_SWING_HOLD);
       this.changeAt=time;
       this.reactionRecorded=false;
       if(['random','reactive','mixed'].includes(this.behavior))this.directionZ=this.rng.range(-.6,.6);
@@ -107,7 +119,7 @@ export class Target {
     }
     let desired=moving?this.direction*MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier)):0;
     // Explicit stop windows, not a sinusoidal position path.
-    if(pattern==='stopGo'&&this.nextChange-time<.24)desired=0;
+    if(pattern==='stopGo'&&this.nextChange-time<.24||time<(this.holdUntil??-1))desired=0;
     const targetCrouch=pattern==='crouch'&&this.nextChange-time<.35?1:0;
     this.crouch+=Math.sign(targetCrouch-this.crouch)*Math.min(Math.abs(targetCrouch-this.crouch),dt*8);
     desired*=1+(MOVEMENT.crouchModifier-1)*this.crouch;

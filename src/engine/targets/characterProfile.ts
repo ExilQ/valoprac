@@ -27,6 +27,10 @@ export function usesWeaponHold(version:CharacterGeometryVersion){return version=
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true
  * after it turns back, so a target that overshot flipped every tick and stood still. */
 export function usesSpanReturn(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.06: 'long' and 'wide' moved identically (same span and timing) and 'strafe' nearly so.
+ * From field-agent-6 a long strafe runs edge to edge and a wide swing goes farther out and holds
+ * at the edge before swinging back; earlier replays keep the shared motion. */
+export function usesDistinctStrafes(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 export function usesTailoredRig(version:CharacterGeometryVersion){
  return version===TAILORED_FIELD_GEOMETRY||usesAgentBody(version);

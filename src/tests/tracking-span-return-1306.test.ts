@@ -26,7 +26,8 @@ describe('13.06 tracking targets return into their strafe span',()=>{
   it(`${behavior}: every target keeps moving and turning`,()=>{
    const r=run(behavior);
    expect(r.still,`${behavior} still share`).toBeLessThan(.12);
-   expect(r.flips,`${behavior} direction changes per minute`).toBeGreaterThan(40);
+   // A wide swing runs 9 m between turns (tracking-strafe-shapes-1306), so it turns less often.
+   expect(r.flips,`${behavior} direction changes per minute`).toBeGreaterThan(behavior==='wide'?25:40);
   },60000);
  it('replays recorded on field-agent-5 keep the old span test',()=>{
   expect(run('strafe',true).still).toBeGreaterThan(.5);
