@@ -704,3 +704,31 @@ hand closed at rest).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: arsenal guns share the rifle hold (holdFor maps every non-sheriff, non-operator weapon to it).
+
+## M37 — which guns third-person defenders hold, and the support fist round the gun (no defect)
+- Checked:
+  - which weapons defenders can carry: map angles, the mixed rotation (every practice map and course, eight
+    defenders each) and the defender weapon setting; how rifleB's third-person body differs from rifleA's;
+  - the gun volume inside each drawn arm mesh (4 mm grid, point-in-mesh on both) for rifleA, the operator and the
+    Sheriff at poses 0, 0.25, 0.35, 0.6 and 1, sorted by gun part;
+  - close renders of the held pose (0.35) from the support side and from below, aimed rifleA, and the operator.
+- Found:
+  - defenders carry only rifleA, rifleB, the operator and the Sheriff; the setting refuses arsenal guns. The open
+    item "arsenal guns share the rifle hold" cannot happen in play. rifleB's body matches rifleA's vertex for
+    vertex behind z 0.4 m (it only adds a muzzle device), so the rifle hold fits it;
+  - the firing fist encloses the whole pistol grip (113-149 cm3) and the support fist the magazine well and the
+    top of the magazine at low ready (mag 45-97 cm3) or the fore-end when aimed (22-52 cm3); upper arms hold no
+    gun volume. The renders read as fists closed round the grip and the magazine well, with the magazine coming
+    out below the hand: the solid stylised fist is how the hold wraps, not a gun passing through the arm.
+- Fixed: nothing.
+- Test: defender-weapon-holds-1306 (guard): every map hands defenders only the four held weapons, the setting
+  refuses arsenal ids, and rifleB keeps rifleA's receiver, grip and magazine.
+
+## Open (after M37)
+- Hidden support contacts under 3.1 mm (M26): Spectre palm under the handguard and finger bases on the vents;
+  re-measure the Stinger's after M35.
+- Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
+
