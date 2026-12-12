@@ -1,6 +1,6 @@
 {
   "application": "VALOPRAC",
-  "version": "13.0.8",
+  "version": "13.0.9",
   "calibration": "dual-movement-1.4.0-physical-surfaces-1.0.0-provisional",
   "features": [
     "free-practice",
@@ -202,7 +202,7 @@
     "browserImplemented": true,
     "unrealPortImplemented": false
   },
-  "patchLabel": "13.08",
+  "patchLabel": "13.09",
   "aimScience": {
     "algorithm": "aim-2.0.0",
     "browserImplemented": true,
