@@ -58,10 +58,11 @@ describe('13.10 crouch stance (field-agent-9)',()=>{
   expect(Math.abs(now.y-before.y)).toBeLessThan(.01);expect(now.z).toBeGreaterThan(0);expect(now.z).toBeLessThan(.12);
  });
 
- it('is the upright gait exactly when not crouched, and eases into and out of the crouch',()=>{
+ it('starts from the upright stance and eases into and out of the crouch',()=>{
+  // The upright pose is field-agent-9's own footwork (enemy-footwork-1310); the crouch starts from it without a jump.
   for(const [vx,vz] of [[0,0],[5.4,0],[0,-3],[2,2]])for(const phase of [0,1,2.5,4])
-   {const a=gaitPose(phase,vx,vz,0,true),b=gaitPose(phase,vx,vz,0,false);
-    for(const key of Object.keys(b) as (keyof typeof b)[])expect(a[key]+0,key).toBe(b[key]+0);}
+   {const a=gaitPose(phase,vx,vz,1e-4,true),b=gaitPose(phase,vx,vz,0,true);
+    for(const key of Object.keys(b) as (keyof typeof b)[])expect(Math.abs(a[key]-b[key]),key).toBeLessThan(1e-3);}
   expect(crouchStance(0)).toBe(0);expect(crouchStance(1)).toBe(1);
   // Slow at both ends: the body does not start or stop at full speed.
   expect(crouchStance(.05)).toBeLessThan(.01);expect(1-crouchStance(.95)).toBeLessThan(.01);
@@ -81,7 +82,7 @@ describe('13.10 crouch stance (field-agent-9)',()=>{
 class Feed implements VersusFeed {last:RemoteSample|null=null;constructor(readonly role:Role){}sample(){return this.last;}present(){return !!this.last;}}
 describe('13.10 the other player in a 1:1 match',()=>{
  const sample=(weapon:RemoteSample['weapon'],crouch=0,pitch=0):RemoteSample=>({life:0,position:{x:0,y:0,z:0},velocity:{x:0,y:0,z:0},yaw:0,pitch,crouch,alive:true,
-  playing:true,weapon});
+  playing:true,weapon,air:false});
  const setup=()=>{const sim=new Simulation('free','rifleA',{...DEFAULT_SETTINGS,practiceMap:'duel-close',seed:5}),feed=new Feed('host');
   const opponent=new VersusOpponent(feed,sim.level!,()=>0);sim.attachVersus(opponent);return {sim,feed,opponent,t:sim.targets[0]};};
 

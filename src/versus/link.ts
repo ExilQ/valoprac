@@ -20,7 +20,9 @@ export const PRESENCE_TIMEOUT=1500;
 const BUFFER=24;
 
 export type LinkStatus='connecting'|'waiting'|'paired'|'full'|'closed'|'error';
-export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;}
+export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;
+  /** Off the ground: the sender's flag, or (an older peer) a fast vertical speed. */
+  air:boolean;}
 /** What the simulation side of a match reads from the link. */
 export interface VersusFeed {readonly role:Role;sample(now:number):RemoteSample|null;present(now:number):boolean;}
 export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;}
@@ -93,10 +95,11 @@ export class VersusLink implements VersusFeed {
   private set(status:LinkStatus){this.status=status;this.onChange?.();}
 }
 function toSample(s:StateMessage):RemoteSample{
-  return {life:s.l,position:{x:s.p[0],y:s.p[1],z:s.p[2]},velocity:{x:s.v[0],y:s.v[1],z:s.v[2]},yaw:s.y,pitch:s.x,crouch:s.c,alive:s.a===1,playing:s.g===1,weapon:s.w};
+  return {life:s.l,position:{x:s.p[0],y:s.p[1],z:s.p[2]},velocity:{x:s.v[0],y:s.v[1],z:s.v[2]},yaw:s.y,pitch:s.x,crouch:s.c,alive:s.a===1,playing:s.g===1,weapon:s.w,air:airborne(s)};
 }
 function mix(a:StateMessage,b:StateMessage,k:number):RemoteSample{
   const later=k>=.5?b:a;
   return {life:b.l,position:{x:lerp(a.p[0],b.p[0],k),y:lerp(a.p[1],b.p[1],k),z:lerp(a.p[2],b.p[2],k)},velocity:{x:lerp(a.v[0],b.v[0],k),y:lerp(a.v[1],b.v[1],k),z:lerp(a.v[2],b.v[2],k)},
-    yaw:lerpAngle(a.y,b.y,k),pitch:lerp(a.x,b.x,k),crouch:lerp(a.c,b.c,k),alive:later.a===1,playing:later.g===1,weapon:later.w};
+    yaw:lerpAngle(a.y,b.y,k),pitch:lerp(a.x,b.x,k),crouch:lerp(a.c,b.c,k),alive:later.a===1,playing:later.g===1,weapon:later.w,air:airborne(later)};
 }
+function airborne(s:StateMessage){return s.f===undefined?Math.abs(s.v[1])>1:s.f===1;}

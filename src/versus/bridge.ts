@@ -26,7 +26,7 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
   sim.onVersusDeath=life=>{link.send({t:'k',l:life});view.publish();};
   link.provider=():StateMessage=>{const m=sim.movement,yaw=sim.viewYaw;
     return {t:'s',l:opponent.life,p:wireVec(m.position),v:wireVec(m.velocity),y:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),x:round(sim.viewPitch),
-      c:round(Math.max(0,Math.min(1,m.crouch))),a:opponent.alive?1:0,g:sim.running?1:0,w:sim.weaponId};};
+      c:round(Math.max(0,Math.min(1,m.crouch))),a:opponent.alive?1:0,g:sim.running?1:0,w:sim.weaponId,f:m.grounded?0:1};};
   link.handlers={
     shot:m=>{
       const time=sim.time,origin=vec(m.o),impact=vec(m.i),before=opponent.health;sim.versusShot();

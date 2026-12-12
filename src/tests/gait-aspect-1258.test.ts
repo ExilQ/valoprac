@@ -29,7 +29,8 @@ describe('12.58 VALORANT-style bot footwork',()=>{
   it('plants each foot while the body runs over it (no skating)',()=>{
     const left=new Vector3(),prev=new Vector3();let planted=0,slip=0;const speeds:number[]=[];
     walk(0,5.4,3,undefined,(t,i)=>{foot(t.leftKnee,left);if(i>60&&left.y<.004&&prev.y<.004){speeds.push(Math.hypot(left.x-prev.x,left.z-prev.z)/DT);planted++;}prev.copy(left);});
-    expect(planted).toBeGreaterThan(100);
+    // 13.10 (field-agent-9): a sprinting foot is down about a third of each cycle, as in VALORANT's run.
+    expect(planted).toBeGreaterThan(80);
     // At 5.4 m/s a planted foot (outside the touch-down frame) barely moves.
     speeds.sort((a,b)=>a-b);const at=(q:number)=>speeds[Math.floor(speeds.length*q)];
     // Most planted frames do not move at all; only the very ends of a long
@@ -43,7 +44,8 @@ describe('12.58 VALORANT-style bot footwork',()=>{
   });
   it('side-steps when strafing without crossing the legs',()=>{
     const l=new Vector3(),r=new Vector3();let crossed=0,lifted=0;
-    for(const vx of [5.4,-5.4])walk(vx,0,2,undefined,t=>{foot(t.leftKnee,l);foot(t.rightKnee,r);if(l.x-t.position.x>r.x-t.position.x-.02)crossed++;if(Math.max(l.y,r.y)>.08)lifted++;});
+    for(const vx of [5.4,-5.4])walk(vx,0,2,undefined,t=>{foot(t.leftKnee,l);foot(t.rightKnee,r);if(l.x-t.position.x>r.x-t.position.x-.02)crossed++;if(Math.max(l.y,r.y)>.05)lifted++;});
+    // 13.10: the side shuffle keeps its feet low (about 6.5 cm at full strafe speed).
     expect(crossed).toBe(0);expect(lifted).toBeGreaterThan(30);
   });
   it('steps faster but with longer strides as speed rises, and settles when it stops',()=>{

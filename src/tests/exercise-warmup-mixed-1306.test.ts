@@ -50,11 +50,11 @@ describe('13.09 warm-up mixed crossings',()=>{
  });
  it('the other motions keep their checksums and the mix has its own personal best',()=>{
   // Taken on the code before the mixed motion (60 s, firing every quarter second). 13.10: retaken for the
-  // field-agent-9 body version, which the checksum names; with the version alone changed, the run is the same.
-  expect(run(DEFAULT_WARMUP_OPTIONS)).toBe('5bdde739bf41b63d');
-  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'stop'})).toBe('ae67d5776612837f');
-  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'reverse'})).toBe('e8fa62cafb59e1de');
-  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'chain'})).toBe('3609fbdf606c410b');
+  // field-agent-9 body version, which the checksum names, and again for its footwork (the legs, which can be hit, step differently).
+  expect(run(DEFAULT_WARMUP_OPTIONS)).toBe('9b3b761097c33dd0');
+  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'stop'})).toBe('ec64d5a72df8f959');
+  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'reverse'})).toBe('dbacb2216b9e56d7');
+  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'chain'})).toBe('9c67e0bca13858ba');
   const key=(exercise:WarmupOptions)=>exerciseBestKey({weapon:'rifleA',settings:DEFAULT_SETTINGS,sessionOptions:{exercise}});
   for(const motion of ['stop','reverse','chain'] as const)
    expect(key({...DEFAULT_WARMUP_OPTIONS,motion:'mixed'})).not.toBe(key({...DEFAULT_WARMUP_OPTIONS,motion}));

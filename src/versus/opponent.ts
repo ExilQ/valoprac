@@ -70,7 +70,7 @@ export class VersusOpponent {
     if(!s){t.active=false;return;}
     if(s.life!==this.remoteLife){this.remoteLife=s.life;if(s.alive){t.scale=1;t.spawn(s.position.x,s.position.z,time,s.position.y);}}
     if(!s.alive&&t.active)t.eliminate(time);
-    t.position.set(s.position.x,s.position.y,s.position.z);t.velocity.set(s.velocity.x,s.velocity.y,s.velocity.z);t.crouch=s.crouch;
+    t.position.set(s.position.x,s.position.y,s.position.z);t.velocity.set(s.velocity.x,s.velocity.y,s.velocity.z);t.crouch=s.crouch;t.airborne=s.air;
     // A player's view yaw looks along (-sin, -cos); a body faces atan2(x, z).
     t.lookYaw=Math.atan2(-Math.sin(s.yaw),-Math.cos(s.yaw));
     // 13.10: the other player holds its gun with both hands and aims it where it looks (it used to show

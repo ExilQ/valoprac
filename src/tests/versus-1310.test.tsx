@@ -82,7 +82,7 @@ function match(map:'duel'|'duel-close'='duel-close'){
  const host=make('host'),guest=make('guest');
  const share=(from:typeof host,to:typeof host)=>{const m=from.sim.movement;
   to.feed.last={life:from.opponent.life,position:{x:m.position.x,y:m.position.y,z:m.position.z},velocity:{x:0,y:0,z:0},yaw:from.sim.viewYaw,pitch:0,crouch:0,
-   alive:from.opponent.alive,playing:true,weapon:'rifleA'};};
+   alive:from.opponent.alive,playing:true,weapon:'rifleA',air:false};};
  const tick=(n=1)=>{for(let i=0;i<n;i++){share(host,guest);share(guest,host);host.sim.step(1/120,emptyInput());guest.sim.step(1/120,emptyInput());}};
  return {host,guest,tick};
 }

@@ -37,7 +37,9 @@ export interface StateMessage {t:'s';
   y:number;x:number;c:number;
   /** 1 alive, 0 dead; 1 playing (pointer locked), 0 paused. */
   a:0|1;g:0|1;
-  w:WeaponId;}
+  w:WeaponId;
+  /** 1 when off the ground (13.10; an older peer leaves it out). */
+  f?:0|1;}
 /** A shot: the tracer and, when it struck the other player, the damage. */
 export interface ShotMessage {t:'f';o:[number,number,number];i:[number,number,number];w:WeaponId;
   /** Struck zone of the other player, or miss. */
@@ -78,7 +80,8 @@ export function parsePeerMessage(raw:unknown):PeerMessage|null{
   let m:Record<string,unknown>;try{const value:unknown=JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))return null;m=value as Record<string,unknown>;}catch{return null;}
   switch(m.t){
     case 's':return life(m.l)&&vec(m.p,500)&&vec(m.v,100)&&finite(m.y,1e4)&&finite(m.x,2)&&finite(m.c,1)&&m.c>=0&&flag(m.a)&&flag(m.g)&&weapon(m.w)
-      ?{t:'s',l:m.l,p:m.p,v:m.v,y:m.y,x:m.x,c:m.c,a:m.a,g:m.g,w:m.w}:null;
+      &&(m.f===undefined||flag(m.f))
+      ?{t:'s',l:m.l,p:m.p,v:m.v,y:m.y,x:m.x,c:m.c,a:m.a,g:m.g,w:m.w,...(m.f===undefined?{}:{f:m.f})}:null;
     case 'f':return vec(m.o,500)&&vec(m.i,1000)&&weapon(m.w)&&(m.h==='head'||m.h==='body'||m.h==='leg'||m.h==='miss')&&finite(m.d,MAX_SHOT_DAMAGE)&&m.d>=0&&life(m.l)
       ?{t:'f',o:m.o,i:m.i,w:m.w,h:m.h,d:m.h==='miss'?0:m.d,l:m.l}:null;
     case 'k':return life(m.l)?{t:'k',l:m.l}:null;
