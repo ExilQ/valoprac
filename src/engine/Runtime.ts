@@ -6,6 +6,9 @@ import { InputLatencyProbe } from '../benchmarks/InputLatencyProbe';
 import { RenderCadence } from './rendering/RenderCadence';
 import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
+import {activeVersusLink} from '../versus/active';
+import {bindVersus,type VersusBridge} from '../versus/bridge';
+import type {VersusLink} from '../versus/link';
 import { FixedClock } from './simulation/FixedClock';
 import { RangeRenderer } from './rendering/RangeRenderer';
 import { BrowserInput } from './input/Input';
@@ -21,6 +24,8 @@ import type {ExerciseReport} from '../training/exercises/types';
 import type { Mode, Settings, WeaponId, GunId, SessionData, SessionSummary } from './types';
 import {isPrimary,isSidearm,weaponForSlot} from '../config/weapons';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
+  /** 13.10 real-time 1:1 state. */
+  versus?:import('../versus/opponent').VersusLive;
   ghostStatus?:'idle'|'preparing'|'ready'|'failed';
   ghostError?:string;
   exercise?:ExerciseReport;
@@ -88,6 +93,8 @@ export class Runtime {
   simulation:Simulation;renderer:RangeRenderer;input!:BrowserInput;audio=new TrainingAudio();clock=new FixedClock();
   /** 12.56 damage taken, for the HUD's damage effects. */
   readonly damage=new DamageFeed();
+  /** 13.10 real-time 1:1: the match this session plays, if any. */
+  private versusLink:VersusLink|null=null;private versusBridge:VersusBridge|null=null;
   private cadence=new RenderCadence();
   /** Last written crosshair gap: writing a custom property every frame forces style recalculation of the whole HUD subtree. */
   private movementGap=Number.NaN;
@@ -104,6 +111,7 @@ export class Runtime {
     private onTelemetry:(t:Telemetry)=>void,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onFinish:(data:SessionData)=>void,
       private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={}){
     this.preview=preview;if(isPrimary(weapon))this.primary=weapon;if(isSidearm(weapon))this.sidearm=weapon;this.simulation=new Simulation(mode,weapon,settings,options);
+    this.versusLink=preview?null:activeVersusLink(this.simulation.practiceMap);
       this.renderer=new RangeRenderer(host,this.simulation,settings);
     this.audio.setOcclusionResolver((source,listener)=>!visibleBetween(this.simulation.obstacles,listener,source));
     // Sounds render in a worker while the briefing is open; the map picks the room.
@@ -118,7 +126,10 @@ export class Runtime {
   private bindSimulation(){
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
-    if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
+    // 13.10: the other player is outside the input record, so a match keeps no replay.
+    if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,publish:()=>this.publishTelemetry()});
+      this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
+    else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{const id=weaponForSlot(slot,
       this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     if(!this.preview){this.aimCapture=new CombatCapture(this.simulation,()=>this.input.rawMode,this.assessment,()=>this.input.rawConfirmation);this.input.observer=this.aimCapture;}
@@ -139,17 +150,18 @@ export class Runtime {
     this.simulation.onFootstep=e=>this.audio.footstep(e);
     this.simulation.onLanding=e=>this.audio.landing(e);
     this.simulation.onJump=e=>this.audio.jump(e);
-    this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addShot(s);this.audio.shot(s);
+    this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addShot(s);this.audio.shot(s);this.versusBridge?.shot(s);
       const floor=floorImpactSurface(this.simulation.practiceMap,s,this.simulation.rules);if(floor)this.audio.surfaceImpact(floor,s.impact,s.timestamp);this.aimCapture?.shot(s);};
     for(const w of Object.values(this.simulation.weapons))w.onAction=action=>this.audio.action(w.profile.id,action,action==='reload'?w.profile.magazine-w.ammo:0);
     this.simulation.onFinish=()=>this.deliverSession();
     this.simulation.onKill=()=>this.audio.kill(this.simulation.time);
     // 12.53 duel: a new round clears decals and bot footstep state.
     this.simulation.onDuelRound=()=>{this.renderer.clearImpacts();this.audio.resetBotSteps();this.publishTelemetry();};
-    this.simulation.onMelee=e=>{if(e.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addMelee(e);this.audio.melee(e);};
+    this.simulation.onMelee=e=>{if(e.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addMelee(e);this.audio.melee(e);this.versusBridge?.melee(e);};
   }
   private unbindSimulation(){
     this.input?.dispose();this.aimCapture?.dispose();this.aimCapture=null;this.replayRecorder?.dispose();this.replayRecorder=null;
+    this.versusBridge?.unbind();this.versusBridge=null;
     const s=this.simulation;
     if(s.defenders){s.defenders.onShot=null;
       s.defenders.onFootstep=null;}
@@ -237,7 +249,8 @@ export class Runtime {
   /** ESC menu "restart": the current attempt is discarded (nothing is saved)
    * and the same course starts again with the equipped weapon. */
   restartSession():boolean {
-    if(this.disposed||this.preview)return false;
+    // 13.10: a match cannot restart alone (the other player keeps the score).
+    if(this.disposed||this.preview||this.versusLink)return false;
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();
     return this.rebuildSession();
   }
@@ -363,7 +376,7 @@ export class Runtime {
     this.onTelemetry({ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope?s.adsAmount:0,operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
-          duel:s.duel?.live(s.time),health:s.defenders?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
+          duel:s.duel?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
             reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
               accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,
                 release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,

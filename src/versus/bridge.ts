@@ -1,0 +1,49 @@
+/**
+ * 13.10 real-time 1:1: connects a training runtime to a match. It puts the
+ * other player into the simulation, sends this player's state, shots and
+ * deaths, and turns the other player's shots into tracers, sounds and damage.
+ */
+import {splitVitals} from '../engine/combat/vitals';
+import {incomingCue} from '../engine/audio/incoming';
+import type {DamageFeed} from '../engine/combat/vitals';
+import type {TrainingAudio} from '../engine/audio/Audio';
+import type {RangeRenderer} from '../engine/rendering/RangeRenderer';
+import type {Simulation} from '../engine/simulation/Simulation';
+import type {MeleeEvent,ShotEvent,Vec3} from '../engine/types';
+import type {VersusLink} from './link';
+import {VersusOpponent} from './opponent';
+import {MAX_SHOT_DAMAGE,wireVec,wireZone,type ShotMessage,type StateMessage} from './protocol';
+
+export interface VersusView {audio:TrainingAudio;renderer:RangeRenderer;damage:DamageFeed;publish:()=>void;}
+export interface VersusBridge {shot(s:ShotEvent):void;melee(e:MeleeEvent):void;unbind():void;}
+const round=(v:number)=>Math.round(v*1e4)/1e4;
+const vec=(v:readonly number[]):Vec3=>({x:v[0],y:v[1],z:v[2]});
+
+export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):VersusBridge{
+  const opponent=new VersusOpponent(link,sim.level!);
+  sim.attachVersus(opponent);
+  const eye=()=>{const m=sim.movement;return {x:m.position.x,y:m.position.y+m.eyeHeight,z:m.position.z};};
+  sim.onVersusDeath=life=>{link.send({t:'k',l:life});view.publish();};
+  link.provider=():StateMessage=>{const m=sim.movement,yaw=sim.viewYaw;
+    return {t:'s',l:opponent.life,p:wireVec(m.position),v:wireVec(m.velocity),y:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),x:round(sim.viewPitch),
+      c:round(Math.max(0,Math.min(1,m.crouch))),a:opponent.alive?1:0,g:sim.running?1:0,w:sim.weaponId};};
+  link.handlers={
+    shot:m=>{
+      const time=sim.time,origin=vec(m.o),impact=vec(m.i),before=opponent.health;sim.versusShot();
+      if(m.w!=='knife'){view.audio.enemyShot(m.w,origin,time,'versus');view.renderer.addDefenderShot({origin,impact});}
+      const counted=m.h!=='miss'&&sim.versusHit(m.d,m.l);
+      if(counted){const hit=view.damage.push(time,before-opponent.health,m.h==='head',origin,opponent.health);
+        view.audio.hurt(m.h==='head',time,splitVitals(hit.before).shield>0);if(hit.shieldBroken)view.audio.shieldBreak(time);}
+      else{const cue=incomingCue(origin,impact,eye(),'miss');if(cue?.kind==='whiz')view.audio.nearMiss(cue.point,time);}
+      view.publish();},
+    died:m=>{if(sim.versusOpponentDied(m.l))view.publish();},
+  };
+  const send=(m:ShotMessage)=>link.send(m);
+  return {
+    shot(s){const hit=s.targetId===0&&(s.damage??0)>0;
+      send({t:'f',o:wireVec(eye()),i:wireVec(s.impact),w:s.weapon,h:hit?wireZone(s.hit):'miss',d:hit?Math.min(MAX_SHOT_DAMAGE,Math.round(s.damage!*100)/100):0,l:opponent.remoteLife});},
+    melee(e){if(e.targetId!==0||!(e.damage>0))return;const o=eye();
+      send({t:'f',o:wireVec(o),i:wireVec(e.impact??o),w:'knife',h:wireZone(e.hit),d:Math.min(MAX_SHOT_DAMAGE,e.damage),l:opponent.remoteLife});},
+    unbind(){link.provider=null;link.handlers={};sim.onVersusDeath=undefined;},
+  };
+}

@@ -1,0 +1,140 @@
+import {afterEach,describe,expect,it} from 'vitest';
+import {createElement as h} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {Simulation} from '../engine/simulation/Simulation';
+import {DEFAULT_SETTINGS} from '../config/settings';
+import {ALL_WEAPONS} from '../config/weapons';
+import {emptyInput} from '../engine/types';
+import {setLocale,missingTranslations,clearMissingTranslations} from '../i18n/locale';
+import {VersusLink,type RemoteSample,type VersusFeed} from '../versus/link';
+import {VersusOpponent,VERSUS_HEALTH} from '../versus/opponent';
+import {
+ createRoomCode,inviteURL,isRoomCode,MAX_SHOT_DAMAGE,parsePeerMessage,parseRelayMessage,roomFromHash,VERSUS_FIRST_TO,WIRE_WEAPONS,type Role,type StateMessage,
+} from '../versus/protocol';
+import {useVersus,setVersusLinkFactory} from '../versus/store';
+import {VersusLobby} from '../ui/VersusLobby';
+import {DuelHud,VersusResult} from '../ui/DuelReport';
+import type {Settings} from '../engine/types';
+
+// 13.10 content: real-time 1:1. Two players meet in a duel arena through a relay room; each one's
+// simulation shows the other in the duel bot's place. The shooter decides hits, the victim decides
+// deaths, a hit only counts against the life it was aimed at, and the first to five rounds wins.
+
+const state=(patch:Partial<StateMessage>={}):StateMessage=>({t:'s',l:1,p:[0,0,0],v:[0,0,0],y:0,x:0,c:0,a:1,g:1,w:'rifleA',...patch});
+class FakeSocket{readyState=1;sent:string[]=[];onopen=null;onmessage=null;onclose=null;onerror=null;send(text:string){this.sent.push(text);}close(){this.readyState=3;}}
+
+describe('13.10 versus protocol',()=>{
+ it('makes readable room codes and invite links',()=>{
+  const code=createRoomCode();expect(isRoomCode(code)).toBe(true);expect(code).not.toMatch(/[01OIL]/);
+  expect(inviteURL('ABC234')).toBe('https://valoprac.trade/#versus=ABC234');
+  expect(roomFromHash('#versus=abc234')).toBe('ABC234');expect(roomFromHash('#versus=ABC')).toBeNull();expect(roomFromHash('#challenge=x')).toBeNull();
+ });
+ it('lists every weapon the game knows',()=>{expect([...WIRE_WEAPONS].sort()).toEqual(Object.keys(ALL_WEAPONS).sort());});
+ it('drops malformed or out-of-range messages',()=>{
+  expect(parsePeerMessage(JSON.stringify(state()))).toEqual(state());
+  for(const bad of [state({p:[1e9,0,0]}),state({c:2}),state({w:'bfg' as never}),state({l:-1}),{t:'go',map:'range',v:1},{t:'x'},[1,2]])expect(parsePeerMessage(JSON.stringify(bad))).toBeNull();
+  expect(parsePeerMessage('{"t":"s"')).toBeNull();expect(parsePeerMessage('x'.repeat(2000))).toBeNull();
+  const shot={t:'f',o:[0,1,0],i:[0,1,-5],w:'rifleA',h:'head',d:MAX_SHOT_DAMAGE+1,l:1};
+  expect(parsePeerMessage(JSON.stringify(shot))).toBeNull();
+  expect(parsePeerMessage(JSON.stringify({...shot,h:'miss',d:40}))).toMatchObject({h:'miss',d:0});
+  expect(parseRelayMessage('{"t":"hello","role":"guest","peer":true}')).toEqual({t:'hello',role:'guest',peer:true});
+ });
+});
+
+describe('13.10 versus link',()=>{
+ it('shows the other player between two received states, 100 ms in the past',()=>{
+  let now=1000;const link=new VersusLink('ABC234',new FakeSocket(),()=>now);
+  link.receive('{"t":"hello","role":"host","peer":true}');
+  link.receive(JSON.stringify(state({p:[0,0,0]})));now=1050;link.receive(JSON.stringify(state({p:[1,0,0],v:[20,0,0]})));
+  now=1125;expect(link.sample()!.position.x).toBeCloseTo(.5);
+  now=1200;expect(link.sample()!.position.x).toBeCloseTo(1+20*.05);
+  expect(link.present()).toBe(true);now=4000;expect(link.present()).toBe(false);
+ });
+ it('lets only the host start, and the guest follows the start message',()=>{
+  const guest=new VersusLink('ABC234',new FakeSocket(),()=>0);let started='';guest.onGo=m=>{started=m.map;};
+  guest.receive('{"t":"hello","role":"guest","peer":true}');expect(guest.go('duel')).toBe(false);
+  guest.receive('{"t":"go","map":"duel-close","v":1}');expect(started).toBe('duel-close');expect(guest.started).toBe('duel-close');
+  const socket=new FakeSocket(),host=new VersusLink('ABC234',socket,()=>0);host.receive('{"t":"hello","role":"host","peer":true}');
+  expect(host.go('duel')).toBe(true);expect(JSON.parse(socket.sent[0])).toEqual({t:'go',map:'duel',v:1});
+  host.receive('{"t":"peer","present":false}');host.receive('{"t":"peer","present":true}');expect(JSON.parse(socket.sent.at(-1)!)).toEqual({t:'go',map:'duel',v:1});
+ });
+});
+
+/** Two simulations joined directly, as the relay would join them. */
+class Loopback implements VersusFeed {
+ last:RemoteSample|null=null;playing=true;
+ constructor(readonly role:Role){}
+ sample(){return this.last;}
+ present(){return !!this.last&&this.last.playing;}
+}
+function match(map:'duel'|'duel-close'='duel-close'){
+ const settings:Settings={...DEFAULT_SETTINGS,practiceMap:map,seed:5};
+ const make=(role:Role)=>{const sim=new Simulation('free','rifleA',settings),feed=new Loopback(role),opponent=new VersusOpponent(feed,sim.level!,()=>0);
+  sim.attachVersus(opponent);sim.running=true;return {sim,feed,opponent};};
+ const host=make('host'),guest=make('guest');
+ const share=(from:typeof host,to:typeof host)=>{const m=from.sim.movement;
+  to.feed.last={life:from.opponent.life,position:{x:m.position.x,y:m.position.y,z:m.position.z},velocity:{x:0,y:0,z:0},yaw:from.sim.viewYaw,pitch:0,crouch:0,
+   alive:from.opponent.alive,playing:true,weapon:'rifleA'};};
+ const tick=(n=1)=>{for(let i=0;i<n;i++){share(host,guest);share(guest,host);host.sim.step(1/120,emptyInput());guest.sim.step(1/120,emptyInput());}};
+ return {host,guest,tick};
+}
+
+describe('13.10 versus in the simulation',()=>{
+ it('puts the players at opposite ends and each sees the other as target 0',()=>{
+  const {host,guest,tick}=match();tick(2);
+  expect(host.sim.defenders).toBeNull();expect(host.sim.duel).not.toBeNull();
+  expect(host.sim.movement.position.z).toBeGreaterThan(guest.sim.movement.position.z);
+  const seen=host.sim.targets[0];expect(seen.active).toBe(true);
+  expect(seen.position.x).toBeCloseTo(guest.sim.movement.position.x);expect(seen.position.z).toBeCloseTo(guest.sim.movement.position.z);
+  expect(host.sim.targets.slice(1).every(t=>!t.active)).toBe(true);
+ });
+ it('waits while the other player is away or paused',()=>{
+  const {host,guest,tick}=match();tick(2);guest.feed.playing=false;
+  host.feed.last=null;const z=host.sim.movement.position.z;
+  for(let i=0;i<30;i++)host.sim.step(1/120,{...emptyInput(),forward:1});expect(host.sim.targets[0].active).toBe(false);expect(host.sim.movement.position.z).toBe(z);
+  expect(host.sim.versus!.live().waiting).toBe(true);
+ });
+ it('counts a hit only against the life it was aimed at, and the victim ends the round',()=>{
+  const {host,guest,tick}=match();tick(2);
+  const life=guest.opponent.life;let died=-1;guest.sim.onVersusDeath=l=>{died=l;};
+  expect(guest.sim.versusHit(40,life-1)).toBe(false);expect(guest.opponent.health).toBe(VERSUS_HEALTH);
+  expect(guest.sim.versusHit(100,life)).toBe(true);expect(guest.sim.versusHit(100,life)).toBe(true);
+  expect(guest.opponent.health).toBe(0);expect(died).toBe(life);expect(guest.sim.versusHit(10,life)).toBe(false);
+  expect(host.sim.versusOpponentDied(life)).toBe(true);expect(host.sim.targets[0].active).toBe(false);
+  expect(host.sim.duel!.live(host.sim.time)).toMatchObject({wins:1,losses:0,between:true});
+  expect(guest.sim.duel!.live(guest.sim.time)).toMatchObject({wins:0,losses:1,between:true});
+  tick(200);
+  expect(guest.opponent.life).toBe(life+1);expect(guest.opponent.health).toBe(VERSUS_HEALTH);expect(host.sim.targets[0].active).toBe(true);
+ });
+ it('ends the match when a player reaches five rounds',()=>{
+  const {host,guest,tick}=match();tick(2);let finished=0;host.sim.onFinish=()=>{finished++;};
+  for(let round=0;round<VERSUS_FIRST_TO;round++){const life=guest.opponent.life;guest.sim.versusHit(VERSUS_HEALTH,life);host.sim.versusOpponentDied(life);tick(200);}
+  expect(finished).toBe(1);expect(host.sim.completed).toBe(true);
+  const data=host.sim.snapshot();expect(data.versus).toMatchObject({role:'host',wins:5,losses:0,complete:true});expect(data.duel!.rounds).toHaveLength(5);
+ });
+ it('needs a duel arena',()=>{
+  const sim=new Simulation('free','rifleA',{...DEFAULT_SETTINGS,practiceMap:'range'});
+  expect(()=>sim.attachVersus(new VersusOpponent(new Loopback('host'),{angles:[],spawn:{x:0,y:0,z:0}} as never))).toThrow();
+ });
+});
+
+describe('13.10 versus lobby',()=>{
+ const initial={...useVersus.getInitialState()};
+ afterEach(async()=>{Object.assign(useVersus.getInitialState(),initial);useVersus.setState(initial);await setLocale('ko');clearMissingTranslations();});
+ it('renders every state in English without missing text',async()=>{
+  await setLocale('en');clearMissingTranslations();
+  const sockets:FakeSocket[]=[];setVersusLinkFactory(code=>{const s=new FakeSocket();sockets.push(s);return new VersusLink(code,s,()=>0);});
+  // Server rendering reads a store's initial state.
+  const lobby=()=>{Object.assign(useVersus.getInitialState(),useVersus.getState());return renderToStaticMarkup(h(VersusLobby));};
+  const html=[lobby()];
+  useVersus.getState().create();const link=useVersus.getState().link!;
+  link.receive('{"t":"hello","role":"host","peer":false}');html.push(lobby());
+  link.receive('{"t":"peer","present":true}');html.push(lobby());
+  link.receive('{"t":"full"}');html.push(lobby());
+  html.push(renderToStaticMarkup(h(DuelHud,{live:{round:2,wins:1,losses:0,between:false,lastResult:null,resumeIn:0},versus:{waiting:true,opponentPaused:false}})));
+  html.push(renderToStaticMarkup(h(VersusResult,{report:{role:'host',wins:5,losses:3,firstTo:5,complete:true}})));
+  expect(missingTranslations()).toEqual([]);
+  expect(html[1]).toContain('Waiting for an opponent');expect(html[2]).toContain('Start match');expect(html[3]).toContain('already has two players');
+  expect(sockets).toHaveLength(1);useVersus.getState().leave();expect(sockets[0].readyState).toBe(3);
+ });
+});

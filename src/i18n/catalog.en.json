@@ -17290,6 +17290,181 @@
       "id": "msg_498cb30d521e",
       "source": "이 훈련은 조건이 길어서 링크로 보낼 수 없습니다.",
       "en": "This drill's conditions are too long to send as a link."
+    },
+    {
+      "id": "msg_9eb7b307d356",
+      "source": "실시간 1:1 대결",
+      "en": "Real-time 1v1"
+    },
+    {
+      "id": "msg_5aad4f0a0670",
+      "source": "베타",
+      "en": "Beta"
+    },
+    {
+      "id": "msg_e0ac555fa6d4",
+      "source": "친구와 같은 결투장에서 실시간으로 맞붙습니다. 먼저 5라운드를 이기면 승리합니다.",
+      "en": "Face a friend live in the same duel arena. The first to win 5 rounds wins."
+    },
+    {
+      "id": "msg_777e0b46e5dc",
+      "source": "방 만들기",
+      "en": "Create room"
+    },
+    {
+      "id": "msg_1830595c8513",
+      "source": "방 코드",
+      "en": "Room code"
+    },
+    {
+      "id": "msg_78d338afc294",
+      "source": "참가",
+      "en": "Join"
+    },
+    {
+      "id": "msg_28b903591814",
+      "source": "방장",
+      "en": "Host"
+    },
+    {
+      "id": "msg_854fabfa8915",
+      "source": "참가자",
+      "en": "Guest"
+    },
+    {
+      "id": "msg_74ca2699fa6d",
+      "source": "초대받은 방 코드가 입력되어 있습니다. 참가를 누르세요.",
+      "en": "The room code from your invite is filled in. Press Join."
+    },
+    {
+      "id": "msg_c55fdfb04b32",
+      "source": "대결 서버에 연결하는 중…",
+      "en": "Connecting to the match server…"
+    },
+    {
+      "id": "msg_f12df4a5aee2",
+      "source": "상대를 기다리는 중입니다. 초대 링크나 방 코드를 친구에게 보내세요.",
+      "en": "Waiting for an opponent. Send the invite link or room code to a friend."
+    },
+    {
+      "id": "msg_1d15051ed2bf",
+      "source": "상대가 들어왔습니다. 결투장을 고르고 시작하세요.",
+      "en": "Your opponent is here. Pick an arena and start."
+    },
+    {
+      "id": "msg_873fb18f8d62",
+      "source": "방장이 시작하면 바로 결투장으로 이동합니다.",
+      "en": "You will enter the arena as soon as the host starts."
+    },
+    {
+      "id": "msg_3645de327ff2",
+      "source": "대결 시작",
+      "en": "Start match"
+    },
+    {
+      "id": "msg_4734bf0b3db8",
+      "source": "초대 링크",
+      "en": "Invite link"
+    },
+    {
+      "id": "msg_22bfa6072aee",
+      "source": "나가기",
+      "en": "Leave"
+    },
+    {
+      "id": "msg_a541c453bd37",
+      "source": "초대 링크를 보냈습니다.",
+      "en": "Invite link sent."
+    },
+    {
+      "id": "msg_4bf252bfb6a1",
+      "source": "초대 링크를 복사했습니다. 친구에게 보내세요.",
+      "en": "Invite link copied. Send it to a friend."
+    },
+    {
+      "id": "msg_155c85bd8a04",
+      "source": "복사하지 못했습니다. 방 코드를 직접 알려 주세요.",
+      "en": "Could not copy. Tell your friend the room code instead."
+    },
+    {
+      "id": "msg_83524f252fb8",
+      "source": "각자 고른 무기와 감도로 싸웁니다. 맞았는지는 쏜 사람 화면을 기준으로 판정합니다.",
+      "en": "Each player uses their own weapon and sensitivity. Hits are judged on the shooter's screen."
+    },
+    {
+      "id": "msg_bf4ccbf34834",
+      "source": "이 방에는 이미 두 명이 있습니다.",
+      "en": "This room already has two players."
+    },
+    {
+      "id": "msg_8a5d4cc338e6",
+      "source": "대결 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.",
+      "en": "Could not reach the match server. Try again shortly."
+    },
+    {
+      "id": "msg_8f8afae751dd",
+      "source": "방 코드는 6자리입니다.",
+      "en": "Room codes have 6 characters."
+    },
+    {
+      "id": "msg_be656e45c2bd",
+      "source": "VALOPRAC 실시간 1:1 초대",
+      "en": "VALOPRAC real-time 1v1 invite"
+    },
+    {
+      "id": "msg_6a3b6fa71b55",
+      "source": "상대",
+      "en": "Opponent"
+    },
+    {
+      "id": "msg_020ec8a5ac4e",
+      "source": "상대를 기다리는 중",
+      "en": "Waiting for opponent"
+    },
+    {
+      "id": "msg_85e7bbd6e8cb",
+      "source": "상대가 일시정지했습니다",
+      "en": "Opponent paused"
+    },
+    {
+      "id": "msg_771b40560497",
+      "source": "결투 점수",
+      "en": "Duel score"
+    },
+    {
+      "id": "msg_8f5f2af709db",
+      "source": "실시간 1:1 결과",
+      "en": "Real-time 1v1 result"
+    },
+    {
+      "id": "msg_916651de8399",
+      "source": "승리했습니다!",
+      "en": "You won!"
+    },
+    {
+      "id": "msg_09339c24ab09",
+      "source": "이번 대결은 졌습니다. 아래 분석으로 다음 대결을 준비하세요.",
+      "en": "You lost this match. Use the analysis below to prepare for the next one."
+    },
+    {
+      "id": "msg_7ba4bf60b3ef",
+      "source": "끝까지 마치지 않은 대결입니다.",
+      "en": "This match was not finished."
+    },
+    {
+      "id": "msg_2a6fa9fb5a53",
+      "source": "아래 분석의 ‘봇’은 이번 대결의 상대 플레이어입니다. 동시에 쓰러진 라운드는 양쪽 모두 패배로 기록됩니다.",
+      "en": "In the analysis below, “bot” means your opponent in this match. A round where both players fell at once counts as a loss for both."
+    },
+    {
+      "id": "msg_f4a07e70e032",
+      "source": "실시간 1:1 대결은 재생 기록을 남기지 않습니다.",
+      "en": "Real-time 1v1 matches keep no replay."
+    },
+    {
+      "id": "msg_b85598e686a7",
+      "source": "친구와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저 5라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.",
+      "en": "You and a friend start behind cover and fight in rounds. The first to win 5 rounds wins. You wait at your start until your opponent arrives."
     }
   ]
 }

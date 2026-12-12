@@ -1,0 +1,97 @@
+/**
+ * 13.10 real-time 1:1: one player's connection to a relay room.
+ *
+ * The link sends this player's state STATE_RATE times a second (from a timer,
+ * so it keeps going while the training is paused), keeps the other player's
+ * recent states and shows them INTERPOLATION_DELAY in the past, between two
+ * received states, as most shooters do. Shots and deaths are passed on as
+ * they arrive.
+ */
+import {parsePeerMessage,parseRelayMessage,STATE_RATE,VERSUS_PROTOCOL,type DiedMessage,type GoMessage,type PeerMessage,type Role,type ShotMessage,type StateMessage,
+  type VersusMap} from './protocol';
+import type {Vec3,WeaponId} from '../engine/types';
+
+/** How far in the past the other player is shown (ms). */
+export const INTERPOLATION_DELAY=100;
+/** Longest the last state is carried forward along its velocity (ms). */
+const EXTRAPOLATION_LIMIT=100;
+/** The other player counts as present while its states keep arriving. */
+export const PRESENCE_TIMEOUT=1500;
+const BUFFER=24;
+
+export type LinkStatus='connecting'|'waiting'|'paired'|'full'|'closed'|'error';
+export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;}
+/** What the simulation side of a match reads from the link. */
+export interface VersusFeed {readonly role:Role;sample(now:number):RemoteSample|null;present(now:number):boolean;}
+export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;}
+interface Received {at:number;state:StateMessage}
+type SocketLike=Pick<WebSocket,'send'|'close'|'readyState'>&{onopen:((e:Event)=>void)|null;onmessage:((e:MessageEvent)=>void)|null;onclose:((e:CloseEvent)=>void)|null;
+  onerror:((e:Event)=>void)|null};
+
+const lerp=(a:number,b:number,k:number)=>a+(b-a)*k;
+const lerpAngle=(a:number,b:number,k:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
+export function versusSocketURL(code:string,location:{protocol:string;host:string}=window.location){
+  return `${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/versus?room=${code}`;
+}
+
+export class VersusLink implements VersusFeed {
+  status:LinkStatus='connecting';role:Role='host';peer=false;
+  /** Set when the host started the match (both sides). */
+  started:VersusMap|null=null;
+  handlers:LinkHandlers={};
+  /** Returns this player's state to send, or null to send nothing. */
+  provider:(()=>StateMessage|null)|null=null;
+  onChange:(()=>void)|null=null;onGo:((m:GoMessage)=>void)|null=null;
+  private states:Received[]=[];private timer:ReturnType<typeof setInterval>|null=null;private socket:SocketLike;
+  constructor(readonly code:string,socket?:SocketLike,private readonly now:()=>number=()=>performance.now()){
+    this.socket=socket??new WebSocket(versusSocketURL(code));
+    this.socket.onopen=()=>{this.timer??=setInterval(()=>this.tick(),1000/STATE_RATE);};
+    this.socket.onmessage=e=>this.receive(e.data);
+    this.socket.onclose=()=>{if(this.status!=='full')this.set('closed');this.stopTimer();};
+    this.socket.onerror=()=>{if(this.status==='connecting')this.set('error');};
+  }
+  receive(data:unknown){
+    const relay=parseRelayMessage(data);
+    if(relay){if(relay.t==='hello'){this.role=relay.role;this.peer=relay.peer;this.set(relay.peer?'paired':'waiting');}
+      else if(relay.t==='peer'){this.peer=relay.present;if(!relay.present)this.states=[];
+        // A guest who reopens the invite during a match goes straight to the arena.
+        if(relay.present&&this.role==='host'&&this.started)this.send({t:'go',map:this.started,v:VERSUS_PROTOCOL});
+        this.set(relay.present?'paired':'waiting');}
+      else this.set('full');
+      return;}
+    const m=parsePeerMessage(data);if(!m)return;
+    this.handle(m);
+  }
+  private handle(m:PeerMessage){
+    if(m.t==='s'){this.states.push({at:this.now(),state:m});if(this.states.length>BUFFER)this.states.shift();}
+    else if(m.t==='f')this.handlers.shot?.(m);
+    else if(m.t==='k')this.handlers.died?.(m);
+    else if(m.t==='go'&&this.role==='guest'){this.started=m.map;this.onGo?.(m);this.onChange?.();}
+  }
+  /** Host: start the match on `map` for both players. */
+  go(map:VersusMap){if(this.role!=='host'||!this.peer)return false;this.started=map;this.send({t:'go',map,v:VERSUS_PROTOCOL});this.onChange?.();return true;}
+  send(m:PeerMessage){if(this.socket.readyState!==1)return false;try{this.socket.send(JSON.stringify(m));return true;}catch{return false;}}
+  tick(){const state=this.provider?.();if(state)this.send(state);}
+  present(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1;}
+  sample(now=this.now()):RemoteSample|null{
+    const list=this.states;if(!this.peer||!list.length)return null;
+    const t=now-INTERPOLATION_DELAY;let i=list.length-1;
+    while(i>0&&list[i-1].at>=t)i--;
+    const b=list[i],a=i>0?list[i-1]:null;
+    if(a&&t<b.at&&a.state.l===b.state.l){const k=Math.max(0,Math.min(1,(t-a.at)/Math.max(1,b.at-a.at)));return mix(a.state,b.state,k);}
+    // Past the newest state (or before the oldest): carry it a little along its velocity.
+    const s=b.state,ahead=Math.max(0,Math.min(EXTRAPOLATION_LIMIT,t-b.at))/1000,moving=s.a===1;
+    return {...toSample(s),position:{x:s.p[0]+(moving?s.v[0]*ahead:0),y:s.p[1],z:s.p[2]+(moving?s.v[2]*ahead:0)}};
+  }
+  close(){this.provider=null;this.handlers={};this.stopTimer();try{this.socket.close(1000,'left');}catch{/* already closed */}this.set('closed');}
+  private stopTimer(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
+  private set(status:LinkStatus){this.status=status;this.onChange?.();}
+}
+function toSample(s:StateMessage):RemoteSample{
+  return {life:s.l,position:{x:s.p[0],y:s.p[1],z:s.p[2]},velocity:{x:s.v[0],y:s.v[1],z:s.v[2]},yaw:s.y,pitch:s.x,crouch:s.c,alive:s.a===1,playing:s.g===1,weapon:s.w};
+}
+function mix(a:StateMessage,b:StateMessage,k:number):RemoteSample{
+  const later=k>=.5?b:a;
+  return {life:b.l,position:{x:lerp(a.p[0],b.p[0],k),y:lerp(a.p[1],b.p[1],k),z:lerp(a.p[2],b.p[2],k)},velocity:{x:lerp(a.v[0],b.v[0],k),y:lerp(a.v[1],b.v[1],k),z:lerp(a.v[2],b.v[2],k)},
+    yaw:lerpAngle(a.y,b.y,k),pitch:lerp(a.x,b.x,k),crouch:lerp(a.c,b.c,k),alive:later.a===1,playing:later.g===1,weapon:later.w};
+}
