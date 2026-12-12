@@ -927,8 +927,26 @@ hand closed at rest).
 - Test: viewmodel-kick-grip-1306 (both gloves on all 20 guns at full kick, with and without the trigger pressed; it
   fails on the old code at 6.4 mm on rifleA).
 
-## Open (after M48)
+## M49 — The sight picture when aiming down the sights (guard, no defect)
+- Checked:
+  - which guns aim in play (ADS zoom over 1: the two rifles, Stinger, Spectre, Bulldog, Guardian, Warden, Ares,
+    Odin; the Marshal, Outlaw and Operator draw a scope, and the pistols, shotguns and Judge do not aim);
+  - on all 20 guns at the ADS pose, every sight part's place in the viewmodel camera (rear aperture or ring,
+    front post and dot) and rays from the eye along the axis and 4, 8 and 15 mrad around it;
+  - ADS renders of every gun on the probe page, and live ADS (Xvfb, headed Chromium) with the Vandal, Guardian,
+    Spectre, Bulldog, Stinger and Odin in the range.
+- Found:
+  - iron sights: the rear aperture is centred on the axis and the centre ray stops on the front dot (0.2 mm
+    over the axis); rings and the pistols' notch are centred, and the pistols' post top sits 0.2 mm under the
+    notch top; the rifles' front blade top is 0.8 mm under the axis;
+  - nothing but the sights comes within 4 mrad of the crosshair on any gun that aims; live, the crosshair sits on
+    the front post, dot or ring centre on all six.
+- Fixed: nothing.
+- Test: ads-sight-picture-1306 (guard; lowering the iron sight line by 6 mm fails it on the Stinger).
+
+## Open (after M49)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
