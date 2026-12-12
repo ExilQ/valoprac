@@ -57,3 +57,11 @@
 @media(max-width:700px){.movement-profile-summary{align-items:flex-start}.movement-profile-status{font-size:10px}}
 
 .mode-pill{min-width:0}.hud-mode-title{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}.game-top .mode-pill{display:flex;align-items:center;gap:7px}.game-top .mode-pill .hud-mode-title{flex:1}.game-top .mode-pill .status-dot{flex:none}
+
+/* The scope status line sat at bottom:7% of the screen, on top of the control-hint
+   bar and the frame-rate line at every size measured (800×600 to 2560×1080), and the
+   etched magnification (#233b43) read about 3:1 over the scene. Keep both inside the
+   lens just under the magnification mark (the hint bar covers the lower lens at 720p), on the instrument backplate. */
+.sniper-scope .scope-status{bottom:auto;top:calc(50% + min(41vh,35vw)*.7 + 10px);padding:3px 10px;background:rgba(19,26,30,.86);color:#c3c9c8;white-space:nowrap}
+.sniper-scope .scope-reticle small{padding:2px 5px;background:rgba(19,26,30,.86);color:#e4ebe8}
+@media(max-height:740px),(max-width:860px){.sniper-scope .scope-status{top:calc(50% - min(41vh,35vw)*.5 - 23px)}}

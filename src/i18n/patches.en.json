@@ -1,700 +1,261 @@
 {
-  "12.64": {
-    "title": "Code optimisation: no more once-a-second hitch in long sessions, a faster simulation",
-    "description": "Real play was profiled and the largest costs were cut first. Hit rules, replays and settings give bit-identical results.",
+  "13.09": {
+    "title": "Duel awareness and warm-up variety",
+    "description": "Duel bots that hold and clear angles like a player, three new warm-up motions, and a measured pass that attaches every floating gun and knife part.",
     "changes": [
-      "Fixed a brief stall every second that grew the longer you trained. The replay checksum was rebuilt from scratch each second; finished shot records are no longer re-serialised, and the hash is spread over the following steps. After 10 minutes and 2,000 shots the worst stall dropped from 33 ms to about 1.4 ms (range).",
-      "Checksums are byte-for-byte identical to before, so older replays still verify. This is pinned by comparing every checkpoint in 12 mode/map/weapon cases, across the shot-log trim, and on every tick while a braking shot is still pending.",
-      "Verifying a replay got faster the same way (about 25 ms → 5 ms per second of a long replay).",
-      "The cross-browser math switch from 12.61 is lighter: nested calls run straight through once it is active, and the saved state no longer degrades into a slow object shape. A simulation tick is 3–11% faster (same results).",
-      "Bot hit rigs no longer compute unused inverse matrices or update their pose twice per tick (same results).",
-      "The reference light measurement (including a GPU read-back) now runs once per page instead of at every session start, and painted skies for the last 3 maps are kept, so restarting a map does not redraw the sky."
+      "Duel bots stop on the line where they last saw you and hold it long enough to fire, instead of crossing it at speed.",
+      "A duel bot that finds no one reaches further with each peek until it clears your side, so holding still off its angle no longer stalls a round.",
+      "The flash task can cue from below the view.",
+      "The warm-up target can turn back once mid-crossing, chain a stop, a turn back and a brief settle, or mix all motions crossing by crossing.",
+      "Every first-person gun and knife part now joins the model: the Operator's scope and mounts, the Sheriff's rear sight, rifle selectors, sight ears and magazine releases, and the karambit and kunai handles.",
+      "Third-person rifles, the Operator and the Sheriff no longer show floating sights, and the Operator's bolt handle sits on the receiver.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
     ]
   },
-  "12.63": {
-    "title": "Graphics deep pass: soft shadows, a new sky, first-person gun and hands",
-    "description": "Every map and quality level was rendered and analysed, and the most visible problems were fixed first. Hit rules, replays and settings are unchanged.",
+  "13.08": {
+    "title": "Wide exposure, close duels and warm-up motion",
+    "description": "New spread, arena, speed and motion options for the one-minute tasks and the duel, and steadier arms during bolt actions.",
     "changes": [
-      "Shadow edges no longer stair-step. Shadow samples are now blended smoothly at the same cost.",
-      "On some maps (tactical, complex, long, wallbang, the drill maps and the 1v1 duel) shadows near the map edges were cut off. The shadow area is now fitted to the whole map from the sun's direction.",
-      "A new painted sky: a bright haze band at the horizon and a deeper blue above, the sun and its glow where the sun that casts the shadows really is, and soft cumulus clouds lit on the sun side. Cloud cover differs per map and looks the same every time (Minimum keeps the flat sky).",
-      "New first-person lighting for the gun and hands: a warm key light from above, a weak fill from the right and a rim light from behind bring out the gun's edges and shape, and the near stock no longer reads as one flat slab.",
-      "Gun edges are slightly rounder so they catch highlights, the Vandal and Phantom stocks gained a cheek rest and side recesses, and the Sheriff's metal is a little darker so it no longer reads as a bright grey block.",
-      "Smoother hands and arms (no faceted surfaces), and the tan gloves that looked like bare skin are now warm-grey tactical gloves. A dark oval 'lid' on the back of the wrist is gone.",
-      "Rifles sit 4 cm farther out and turned slightly more, so the muzzle points toward the crosshair (hit rules and recoil unchanged).",
-      "The 3D weapon view counted the hidden arms when framing, so the gun looked tiny; it now fills the view, and the floating sight pieces are hidden there. The iron sights you see when aiming now stand on legs down to the rail."
+      "The exposure task can spread its targets up to 60 degrees either side, 7–10 m away, so every target needs a flick.",
+      "A close duel room fights at about 10 m, and the duel setup lets you choose the arena.",
+      "The warm-up target can cross slowly, at the standard pace or at full run speed.",
+      "The warm-up target can stop once mid-crossing before it runs on.",
+      "The forearm follows the hand through the bolt and knob actions, so the glove cuff stays on the sleeve.",
+      "The Stinger's support thumb lies along a longer handguard instead of standing up its side.",
+      "Earlier runs, personal bests and replays keep their original settings."
     ]
   },
-  "12.62": {
-    "title": "Code audit pass 4: fixes found by testing in a real browser",
-    "description": "This time the review also ran every mode and page in real Chrome. Hit rules, replays and settings are unchanged.",
+  "13.07": {
+    "title": "Glove fit, open sights and training options",
+    "description": "A second measured pass over hands and sights, and new distance, size and direction options for the one-minute tasks, the flash task and tactical routes.",
     "changes": [
-      "Removed a security-header error (the unrecognised 'bluetooth' feature) that Chrome logged on every page.",
-      "/favicon.ico, which browsers and search engines request automatically, returned 404; it now points to the site icon.",
-      "On phones, the duel bot-style menu on the Maps page ran off the screen and made the page scroll sideways. Fixed.",
-      "Screen readers and voice control: the top logo button, the Review Lab logo and the 'View this moment' button now have names that match their visible text, and the heading order on the results and Unreal Engine pages is fixed.",
-      "The site build now works where only python3 (not python) is installed.",
-      "Checked in real Chrome: opening and closing all 8 training modes 3 times (24 sessions) leaves memory flat (14.6 → 15.5 → 15.5 MB) with zero errors, all 81 pages link correctly, and replay verification passes even with another browser's style of math."
+      "Support fingers stop at the edge of each fore-end and at surface steps instead of wrapping past them, and no finger rises toward the scope.",
+      "Rifle open sights stand on their bases and on the receiver instead of floating above them.",
+      "The knife glove now matches the firearm glove in finger thickness, knuckle spacing and palm width, and its fingers stay clear of the karambit ring and the spinning blade.",
+      "Defenders' drawn gloves sit on the grip and fore-end of their weapon at every aim angle.",
+      "The one-minute exposure task has close, standard and long distance bands, and the warm-up has close, standard and long crossing lanes.",
+      "Both one-minute tasks offer small, standard and large targets. The score trend compares only runs with matching settings.",
+      "The flash task can cue from the side, from above or in a mixed direction, with a minimum turn for each.",
+      "New tactical routes on the vertical crossing and the split-level site. The in-game angle summary counts the route's own defenders.",
+      "Earlier runs, personal bests and replays keep their original settings."
     ]
   },
-  "12.61": {
-    "title": "Fixing the code weaknesses: the same replay in every browser, smaller functions",
-    "description": "Each weakness found in the 12.60 code assessment was verified and fixed. Hit rules, feel and settings are unchanged.",
+  "13.06": {
+    "title": "Hands, grips and moving-target training",
+    "description": "A measured pass over first- and third-person hands on every weapon and the knife, and new and reworked movement in the training modes.",
     "changes": [
-      "New replays now play back identically in Chrome, Safari and Firefox. Trig, exponent and log calls inside the simulation, whose last digits can differ between browsers, now use one calculation that gives the same bits everywhere (bit-for-bit equal to Chrome).",
-      "Older replays are still verified the way they were recorded. If that fails in a browser other than Chrome, they are checked once more with Chrome's math, and the result says 'reproduced with Chromium math'.",
-      "The simulation tick, the replay checker and the aim analysis, each hundreds of lines in one function, are now split into steps. 14 scenarios, including deaths, confirm the results are bit-for-bit the same as before, and are pinned as tests.",
-      "166 files that packed several statements onto one line were reflowed with line breaks only (lines over 200 characters: 2,651 → 2,037). Each file's syntax tree was checked to be unchanged, and a test now fails if long lines grow again.",
-      "The game version moved from the aim-analysis module to the config module, so the replay code no longer depends on aim analysis.",
-      "Measurements show the catch-up spiral is not a real risk: a tick takes about 0.1 ms, roughly 1/80 of the 8.3 ms budget."
+      "Fingers, palms and thumbs rest on the real surface of every grip and fore-end, with rounded fingertips, untwisted joints and hand meshes that light correctly from all sides.",
+      "The trigger finger rests on the trigger and stays below the receiver; the firing hand sits lower under deep receivers and high stocks, and its thumb clears solid stocks.",
+      "The support palm seats on the fore-end, the thumb lies along it, and handguard details no longer show through the fingers. Bipods fold forward clear of the hand.",
+      "Hands work the pump and bolt actions, the support hand opens during reloads, and magazines stay seated during play.",
+      "Pistols use a two-handed grip with the support hand cupping the firing hand, and the hip view shows both hands.",
+      "The knife hand is fitted to each handle, swings keep the handle out of the sleeve, and the hand opens while spinning knives turn on draw.",
+      "Defenders hold their weapon with both hands, and their arm hit boxes follow the visible hold.",
+      "Weapons and hands stay lit on the Minimum graphics preset.",
+      "New one-minute exposure reaction task, and a score trend for one-minute tasks in the history.",
+      "Moving targets no longer stall at the edge of their range. Strafe, long strafe and wide swing now move differently, and mixed movement keeps each pattern's own range. Replays recorded before 13.06 keep their original motion."
     ]
   },
-  "12.60": {
-    "title": "Code audit pass 3: deploy headroom, clearer errors and a weapon-motion fix",
-    "description": "Everything added in 12.56–12.59 was reviewed again. Rules, replays and settings are unchanged.",
+  "13.05": {
+    "title": "HUD legibility and layout",
+    "description": "In-game text and markers now stay readable over the scene. The HUD, scope and shop now fit narrow and short screens, and the in-game menus work fully from the keyboard.",
     "changes": [
-      "The site deploy had reached 95% of its size limit. The comparison screenshots on the explainer pages were re-compressed with no visible change (3.7 MB → 1.5 MB).",
-      "When a drill cannot be saved because storage is full or private browsing blocks it, you now get the reason and what to do instead of the browser's raw error.",
-      "The gun no longer jumps sideways when the view resets at once, such as a new duel round or a respawn.",
-      "Checked: no console errors on 11 screens, 0 accessibility violations, no memory growth over 40 seconds of play, and audio devices cleaned up."
+      "Hit confirmation, the early-shot warning and the scope labels sit on the HUD backplate in fixed gameplay colours, so they stay readable over bright or mid-grey scenery in both interface themes.",
+      "The hit marker has a dark edge and stays visible on pale walls and sky. Inactive weapon slots are drawn on a solid panel.",
+      "Scope status and magnification sit inside the lens instead of over the control hints and frame-rate line.",
+      "The HUD keeps clear of the reticle and weapon slots at the largest HUD size on narrow screens, the movement readout stays on screen with panels expanded, and the weapon slot row wraps inside its dock.",
+      "The weapon shop scrolls on 1280×720 and smaller screens instead of hiding cards under its key hints.",
+      "Keyboard focus stays inside the shop and pause menu, and the training briefing focuses its start button so Enter starts training.",
+      "The ammo count follows the magazine's digits (\"2 / 6\", \"05 / 25\", \"099 / 100\").",
+      "Web pages stay within narrow screens in English, keep focus rings visible, give form controls visible boundaries and 24 px targets, and show selected choices in forced-colours mode."
     ]
   },
-  "12.59": {
-    "title": "Motion pass: weapon sway, bots that turn, and falling deaths",
-    "description": "Your weapon now reacts to steps, turning and landings as in VALORANT, bots turn to face you while they move, and they fall when killed.",
+  "13.04": {
+    "title": "Imports, navigation and native client data",
+    "description": "Fixes to settings import, browser navigation, screen-reader text and the data shared with the native client.",
     "changes": [
-      "Turning makes the gun trail the view slightly and spring back.",
-      "The gun bobs in a small figure-eight with each step, tilts toward the side you strafe to, and dips when you land (more for longer falls) and when you crouch. Aiming down sights keeps it almost still. The camera, aim, spread and recoil are unaffected.",
-      "The bob follows distance moved rather than time, so walking bobs slower and smaller than running, and standing still does not bob.",
-      "Range and practice-map bots used to always face one way. They now turn to face you, and defender bots turn toward where they aim. The body turns quickly but never snaps.",
-      "Steps follow the way the body faces, so a bot strafing while watching you side-steps and a bot coming at you steps forward.",
-      "Killed bots used to shrink away. They now buckle at the knees, fall away from you, lie for a moment and disappear (about 1.2 s, no hitboxes).",
-      "Body facing is recorded as a new hit-model version (field-agent-5). Older replays still play with their own version."
+      "VALORANT settings import accepts renamed copies of the settings file, such as \"RiotUserSettings (1).ini\".",
+      "Reloading the results page opens training history instead of the home screen, and Back/Forward reopens a result still in memory.",
+      "English screen readers no longer announce Korean text on the equipped knife.",
+      "Native client weapon meshes, sounds and map data are regenerated from the current browser version, and the build now checks they stay in sync."
     ]
   },
-  "12.58": {
-    "title": "Bot footwork and 16:9 / 4:3 aspect ratios",
-    "description": "Bots now plant their feet as they walk, run and side-step, as in VALORANT, and the screen can be fixed to 16:9 or 4:3.",
+  "13.03": {
+    "title": "Key bindings and English text",
+    "description": "Fixes to key binding and to English text built from several parts.",
     "changes": [
-      "Bot legs used to swing back and forth on a clock. They now take steps by distance travelled, and a planted foot stays on the floor while the body passes over it instead of sliding.",
-      "A/D strafing is a side-step that never crosses the legs, and backing up is a backward step. Walking takes shorter, slower steps, and a stopping bot settles back to standing.",
-      "Running lifts the knees, leans the torso into the motion and swings the arms against the legs. The head moves less than 2 cm, so aiming at it stays steady.",
-      "The new footwork is recorded as a new hit-model version (field-agent-4). Older replays still play and verify with the previous footwork.",
-      "Settings → Graphics has an aspect ratio (match window, 16:9, 4:3) and a fit (black bars, stretch to width).",
-      "At 16:9 and 4:3 the view keeps the height of 16:9, so 4:3 sees a little less to the sides, and stretching makes targets look wider. Sensitivity and hit detection do not change."
+      "The binding panel now explains why a key cannot be bound instead of ignoring it.",
+      "Binding a key that a movement tool uses no longer reassigns every movement tool key; only the conflicting tool moves.",
+      "Scope zoom keys can no longer take a key that a movement tool already uses.",
+      "English labels built from several parts are translated as whole phrases, with no leftover Korean.",
+      "Values such as 2.5x, p95 and 1v1 keep their spelling, and units are spaced consistently."
     ]
   },
-  "12.57": {
-    "title": "Graphics and design pass 1: a sky and light per map, no dark areas, a cleaner HUD",
-    "description": "Map lighting, colours and on-screen panels were tuned to the readability principles of VALORANT and CS2: no dark areas, close values and colour to tell maps apart. Rules and replays are unchanged.",
+  "13.02": {
+    "title": "Stability and robustness",
+    "description": "A codebase-wide audit fixed control, storage, audio and server defects and added runtime checks for movement and bot fire.",
     "changes": [
-      "Each map has its own sky, sunlight and bounce colour: an amber dusk on Sunset, a cold white sky on Icebox, a deep tropical blue on Breeze, desert light on Bind and teal on Pearl.",
-      "The navy floor at the front of the range, which made a third of the screen dark, is lighter (dark pixels 32% → 8%).",
-      "The steel floors on Icebox and Abyss, which looked almost black and glossy, now render as painted steel plate. Footsteps and penetration still treat them as steel.",
-      "Wall bases on Sunset and Pearl no longer go too dark in shade.",
-      "The angle summary that covered the middle of the screen in the 1v1 duel is gone (it repeated the duel score).",
-      "The control-key strip at the bottom fades out 12 seconds into training. It can still be turned off in settings.",
-      "Automatic checks now keep every map's exposure, sunlight and sky brightness inside the readability range."
+      "The shop now closes with a rebound shop key, and the shop and pause menus show the bound key.",
+      "Corrupted saved graphics benchmarks and precision selections no longer break their panels.",
+      "Saving or deleting a custom sound now reports a full storage instead of hanging.",
+      "The GPU streaming broker no longer stops when a refused connection is reset.",
+      "Sound rendering workers stop when a training session ends.",
+      "Disallowed request methods receive a plain, uncached reply.",
+      "New automated checks for movement and collision on every map and for bot shots against walls."
     ]
   },
-  "12.56": {
-    "title": "Clearer enemy gunfire, VALORANT-style health and shield, and hit effects",
-    "description": "Enemy Vandal, Phantom and Operator fire is now distinguishable at range, health 100 and shield 50 are shown separately, and getting hit shows direction, screen effects and sound. Rules and replays are unchanged.",
+  "13.01": {
+    "title": "All 20 firearms, buy menu, pause menu and weapon draw motion",
+    "description": "Every standard VALORANT firearm is now available, with an in-training buy menu and a pause menu.",
     "changes": [
-      "Enemy gunfire is louder and clearer: gentler distance roll-off, less reverb for sharper direction, and less muffling through walls.",
-      "Fixed enemy shots fired from more than 35 m while out of sight being silent. Every enemy shot is now heard, shaped by distance and cover.",
-      "Each enemy gun has its own voice: the Vandal a heavy low thock, the Phantom a short suppressed snap with its bolt, the Operator a supersonic crack, a long roll and the bolt cycling.",
-      "Enemy gun sounds are prepared right after training starts, so the first enemy shot is never silent.",
-      "Health 100 and shield 50 are shown separately, as in VALORANT. The shield takes 66% of each hit first and breaks with a sound and a pale blue flash. The total stays 150, so rules and existing replays do not change.",
-      "When hit, a red arc around the crosshair points at the shooter and follows as you turn, the screen edge flashes red (harder for head and big hits) and the health number jolts. Hits absorbed by the shield sound duller.",
-      "At 30 health or less the screen edge pulses red slowly. Reduced-motion settings soften the effects.",
-      "The 1v1 duel score no longer overlaps the timer at the top."
-    ]
-  },
-  "12.55": {
-    "title": "Code audit pass 2: settings load weight, dead code and repository hygiene",
-    "description": "The second audit pass trimmed load weight on screens that need no 3D, removed unused code and took local files out of the repository. Training rules, replays and settings are unchanged.",
-    "changes": [
-      "The settings and cloud streaming screens no longer download the 3D engine (153 KB compressed). The footstep frame-rate comparison loads only when you press its button.",
-      "Result details and trend charts moved to their own module, so the history screen no longer pulls in the whole results screen.",
-      "23 unused variables and imports were removed, and the type check now fails whenever new unused code appears.",
-      "A bot state field that is part of the replay checksum was kept as is, so existing replays still verify.",
-      "Local development server data (.wrangler) that slipped into 12.54 was removed from the repository and is now ignored.",
-      "Accessibility checks (axe) found 0 violations on 8 screens in light and dark themes, there are 0 circular imports, and regression tests were added."
-    ]
-  },
-  "12.54": {
-    "title": "Code audit pass 1: security, isolation, first-load speed and link errors",
-    "description": "A whole-codebase audit fixed dependency vulnerabilities, cross-origin isolation, security headers, redirect loops on several guide pages and first-load weight. Training rules and settings are unchanged.",
-    "changes": [
-      "All 7 dependency advisories (2 critical, 1 high, 4 moderate) are resolved by upgrading development tools and a connection library to patched versions.",
-      "The site is now cross-origin isolated: other sites cannot script this window or read its resources, and the browser's timer precision improves to 5 microseconds for more accurate input timing.",
-      "Security headers are managed in one place and now also block external frames, cross-site form posts and unneeded device permissions.",
-      "On the Cloudflare address, the guide, methodology, footsteps, tactical guide and aim trainer pages no longer redirect forever.",
-      "The first screen no longer downloads the whole 3D engine: first load drops 46% on every page, from 354 KB to 193 KB compressed. The menu map plan is drawn from 8 KB of data.",
-      "Three pages missing an icon were fixed."
-    ]
-  },
-  "12.53": {
-    "title": "VALORANT-style tracers, recoil animation and kill sound; 1v1 bot duel with play analysis",
-    "description": "Bullet tracers, gunfire cues, spray recoil animation and the kill sound are new. A duel mode lets you fight a bot that combines movement, aim and peeking AI, then shows your traits, problems and how to improve. Hit registration, recoil and spread are unchanged.",
-    "changes": [
-      "Tracers: every bullet draws a bright streak from the muzzle to the impact. Enemy tracers are wider and redder, so you can see where fire comes from.",
-      "Recoil animation: each shot pushes the gun back and flips the muzzle; during a spray the gun climbs and sways with the recoil pattern. Aiming down sights reduces it to 35%.",
-      "Kill sound: a new layered sound with a snap, a metallic ring, two notes that rise with consecutive kills and a low thump.",
-      "Gunfire: a bot round passing close to your head whizzes from the side it passed; hits play a damage sound (head hits add a metallic tick). In the last 20% of the magazine each shot adds a tick, so you can hear when to reload.",
-      "1v1 bot duel: choose the bot's movement style and skill under '1v1 bot duel' on the map screen. When one side falls, the next round starts automatically after 1.6 seconds.",
-      "Duel analysis: measures crosshair error at contact (horizontal and height), first-shot speed and accuracy, shooting while moving, late-spray accuracy, peeking and holding win rates and rounds won after shooting first, then shows your fighting style, strengths, problems and a prioritised plan with matching drills."
-    ]
-  },
-  "12.52": {
-    "title": "More realistic High and Ultra: sky occlusion, contact shadows, weathering",
-    "description": "Lighting on High and Ultra now makes walls sit on the ground the way they do in photos. Effects matching Unreal Engine 5's distance field ambient occlusion, contact shadows and Lumen's first bounce are precomputed once per map. Per-frame cost is almost unchanged.",
-    "changes": [
-      "Sky occlusion: places that see less sky, such as wall bases, floor near walls and inside corners, darken as they do in reality. It is computed once per map from the obstacles and does not change sun shadows.",
-      "Contact shadows: the bright seam along every wall base is gone. Rounded bottom edges now sit inside the floor (all presets), and High and Ultra use a different shadow-casting method.",
-      "Ultra shadows are now 4096. Shadows are only redrawn when the scene changes, so frame cost does not increase.",
-      "Weathering: wall bases and corners get a subtle dirt layer like real buildings (up to 20%).",
-      "Bounce light: the lower part of a wall in front of sunlit floor picks up a soft glow in the floor's colour.",
-      "Map scale, hit detection, movement and collision are unchanged. The Settings → Graphics table has a new 'Sky occlusion · grounding' row."
-    ]
-  },
-  "12.51": {
-    "title": "Unreal Engine style lighting and colour on High and Ultra",
-    "description": "Browser graphics on High and Ultra now use Unreal Engine 5's default rendering approach. Per-frame cost is unchanged; the only extra work happens once when a map loads. Minimum, Low and Medium are unchanged.",
-    "changes": [
-      "Unreal Engine's filmic tone curve is used as is. Mid-tones keep their previous brightness, while bright walls and sky roll off smoothly instead of clipping to white.",
-      "Each map's real geometry is captured once and used for reflections and ambient light (High 128px, Ultra 256px). Metal and floors reflect the actual walls around them, and shadows pick up sky light for more depth.",
-      "A very light Unreal-style vignette darkens the screen edges, weaker than Unreal's default so enemies peeking from the side stay visible.",
-      "TAA, motion blur and depth of field, which smear moving targets, and auto exposure, which changes brightness on its own, are left out.",
-      "The Settings → Graphics comparison table has a new 'Lighting · colour' row."
-    ]
-  },
-  "12.50": {
-    "title": "Unreal Engine client for High and Ultra: design and introduction",
-    "description": "A native Unreal Engine 5 client for High and Ultra users is designed and added to the source. It renders on your own PC, so unlike cloud streaming it adds no input latency. It has not been built or tested on hardware yet, so no download is offered.",
-    "changes": [
-      "All 27 browser maps (768 obstacles) are exported as Unreal data, using the same boxes the browser uses for hit detection.",
-      "Choosing High or Ultra in Settings → Graphics shows the Unreal client panel, where you can download a training profile with your map, weapon, sensitivity, field of view and quality.",
-      "High uses TSR anti-aliasing and high-resolution shadows; Ultra adds Lumen global illumination and reflections and virtual shadow maps. Motion blur and depth of field stay off because they blur targets.",
-      "The rendering page now leads with the native client and keeps cloud GPU streaming as an experiment only, because of its input latency.",
-      "Added a Windows build script and a manual build workflow (needs a dedicated build PC with Unreal Engine).",
-      "The Unreal code has not been compiled or run yet. The download opens only after movement-collision parity, a first build and real latency measurements pass."
-    ]
-  },
-  "12.49": {
-    "title": "Minimum optimised further: flat sky and dynamic resolution",
-    "description": "To run Minimum on even weaker hardware, the biggest cost, the sky background, is gone and the resolution drops automatically when frames are slow.",
-    "changes": [
-      "Flat sky: a single colour replaces the full-screen sky texture (Minimum only).",
-      "Dynamic resolution: when frames miss the 60 FPS budget the resolution steps down (to 40% at most) and recovers when there is headroom. Only the image size changes; hit detection and simulation do not.",
-      "Minimum builds no reflection environment, since it uses no reflections, so preparation is faster.",
-      "Measured (software renderer, live training): Minimum 15-19 FPS -> 31-38 FPS.",
-      "The software-graphics notice now says Minimum is applied automatically."
-    ]
-  },
-  "12.48": {
-    "title": "Minimum graphics quality",
-    "description": "A performance-only Minimum quality for office and low-end computers draws the scene far more simply than Low to raise the frame rate.",
-    "changes": [
-      "Settings → Graphics now has Minimum. Every surface is drawn in flat colour without textures, reflections, ground contact shadows and distant decoration are off, and render scale is 67%.",
-      "Characters use a rendering path that stays stable on older integrated graphics. The enemy outline highlight is kept.",
-      "Browsers with hardware acceleration off now get Minimum automatically, and the benchmark recommends Minimum when even Low is too slow."
-    ]
-  },
-  "12.47": {
-    "title": "Clearer silhouettes for the weapons bots hold",
-    "description": "The weapons opposing bots hold are rebuilt to match the first-person designs, so their shape reads at range.",
-    "changes": [
-      "Rifles: upper and lower receivers, a swept magazine, a skeletal stock, rail, sights and muzzle device; a suppressor on the Phantom-style rifle, scope and bolt handle on the Operator.",
-      "Three values (steel, polymer, near-black) keep the weapon from reading as a single grey stick.",
-      "The pistol grip stays where the bot's hand closes; presentation only, hit detection is unchanged."
-    ]
-  },
-  "12.46": {
-    "title": "Weapon handling, hands, weapon detail and bot face redesign",
-    "description": "First-person viewmodel principles from other shooters (GDC talks, CS2 viewmodel settings and more) guided a rebuild of how weapons are held, the hands, weapon details and the training-bot face.",
-    "changes": [
-      "Two-handed holds: the support hand wraps under the fore-end, the firing hand keeps the index on the trigger and the thumb along the receiver; the Sheriff is held with both hands.",
-      "Framing: each weapon sits in the lower-right third with both hands on screen; aim-down-sights poses are unchanged.",
-      "Hands: coyote-brown gloves, a glove cuff over the sleeve, knuckle pads and thicker three-segment fingers; the knife hand matches.",
-      "Weapon detail: rifles gain a selector, magazine release, charging handle, hand stop and muzzle slots; the Sheriff gains a cylinder release latch.",
-      "Ultrawide (21:9) screens keep the hands in view.",
-      "Training-bot face: the painted brows and mouth are gone; the face is now a plate with dark eye sockets and lit pupils. Body shape and hit detection are unchanged."
-    ]
-  },
-  "12.45": {
-    "title": "Full verification: wall clipping fix, no shadow hitch, Low-preset metal floors",
-    "description": "Systems, physics, graphics, UI and performance were all re-verified and the problems found were fixed.",
-    "changes": [
-      "Wall clipping fixed: pushing into a wall in the air while already touching it (a 0.0000001 m overlap) carried the player straight through. New rules contact-v13; earlier replays still play back with their recorded rules.",
-      "Full verification: 360 random-input sessions (3 movement profiles x 5 weapons x 24 maps) with zero non-finite values, wall overlaps, falls below the floor, speed-cap or fire-rate violations; bot movement and replays are deterministic.",
-      "Shadow shaders prepared in advance: Medium and above no longer compile 2 shaders on the first frame (checked on 20 maps x 4 presets).",
-      "Low-preset metal floors: the steel decks on two maps rendered almost black; they now match the Medium brightness.",
-      "44 px mobile touch targets (top menu, patch-notes and music buttons, guide and review-lab menus); accessibility violations down from 51 to 0.",
-      "macOS: pressing Command no longer leaves a movement key stuck down."
-    ]
-  },
-  "12.44": {
-    "title": "Canezerra style: fast strafes, crouch, deadzone, standing spray",
-    "description": "The Canezerra style is rebuilt from what you saw: fast-tempo strafing, crouching, deadzone movement, standing sprays and 1-vs-many fights.",
-    "changes": [
-      "Fast strafes of 0.12–0.22 s (sometimes 0.26–0.36 s), tapping once as it passes through the deadzone on each direction change.",
-      "Crouch: 30% of direction changes crouch for 0.22–0.35 s to dodge the head line.",
-      "Spray: after a hit within 18 m it stops standing and sprays 6–9 shots, returning to strafing after two misses.",
-      "It keeps fighting instead of falling back to cover (the 12.43 retreat is removed).",
-      "Measured: crouched 17–24% of the fight; every spray shot is fired standing below the deadzone speed."
-    ]
-  },
-  "12.43": {
-    "title": "Canezerra style matched to the video analysis",
-    "description": "Following the shared video analysis, the Canezerra style now decides after each shot whether to keep shooting, cut the line behind cover or move once, instead of strafing constantly.",
-    "changes": [
-      "Canezerra style: a fast short peek and a deadzone tap; on a hit it stays and keeps shooting.",
-      "On a miss with cover nearby it falls fully behind cover and re-peeks, and does not fight while falling back.",
-      "With no cover it moves once one way and stops to shoot; it never reverses again before the next shot and never shoots while moving.",
-      "All bot styles: cover search widened from 0.9 m to 2 m."
-    ]
-  },
-  "12.42": {
-    "title": "Canezerra-style bot movement",
-    "description": "Adds a Canezerra-style bot that strafes fast without settling and taps once on each direction change.",
-    "changes": [
-      "Canezerra style: never fully stops; as it reverses, its speed passes under the deadzone and it fires one shot.",
-      "Mixes short (0.12–0.2 s) and long (0.3–0.42 s) strafes; 25% of the time it brakes roughly the same way, taps, and keeps going.",
-      "Measured: about 0.11 s of low speed per change, every shot a single tap at 0.4–1.4 m/s, 4.6 m of lateral range.",
-      "Based on the shared ChatGPT conversation (fast strafing + deadzone one-taps + irregular rhythm); there is no public analysis of the player, so it is a training approximation."
-    ]
-  },
-  "12.41": {
-    "title": "Something movement reworked",
-    "description": "The Something-style bot now brakes only roughly for one tap, then swipes wide and shoots.",
-    "changes": [
-      "Something style: short peek (0.14–0.2 s) → rough brake to the deadzone for one tap → wide swipe the same way without settling (0.42–0.58 s) → full stop and shoot → repeat from the other side.",
-      "Measured: it brakes from 3.9–4.4 m/s, taps at 1.35 m/s (under the deadzone), then swipes wide at 5.4 m/s the same way.",
-      "The tap is a single shot; without a shot it moves on after 0.07 s under the deadzone."
-    ]
-  },
-  "12.40": {
-    "title": "Nine opponent bot movement styles and a high-visibility training bot",
-    "description": "Bots peek from cover and fight with nine movement styles, chosen by you or at random. The bot look now reads clearly on every map, and every scene was checked for graphics regressions after the 12.39 optimisation.",
-    "changes": [
-      "Bot movement (tactical maps): fast close-range fight, wide peek, jiggle then crouch peek, Poppin swing, and pro-inspired Something, Primmie, FlashBack, Texture and Karon styles. 'Random' gives each bot a different style.",
-      "Bots find their cover side, hide, peek, and when they see you fight with each style's strafe windows, stop (shooting) windows and crouch use. Acceleration, braking and crouch time match the player's.",
-      "Bots follow the accuracy rules: they shoot only once slowed below the deadzone or while crouch-walking.",
-      "The last-death analysis names the opponent's movement style.",
-      "Training-bot look: dark body, orange shoulders and yellow trim, grey mannequin face, dark helmet with bright eyes. Brightness contrast against the background at 8 m is 19–33% higher. Hit areas are unchanged; the original agent look stays selectable.",
-      "Graphics check: 32 scenes (8 maps × 4 quality levels) match 12.38 pixel for pixel, with no WebGL or console errors.",
-      "The 'Default' movement is unchanged and earlier replays play as before."
-    ]
-  },
-  "12.39": {
-    "title": "CPU, GPU and memory optimisation",
-    "description": "Still screens are no longer redrawn, shadows and character data update only when they change, and idle audio stops. Training frames look pixel-identical.",
-    "changes": [
-      "Paused and briefing screens redraw only when something changes: measured CPU 124–136% → 0–12%, about 1,500 → 50 draw calls per second.",
-      "The 3D preview in the menu no longer redraws 30 times a second.",
-      "A paused replay redraws only when its frame, camera or view changes.",
-      "Shadows are redrawn only when a character moves, at most 60 times a second even on high-refresh monitors, and static buildings cast shadows as one merged mesh: 79 → 54–59 draw calls per frame at 144 Hz with an identical image.",
-      "Character and bot-weapon transforms are uploaded to the GPU only when they change.",
-      "Audio: game audio is suspended while paused, and interface sounds stop their audio thread after 4 idle seconds.",
-      "While paused the HUD updates 2 instead of 11 times a second; the FPS readout now counts only training frames."
-    ]
-  },
-  "12.38": {
-    "title": "Menu music and interface sounds",
-    "description": "Five original menu tracks, with track selection and a separate music volume. Interface sounds are now nine distinct sounds, following UI sound practice in other games.",
-    "changes": [
-      "Five menu tracks: Night Range (ambient), Neon Run (synthwave), Lo-fi Focus (lo-fi), Pressure (tense electronic) and Dawn Patrol (house). All composed for VALOPRAC and played live by the browser.",
-      "Choose a track, shuffle or off from the music button at the top or in Settings → Audio.",
-      "Music has its own volume; it plays at overall volume × music volume.",
-      "Music stops in training so footsteps stay clear. Turn on 'Keep playing in training' to keep it at 45% volume.",
-      "Nine interface sounds: hover, click, tab, back/close, on/off, slider, start training and disabled button, all tuned to the music's key (A and E).",
-      "Added a report comparing VALOPRAC with VALORANT, CS2, Aim Lab and KovaaK's."
-    ]
-  },
-  "12.37": {
-    "title": "Crouch speed and the braking system",
-    "description": "Crouching now takes 0.275 s, as measured in VALORANT replays, and slowing down to a walk, aim or crouch speed brakes like releasing the keys. Tap braking, crouch braking and deadzone movement were measured and checked.",
-    "changes": [
-      "Crouch speed: crouching and standing take 0.275 s instead of 0.125 s, derived from VALORANT replays (crouch depth grows 72.8 units/s and a full crouch is 20 units).",
-      "Walk and aim braking: when the top speed drops, the player brakes like releasing the keys, as in Unreal Engine. Down to walk speed in 0.067 s instead of 0.142 s; to aim speed in 0.033 s instead of 0.067 s.",
-      "Crouch braking: the speed limit drops with the crouch, reaching crouch speed when fully crouched (0.275 s).",
-      "Tap braking: a short opposite-key tap never stops later than releasing the key and never pushes you back; a very short tap used to stop one tick later. Holding it for 0.2 s or more starts moving the other way.",
-      "Deadzone movement: crouch-walking (0.93 m/s) and aimed crouch-moving (1.48 m/s) stay within the deadzone (1.485 m/s), so shots while moving have no movement penalty. Taps of up to 67 ms from a standstill stay in the deadzone.",
-      "Crouch jumps: a full-crouch takeoff jumps 2.5% slower (replay: 109.32 instead of 115 units), crouching in the air raises the feet 0.2 m (was 0.5 m), and the silent jump and landing thresholds were recalibrated to the new crouch speed.",
-      "The new behaviour applies only under the new simulation rules (replay simulation 12); earlier replays play with the rules they were recorded with."
-    ]
-  },
-  "12.36": {
-    "title": "Full physics check against official VALORANT values",
-    "description": "Every physics parameter was compared with the official wiki and Riot's published figures, and every value they confirm now matches. Accuracy follows the official tables and braking follows Riot's stop timings.",
-    "changes": [
-      "Accuracy: first-shot spread, crouch multiplier, maximum spread, aim-down-sights values and movement penalties (crouch-moving, walking, running, airborne) follow each weapon's official table. Movement penalties add to the first-shot spread, and sustained fire now grows to the official maximum (before, spread recovered during fire and barely grew).",
-      "Deadzone: no movement penalty at or below 27.5% of the weapon's run speed (patch 3.0; previously 12%). Up to 61% is walking accuracy, above it running accuracy, and slowing down from a run skips the walking state (patch 0.50).",
-      "Every weapon gets +7° for 0.225 s after landing (patch 1.09); previously +0.35° for 0.09 s except the Operator.",
-      "Braking: releasing reaches 25% in 0.108 s and stops in 0.167 s; counter-strafing reaches 61% in 0.050 s, 25% in 0.108 s and stops in 0.158 s, within one 120 Hz tick of Riot's published timings.",
-      "Knife: hits on an enemy's back deal double damage (100/150).",
-      "Counter-Strike physics option: jump 7.67 m/s, air wish speed 0.762 m/s, stop speed 2.032 m/s and 0.457 m steps, matching the CS2 server defaults.",
-      "The portable C++ core for the Unreal port carries the same model and matches the browser simulation to 10 decimal places.",
-      "Values with no official source (walk, crouch and backward ratios, spread growth per shot, recoil patterns, footstep thresholds, tagging duration) are marked as calibration.",
-      "The new behaviour applies only under the new simulation rules (replay simulation 11); earlier replays play with the rules they were recorded with."
-    ]
-  },
-  "12.35": {
-    "title": "Speed recovers with a realistic delay",
-    "description": "Getting back to full speed from a standstill, walking, crouching or aiming was too quick; ground acceleration now uses the Unreal Engine character default.",
-    "changes": [
-      "Standstill to 95% of run speed: 0.14 s → 0.26 s with a rifle, matching a community estimate fitted to VALORANT movement (0.258 s) and the Unreal Engine character's default maximum acceleration (2048 cm/s², 20.48 m/s²). Operator 0.24 s, knife 0.32 s.",
-      "Releasing walk, crouch or aim also eases back to full speed with the same acceleration (rifle to 95%: walk 0.13 s, crouch 0.16 s, aim 0.06 s).",
-      "Stopping is unchanged: releasing a key reaches 25% in 0.133 s and stops in 0.192 s, and counter-strafing is unchanged too.",
-      "The portable C++ core for the Unreal port was regenerated with the current rules (acceleration and the 12.27 weapon values).",
-      "The new behaviour applies only under the new simulation rules (replay simulation 10); earlier replays play with the rules they were recorded with."
-    ]
-  },
-  "12.34": {
-    "title": "Movement physics consistency: knife jump speed, silent landing",
-    "description": "After repeated checks of 360 jump scenarios, 208 ground transitions, chained hops and random sessions, the air speed caps that were computed differently now follow one rule, and a crouched jump stood up in the air lands silently.",
-    "changes": [
-      "Knife jump speed: jumping backwards or crouching on the jump with the knife cut speed to 5.94 m/s (on the live 12.22 site every knife jump and hop was cut to 5.67 m/s). Every air speed cap now scales with the weapon's run speed, so the knife keeps its ground speed on any jump.",
-      "Silent landing: jumping while already crouched and standing up in the air extends the legs, so you land earlier and softer (about 5.4 m/s) and without a sound. Landings below 6.0 m/s are silent, so drops lower than 0.88 m are quiet too. A normal standing jump on flat ground is still heard.",
-      "Aim-down-sights movement (Vandal and Phantom 76%, Operator 72%) matches the official values, and reaches the same speed whatever the order of aiming, or aiming in the air.",
-      "Results: under the new rules 0 violations across 360 jump scenarios, ground transitions, weapon switches, chained hops and 64 random sessions, with exact replay playback.",
-      "The new behaviour applies only under the new simulation rules (replay simulation 9); earlier replays play with the rules they were recorded with."
-    ]
-  },
-  "12.33": {
-    "title": "Knife grips, aim pose and attack motion redesigned",
-    "description": "After researching well-received approaches in other FPS games and real knife grips, the knife was rebuilt with a grip for each design, an aim pose toward the crosshair and attacks that reach it at the moment of the hit.",
-    "changes": [
-      "A grip for each design: the field knife, aether blade and obsidian fang in a forward grip, the tanto in a saber grip with the thumb on the spine, the kunai in a reverse grip with the thumb over the ring, and the karambit in a reverse grip with the index finger through the ring.",
-      "Aim pose: the point is canted toward the crosshair and the edge faces the target, without covering the crosshair (checked at 4:3, 16:9 and 21:9). The flat of the blade is visible, so each knife is easy to recognise.",
-      "Contact at the moment of the hit: knife hits resolve on the press, so the tip now reaches the crosshair 0.041 s into a slash and 0.074 s into a stab, instead of about 0.1 s late.",
-      "Three-swing combo: consecutive slashes cycle through three different directions; a stab or a short pause starts again. Reverse grips hook and drive the stab down from above.",
-      "Draw: the karambit spins once round the index finger through its ring and the kunai flips into the reverse grip. The knife is ready at the same time as before.",
-      "The arm stays anchored at the lower right during attacks and pumps with the stride while running.",
-      "Damage, range, recovery and hit detection are unchanged. Only the view changed, so replays stay compatible."
-    ]
-  },
-  "12.32": {
-    "title": "Jump sound, silent knife walking, precise movement and footstep measurement",
-    "description": "Jumps now push off audibly unless you were already crouched about 0.1 s before. Knife walking no longer makes footsteps, and knife jumps keep their speed.",
-    "changes": [
-      "Jump sound: a jump now makes a push-off sound that bots hear like a footstep. If crouch was pressed at least 100 ms before the jump, the jump is silent (92 ms or less is heard), matching a community study of VALORANT replays (94 ms heard, 101-102 ms silent). Landing sounds are unchanged.",
-      "Knife walking: walking with the knife (3.24 m/s) was faster than the 2.7 m/s footstep threshold, so it made a footstep every 1.6 m. The threshold now scales with the weapon's run speed (3.375 m/s with the knife), so walking and crouch-walking are silent with every weapon.",
-      "Knife jumps: a running knife jump dropped from 6.75 to 5.67 m/s; it now keeps the knife speed.",
-      "Footstep gauge: landing and jump sounds now appear in the alert and on the sound map, and the gauge shows the current weapon's footstep threshold.",
-      "Movement and footstep measurement: speeds for 5 weapons x 9 movement states, acceleration and stopping times, footstep intervals and gauge recovery were measured and published. Run and aim-down-sights speeds match the official wiki.",
-      "The new behaviour applies only under the new simulation rules (replay simulation 8); earlier replays play with the rules they were recorded with."
-    ]
-  },
-  "12.31": {
-    "title": "Bots return, bot-view replays, air crouch and infinite magazine",
-    "description": "Eliminated bots now come back on the training maps, and bots react to gunfire. Replays can be watched through a bot's eyes, and crouching mid-air now raises your legs.",
-    "changes": [
-      "Bots return: on the tactical courses, tactical maps and the peeking lab, an eliminated bot comes back after 3 seconds (adjustable from 0.5 to 10 seconds, or off). It returns at its original angle or at another verified spot for that angle, so you cannot memorise a single position.",
-      "Bot AI: bots hear gunfire. When you fire within 60 m (40 m for the suppressed Phantom, 70% of that through cover), bots that cannot see you turn their aim towards the sound and stay alert.",
-      "Bot-view replays: choose \"Bot view\" in a replay to watch from a bot's eyes along its actual aim, recoil included. You can pick the bot, its state (holding the angle, checking a sound, alert, tracking, firing and so on) is shown, and your position appears as a translucent silhouette.",
-      "Air crouch: crouching during a jump now raises your legs instead of lowering your head. Your feet rise by up to 0.5 m, so you land about 0.06 s later and can reach higher ledges.",
-      "Infinite magazine: the ammunition settings gain \"Infinite magazine · no reloading\". Fire rate and recoil stay the same.",
-      "Movement speed by weapon already matches the official values: Vandal, Phantom and Sheriff 5.4 m/s, Operator 5.13 m/s, knife 6.75 m/s. The Sheriff officially runs at rifle speed, so switching between slots 1 and 2 keeps the same speed.",
-      "The new behaviour applies only under the new simulation rules (replay simulation 7). Earlier replays still play and verify with the rules they were recorded with."
-    ]
-  },
-  "12.30": {
-    "title": "Map reverb restored on 44.1 kHz audio devices",
-    "description": "Map room reverb was missing on computers whose audio device does not run at 48 kHz.",
-    "changes": [
-      "Room responses were prepared only at 48 kHz, which the reverb rejects on devices running at 44.1 kHz or other rates, so those sessions had no reverb. Responses are now rendered at the device's sample rate."
-    ]
-  },
-  "12.29": {
-    "title": "Cloudflare deployment security fix",
-    "description": "Fixed a security problem in the deployment settings for the move to Cloudflare. The current site is not affected.",
-    "changes": [
-      "The Cloudflare entry point exposed the GPU streaming grant API, which trusts a user identity header; a forged header could obtain a grant token. The API is only safe behind ChatGPT Sites authentication, so it is not served on Cloudflare."
-    ]
-  },
-  "12.28": {
-    "title": "Review fixes: replay compatibility, reverb volume, knife reach",
-    "description": "Three problems found in code review before the site deployment are fixed.",
-    "changes": [
-      "Replays recorded before 12.27 on the renamed courses failed verification; earlier replays are now checked with the course name they were recorded with.",
-      "Room reverb stayed audible when the firing, handling, feedback or footstep volume was set to zero; the reverb now follows each volume.",
-      "A knife swing could hit a target hidden behind a wall edge; the blade now needs a clear line to the target (earlier replays keep their recorded result)."
-    ]
-  },
-  "12.27": {
-    "title": "Original course names and current weapon values",
-    "description": "The 13 tactical courses now have original names that describe each layout, and weapon values follow the official wiki and the latest patches.",
-    "changes": [
-      "Course names: Balcony Alleys, Gateway Yards, Three Gardens, Arcade Square, Cold Storage Yard, Coastal Fort, Ring Laboratory, Dome Corridor, Spiral Shrine, Market Crossing, Catwalk Laboratory, Smelter Gate, Ridge Observatory. Saved settings and records carry over.",
-      "Reserve ammunition now matches patch 6.11: Vandal 50, Phantom 60 (applies when unlimited reserve is off).",
-      "Airborne firing error now matches the official wiki: Vandal and Phantom +10°, Sheriff +7°.",
-      "Official patch notes up to 13.10 were reviewed. The recent rifle buff (13.09) targets the Warden, which VALOPRAC does not have; the last Vandal and Phantom change is the 11.08 spray update (0.6 s yaw switch, protected bullets Vandal 6 / Phantom 8), already in place.",
-      "Replays recorded with earlier versions keep playing back with the weapon values they were recorded with."
-    ]
-  },
-  "12.26": {
-    "title": "Full audit and quality fixes",
-    "description": "The site, gameplay, design, sound and interface were checked end to end, and the confirmed problems are fixed.",
-    "changes": [
-      "The English interface no longer mixes Korean into the knife, graphics settings, benchmark and fundamentals map text.",
-      "Knife swings were as loud as a rifle shot; they are now quieter, and drawing the knife matches the other weapons.",
-      "Footstep variants on the same floor differed by up to 4 dB and are now matched; gunshot variants are closer in loudness too.",
-      "Guide tables on phones can be scrolled with the keyboard, and some guide pages have a corrected page structure.",
-      "Fixed the Cloudflare deployment settings, where the security policy blocked the theme script and unknown addresses showed the home screen instead of a 404.",
-      "Restored missing validation images and baseline files so the full build verification passes end to end."
-    ]
-  },
-  "12.25": {
-    "title": "Fundamentals training maps",
-    "description": "Four original maps each train one aiming fundamental: pre-aiming, checking angles, flicking and micro-adjusting. Targets do not shoot back and only fall to headshots.",
-    "changes": [
-      "Pre-aim Hallway: seven corners each hide an enemy at head height; the HUD shows how far your crosshair was from the head when it first appeared.",
-      "Angle Garden: clear seven angles, including a raised deck, while defenders make short shoulder peeks.",
-      "Flick Plaza: one target at a time appears at least 35 degrees from your crosshair, sometimes behind you.",
-      "Micro Lanes: small heads 25-36 m away strafe a few decimetres either way."
-    ]
-  },
-  "12.24": {
-    "title": "Sound overhaul",
-    "description": "Every sound was rebuilt the way shooter audio is layered: gunshots, reloads, hit and kill feedback, footsteps, impacts and the room you hear them in.",
-    "changes": [
-      "Gunshots combine a mechanism click, a sharp crack, a mid body, a deep punch and a tail, in four variations so automatic fire never repeats one sample. Your own shots are in stereo.",
-      "Headshots ring with a short metallic dink, body hits thud, and every elimination plays a confirm that rises with consecutive kills.",
-      "Reloads are full sequences: magazine out, seat, charging handle; the Sheriff ejects its cases and snaps shut.",
-      "Footsteps land heel then toe with the floor's own sound and stay easy to hear; each map has its own room echo, and distant shots sound farther away."
-    ]
-  },
-  "12.23": {
-    "title": "Graphics quality tiers and Ultra performance",
-    "description": "Ultra now renders as efficiently as High, quality tiers are laid out like a shooter's video menu, and the game can measure your computer and recommend a tier.",
-    "changes": [
-      "Ultra no longer turns on bloom and ambient occlusion. Every tier draws the scene once straight to the screen; in measurements Ultra's frame time dropped by about 40%.",
-      "Settings → Graphics shows a table of what each tier changes. Bloom and ambient occlusion are optional, and ambient occlusion now keeps the image sharp.",
-      "Shows which graphics device your browser actually uses and warns when hardware acceleration is off.",
-      "Measure on this computer: tries each tier at your screen size and recommends the highest one that keeps up with your monitor."
-    ]
-  },
-  "12.22": {
-    "title": "Graphics options, performance and a knife slot",
-    "description": "The main causes of low frame rates at high quality are reduced, graphics options prioritise clarity and frame rate, number keys hold a fixed loadout with a new knife, and switching weapons no longer stops you.",
-    "changes": [
-      "Ultra no longer renders at 1.25× scale, and the rendering resolution never exceeds 4K.",
-      "Medium and High use native anti-aliasing only, with no full-screen post-processing. Ambient occlusion and bloom remain on Ultra only.",
-      "Ambient occlusion uses half as many samples, and a per-frame crosshair style write that caused hitches is fixed.",
-      "Fixed a bug where switching weapons with a number key stopped the player even though a movement key was still held.",
-      "1 draws your primary (Vandal, Phantom or Operator, whichever you picked last), 2 the Sheriff and 3 the knife.",
-      "The knife slashes with left click and stabs with right click, and you run faster with it out.",
-      "Six original knife designs, from real field knives to fantasy blades, can be chosen on the Weapons page."
-    ]
-  },
-  "12.21": {
-    "title": "Training-range materials, lighting and color",
-    "description": "One clear key light, a cleaner sky and sharper materials give the range more depth and make targets easier to read.",
-    "changes": [
-      "Targets get a soft rim light along their edges. Choose red, yellow or purple, or turn it off, in Settings → Graphics.",
-      "A stronger sun, weaker sky fill and a color-preserving tone mapper remove the hazy, washed-out look.",
-      "High quality doubles material resolution, and wall and floor joints are thinner and cleaner."
-    ]
-  },
-  "12.20": {
-    "title": "Interface design refresh",
-    "description": "One accent color, a calmer dark theme, and consistent page layout make the training screens easier to read.",
-    "changes": [
-      "Start Training and other primary buttons share the same teal accent.",
-      "The dark theme uses neutral graphite surfaces; raised areas are slightly lighter.",
-      "Every menu page shares the same spacing and title size, and Korean text no longer breaks inside words."
-    ]
-  },
-  "12.19": {
-    "title": "Bunny-hop trajectory and flight calibration",
-    "description": "Public measurements inform jump height, flight time, and diagonal air-strafe acceleration in the VALORANT profile.",
-    "changes": [
-      "Hold W and pair A or D with a matching mouse turn to build a small amount of horizontal speed.",
-      "A chained jump starts after actual contact. Running, walking, and crouching use their respective speed limits.",
-      "The calibration is based on public jump measurements and a timed route comparison."
-    ]
-  },
-  "12.18": {
-    "title": "Improved VALORANT air steering",
-    "description": "Use A or D and turn the mouse to carve tighter airborne turns after a running jump.",
-    "changes": [
-      "Air input turns horizontal velocity smoothly relative to your view.",
-      "Time repeated jumps to your landings and alternate left and right turns.",
-      "Older replays play back under their recorded physics rules."
-    ]
-  },
-  "12.17": {
-    "title": "Thirteen map training courses",
-    "description": "Choose an original course with its own floor plan and terrain in Maps.",
-    "changes": [
-      "Inspect the starting point, route and three defender positions on each course plan.",
-      "Gateway Yards includes a one-way transfer gate. Elevated courses include traversable ramps and upper decks."
-    ]
-  },
-  "12.16": {
-    "title": "Korean and English language selection",
-    "description": "Choose Korean or English from the Language menu across training, patch notes, the Review Lab, and guides.",
-    "changes": [
-      "Choose English or Korean. Your browser remembers the selected language.",
-      "The Review Lab, patch notes, and guides are available in English.",
-      "Language changes preserve saved settings, record titles, and custom tags."
-    ]
-  },
-  "12.15": {
-    "title": "Turn your replays into defender movement",
-    "description": "Capture movement from your replay, assign it to a defender, and compare your results with a stationary defender in the same setup.",
-    "changes": [
-      "Extract one to four seconds of grounded movement and crouch posture from a recent replay on the same map.",
-      "Scrub the path in the floor plan or 3D preview, rotate it in 90-degree steps, or mirror it.",
-      "Validate the entire path against walls, floors, ceilings, and map boundaries before using or sharing it.",
-      "Start the stationary version from Results and compare angles cleared, deaths, and first-shot headshots."
-    ]
-  },
-  "12.14": {
-    "title": "The Review Lab moves to valoprac.trade",
-    "description": "Open the Review Lab directly from training. An exported backup can restore your records and goals from the previous address.",
-    "changes": [
-      "Open the valoprac.trade Review Lab directly from the training history and results screen.",
-      "You can import session history, play profiles, and weekly goals as JSON exported from the previous lab."
-    ]
-  },
-  "12.13": {
-    "title": "Connect training records to the Review Lab",
-    "description": "Send the session you just completed or export several training records for a single import.",
-    "changes": [
-      "You can go to the Reconstruction Lab to import selected records from your training results and saved individual records.",
-      "You can import multiple sessions at once by saving a JSON file for your lab from the Training History screen."
+      "Added 16 weapons, completing the full arsenal of 20. Cost, fire rate, magazine, reload, damage and spread follow official values.",
+      "Per-pellet shotgun hits, weapon-specific alternate fire (bursts, airburst, scopes), spin-up and spread tightening.",
+      "Buy menu on B; 1, 2 and 3 select primary, sidearm and knife.",
+      "Esc pause menu with resume, settings, shop, restart and save-and-exit.",
+      "Original first- and third-person models and firing and reload sounds for every weapon.",
+      "Weapon draw motion and sound timed to each weapon's equip time.",
+      "All weapon values re-verified against official data and in-simulation measurements.",
+      "Existing replays continue to play under the rules they were recorded with."
     ]
   },
   "12.12": {
-    "title": "Head-height holds, crouch fights, and defender placement",
-    "description": "Practice against defenders who aim at head height, then drag defenders and the starting point to change a scenario.",
+    "title": "Cross-browser replays, graphics refinement and performance",
+    "description": "Replays now reproduce identically in every browser, lighting and first-person visuals were refined, and long-session stutter is gone.",
     "changes": [
-      "Original character's headset, chest plate, shin guards and actual hit surfaces",
-      "Sit-down engagement with defenders aiming at head height Training new tactical routes",
-      "Directly drag the character and starting point on the floor plan/3D Compare the standing/sitting posture of the selected defender",
-      "Sit/shoot intervals from recent tactical training or compatible replays are analyzed in the browser and applied to defender movements"
+      "Unified simulation math so replays play back identically in Chrome, Safari and Firefox.",
+      "Soft shadows, full-map shadow coverage and a new sky.",
+      "Improved first-person lighting and models for weapons and hands.",
+      "Removed a periodic hitch in long sessions and sped up the simulation.",
+      "Full audit in a real browser, with accessibility, mobile layout and security header fixes.",
+      "Restructured core code with bit-identical results."
     ]
   },
   "12.11": {
-    "title": "Tactical training HUD and start briefing",
-    "description": "Review the drill and its settings before starting or after pausing. The HUD displays ammunition, health, and reload status during a fight.",
+    "title": "Unreal Engine-style rendering, 1v1 bot duel and combat feedback",
+    "description": "High-end rendering was rebuilt on Unreal Engine principles, and a 1v1 bot duel and combat feedback were added.",
     "changes": [
-      "Design applied to the training selection and pause screens to quickly check tasks, maps, weapons, and time",
-      "Real-time magazine gauge, ammunition shortage and reload display, actual engagement stamina and time limit display",
-      "Connect the changed control keys so that they are reflected in the training guide and adjust the HUD placement on the narrow screen."
+      "Unreal Engine-style tone mapping, reflections, sky occlusion and contact shadows on High and Ultra.",
+      "Designed and added source for a native Unreal Engine client (not yet built or verified).",
+      "1v1 bot duel mode with play analysis.",
+      "Tracers, recoil animation, kill sound, hit-direction indicator, and separate health and shield.",
+      "Clearer enemy gunfire with better distance cues and per-weapon character.",
+      "Per-map sky and lighting, no dark areas, a cleaner HUD and 16:9 / 4:3 aspect ratios.",
+      "Weapon sway, plus bot footwork, turning and death animations.",
+      "Three full code audits: hardened security, a 46% lighter first load and dead-code removal."
     ]
   },
   "12.10": {
-    "title": "Training arena materials and environment design",
-    "description": "Each arena has distinct surfaces, cover, and lighting. The editor offers surface patterns with adjustable repeat spacing.",
+    "title": "Full verification, weapon and hand redesign, Minimum graphics",
+    "description": "All systems were re-verified and fixed, first-person models were redesigned, and a Minimum quality tier was added for low-end hardware.",
     "changes": [
-      "Newly configured stone, plaster, and painted metal, color area at the bottom of walls, and cover borders for each map.",
-      "Summary of sky and shadow tones and diagonal floor guidance at the actual training site.",
-      "In the scenario editor, you can decorate floors and walls with solid colors, tiles, and industrial panels, and adjust the spacing between repeating patterns."
+      "Fixed a wall-clipping bug and first-frame shader hitches.",
+      "Redesigned weapon handling, hands, weapon detail and bot faces.",
+      "Bot-held weapons now match the first-person designs for clear silhouettes.",
+      "Minimum quality: flat shading, a flat sky and dynamic resolution, roughly doubling frame rate on low-end systems.",
+      "Larger mobile touch targets and accessibility fixes."
     ]
   },
   "12.09": {
-    "title": "3D scenario editing and weapon inspection",
-    "description": "Switch between the overhead plan and 3D views to place defenders and inspect a weapon. Convert mouse sensitivity from supported games.",
+    "title": "Menu music, system optimisation and bot movement",
+    "description": "Menu music and interface sounds were added, resource use was cut, and bot movement was improved using professional players as reference.",
     "changes": [
-      "View floor plans, 3D structures, and 3D materials and place defenders by clicking on surfaces",
-      "Desert Bronze/Indigo Carbon Finishing and Installed Weapon 3D Inspection",
-      "Expression of fine irregularities and roughness of painted metal",
-      "Defender appears after crossing the entry line · Applies to continuous engagements and shared codes",
-      "CS2·Apex·Overwatch 2·Call of Duty·Destiny 2 Sensitivity Conversion"
+      "Five original menu tracks, interface sounds and a separate music volume.",
+      "CPU, GPU and memory optimisation, cutting idle-screen CPU use by over 90%.",
+      "New and refined bot movement styles modelled on professional players.",
+      "Bots seek cover, peek, and fire accurately only after slowing down.",
+      "Improved visibility of the training bot."
     ]
   },
   "12.08": {
-    "title": "Saved drills and shot-by-shot review",
-    "description": "Save drills to compare attempts under the same conditions. Inspect braking timing and bullet spread for each shot and seek to that moment in the replay.",
+    "title": "Movement physics verification and knife redesign",
+    "description": "All movement physics were verified against official values, and knife grips and attacks were redesigned.",
     "changes": [
-      "Save your favorites and recent drills and compare records under the same conditions",
-      "Check fire dispersion and braking timing for each shot and move on replays",
-      "Sniper picks the door frame and enters the top of the ramp. Defenders appear one after another.",
-      "Polar Slate/Cyan Ceramic Weapon Finishes Import Sensitivity and Active Reticle Files"
+      "Accuracy, deadzone, landing penalty and braking now match official values.",
+      "Acceleration, crouch speed and braking calibrated from measurements.",
+      "More consistent jumps and landings, with clear silent-landing rules.",
+      "Redesigned knife grips, aim pose and attack combos.",
+      "Existing replays play under the rules they were recorded with."
     ]
   },
   "12.07": {
-    "title": "Target proportions and colors",
-    "description": "A revised silhouette and outfit colors make the target easier to read at a distance. Hit detection follows the visible glove position in the bent-arm pose.",
+    "title": "Bot respawns and awareness, bot-view replays and quality fixes",
+    "description": "Bots respawn and react to gunfire, replays can be watched from a bot's perspective, and issues found in a full audit were fixed.",
     "changes": [
-      "Model facial contours and hair, adjust leg proportions by increasing waistline and knee position",
-      "A turquoise jacket, dark pants and coral armbands differentiate the silhouette by street level.",
-      "Match glove judgment to bent elbow posture and maintain model from previous replays"
+      "Bot respawns with adjustable timing, and AI that reacts to gunfire.",
+      "Bot-perspective replay view.",
+      "Mid-air crouch and an infinite magazine option.",
+      "Jump sounds and weapon-specific footstep thresholds.",
+      "Original course names and current weapon values.",
+      "Fixes to sound balance, replay compatibility and deployment security."
     ]
   },
   "12.06": {
-    "title": "Improved enemy character models and materials",
-    "description": "We've redesigned enemy characters' equipment and outfits and made their fabrics, shields, and lenses react differently to light. The shape of the target shown on the screen is also used to determine accuracy.",
+    "title": "Interface, graphics and sound overhaul, knife slot and fundamentals maps",
+    "description": "The interface, graphics tiers and sound were overhauled, and a knife and fundamentals training maps were added.",
     "changes": [
-      "3D curved redesign of helmet, visor, chin protector, shoulders, waist, gloves, and combat boots",
-      "Different surface reactions and training colors applied to fabric, protective plates, rubber, and lenses",
-      "The visible model's triangle is shared for head, torso, and limb shooting decisions.",
-      "Reduce vertex and material data size with indexed mesh and maintain existing instancing",
-      "Previous replays are played with the target model at the time of recording"
+      "Interface redesign with a consistent accent colour and layout.",
+      "Reworked graphics tiers, about 40% faster Ultra frames, and hardware-based recommendations.",
+      "Improved range lighting and materials, with target rim lighting.",
+      "Rebuilt audio for gunshots, reloads, hit feedback, footsteps and room acoustics.",
+      "Knife slot with six original designs; switching weapons no longer stops movement.",
+      "Four fundamentals maps: pre-aiming, angle clearing, flicking and micro-adjustment."
     ]
   },
   "12.05": {
-    "title": "Improved wall and cover finishes",
-    "description": "Made wall seams and metal cover finishes more visible. Wall finishes were grouped together to reduce throughput, while glass and penetrating practice surfaces retained their individual characteristics.",
+    "title": "Korean and English, 13 map courses and air movement calibration",
+    "description": "The interface language is now selectable, 13 map courses were added, and air movement was calibrated against measurements.",
     "changes": [
-      "Joints at the top of the wall, vents, and the metal top and sides of the cover are represented as thin surfaces.",
-      "Reduce unnecessary face and shadow calculations by rendering wall finishes at once",
-      "Maintains the unique material of the Wall Shot specimen and the transparent expression of glass",
-      "Maintain existing cover position, collision and bullet detection"
+      "Korean and English language selection.",
+      "Thirteen map training courses with original layouts.",
+      "Calibrated air steering and bunny-hop trajectories.",
+      "Existing replays play under the physics rules they were recorded with."
     ]
   },
   "12.04": {
-    "title": "Improved map surface and graphics memory",
-    "description": "We tweaked the surface expressions to make concrete, stone, wood, and metal look different. Low and medium graphics settings reduce memory usage by not creating unused textures.",
+    "title": "Head-height holds, Review Lab integration and replay-driven defenders",
+    "description": "Defenders now hold head height and fight from a crouch, training records connect to the Review Lab, and your replay movement can drive defenders.",
     "changes": [
-      "Improved differences in concrete particles, stone grains, wood grains, and metal reflections",
-      "Picking lab floor color reflects the actual assigned visual material",
-      "Omit creation of unused texture channels at low and medium quality",
-      "Save roughness texture as two channels and display with existing shader",
-      "Reduce repetitive vertex data on the map while maintaining the location of walls and cover"
+      "Head-height defenders, crouch fights, and drag-to-place defenders and start points.",
+      "Send training records to the Review Lab or export them in bulk.",
+      "Review Lab moved to valoprac.trade, with import from the previous address.",
+      "Apply movement from your replays to defenders and compare results."
     ]
   },
   "12.03": {
-    "title": "Improved settings/training tool keyboard navigation",
-    "description": "You can move the Settings and Training Tools tabs with the keyboard, and on narrow screens you can scroll the tab list horizontally.",
+    "title": "Saved drills, shot review, 3D scenario editing and arena redesign",
+    "description": "Save drills to compare attempts and review every shot. Edit scenarios in 3D, with redesigned arenas and HUD.",
     "changes": [
-      "Navigate the wide settings screen with the up and down arrow keys, and narrow screens with the left and right arrow keys.",
-      "Apply single-line horizontal scrolling to mobile settings and training tools tabs",
-      "Training tool opens a panel and calls up a replay when selected with Enter or Space",
-      "Opening batch edits on a tactical path keeps keyboard focus on the edit tab"
+      "Saved drills with like-for-like comparison, and per-shot spread and braking review.",
+      "3D scenario editor and weapon inspection.",
+      "Sensitivity conversion from other games.",
+      "Redesigned arena materials, cover and lighting.",
+      "Start briefing and an ammo, health and reload HUD."
     ]
   },
   "12.02": {
-    "title": "Improved sensitivity lab navigation and touch operation",
-    "description": "You can directly open the desired tab of the Sensitivity Lab via a link. When you refresh the screen or go back, the selected tab is restored, and the touch area has also been expanded.",
+    "title": "Map materials, cover finishes and target models",
+    "description": "Map surfaces and cover look more realistic, target models were redesigned, and graphics memory use was reduced.",
     "changes": [
-      "Provides address directly connected to sensitivity search and aim analysis",
-      "Refresh the Sensitivity Lab selection tab and restore it from your browser history.",
-      "Move tabs with arrow keys and Home/End and select with Enter or Space",
-      "On narrow screens, scroll tabs horizontally and display current tab",
-      "Enlarged touch area in training settings and organized 3D preview text"
+      "Improved concrete, stone, wood and metal surfaces.",
+      "Refined wall and cover finishes, rendered in batches for lower cost.",
+      "Lower graphics memory use on Low and Medium.",
+      "Redesigned target equipment, outfits, proportions and colours, with hit detection matching the visible model.",
+      "Existing replays use the model they were recorded with."
     ]
   },
   "12.01": {
-    "title": "Preview and responsive training screen that runs when needed",
-    "description": "Lay out your training setup and map plan to fit the screen width. The 3D preview only runs when opened directly, and the menu and history deletion confirmation window have become easier to use with the keyboard.",
+    "title": "Responsive layout, keyboard and touch accessibility",
+    "description": "Training screens adapt to the window size, with broad keyboard and touch improvements.",
     "changes": [
-      "Switch training settings and real-world map floor plan placement based on available panel widths",
-      "3D preview runs only when selected, graphics resources are released when turned off",
-      "Provide menus as links to real addresses Open new tabs and maintain browser navigation",
-      "Shortcut to main text and connection of keyboard focus after screen transition · One main text area",
-      "Changed deleting history to a confirmation window with Cancel as the default selection Supports Esc and keyboard navigation",
-      "Classification of selection states in bright, dark, high contrast, and reduced motion environments",
-      "Collapse training ground types and maintain saved settings · No changes to physics, shooting, and replay rules"
+      "Training setup and map plan adapt to the screen width.",
+      "The 3D preview runs only when opened, saving resources.",
+      "Keyboard navigation and direct links across settings, training tools and the sensitivity lab.",
+      "Larger touch targets and scrollable tabs on narrow screens.",
+      "No changes to physics, shooting or replay rules."
     ]
   },
   "12.00": {
-    "title": "Physics/material upgrades/training stability checks",
+    "title": "Physics, Materials, and Training Stability",
     "description": "We have improved the detection of contact with walls, corners, and stairs, and made the sound and bullet marks different depending on the surface material. Changed physics rules are used for new training, and previous replays are played using the rules at the time of recording.",
     "changes": [
       "Maintains 120Hz fixed operation and three movement rules, complements high-speed wall, corner, and ceiling contact and multiple stair movements",
@@ -717,7 +278,7 @@
     ]
   },
   "11.00": {
-    "title": "Precision Utility interface redesign",
+    "title": "Precision Utility Interface Overhaul",
     "description": "Six menu sections, responsive HUD, and light and dark themes put key training information up front.",
     "changes": [
       "Unique screen system centered on warm, bright neutral colors and cyan colors · Basic bright theme",
@@ -734,7 +295,7 @@
     ]
   },
   "10.00": {
-    "title": "Calibrated mechanics, deterministic replay, and training tools",
+    "title": "Engine Calibration, Shared Replays, and Training Tools",
     "description": "Review training from first- or third-person views. This release adds a warmup, flash avoidance, and position saving, with calibrated movement and spatial audio.",
     "changes": [
       "Takeoff velocity, stance and weapon air-speed budget with continuous reverse steering",
@@ -756,7 +317,7 @@
     ]
   },
   "9.01": {
-    "title": "Air speed, zoom, engagement response, audio, and graphics modifications",
+    "title": "Air Speed, Scoped FOV, Combat Feedback, and Graphics Fixes",
     "description": "The speed when moving in the air and the field of view for each aiming magnification have been corrected. Fixed an issue where defenders who were already aiming would have to wait twice before firing their first shot.",
     "changes": [
       "Apply walking, crouching, weapon and ADS wish speeds to VALORANT air acceleration while preserving existing momentum",
@@ -774,7 +335,7 @@
     ]
   },
   "9.00": {
-    "title": "Dual movement physics and realistic mid-air steering",
+    "title": "Two Movement Models and Air Steering",
     "description": "You can choose how you move in VALORANT and Counter-Strike in the settings. You can practice your sense of changing direction in the air and compare records with the same movement rules.",
     "changes": [
       "Choose VALORANT or Counter-Strike movement physics in Settings → Controls · VALORANT by default",
@@ -792,7 +353,7 @@
     ]
   },
   "8.00": {
-    "title": "Combat AI, Movement Mechanics, Wall Shot Training",
+    "title": "Combat AI, Movement Physics, and Wallbang Drills",
     "description": "The defender's reaction, aiming, and shooting are implemented step by step, and the difficulty level can be selected. In the training area, you can practice jumping, moving up ramps, and piercing through wooden and metal surfaces.",
     "changes": [
       "Separate defender visual detection, reaction, aiming and firing stages, with continuous angular speed and acceleration limits",
@@ -828,7 +389,7 @@
     ]
   },
   "6.01": {
-    "title": "Target judgment matching / setting transfer",
+    "title": "Visible Target Hit Detection and Settings Migration",
     "description": "When clicking on a moving target, a hit is judged based on the position and posture shown on the screen. We have modified several basic operations and menu displays while maintaining the operation settings that we previously changed.",
     "changes": [
       "Share visible head/body meshes with actual shooting hit detection; add neck and hand coverage",
@@ -843,7 +404,7 @@
     ]
   },
   "6.00": {
-    "title": "Tactical Picking Lab · Operator",
+    "title": "Tactical Peeking Lab and the Operator",
     "description": "You can practice picking at different heights and angles in the connected training area. We added operators and made it possible to view the movement path and firing line of failed engagements again.",
     "changes": [
       "Eight connected zones, eleven defensive angles, rear alternate routes, stairs and ramps",
@@ -858,7 +419,7 @@
     ]
   },
   "5.00": {
-    "title": "Tactical training visual redesign",
+    "title": "Tactical Training Visual Redesign",
     "description": "Reworked the appearance of weapons, hands and arms, targets, and training grounds. We've organized the Armory and Settings screen to make it easier to find weapons and options to use in your training.",
     "changes": [
       "Distinct weapon profiles with slim receiver, barrel and stock geometry",
@@ -872,7 +433,7 @@
     ]
   },
   "4.01": {
-    "title": "Training information placement and input stability",
+    "title": "Training HUD Layout and Input Stability",
     "description": "We fixed an issue where the footsteps and braking status display overlapped and an error where the input was displayed incorrectly after locking. Target speed selection and sensitivity guidance were also refined.",
     "changes": [
       "Shared non-overlapping layout for footstep and braking information",
@@ -885,7 +446,7 @@
     ]
   },
   "4.00": {
-    "title": "Movement accuracy · Aiming · Tactical map",
+    "title": "Movement Accuracy, ADS, and Tactical Maps",
     "description": "The spread of bullets varies depending on the speed at which you move, and you can see exactly when to fire in the two-way braking challenge. We also added a tactical area with stairs and ramps.",
     "changes": [
       "Rifle spread based on actual velocity and conical shot trajectories",
@@ -901,7 +462,7 @@
     ]
   },
   "3.00": {
-    "title": "Aim Science and Sensitivity Comparison",
+    "title": "Aim Science and Sensitivity Comparisons",
     "description": "Aiming behavior can be measured with tasks without recoil and bullet spread. It was possible to compare multiple sensitivity candidates by looking at the aiming trajectory in each direction.",
     "changes": [
       "Shared input measurement and six neutral tasks without recoil or spread",
@@ -914,7 +475,7 @@
     ]
   },
   "2.00": {
-    "title": "Footstep accumulation and corner peeking",
+    "title": "Footstep Buildup and Corner Peeking",
     "description": "We connected the corner peeking map to 3D training. Footstep sounds build up based on movement speed and distance, and zoned bots respond to actual footfall sounds during training.",
     "changes": [
       "Footstep accumulation based on traveled distance and actual velocity",
@@ -925,7 +486,7 @@
     ]
   },
   "1.03": {
-    "title": "Unreal integration records and session stability",
+    "title": "Unreal Integration and Session Stability",
     "description": "We've connected shooting history, statistics, and recoil to the Unreal integration code. We have improved reconnection when connection is lost, input confirmation, and server session termination processing.",
     "changes": [
       "Shooting records, statistics, and recoil are connected to the Unreal integration code. At this point, Unreal's implementation was unverified.",
@@ -933,21 +494,21 @@
     ]
   },
   "1.02": {
-    "title": "Footstep simulation",
+    "title": "Footstep Simulation",
     "description": "You can now see on the screen where the footsteps are coming from and the range they reach.",
     "changes": [
       "Footstep training information and hearing-radius display"
     ]
   },
   "1.01": {
-    "title": "Patch notes screen",
+    "title": "Patch Notes Screen",
     "description": "We've added an information button in the top right so you can check the patch history and version on the training screen.",
     "changes": [
       "Information button and version display"
     ]
   },
   "1.00": {
-    "title": "Corner-peeking practice prototype",
+    "title": "Early Corner-Peeking Range",
     "description": "Defenders start at varied positions and investigate audible footsteps.",
     "changes": [
       "Added random bot placement and footstep detection behavior per zone to the initial map. This map was created separately at the time and linked to site training in 2.00.",

@@ -1,6 +1,6 @@
 import type { SessionData } from '../engine/types';
 import { selectedTraining } from '../app/trainingNavigation';
-import { WEAPONS } from '../config/weapons';
+import {ALL_WEAPONS} from '../config/weapons';
 import { trainingMapTitle, trainingTitle } from './trainingPresentation';
 
 export const REVIEW_LAB_URL = 'https://valoprac.trade/review/';
@@ -26,7 +26,7 @@ export function reviewLabSession(session: SessionData) {
     title: trainingTitle(session.mode, session.settings, session.sessionOptions),
     mode,
     map: trainingMapTitle(session.settings),
-    weapon: WEAPONS[session.weapon].name,
+    weapon: ALL_WEAPONS[session.weapon].name,
     metrics: {
       accuracy: rate(summary.heads + summary.bodies + summary.limbs, summary.shots),
       headshot: rate(summary.heads, summary.heads + summary.bodies + summary.limbs),

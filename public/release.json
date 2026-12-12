@@ -1,6 +1,6 @@
 {
   "application": "VALOPRAC",
-  "version": "12.0.64",
+  "version": "13.0.9",
   "calibration": "dual-movement-1.4.0-physical-surfaces-1.0.0-provisional",
   "features": [
     "free-practice",
@@ -182,7 +182,12 @@
     "replay-derived-defender-trajectories",
     "scrubbable-scenario-motion-previews",
     "paired-moving-and-stationary-defender-results",
-    "korean-english-interface-and-guides"
+    "korean-english-interface-and-guides",
+    "complete-firearm-arsenal-twenty-weapons",
+    "shotgun-pellets-burst-spin-up-alt-fire",
+    "training-buy-menu",
+    "primary-sidearm-knife-slots",
+    "in-training-pause-menu"
   ],
   "unreal": {
     "engine": "5.7",
@@ -197,7 +202,7 @@
     "browserImplemented": true,
     "unrealPortImplemented": false
   },
-  "patchLabel": "12.64",
+  "patchLabel": "13.09",
   "aimScience": {
     "algorithm": "aim-2.0.0",
     "browserImplemented": true,
@@ -407,7 +412,7 @@
     "optionalLanguage": null,
     "replay": {
       "schema": 1,
-      "simulationVersion": "valoprac-replay-simulation-13",
+      "simulationVersion": "valoprac-replay-simulation-14",
       "strictVersionCompatibility": true,
       "videoRecording": false,
       "localOnly": true,
@@ -466,6 +471,11 @@
           "gameVersion": "12.0.0",
           "simulationVersion": "valoprac-replay-simulation-12",
           "rules": "braking-v12"
+        },
+        {
+          "gameVersion": "12.0.0",
+          "simulationVersion": "valoprac-replay-simulation-13",
+          "rules": "contact-v13"
         }
       ],
       "materialPhysicsVersion": "physical-surfaces-1.0.0"
@@ -517,8 +527,8 @@
   },
   "physicsMaterials": {
     "validation": "/physics-materials-validation.json",
-    "simulationRules": "contact-v13",
-    "simulationVersion": "valoprac-replay-simulation-13",
+    "simulationRules": "arsenal-v14",
+    "simulationVersion": "valoprac-replay-simulation-14",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
     "visualFamilies": 15,
     "physicalSurfaces": 22,
@@ -545,7 +555,7 @@
       "formalProofOfAllCode": false
     }
   },
-  "releaseDate": "2026-11-23",
+  "releaseDate": "2026-12-06",
   "graphicsReview": {
     "report": "/graphics-validation.json",
     "baseline": "12.03",
@@ -612,5 +622,21 @@
     "fixedHz": 120,
     "evidence": "public-community-measurements",
     "nativeParityVerified": false
+  },
+  "arsenal": {
+    "weapons": 20,
+    "added": 16,
+    "rules": "arsenal-v14",
+    "source": "VALORANT Wiki weapon pages (wiki.playvalorant.com), read 2026-12-06",
+    "recoilCurves": "provisional-original",
+    "buyMenu": "B",
+    "slots": {
+      "1": "primary",
+      "2": "sidearm",
+      "3": "knife"
+    },
+    "pauseMenu": "Escape",
+    "nativeParityVerified": false,
+    "documentation": "docs/ARSENAL_13.01.md"
   }
 }

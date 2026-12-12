@@ -65,6 +65,9 @@ export function createBroker({pool,origin,publicOrigin,trustProxy=false,now=Date
   }catch(error){reply(res,error.status===503?503:502,{error:error.status===503?'capacity':'worker-unavailable'});}
  });
  server.on('upgrade',(req,socket,head)=>{
+  // Node removes its own socket error listener before 'upgrade'. Without one, a
+  // client that resets during the 403 reply crashes the broker (ECONNRESET).
+  socket.on('error',()=>socket.destroy());
   // Tokens are private. Do not enable access logs containing /signal paths.
   const match=pathname(req)?.match(signalPath),key=req.headers['sec-websocket-key'];
   const validKey=typeof key==='string'&&/^[A-Za-z0-9+/]{22}==$/.test(key)&&Buffer.from(key,'base64').length===16;

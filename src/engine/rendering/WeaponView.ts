@@ -10,6 +10,8 @@ export interface WeaponVisual {
   root:T.Group;sights:T.Group;magazine:T.Group;cylinder:T.Group;hammer:T.Group;muzzle:T.Mesh;accent:T.MeshStandardMaterial;
   animate?:(time:number,speed:number,reload:number,kick:number,ads:number)=>void;
   animateBolt?:(phase:number)=>void;
+  /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
+  animateAction?:(amount:number)=>void;
   dispose?:()=>void;
 }
 // Independently authored, meter-scale weapon artwork. No downloaded game assets.
@@ -64,7 +66,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     tube(.018,.208,0,.031,-.183,dark,root,8).name="barrel";tube(.021,.009,0,.031,-.29,edge,root,8);tube(.012,.011,0,.031,-.296,dark);
     profile([[-.282,.014],[-.075,.014],[-.075,-.004],[-.245,-.004],[-.274,.002]],.027,steel);
     plate(.027,.007,.225,0,.054,-.173,dark);plate(.006,.012,.016,0,.062,-.265,dark);
-    for(const x of [-.017,.017])plate(.004,.009,.022,x,.062,.061,dark);
+    // 13.09: the rear sight ears stand on a base on the frame (they floated 4.5 mm above it).
+    plate(.038,.0055,.022,0,.0555,.061,dark);for(const x of [-.017,.017])plate(.004,.009,.022,x,.062,.061,dark);
     cylinder.position.set(0,-.002,.018);
     // Radially scalloped longitudinal cylinder wall; chambers and extractor appear on rear face.
     const vertices:number[]=[],indices:number[]=[],n=60,half=.043;
@@ -142,19 +145,28 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     // the hip view reads as a working rifle: selector, magazine release,
     // T-handle, a hand stop ahead of the support hand and a slotted muzzle.
     plate(.004,.009,.032,-.0345,-.011,.07,edge);fastener(-.0345,-.011,.084,.0045);
-    fastener(-.034,-.031,-.035,.0062);
+    // 13.09: on the narrower rifleB receiver the release sits on its side (it stood 1.5 mm off it).
+    fastener(phantom?-.0322:-.034,-.031,-.035,.0062);
     plate(.052,.008,.012,0,.05,.121,edge);plate(.012,.007,.034,0,.049,.1,dark);
     plate(.03,.02,.009,0,-.032,phantom?-.336:-.316,polymer);
     if(!phantom)for(let i=0;i<3;i++)plate(.022,.004,.005,0,.023,-.552-i*.011,rubber);
     plate(.026,.009,.34,0,.048,-.087,dark);
     for(let z=-.225;z<.075;z+=.022)plate(.031,.003,.008,0,.055,z,steel);
     // Open, narrow sight posts align with the real crosshair; no housing crosses the aim ray.
-    for(const z of [-.33,.092])for(const x of [-.035,.035])plate(.0038,.025,.009,x,.1435,z,dark,sights);
+    // 13.06 (M29): rifleB's front frame sits 15 mm further forward so its base clears the support index finger.
+    const front=phantom?-.345:-.33;
+    for(const z of [front,.092])for(const x of [-.035,.035])plate(.0038,.025,.009,x,.1435,z,dark,sights);
     // 12.63: each post now stands on a leg down to the rail / receiver (they
     // floated 8 cm above it). Legs stay at x = ±35 mm, clear of the aim line.
-    for(const z of [-.33,.092])for(const x of [-.035,.035])plate(.0042,.064,.008,x,.078,z,dark,sights);
-    for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,-.33,edge,sights);
-    plate(.066,.003,.009,0,.112,-.33,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
+    // 13.06 (M29): the legs reach the blades (they stopped 21 mm short, so the blades floated).
+    for(const z of [front,.092])for(const x of [-.035,.035])plate(.0042,.085,.008,x,.0885,z,dark,sights);
+    // Each frame stands on a base clamped to the body: the legs sit outside the narrow
+    // handguard (top 31 mm, rifleB 36 mm) and on the receiver edge, so without it they hung in the air.
+    // With its 3.2 mm bevel each base sinks about 0.3 mm into the surface below it.
+    plate(.078,phantom?.0071:.0123,.012,0,phantom?.04245:.03985,front,dark,sights).name='sight base';
+    plate(.078,.001,.012,0,.0486,.092,dark,sights).name='sight base';
+    for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,front,edge,sights);
+    plate(.066,.003,.009,0,.112,front,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
   }
   const arms=createArms(root,id as 'rifleA'|'rifleB'|'sheriff',geometry,material,surfaces);
   const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));

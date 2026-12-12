@@ -22,7 +22,7 @@ describe('Authored viewmodels: proportions, rig safety and resource ownership (C
     if(!(o instanceof Mesh))return;meshCount++;expect(w.geometries.has(o.geometry)).toBe(true);
     for(const m of Array.isArray(o.material)?o.material:[o.material])expect(w.materials.has(m)).toBe(true);
     const positions=o.geometry.getAttribute('position');expect(positions.count).toBeGreaterThan(0);
-    for(const value of positions.array)expect(Number.isFinite(value)).toBe(true);
+    expect(positions.array.every(Number.isFinite)).toBe(true);
     if(o instanceof SkinnedMesh){
      skinnedCount++;expect(o.skeleton.bones.length).toBeGreaterThanOrEqual(13);
      expect(o.geometry.groups).toHaveLength(2);
@@ -124,7 +124,7 @@ describe('Character visual geometry preserves the authoritative hit rig',()=>{
     const combined=new Box3();
     for(let i=0;i<geometries.length;i++){
      const geometry=geometries[i],positions=geometry.getAttribute('position'),colors=geometry.getAttribute('color');expect(colors.count).toBe(positions.count);
-     for(const value of positions.array)expect(Number.isFinite(value)).toBe(true);
+     expect(positions.array.every(Number.isFinite)).toBe(true);
      const transform=target.parts[i].node.matrixWorld.clone().scale(target.parts[i].size);geometry.computeBoundingBox();combined.union(geometry.boundingBox!.clone().applyMatrix4(transform));
     }
     expect(combined.isEmpty()).toBe(false);const size=combined.getSize(new Vector3());expect(size.x).toBeLessThan(.75);expect(size.y).toBeGreaterThan(1);expect(size.y).toBeLessThan(1.95);

@@ -49,7 +49,7 @@ export function PatchNotes(){
      visible.map(entry=><details className={`patch-note${entry.version===latest.version?' patch-note-latest':''}`} key={entry.version} open={entry.version===latest.version||Boolean(query.trim())}>
       <summary>
        <span className="patch-note-heading">
-        <span className="patch-note-meta"><strong>{entry.version}</strong><span>{sizeLabels[patchSize(entry.version)]}</span>{entry.version===latest.version&&<span className="patch-note-badge">최신 업데이트</span>}<time dateTime={entry.date}>{entry.date.replaceAll('-','. ')}</time></span>
+        <span className="patch-note-meta"><strong>{entry.version}</strong><span>{sizeLabels[patchSize(entry.version)]}</span>{entry.formerVersions&&<span className="patch-note-former">{`이전 번호 ${entry.formerVersions[0]}–${entry.formerVersions[entry.formerVersions.length-1]}`}</span>}{entry.version===latest.version&&<span className="patch-note-badge">최신 업데이트</span>}<time dateTime={entry.date}>{entry.date.replaceAll('-','. ')}</time></span>
         <span className="patch-note-title">{entry.title}</span>
         <span className="patch-note-description">{entry.description}</span>
        </span>

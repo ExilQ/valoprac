@@ -1,0 +1,47 @@
+<!doctype html><html><body style="margin:0;overflow:hidden;background:#6b7378"><canvas id="c" style="display:block"></canvas>
+<script type="module">
+import * as T from 'three';
+import {createWeaponView} from '/src/engine/rendering/WeaponView.ts';
+import {createArsenalView} from '/src/engine/rendering/ArsenalView.ts';
+import {createKnifeView} from '/src/engine/rendering/KnifeView.ts';
+import {poseViewmodel,viewmodelVerticalFov} from '/src/engine/rendering/viewmodel.ts';
+import {viewmodelLights} from '/src/engine/rendering/ViewmodelLighting.ts';
+import {ARSENAL_IDS} from '/src/config/arsenal.ts';
+import {SimpleMaterialSwap} from '/src/engine/rendering/SimpleMaterials.ts';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {VIEWMODEL_LIGHTS} from '/src/engine/rendering/ViewmodelLighting.ts';
+const q=new URLSearchParams(location.search),id=q.get('id')||'rifleA',view=q.get('view')||'fp';
+const W=innerWidth,H=innerHeight,c=document.getElementById('c');
+const r=new T.WebGLRenderer({canvas:c,antialias:true});r.setSize(W,H);r.setPixelRatio(1);r.outputColorSpace=T.SRGBColorSpace;
+if(q.get('tm')){r.toneMapping=T.NeutralToneMapping;r.toneMappingExposure=+q.get('tm');}
+const scene=new T.Scene();scene.background=new T.Color(q.get('bg')||'#7a8288');
+const cam=new T.PerspectiveCamera(viewmodelVerticalFov(W/H),W/H,.01,10);scene.add(cam);
+for(const l of viewmodelLights())cam.add(l);if(!q.get('env')&&!q.get('min'))scene.add(new T.HemisphereLight(0xffffff,0x444444,.6));
+const v=id==='knife'?createKnifeView(g=>g,m=>m,undefined,q.get('skin')||'field'):ARSENAL_IDS.includes(id)?createArsenalView(id,g=>g,m=>m):createWeaponView(id,g=>g,m=>m);
+cam.add(v.root);
+const t=+(q.get('t')||0),ads=+(q.get('ads')||0),reload=+(q.get('reload')||0),equip=+(q.get('equip')||1),kick=+(q.get('kick')||0);
+poseViewmodel(id,ads,kick,equip,reload,t,0,0,0,v.root);if(q.get('phase'))v.animateAction?.(+q.get('phase'));if(q.get('bolt'))v.animateBolt?.(+q.get('bolt'));v.animate?.(t,0,reload,kick,ads);
+if(id==='knife'&&(q.get('atk')||q.get('draw')))v.animate(t,0,q.get('atk')?{kind:q.get('atk'),phase:+q.get('ph'),combo:+(q.get('combo')||0)}:null,+(q.get('draw')||0));
+if(q.get('hands'))v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false;});
+if(q.get('hide')){const hs=q.get('hide').split(',');v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&hs.some(h=>(o.name||'?').startsWith(h)||o.parent?.name===h))o.visible=false;});}
+if(q.get('ds'))v.root.traverse(o=>{if(o.isSkinnedMesh)for(const m of [].concat(o.material))m.side=2;});
+if(q.get('game'))v.magazine.position.y=(q.get('game')==='old'?-0.06:v.magazine.position.y)-reload*0.18;
+if(q.get('env')){const pm=new T.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04,.1,100,{size:+(q.get('envs')||64)}).texture;scene.environmentIntensity=+(q.get('envi')||VIEWMODEL_LIGHTS.environment);}
+if(q.get('min'))new SimpleMaterialSwap({metalLift:+(q.get('lift')||0)}).apply([scene],true);
+if(q.get('hemi')){const h=new T.HemisphereLight(0xffffff,+(q.get('ground')||0x6a6a6a),+q.get('hemi'));scene.add(h);}
+if(q.get('fill')){const a=new T.AmbientLight(q.get('fillc')?+q.get('fillc'):0xffffff,+q.get('fill'));cam.add(a);}
+cam.updateMatrixWorld(true);
+if(view!=='fp'){
+ // orbit camera around a weapon-local point
+ const [lx,ly,lz]=(q.get('at')||'0,-.08,.1').split(',').map(Number),[az,el,dist]=(q.get('orbit')||'90,10,.25').split(',').map(Number);
+ const target=v.root.localToWorld(new T.Vector3(lx,ly,lz));
+ const oc=new T.PerspectiveCamera(+(q.get('fov')||35),W/H,.005,10);
+ const a=az*Math.PI/180,e=el*Math.PI/180;const loc=new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)).multiplyScalar(dist);
+ // direction in weapon space
+ const wdir=loc.clone().applyQuaternion(v.root.getWorldQuaternion(new T.Quaternion()));
+ oc.position.copy(target).add(wdir);oc.up.set(0,1,0).applyQuaternion(v.root.getWorldQuaternion(new T.Quaternion()));oc.lookAt(target);
+ const lights=viewmodelLights();for(const l of lights)oc.add(l);scene.add(oc);
+ r.render(scene,oc);
+}else r.render(scene,cam);
+document.title='ready';
+</script></body></html>

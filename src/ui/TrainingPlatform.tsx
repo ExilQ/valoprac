@@ -11,7 +11,7 @@ import type {PracticeMap} from '../engine/types';
 import {trainingMapTitle} from './trainingPresentation';
 import './trainingPlatform.css';
 const ReplayLibrary=lazy(()=>import('./ReplayViewer').then(m=>({default:m.ReplayLibrary})));
-const TABS={warmup:'1분 워밍업',movement:'이동 도구',routes:'전술 경로',drills:'내 드릴',editor:'시나리오 편집',flash:'플래시 회피',replays:'리플레이'} as const;
+const TABS={warmup:'1분 워밍업',movement:'이동 도구',routes:'전술 경로',drills:'내 드릴',editor:'시나리오 편집',flash:'플래시 회피',exposure:'노출 반응',replays:'리플레이'} as const;
 const TOOL_TABS=Object.entries(TABS).map(([id,label])=>({id:id as keyof typeof TABS,label}));
 export function TrainingPlatform(){
  const [tab,setTab]=useState<keyof typeof TABS>(()=>typeof location!=='undefined'&&(/(?:^|[?&#])scenario=/.test(location.search+location.hash))?'editor':typeof location!=='undefined'&&location.hash==='#drills'?'drills':typeof location!=='undefined'&&location.hash==='#routes'?'routes':'warmup'),[draft,setDraft]=useState<ScenarioDefinition|undefined>();
@@ -29,6 +29,7 @@ export function TrainingPlatform(){
   <section id="platform-active-panel" role="tabpanel" tabIndex={0} aria-labelledby={`platform-tab-${tab}`}>
    {tab==='warmup'&&<ExerciseSetup kind="warmup" onStart={(exercise,weapon)=>start({exercise},weapon)}/>}
    {tab==='flash'&&<ExerciseSetup kind="flash" onStart={(exercise,weapon)=>start({exercise},weapon)}/>}
+   {tab==='exposure'&&<ExerciseSetup kind="exposure" onStart={(exercise,weapon)=>start({exercise},weapon)}/>}
    {tab==='routes'&&<ScenarioRoutes history={history} onStart={scenario=>start({scenario})} onEdit={editRoute}/>}
    {tab==='drills'&&<DrillLibrary onStart={scenario=>start({scenario})} onEdit={editRoute}/>}
    {tab==='editor'&&<ScenarioEditor initialScenario={draft} onStart={scenario=>start({scenario})}/>}

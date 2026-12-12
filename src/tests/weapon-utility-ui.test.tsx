@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {WeaponSelection,WeaponSilhouette} from '../ui/WeaponSelection';
 import {useApp} from '../app/store';
-import {WEAPONS,WEAPON_ORDER} from '../config/weapons';
+import {WEAPONS,WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {DEFAULT_SETTINGS} from '../config/settings';
 import type {WeaponId} from '../engine/types';
 
@@ -13,8 +13,8 @@ afterEach(()=>{Object.assign(useApp.getInitialState(),initial);useApp.setState(i
 
 describe('Precision Utility equipment inventory uses actual weapon configuration',()=>{
  for(const id of WEAPON_ORDER)it(`shows ${id} equipment and correct authoritative specifications`,()=>{
-  selected(id);const weapon=WEAPONS[id],html=renderToStaticMarkup(<WeaponSelection/>),sheet=html.slice(html.indexOf('class="weapon-equipment-sheet"'));
-  expect(html.match(/class="weapon-card(?: selected)?"/g)).toHaveLength(4);
+  selected(id);const weapon=ALL_WEAPONS[id],html=renderToStaticMarkup(<WeaponSelection/>),sheet=html.slice(html.indexOf('class="weapon-equipment-sheet"'));
+  expect(html.match(/class="weapon-card(?: selected)?"/g)).toHaveLength(20);
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
   expect(html).toContain(`aria-label="${weapon.name} 선택"`);
   expect(sheet).toContain(`<h2>${weapon.name}</h2>`);
@@ -36,7 +36,7 @@ describe('Precision Utility equipment inventory uses actual weapon configuration
  });
  it('keeps the paused compact inventory focused on the four real choices',()=>{
   selected('operator');const html=renderToStaticMarkup(<WeaponSelection compact/>);
-  for(const id of WEAPON_ORDER)expect(html).toContain(`aria-label="${WEAPONS[id].name} 선택"`);
+  for(const id of WEAPON_ORDER)expect(html).toContain(`aria-label="${ALL_WEAPONS[id].name} 선택"`);
   expect(html).not.toContain('weapon-equipment-sheet');expect(html).not.toContain('weapon-utility-footer');expect(html).toContain('2.5 / 5배');
  });
  it('uses original flat vector silhouettes and Korean interface text without decorative foreign labels',()=>{

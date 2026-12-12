@@ -19,7 +19,7 @@ import type {SimulationOptions} from '../training/platform/SessionOptions';
 import type {MovementAction,MovementActionResult,MovementPracticeSnapshot} from '../training/movementTools/types';
 import type {ExerciseReport} from '../training/exercises/types';
 import type { Mode, Settings, WeaponId, GunId, SessionData, SessionSummary } from './types';
-import {isPrimary,weaponForSlot} from '../config/weapons';
+import {isPrimary,isSidearm,weaponForSlot} from '../config/weapons';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   ghostStatus?:'idle'|'preparing'|'ready'|'failed';
   ghostError?:string;
@@ -60,7 +60,8 @@ export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   spread:number;
   recoil:number;
   grounded:boolean}
-export const INITIAL_TELEMETRY:Telemetry={graphicsReady:false,weapon:'rifleA',reserve:50,ads:false,summary:null,time:0,ammo:25,reloading:null,score:0,shots:0,speed:0,accurate:true,release:null,ready:0,thresholdDelta:null,early:false,hit:'miss',hitAge:100,fps:0,p95:0,calls:0,debt:0,spread:0,recoil:0,grounded:true};
+export const INITIAL_TELEMETRY:Telemetry={graphicsReady:false,weapon:'rifleA',reserve:50,ads:false,summary:null,time:0,ammo:25,reloading:null,score:0,shots:0,speed:0,accurate:true,release:null,
+  ready:0,thresholdDelta:null,early:false,hit:'miss',hitAge:100,fps:0,p95:0,calls:0,debt:0,spread:0,recoil:0,grounded:true};
 /** A still frame is refreshed this often even if nothing reported a change. */
 export const STILL_REFRESH_MS=5000;
 /** HUD telemetry while paused: values only change through explicit actions. */
@@ -81,7 +82,9 @@ export class Runtime {
   private ghostCandidate:{recording:ReplayRecording;startTick:number;endTick:number}|null=null;private ghostCandidateId=-1;
   readonly latency=new InputLatencyProbe();
   /** Weapon that number key 1 returns to: the last primary the player held. */
-  private primary:GunId='rifleA';
+  private primary:GunId='rifleA';private sidearm:GunId='classic';
+  /** B key: the training stage opens its buy menu (pointer lock is already released). */
+  onShop:(()=>void)|null=null;
   simulation:Simulation;renderer:RangeRenderer;input!:BrowserInput;audio=new TrainingAudio();clock=new FixedClock();
   /** 12.56 damage taken, for the HUD's damage effects. */
   readonly damage=new DamageFeed();
@@ -98,11 +101,13 @@ export class Runtime {
   private preview:boolean;
   private disposed=false;
   constructor(host:HTMLElement,mode:Mode,weapon:WeaponId,settings:Settings,preview:boolean,
-    private onTelemetry:(t:Telemetry)=>void,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onFinish:(data:SessionData)=>void,private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={}){
-    this.preview=preview;if(isPrimary(weapon))this.primary=weapon;this.simulation=new Simulation(mode,weapon,settings,options);this.renderer=new RangeRenderer(host,this.simulation,settings);
+    private onTelemetry:(t:Telemetry)=>void,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onFinish:(data:SessionData)=>void,
+      private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={}){
+    this.preview=preview;if(isPrimary(weapon))this.primary=weapon;if(isSidearm(weapon))this.sidearm=weapon;this.simulation=new Simulation(mode,weapon,settings,options);
+      this.renderer=new RangeRenderer(host,this.simulation,settings);
     this.audio.setOcclusionResolver((source,listener)=>!visibleBetween(this.simulation.obstacles,listener,source));
     // Sounds render in a worker while the briefing is open; the map picks the room.
-    if(!preview)this.audio.prefetch(weapon,spaceForMap(this.simulation.practiceMap));this.audio.setSpace(spaceForMap(this.simulation.practiceMap));
+    if(!preview){this.audio.prefetch(weapon,spaceForMap(this.simulation.practiceMap));this.audio.prefetchGun(this.sidearm);}this.audio.setSpace(spaceForMap(this.simulation.practiceMap));
     if(!preview){this.movementReview=new MovementReview();this.renderer.scene.add(this.movementReview.root);}
     this.bindSimulation();
     this.renderer.canvas.addEventListener('webglcontextlost',this.contextLost);
@@ -114,10 +119,8 @@ export class Runtime {
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
     if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
-    this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>this.publishTelemetry(),slot=>{const id=weaponForSlot(slot,this.primary);
-      if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;
-      this.switchWeapon(id);
-      this.onWeapon(id);},action=>{this.performMovementAction(action);});
+    this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{const id=weaponForSlot(slot,
+      this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     if(!this.preview){this.aimCapture=new CombatCapture(this.simulation,()=>this.input.rawMode,this.assessment,()=>this.input.rawConfirmation);this.input.observer=this.aimCapture;}
     if(this.simulation.defenders){this.simulation.defenders.onShot=e=>{if(this.simulation.defenders?.memories[e.bot]?.lastShot!==e)return;// 12.56: every enemy shot is heard (distance, cover and air absorption shape it);
       // only impacts near the player stay limited to observed shots.
@@ -136,13 +139,9 @@ export class Runtime {
     this.simulation.onFootstep=e=>this.audio.footstep(e);
     this.simulation.onLanding=e=>this.audio.landing(e);
     this.simulation.onJump=e=>this.audio.jump(e);
-    this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;
-      this.renderer.addShot(s);
-      this.audio.shot(s);
-      const floor=floorImpactSurface(this.simulation.practiceMap,s,this.simulation.rules);
-      if(floor)this.audio.surfaceImpact(floor,s.impact,s.timestamp);
-      this.aimCapture?.shot(s);};
-    for(const w of Object.values(this.simulation.weapons))w.onAction=action=>this.audio.action(w.profile.id,action);
+    this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addShot(s);this.audio.shot(s);
+      const floor=floorImpactSurface(this.simulation.practiceMap,s,this.simulation.rules);if(floor)this.audio.surfaceImpact(floor,s.impact,s.timestamp);this.aimCapture?.shot(s);};
+    for(const w of Object.values(this.simulation.weapons))w.onAction=action=>this.audio.action(w.profile.id,action,action==='reload'?w.profile.magazine-w.ammo:0);
     this.simulation.onFinish=()=>this.deliverSession();
     this.simulation.onKill=()=>this.audio.kill(this.simulation.time);
     // 12.53 duel: a new round clears decals and bot footstep state.
@@ -233,6 +232,17 @@ export class Runtime {
   restartExercise():boolean {
     const old=this.simulation;
     if(this.disposed||this.preview||!old.options.exercise||!old.completed||!this.finishNotified)return false;
+    return this.rebuildSession();
+  }
+  /** ESC menu "restart": the current attempt is discarded (nothing is saved)
+   * and the same course starts again with the equipped weapon. */
+  restartSession():boolean {
+    if(this.disposed||this.preview)return false;
+    if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();
+    return this.rebuildSession();
+  }
+  private rebuildSession():boolean {
+    const old=this.simulation;
     let next:Simulation;
     try{next=new Simulation(old.mode,old.weaponId,old.settings,old.options);}catch(error){this.onError(error instanceof Error?error.message:'훈련을 다시 준비하지 못했습니다.');return false;}
     if(next.practiceMap!==old.practiceMap||next.targets.length!==old.targets.length||next.targets.some((target,i)=>target.parts.length!==old.targets[i].parts.length))return false;
@@ -293,7 +303,8 @@ export class Runtime {
     // 12.39: a still view (paused, briefing, menu preview) redraws only when
     // something changed, plus once a second; a running session keeps its cadence.
     const still=!this.simulation.running;
-    if(this.renderer.preparationReady&&(still?this.renderer.drawRequested||!this.lastDraw||now-this.lastDraw>=STILL_REFRESH_MS:this.cadence.shouldDraw(now,this.renderer.effectiveFrameLimit??this.simulation.settings.frameLimit))){
+    if(this.renderer.preparationReady&&(still?this.renderer.drawRequested||!this.lastDraw||now-this.lastDraw>=STILL_REFRESH_MS:this.cadence.shouldDraw(now,
+      this.renderer.effectiveFrameLimit??this.simulation.settings.frameLimit))){
       // Frame-time statistics describe running frames only; a still refresh is not a frame rate.
       if(!still&&this.wasStill){this.lastDraw=0;this.wasStill=false;}
       const drawElapsed=this.lastDraw?(now-this.lastDraw)/1000:elapsed;this.lastDraw=now;
@@ -349,18 +360,23 @@ export class Runtime {
     const ready=s.weaponId==='operator'?(!s.ads||movementReady===null?null:Math.max(movementReady,w.scopeReadyAt-s.time,.225-(s.time-s.movement.landedAt),0)):movementReady;
     const last=s.shots[s.shots.length-1];
     this.movementVisual=s.settings.movementTools?.enabled?s.movementPractice.snapshot():null;
-    this.onTelemetry({ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,scopeAmount:s.weaponId==='operator'?w.scopeAmount:0,operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),duel:s.duel?.live(s.time),health:s.defenders?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,fps:average?1000/average:0,p95:times[Math.floor(times.length*0.95)]??0,calls:this.renderer.calls,debt:this.clock.deferredTicks,spread:w.spread.total,recoil:w.recoil.pitch,grounded:s.movement.grounded});
+    this.onTelemetry({ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
+      replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
+        scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope?s.adsAmount:0,operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
+          duel:s.duel?.live(s.time),health:s.defenders?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
+            reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
+              accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,
+                release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,
+                  fps:average?1000/average:0,p95:times[Math.floor(times.length*0.95)]??0,calls:this.renderer.calls,debt:this.clock.deferredTicks,spread:w.spread.total,recoil:w.recoil.pitch,
+                    grounded:s.movement.grounded});
   }
   /** Weapon swaps keep held movement keys; only trigger/aim intent is released. */
-  switchWeapon(id:WeaponId){if(isPrimary(id))this.primary=id;
-    if(id===this.simulation.weaponId){this.publishTelemetry();
-    return;}
-    this.input.releaseCombat();
-    this.audio.selectWeapon(id);
-    this.simulation.switchWeapon(id);
-    this.renderer.refreshKnifeSkin();
-    this.publishTelemetry();}
-  setPrimary(id:GunId){if(isPrimary(id))this.primary=id;}
+  switchWeapon(id:WeaponId){if(isPrimary(id))this.primary=id;if(isSidearm(id))this.sidearm=id;if(id!=='knife'&&!this.preview)this.audio.prefetchGun(id);
+    if(id===this.simulation.weaponId){this.publishTelemetry();return;}this.input.releaseCombat();this.audio.selectWeapon(id);this.simulation.switchWeapon(id);this.renderer.refreshKnifeSkin();
+      this.publishTelemetry();}
+  setPrimary(id:GunId){if(isPrimary(id)){this.primary=id;if(!this.preview)this.audio.prefetchGun(id);}}
+  setSidearm(id:GunId){if(isSidearm(id)){this.sidearm=id;if(!this.preview)this.audio.prefetchGun(id);}}
+  get sidearmWeapon(){return this.sidearm;}
   get primaryWeapon(){return this.primary;}
   configure(settings:Settings){
     const before=this.simulation.settings;

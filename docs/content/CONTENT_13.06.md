@@ -1,0 +1,378 @@
+# Content rounds (13.06)
+
+Loop: improve or add one piece of training content per round (modes, one-minute tasks,
+tactical routes, map courses, duel). Each round is measured in tests and checked in live play
+(headed Chromium under Xvfb), gets a regression test `src/tests/<topic>-1306.test.ts`, passes
+`pnpm build`, and is recorded here. HUD and menu restyling is out of scope; designs and names
+stay original.
+
+## Inventory (start of the loop)
+- Modes: free range, headshot precision, braking, spray control, moving-target tracking.
+- One-minute tasks (Tools): warm-up (crossing target), flash avoidance (turn away on cue).
+- Tactical routes: 7 (long lane, close corner, off-angle, vertical, sequential, sniper jamb,
+  ramp approach); scenario editor and personal drills.
+- Maps: basic range, tactical peeking lab (8 bays), 6 focused tactical maps, 12 course maps.
+- 1v1 bot duel with movement styles and four skill levels; movement tools; replays.
+
+## C1 — One-minute exposure reaction task
+
+Added: a third one-minute task. A still target shows at a new spot in the lane
+(x −7…7 m, z −12…−23 m, at least 2.5 m from the previous spot) for an exposure window
+(0.4–1.6 s, default 0.9 s) and hides unless it is eliminated. Score is eliminations; the result
+shows eliminations out of appearances, mean and fastest kill time and accuracy. It runs on the
+common fixed-step simulation and replay; its extra state enters the replay checksum only for this
+task, so warm-up and flash replays and personal bests are unchanged (`exercises-1.0.0`).
+
+Checked: 60 s passive run (one target at a time, still, inside the lane, hidden after the window
+to the tick, every appearance moves ≥ 2.5 m); scripted 0.3 s reaction run (score equals
+eliminations, mean kill time 0.3–0.4 s, all headshots, replay verifies). Live play: Tools →
+Exposure reaction → start shows targets appearing and hiding at different spots. The live check
+found the ready screen showing the flash briefing for the new task; fixed.
+
+Test: `exercise-exposure-1306`.
+
+## C2 — Moving targets that stood still
+
+Checked: the tracking mode's movement patterns, 60 s each in the simulation (four targets):
+share of time standing still, direction changes per minute, speed, lateral range.
+
+Found: with the default horizontal strafe, targets stood still 84–90 % of the time (short strafe
+95 %, stop-and-go up to 97 %) and changed direction 0–14 times a minute. A target that overshot its
+strafe span while braking (about 0.3 m) turned back, and the span test (its velocity along its own
+direction) was then true again, so it flipped every tick and stayed pinned just outside the span.
+The same target code runs the free range's moving targets.
+
+Fixed: from field-agent-6 (13.06, unreleased) a target outside its span turns only while it heads
+away from its anchor. Replays recorded on field-agent-5 and earlier keep the old test and verify.
+
+Result: every pattern now moves 94–100 % of the time with 58–118 direction changes a minute
+(stop-and-go 5–6 % still by design, crouch 21–25 % crouched). Live play (tracking mode, four frames
+0.7 s apart) shows all four targets moving.
+
+Test: `tracking-span-return-1306` (nine patterns, and the field-agent-5 case).
+
+## C3 — Distinct strafe shapes
+
+Checked: the tracking mode's horizontal patterns (수평 스트레이핑 'strafe', 긴 스트레이프 'long',
+와이드 스윙 'wide'), 60 s each in the simulation: mean run between turns, reach from the anchor,
+turns per minute, holds.
+
+Found: 'long' and 'wide' shared one span (3.1 m) and one timer, so they produced the same motion
+to the last digit (6.2 m runs, 3.4 m reach, 61 turns a minute); 'strafe' differed only slightly
+(4.3 m runs, 2.7 m reach). The menu offers three names for what plays as one pattern.
+
+Fixed: from field-agent-6 (13.06, unreleased) a long strafe gets a 2.4–3.4 s timer, so it runs
+edge to edge of its 3.1 m span without holding. A wide swing reaches 4.2 m and, on reaching
+the edge, holds for 0.2–0.34 s before swinging back. 'strafe' is unchanged. The hold time is
+a target field set only on field-agent-6, so it is in the checksum only for those replays.
+Replays recorded on field-agent-5 and earlier keep the shared motion and verify; the golden
+checksums are unchanged.
+
+Result: strafe 4.3 m runs / 2.7 m reach / 65 turns a minute; long 6.7 m / 3.4 m / 43; wide
+9.1 m / 4.7 m / 30, with a 0.16 s hold at each edge (7 % still). Live play in the tracking mode
+(wide swing, six frames 0.45 s apart) shows the four targets swinging across the lane and staying
+visible.
+
+Test: `tracking-strafe-shapes-1306` (the three shapes differ; field-agent-5 keeps long = wide).
+`tracking-span-return-1306` allows a wide swing 25 turns a minute (others 40), and the
+locomotion test in `tactical-overhaul` allows it 5 m and counts a turn across a stop.
+
+## C4 — One-minute task scores in the history
+
+Checked: where finished one-minute tasks go. They are saved as free-practice sessions (mode
+'free' with the task in the session options). The history screen has one trend, headshot
+accuracy per mode, so the tasks' scores (eliminations, successful avoidances) had no trend at
+all, and each task's headshot accuracy was mixed into the free-practice trend. Only the
+personal best was kept.
+
+Added: a "1분 과제 점수 추이" (one-minute task score trend) chart in the history, one task at a
+time (warm-up, flash, exposure): the last 14 completed runs of the current task version, oldest
+first, with the task's score label. Runs stopped early are left out. The mode trends now leave
+the tasks out. English catalog entries for the new strings.
+
+Result: live play: two 60 s exposure runs in the browser, then the statistics page shows both
+points under 노출 반응 훈련, and an empty-state note under flash.
+
+Test: `exercise-trend-1306` (selection and order, the free-practice trend without tasks, the
+chart on the rendered history screen).
+
+## C5 — Mixed movement segments
+- Checked: mean run length per sub-pattern in the mixed tracking pattern (복합) over 60 s at 120 Hz,
+  against each pattern on its own; live mixed tracking run (Xvfb, headed Chromium).
+- Found: mixed used a 2.4 m span for every sub-pattern and re-rolled the sub-pattern at every turn,
+  so every segment ran about 4 m (short 4.1, long 4.0, wide 4.0, reactive 4.2). On their own: short
+  2.05, long 6.7, wide 9.1 m. The mix lost its variety.
+- Changed (field-agent-6 only; earlier replays keep the old motion):
+  - each sub-pattern uses its own span and is kept for two turns;
+  - a new sub-pattern swings around where the target is, kept within a wide swing's reach (4.2 m)
+    of the anchor, so a short segment stays short wherever it starts.
+- Result: short 2.0, reactive 3.4, stop-go 3.7, crouch 3.8, long 5.9, wide 6.8 m; reach 4.7 m
+  (the same as the wide pattern on its own).
+- Test: tracking-mixed-segments-1306 (fails on the old code: short segments 4.1 m). The
+  tactical-overhaul position bound for mixed now matches wide's.
+
+## C6 — Exposure task distance bands
+- Checked: where the one-minute exposure task shows its targets (60 s runs in the simulation) and how the
+  score trend groups runs; live runs of the new close and long bands (Xvfb, headed Chromium).
+- Found: every target showed 17–28 m away, with no way to train close or long range. The score trend
+  (C4) also mixed runs with different exposure times, so scores from easier and harder settings sat
+  on one line.
+- Added:
+  - a target distance option: close 8–15 m (narrower lane, ±4 m), standard 17–28 m (the original lane),
+    long 26–32 m (the free range's limit, ±8 m);
+  - the standard band is stored without a key, so earlier runs keep their options, personal bests and
+    replay checks, and an explicit standard band draws the same targets;
+  - the score trend follows the settings of the newest run and leaves out runs with other settings.
+- Result: mean target range 11.6 m close, 22.6 m standard, 29.2 m long (one seeded 60 s run each); live runs
+  showed a large near target in the close band and a small far target in the long band.
+- Test: exercise-exposure-distance-1306 (fails on the old code).
+
+## C7 — Warm-up crossing distance
+- Checked: the warm-up's crossing lane in 60 s passive runs (lane z, range and widest bearing of the
+  target); live runs of the close and long lanes (Xvfb, headed Chromium).
+- Found: the warm-up target always crossed 20 m away.
+- Added:
+  - a target distance option for the warm-up: close 10 m, standard 20 m, long 30 m;
+  - the crossing keeps its width and speed in metres, so the near lane sweeps a wider, faster angle and
+    the far lane gives a smaller target;
+  - the standard lane is stored without a key, so earlier runs, personal bests and replay checks are
+    unchanged, and the score trend (C6) keeps each lane's runs apart.
+- Result: every target crosses in the chosen lane (mean range under 11 m close, over 19 m standard, over
+  29 m long); the close lane reaches over 1.8 times the standard lane's bearing. Live runs showed a large
+  near target in the close lane and a small far one in the long lane.
+- Test: exercise-warmup-distance-1306 (fails on the old code).
+
+## C8 — One-minute task target size
+- Checked: the scale of the active target in 60 s passive warm-up and exposure runs, and its height found by
+  casting rays at the target (hitboxes, not only the model); live runs of a large exposure target and a
+  small warm-up target (Xvfb, headed Chromium).
+- Found: both tasks always used the standard size; the free range's target size setting (0.5–2×) does not
+  reach them.
+- Added:
+  - a target size option for the warm-up and the exposure task: small 0.7×, standard 1×, large 1.4×. Body
+    and hitboxes scale together;
+  - the standard size is stored without a key, like the distance options, so earlier runs, personal bests
+    and replay checks are unchanged, and the score trend keeps each size apart. The flash task rejects it.
+- Result: every shown target has the chosen scale; the measured target height is 0.7× and 1.4× the standard
+  height in both tasks.
+- Test: exercise-target-size-1306 (fails on the old code).
+
+## C9 — Tactical routes on the last two focused maps
+- Checked: which focused maps the tactical routes use (long, garage, site, tower and the peeking lab;
+  none on the vertical crossing or the split-level site); defender anchors and head heights on both;
+  the route list, plan, start and first contact in live play (Xvfb, headed Chromium).
+- Added:
+  - Low room, then the upper ramp (vertical crossing): clear the floor-level rifle angle, return to the
+    corridor and climb the center ramp to the 2.4 m operator angle. Advanced, two defenders.
+  - Two rooms at different heights (split-level site): the floor-level angle, then the 1.2 m upper room
+    up its ramp. Normal, two defenders.
+  Both pass the shared route checks (no threat at spawn, one defender exposed at a time, both revealed,
+  walked to the end by the movement controller, replayed through the common authority).
+- Found in live play: the in-game angle summary showed the map's three angles on every focused-map
+  route, though a route has one or two defenders ("3 defence angles" on the one-defender long lane).
+  Fixed: a route counts its own defenders; free play keeps the map's count.
+- Result: all six focused maps have a route (9 routes). Live play: both routes start in the right map,
+  the plan shows the two-room path, the low defender engages first, and the summary reads 2 angles
+  (long lane: 1).
+- Test: tactical-route-maps-1306 (fails on the old code).
+
+## C10 — Side cue for the flash task
+- Checked: where the flash cue comes from (always 6 m straight along the current view, so every cue
+  is avoided with the same turn in either direction); the setup, banner and result in live play.
+  Also measured course-map routes: from the spawn, only 9 of the 13 courses have a valid two-sector
+  path, 80–180 m long, and courses with raised sectors fail the wall/height checks. The course mode
+  already walks every sector, so no course routes were added.
+- Added: a cue direction setting (front, side). A side cue appears 60° left or right at eye height, its
+  sound comes from that side, the banner names the side and the way to turn, and the turn is measured
+  away from the cue, so turning towards it never counts. The front cue is stored without the new key and
+  draws nothing new from the random stream, so earlier runs, records and replays are unchanged.
+- Found in live play: at the lowest threshold (60°) a side cue counted as avoided with no turn. Fixed:
+  a side cue needs a threshold of at least 80° (a 20° turn away); the slider and validation follow.
+- Result: live play shows "Cue on the right · Turn left" and "From the cue 60°"; a turn away clears the
+  cue and scores, a turn towards it does not. Seeded runs: 45° away succeeds on every cue (both sides
+  appear), 110° towards fails every cue, and the side run replays through the common authority.
+- Test: flash-side-cue-1306 (fails on the old code).
+
+## C11 — Flash cues above the view and in mixed directions
+- Checked: after C10 every cue still came from eye height, and one task always used one direction, so
+  the turn could be planned before the cue.
+- Added: two cue directions. Above: the cue appears 40° over the view (at most 85° up); looking down or
+  aside counts, looking up does not. Mixed: each cue is drawn at random, front a quarter of the time,
+  left or right half, above a quarter. Each direction's lowest threshold is 20° beyond where its cue starts
+  (front and above 60°, side and mixed 80°); the slider follows. The front task is unchanged.
+- Result: seeded runs score on every above cue with a 30° look down and none with a look up or no turn;
+  mixed runs show all four placements, score on every cue turned away from and none turned towards, and
+  replay through the common authority. Live play shows "Cue above · Turn down or aside", the angle
+  growing from 40° as the view drops, and mixed runs alternating above, side and front cues.
+- Test: flash-cue-directions-1306 (fails on the old code).
+
+## C12 — Wide spread for the exposure task
+- Checked: the bearing of every exposure target from the start view over 60 s in all three distance bands
+  (40 targets each), and the angle between consecutive targets; a live wide run (Xvfb, headed Chromium).
+- Found: every target stood within 23 degrees of the start view (median 8–11 degrees, mean jump 12–19,
+  close/standard/long), so the task never asked for a large flick; the lane rectangles cannot reach wider
+  angles inside the range's walls at their distances.
+- Added:
+  - a target spread option: lane (the original placement) or wide. Wide shows targets up to 60 degrees
+    either side, 7–10 m from the start, each at least 30 degrees from the last (one draw for the bearing
+    from the allowed stretches, one for the distance), turned to face the player as it appears;
+  - the wide arc has its own distance, so it takes no distance band (validation rejects the pair and the
+    setup hides the distance select); the lane is stored without a key, so earlier runs, bests, trends and
+    replay checks are unchanged. Only a wide run adds its last bearing to the integrity state.
+- Result: wide runs: 40 targets, largest bearing 59.4 degrees, median 30.9, mean jump 60.8. Live: targets
+  appear at the screen edge and near the centre, the distance select is hidden, and the results screen
+  shows 0/40 for an idle run.
+- Test: exercise-exposure-spread-1306 (fails on the old code).
+
+## C13 — Close duel room
+- Checked: where every duel contact begins, with a scripted player that peeks and fires for 90 s per weapon
+  (rifleA, Sheriff, operator); start visibility and the peek lines from each side (eye-to-eye rays over
+  ±3 m offsets); live play of both arenas (Xvfb, headed Chromium).
+- Found: the duel had one arena, and every contact began 17.6–18.6 m away (47 contacts with rifleA and the
+  Sheriff, 44 with the operator), so the duel trained a single range.
+- Added:
+  - Close duel room (`duel-close`): the first arena's mirrored start behind a central pillar at half the
+    depth, with its own cover and palette. Both sides start hidden; a 1–2 m step from either side opens
+    the line;
+  - an arena select in the duel setup (each arena with its fight range). The choice stays local until the
+    duel starts, so other modes keep their map; the arena last played stays selected.
+- Result: close-room contacts begin 9.6–10.7 m away (59 contacts, 26 rounds with rifleA); the scripted
+  player wins 23 of 26 there against 27 of 28 in the first arena. Live: the select lists both arenas, the
+  round starts behind cover, and on a 1.3 s peek the bot steps out about 10 m away.
+- Test: duel-arenas-1306 (fails on the old code); duel-feel-1253 now expects both arenas. The Unreal map
+  export was regenerated (29 maps).
+
+## C14 — Warm-up target speed
+- Checked: the warm-up crossing's top speed, time per crossing and crossings per minute over passive 60 s
+  runs (seeds 1, 7, 42); the setup and a full fast run in live play (Xvfb, headed Chromium).
+- Found: every crossing ran at 0.7 of the run speed (3.78 m/s top speed, 1.57 s a crossing, 29 crossings a
+  minute), so the warm-up never trained a full-speed strafe or a slow, readable one.
+- Added: a target speed select in the warm-up setup: slow (0.45 of the run speed, 2.4 m/s), standard and
+  fast (the full 5.4 m/s run speed). Standard is stored without a key, so earlier runs keep their options,
+  personal bests and replay checks; each speed has its own personal best and score trend.
+- Result: slow 2.43 m/s, 2.37–2.47 s a crossing, 20–21 crossings; standard unchanged (3.78 m/s, 1.57 s,
+  29); fast 5.40 m/s, 1.15–1.17 s, 36. Live: the select lists the three speeds, and a passive fast run
+  ended with 36 targets passed.
+- Test: exercise-warmup-pace-1306 (fails on the old code).
+
+## C15 — Stopping crossing for the warm-up
+- Checked: per crossing, the time the target stands still (speed under 0.05 m/s), where it stops and any
+  reversal, over passive 60 s runs at each pace (seeds 1, 7, 42); the setup and a full run in live play
+  (Xvfb, headed Chromium).
+- Found: every crossing ran straight across without slowing (0 s still on every crossing), so the warm-up
+  never trained the shot at a target that brakes to shoot.
+- Added: a target motion select: straight (as before) or stop once. A stopping crossing brakes at a point
+  drawn within 1.2 m of the lane's middle, holds 0.35–0.6 s, and runs on in the same direction (through the
+  target's own hold, so it decelerates and re-accelerates with the movement model). Straight runs are stored
+  without a key and draw no extra random numbers, so earlier runs, personal bests and replays are unchanged;
+  the stop has its own personal best and score trend.
+- Result: every crossing but the one cut by the minute's end stops once, with no reversal; still time
+  0.18–0.51 s (braking is part of the hold), stop points within ±1.7 m. A minute holds 18 crossings at the
+  slow pace (2.85 s each), 23–24 at standard (2.0–2.1 s) and 28–29 fast (1.6 s). Live: the select lists both
+  motions, the target holds left of the middle and runs on, and a passive run ends with 23 passed.
+- Test: exercise-warmup-stop-1306 (fails on the old code).
+
+## C16 — Duel bots commit to a narrow held angle
+- Checked: duel rounds, contacts and the bot's first shot over 45–60 s against a scripted player that holds
+  an angle 1.6 m to one side of spawn, at the spawn and 1.6 m to the other side, reacting 0.3 s after the
+  bot's head appears, at beginner and expert in both arenas; live play in the close room (Xvfb, headed Chromium).
+- Found: once a bot had seen the player it crossed the sight line again and again at 1.7–3.9 m/s and never
+  stopped on it. Against the narrow angle the close room ended no round in a minute at any skill (16–21
+  contacts of 0.13–0.15 s, the bot never fired) and the original arena none at expert (28 contacts). A
+  style whose peek is shorter than its cover distance (cover can be 2 m away) also stopped short of the
+  angle it holds.
+- Fixed (field-agent-7; field-agent-6 and earlier replays keep the old movement and checksum): a bot that
+  lost sight of the player brakes to a stop on the line where it last saw them, once per sighting, and holds
+  0.45 s beyond its stop window; a full peek runs at least 0.3 m past the held angle. The new state is unset
+  on earlier versions, so their checksums are unchanged (pinned).
+- Result: against the narrow angle 16–18 rounds a minute in both arenas; the expert now wins 4–9 of them
+  (first shot 0.09–0.11 s after contact), the beginner 3–5. Live: holding the angle without firing, the
+  bot stopped in view and won the round (health 70, 30, 0), and round 2 started.
+- Test: duel-line-hold-1306 (fails on the old code).
+
+## C17 — Flash cues from below
+- Checked: where a cue 40° under the view would sit at the 6 m cue distance, from a level view and a raised
+  one; 60 s runs turning up, turning down and not turning; the setup, the cue text and a full run in live
+  play (Xvfb, headed Chromium).
+- Found: the flash task had no cue from below. At 6 m a cue 40° under a level view sits 3.9 m below the eye,
+  2.3 m under the floor.
+- Added: a below direction (40° under the view, threshold at least 60°). A below cue that would sit lower than
+  0.3 m over the player's feet is brought in until it does: 2.08 m away from a level view (1.64 m eye height);
+  from a view raised enough it keeps the full 6 m. The mixed setting is unchanged (front, side, above), so
+  earlier mixed runs and replays keep their cues.
+- Result: every below cue starts 40° from the view and 0.3 m over the floor; turning up 30° scores every cue,
+  turning down or not at all scores none, and the run replays. Live: the select lists "아래쪽 · 40°", cues read
+  "아래쪽 신호 · 위나 옆으로 돌리세요" with 40° from the cue, and the minute completes.
+- Test: flash-below-cue-1306 (fails on the old code); flash-cue-directions-1306 now accepts the direction.
+
+## C18 — Reversing crossing for the warm-up
+- Checked: crossings in 60 s runs at each pace for straight, stopping and reversing motion; where each crossing
+  turns and how far it runs back; the setup and a full minute in live play (Xvfb, headed Chromium).
+- Found: the warm-up target always ran one way across (straight, or with one stop since C15), so the task never
+  trained a target that counter-strafes. Live play of the first build also found that the setup passed only the
+  stop motion on to the run, so a newly listed motion would have been dropped silently (28 crossings, a straight run).
+- Added: a reversing motion. Each crossing turns once at a drawn point within 1 m of the lane's middle, runs back
+  0.6-1 m past it, turns again and runs on across. The draws happen only for reversing runs, so straight and
+  stopping runs, personal bests and replays are unchanged. The setup now passes every non-straight motion.
+- Result: every crossing turns back exactly twice in velocity and ends on the far side; 16 / 21 / 25 crossings a
+  minute at slow / standard / fast (20 / 29 / 36 straight), each lasting 3.4 / 2.4 / 2.0 s; the run with a firing
+  player replays. Live: the select lists "중간에 한 번 되돌아감 · 0.6–1m", the target visibly doubles back, and the
+  minute ends with 21 crossings, matching the simulation.
+- Test: exercise-warmup-reverse-1306 (fails on the old code, including the setup check).
+
+## C19 — Duel bots clear a silent player's side
+- Checked: rounds and the longest stretch without a round in 90 s duels with a scripted player who stands 0, 0.6,
+  -0.8 or 1.2 m off the spawn line (off the bot's held angle) or -1.6 m (on it), in both arenas at beginner and
+  expert; traces of the bot's position and peek phase; a minute standing still at the spawn in live play (Xvfb,
+  headed Chromium) in both arenas.
+- Found: a bot only ever peeked its own held angle. Against a player off that angle it won the first two rounds
+  and then peeked an empty angle for the rest of the run: 2 rounds in 90 s, 76-85 s without a round.
+- Added (field-agent-8, duels only): each full peek that finds no one reaches 0.8 m further across, up to 4 m more.
+  A bot that finds the player on that far line fights round it (a narrow 0.4 m strafe, no forward push) instead of
+  round its old angle; a sighting on the held angle resets the reach. A first build that also walked the bot back
+  to its starting depth after a fight cost on-angle rounds (26 to 16-22 in 90 s) and was dropped. field-agent-7
+  replays keep their bot behaviour and checksum.
+- Result: off the held angle 3-7 rounds in 90 s with the longest gap 18-55 s (was 2 rounds, 76-85 s); on the held
+  angle 26-28 rounds, the longest gap 5-10 s, as before. Live: standing still at the spawn the bot found the player
+  three times in a minute in each arena.
+- Test: duel-clearing-1306 (fails on the old code); version pins moved to field-agent-8.
+
+## C20 — Chained crossing for the warm-up
+- Checked: crossings, velocity turns and standing pauses (under 0.05 m/s for at least 0.12 s) in 60 s runs for every
+  motion at each pace and over twelve seeds; the setup and a full minute in live play (Xvfb, headed Chromium).
+- Found: each warm-up crossing changed at most once (one stop or one turn back), so the task never trained a target
+  that strings changes together the way a strafing opponent does.
+- Added: a chained motion. Each crossing stops once on the half it started from (0.2-1.1 m from the middle, the stop
+  motion's hold), turns back on the far half (0.2-1.1 m from the middle, 0.6-1 m back), settles where the step back
+  ends (0.35-0.55 s including braking) and runs on across. A first build settled for 0.2-0.4 s, which braking from the
+  step back used up on some crossings (no visible pause), so the settle was lengthened. Draws happen only for chained
+  runs, so the other motions, personal bests and replays are unchanged.
+- Result: every chained crossing turns twice and stands still twice (stop 0.17-0.47 s, settle 0.18-0.46 s) and ends on
+  the far side; 13 / 17 / 19 crossings a minute at slow / standard / fast (16 / 21 / 25 reversing), 16-17 over twelve
+  seeds at standard; the run with a firing player replays. Live: the select lists "멈춤 → 되돌아감 → 잠깐 정지 연속",
+  the target visibly stops, doubles back and settles, and the minute ends with 15 completed crossings.
+- Test: exercise-warmup-chain-1306 (fails on the old code); exercise-warmup-reverse-1306 now lists four motions.
+
+## C21 — Mixed crossings for the warm-up
+- Checked: each crossing classified by its velocity turns and standing pauses over twelve seeds at each pace; the 60 s
+  checksums of the existing motions before and after the change; the setup and a full minute in live play (Xvfb,
+  headed Chromium).
+- Found: a warm-up run used one motion for the whole minute, so after the first crossing the player knew what every
+  target would do.
+- Added: a mixed motion that draws each crossing's motion (straight, stop, turn back or chain) with equal chances. A
+  crossing now starts with no pending stop or turn (a target shot early used to leave one, which only a mixed run could
+  meet). The draw happens only for mixed runs; straight, stop, reverse and chain runs keep their 60 s checksums.
+- Result: every mixed crossing is exactly one of the four motions; over twelve seeds 182 / 245 / 292 crossings at
+  slow / standard / fast split 19-31 % to each; 15-17 / 20-23 / 24-27 crossings a minute; the run with a firing player
+  replays. Live: the select lists "섞어서 · 매번 위 네 가지 중 하나" and the minute ends with 20 completed crossings.
+- Test: exercise-warmup-mixed-1306 (fails on the old code; pins the other motions' checksums).
+
+## Open
+- Duel movement styles are labelled with real players' names; original labels would be safer
+  (owner decision).
+- The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
+- The one-minute tasks run only in the free range; none uses a focused map's angles.
+- The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
+  not the order inside a chain).
+- Duel bots now widen their peek to find a silent player (C19) but never advance on one; a gap of 40-55 s
+  can still pass in some arena and offset pairs before the widened peek reaches the player.

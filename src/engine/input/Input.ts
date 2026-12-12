@@ -1,22 +1,15 @@
 import {movementActionForKey,type MovementAction,type MovementActionResult} from '../../training/movementTools/types';
 import { emptyInput, type WeaponId } from '../types';
+import {ALL_WEAPONS} from '../../config/weapons';
 const SLOT_KEYS=['Digit1','Digit2','Digit3'];
 import type { Settings } from '../types';
 import {InputDiagnostics} from './InputDiagnostics';
 import {monotonicEventTime} from './sensitivity';
 import {InputCommandBuffer} from './InputCommandBuffer';
-export interface InputTarget {readonly time?:number;
-  readonly yaw?:number;
-  readonly weaponId?:WeaponId;
-  settings:Settings;
-  running:boolean;
-  look:(dx:number,dy:number)=>void;
-  readonly viewYaw:number;
-  readonly viewPitch:number;
-  captureFireView?:(stamp:number)=>void;
-  clearFireView?:()=>void;
-  clearMovementInput?:()=>void;
-  trainingAction?:(action:MovementAction)=>MovementActionResult;}
+/** 13.01: Classic (3-pellet shot) and Bucky (air burst) fire on right-click instead of aiming. */
+const hasAltShot=(id:WeaponId|undefined)=>{const kind=id&&id!=='knife'?ALL_WEAPONS[id].alt?.kind:undefined;return kind==='pellets'||kind==='airburst';};
+export interface InputTarget {readonly time?:number;readonly yaw?:number;readonly weaponId?:WeaponId;settings:Settings;running:boolean;look:(dx:number,dy:number)=>void;readonly viewYaw:number;
+  readonly viewPitch:number;captureFireView?:(stamp:number)=>void;clearFireView?:()=>void;clearMovementInput?:()=>void;trainingAction?:(action:MovementAction)=>MovementActionResult;}
 export interface InputObserver {sample:(kind:0|1,dx:number,dy:number,stamp:number,received:number,beforeYaw:number,beforePitch:number)=>void;}
 export class BrowserInput {
   readonly movementCommands=new InputCommandBuffer();private movementWall=0;private movementSimulation=0;private movementClock=false;private lastWheelAt=-Infinity;
@@ -35,7 +28,8 @@ export class BrowserInput {
   private crouchToggle=false;
   private captureElement:HTMLElement|null=null;
   rawMode:'requested'|'fallback'|'unknown'='unknown';observer:InputObserver|null=null;
-  constructor(private canvas:HTMLCanvasElement,private simulation:InputTarget,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onWeapons:()=>void=()=>{},private onSlot:(slot:1|2|3)=>void=()=>{},private onTrainingAction?:(action:MovementAction)=>void){
+  constructor(private canvas:HTMLCanvasElement,private simulation:InputTarget,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onWeapons:()=>void=()=>{},
+    private onSlot:(slot:1|2|3)=>void=()=>{},private onTrainingAction?:(action:MovementAction)=>void){
     document.addEventListener('fullscreenchange',this.fullscreenChange);document.addEventListener('keydown',this.keyDown);document.addEventListener('keyup',this.keyUp);
     document.addEventListener('wheel',this.wheel,{passive:false});
     document.addEventListener('mousemove',this.move);
@@ -93,7 +87,8 @@ export class BrowserInput {
     return this.state;
   }
   private recordAxes(event:Event){const now=performance.now();
-    this.movementCommands.setAxes(monotonicEventTime(event.timeStamp,now)/1000,{forward:this.state.forward,strafe:this.state.strafe,walk:this.state.walk,crouch:this.state.crouch,jumpHeld:!!this.state.jumpHeld,yaw:this.simulation.yaw??this.simulation.viewYaw});}
+    this.movementCommands.setAxes(monotonicEventTime(event.timeStamp,now)/1000,{forward:this.state.forward,strafe:this.state.strafe,walk:this.state.walk,crouch:this.state.crouch,
+      jumpHeld:!!this.state.jumpHeld,yaw:this.simulation.yaw??this.simulation.viewYaw});}
   reset(){this.movementCommands.reset(performance.now()/1000,this.simulation.yaw??this.simulation.viewYaw);
     this.movementClock=false;
     this.lastWheelAt=-Infinity;
@@ -154,37 +149,22 @@ export class BrowserInput {
   private isCrouch(code:string){const b=this.simulation.settings.bindings;
     return code===b.crouch||code==='ControlLeft'||code==='ControlRight'||code==='KeyC'&&!Object.entries(b).some(([a,c])=>a!=='crouch'&&c==='KeyC');}
   private held(code:string){return this.keys.has(code)||code.endsWith('Left')&&this.keys.has(code.replace('Left','Right'))||code.endsWith('Right')&&this.keys.has(code.replace('Right','Left'));}
-  private updateAxes(){const b=this.simulation.settings.bindings;
-    this.state.forward=Number(this.keys.has(b.forward))-Number(this.keys.has(b.backward));
-    this.state.strafe=Number(this.keys.has(b.right))-Number(this.keys.has(b.left));
-    this.state.walk=this.held(b.walk);
-    this.state.crouch=this.simulation.settings.crouchMode==='toggle'?this.crouchToggle:[...this.keys].some(k=>this.isCrouch(k));
-    this.state.jumpHeld=this.keys.has(b.jump);}
-  private move=(event:MouseEvent)=>{if(this.locked&&this.simulation.running&&Number.isFinite(event.movementX)&&Number.isFinite(event.movementY)){const now=performance.now(),stamp=monotonicEventTime(event.timeStamp,now),y=this.simulation.viewYaw,p=this.simulation.viewPitch;
-    this.simulation.look(event.movementX,event.movementY);
-    this.movementCommands.setYaw(stamp/1000,this.simulation.yaw??this.simulation.viewYaw);
-    this.observer?.sample(0,event.movementX,event.movementY,stamp,now,y,p);
-    this.diagnostics.record(stamp,now,performance.now()-now,event.movementX,event.movementY);}};
-  private mouseDown=(event:MouseEvent)=>{if(!this.locked)return;
-    if(event.button===0){const now=performance.now(),stamp=monotonicEventTime(event.timeStamp,now);
-    if(this.simulation.running)this.simulation.captureFireView?.(stamp);
-    if(this.observer&&this.simulation.running){this.observer.sample(1,0,0,stamp,now,this.simulation.viewYaw,this.simulation.viewPitch);}
-    this.state.fire=true;
-    this.state.firePresses=(this.state.firePresses??0)+1;}
-    if(event.button===2&&!this.rightDown){this.rightDown=true;
-    event.preventDefault();
-    if(this.simulation.weaponId==='operator'||this.simulation.weaponId==='knife'){this.state.scopeHeld=true;
-    this.state.scopePresses=(this.state.scopePresses??0)+1;}else this.state.ads=this.simulation.settings.adsMode==='toggle'?!this.state.ads:true;}};
-  private mouseUp=(event:MouseEvent)=>{if(event.button===0)this.state.fire=false;
-    if(event.button===2){this.rightDown=false;
-    this.state.scopeHeld=false;
+  private updateAxes(){const b=this.simulation.settings.bindings;this.state.forward=Number(this.keys.has(b.forward))-Number(this.keys.has(b.backward));
+    this.state.strafe=Number(this.keys.has(b.right))-Number(this.keys.has(b.left));this.state.walk=this.held(b.walk);
+      this.state.crouch=this.simulation.settings.crouchMode==='toggle'?this.crouchToggle:[...this.keys].some(k=>this.isCrouch(k));this.state.jumpHeld=this.keys.has(b.jump);}
+  private move=(event:MouseEvent)=>{if(this.locked&&this.simulation.running&&Number.isFinite(event.movementX)&&Number.isFinite(event.movementY)){const now=performance.now(),
+    stamp=monotonicEventTime(event.timeStamp,now),y=this.simulation.viewYaw,p=this.simulation.viewPitch;this.simulation.look(event.movementX,event.movementY);this.movementCommands.setYaw(stamp/1000,
+      this.simulation.yaw??this.simulation.viewYaw);this.observer?.sample(0,event.movementX,event.movementY,stamp,now,y,p);this.diagnostics.record(stamp,now,performance.now()-now,event.movementX,
+        event.movementY);}};
+  private mouseDown=(event:MouseEvent)=>{if(!this.locked)return;if(event.button===0){const now=performance.now(),stamp=monotonicEventTime(event.timeStamp,now);
+    if(this.simulation.running)this.simulation.captureFireView?.(stamp);if(this.observer&&this.simulation.running){this.observer.sample(1,0,0,stamp,now,this.simulation.viewYaw,
+      this.simulation.viewPitch);}this.state.fire=true;this.state.firePresses=(this.state.firePresses??0)+1;}if(event.button===2&&!this.rightDown){this.rightDown=true;event.preventDefault();
+        if(this.simulation.weaponId==='operator'||this.simulation.weaponId==='knife'||hasAltShot(this.simulation.weaponId)){this.state.scopeHeld=true;
+          this.state.scopePresses=(this.state.scopePresses??0)+1;}else this.state.ads=this.simulation.settings.adsMode==='toggle'?!this.state.ads:true;}};
+  private mouseUp=(event:MouseEvent)=>{if(event.button===0)this.state.fire=false;if(event.button===2){this.rightDown=false;this.state.scopeHeld=false;
     if(this.simulation.settings.adsMode==='hold')this.state.ads=false;}};
-  private lockChange=()=>{if(this.deferredLockError!==null){clearTimeout(this.deferredLockError);
-    this.deferredLockError=null;}
-    this.lockPending=false;
-    this.reset();
-    if(!this.locked)this.releaseKeyboard();else this.onError('');
-    this.onLock(this.locked);};
+  private lockChange=()=>{if(this.deferredLockError!==null){clearTimeout(this.deferredLockError);this.deferredLockError=null;}this.lockPending=false;this.reset();
+    if(!this.locked)this.releaseKeyboard();else this.onError('');this.onLock(this.locked);};
   private lockError=()=>{if(this.destroyed||this.locked)return;const attempt=this.lockAttempt;
     // Promise-based attempts own their failures. A late error event has no request identity.
     if(this.lockPending||!this.legacyLock)return;if(this.deferredLockError!==null)clearTimeout(this.deferredLockError);

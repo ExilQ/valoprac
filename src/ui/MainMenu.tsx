@@ -10,7 +10,7 @@ import {useApp} from '../app/store';
 import {GameStage} from '../components/LazyGameStage';
 import {TrainingMapPlan} from './TrainingMapPlan';
 import {PracticeControls} from './PracticeControls';
-import {WEAPONS} from '../config/weapons';
+import {ALL_WEAPONS} from '../config/weapons';
 import {trainingTitle,trainingDescription,trainingTimed,trainingMapTitle} from './trainingPresentation';
 import {PEEK_ZONE_SUMMARY,activeAngleCount} from '../engine/tactical/peekZoneSummary';
 import type {PeekScenario} from '../engine/types';
@@ -68,7 +68,7 @@ export function MainMenu(){
       <p className="training-brief-description">{trainingDescription(mode,s)}</p>
      </header>
      {['precision','tracking'].includes(mode)&&<div className="timed-submodes" aria-label="시간제 세부 훈련"><button aria-pressed={mode==='precision'} onClick={()=>setMode('precision')}>헤드샷 정밀도</button><button aria-pressed={mode==='tracking'} onClick={()=>setMode('tracking')}>이동 표적 추적</button></div>}
-     <div className="session-config"><div><span className="control-label">훈련 시간</span><div className="duration-options">{!timed?<span className="unlimited-label"><Infinity size={15}/>직접 종료할 때까지</span>:[30,60,120].map(n=><button key={n} aria-pressed={s.duration===n} className={s.duration===n?'active':''} onClick={()=>update({duration:n})}>{n}초</button>)}</div></div><button className="weapon-quick-select" onClick={()=>setTab('weapons')}><span className="control-label">장착 무기</span><strong>{WEAPONS[weapon].name}<ArrowUpRight size={14}/></strong></button></div>
+     <div className="session-config"><div><span className="control-label">훈련 시간</span><div className="duration-options">{!timed?<span className="unlimited-label"><Infinity size={15}/>직접 종료할 때까지</span>:[30,60,120].map(n=><button key={n} aria-pressed={s.duration===n} className={s.duration===n?'active':''} onClick={()=>update({duration:n})}>{n}초</button>)}</div></div><button className="weapon-quick-select" onClick={()=>setTab('weapons')}><span className="control-label">장착 무기</span><strong>{ALL_WEAPONS[weapon].name}<ArrowUpRight size={14}/></strong></button></div>
      {mode==='free'&&s.practiceMap==='range'&&<div className="utility-quick-targets"><label htmlFor="home-target-count">표적 수</label><input id="home-target-count" aria-label="빠른 표적 수" type="number" min="1" max="12" step="1" value={s.targetCount} onChange={event=>{const n=Number(event.target.value);
        if(Number.isFinite(n)&&n>=1&&n<=12)update({targetCount:Math.round(n)});}}/><span>개</span><span className="utility-target-rule">{s.eliminationRule==='head'?'헤드샷만':s.eliminationRule==='any'?'모든 부위 한 발':'체력 150 · 피해량 누적'}</span></div>}
      {s.practiceMap==='complex'&&mode==='free'&&<label className="practice-select utility-sector-select">훈련 구역<select aria-label="빠른 피킹 구역" value={s.peekScenario} onChange={e=>chooseSector(e.target.value as PeekScenario)}><option value="free">전체 전술 맵 · 자유 탐색</option>{PEEK_ZONE_SUMMARY.map(zone=><option key={zone.id} value={zone.scenario}>{zone.name}</option>)}<option value="operator">오퍼레이터 대응</option></select></label>}

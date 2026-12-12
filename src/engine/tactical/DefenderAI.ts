@@ -1,10 +1,13 @@
 import {square} from '../math/deterministic';
-import {usesBodyFacing} from '../targets/characterProfile';
+import {usesBodyFacing,usesClearingPeek,usesLineHold,usesWeaponHold} from '../targets/characterProfile';
+import {isDuelMap} from '../../config/mapCourses';
+import {poseWeaponHold} from '../targets/weaponHold';
 import {VALORANT_REFERENCE} from '../../config/valorantReference';
 import {motionPose,type RecordedMotion} from '../../training/scenarios/recordedMotion';
 import type {DefenderPolicy} from '../../training/scenarios/defenderPolicy';
 import {Box3,Matrix4,Ray,Sphere,Vector3} from 'three';
 import {emptyInput,type Settings,type Vec3,type WeaponId,type ShotEvent} from '../types';
+import type {WeaponProfile} from '../../config/weapons';
 import type {Target} from '../targets/Target';
 import type {Obstacle} from '../collision/environment';
 import {surfaceHeight} from '../collision/environment';
@@ -264,7 +267,7 @@ export class DefenderAI {
    this.rng=new SeededRandom(seed^0xd3f3);
    this.retry();}
  setSectors(sectors:readonly DefenderSector[]){this.sectors=sectors;}
- setSimulationRules(rules:SimulationRulesId){this.rules=rules;const profiles=weaponProfilesFor(usesCurrentWeapons(rules));
+ setSimulationRules(rules:SimulationRulesId){this.rules=rules;const profiles=weaponProfilesFor(usesCurrentWeapons(rules)) as Record<WeaponId,WeaponProfile>;
   // Memories (and their guns) are built in the constructor under the default
   // rules; a replayed ruleset must also restore that ruleset's firearm values.
   for(const m of this.memories){m.movement.setSimulationRules(rules);
@@ -293,7 +296,7 @@ export class DefenderAI {
  }
  private newMemory(t:Target,i:number):Memory{
   const sector=this.sectors[i],yaw=sector?.facingYaw??(t.position.z>7?Math.PI:0),face={x:Math.sin(yaw),y:0,z:Math.cos(yaw)},weapon=this.settings.defenderWeapon==='mixed'?(sector?.weapon??(['rifleA','operator','sheriff','rifleB'] as WeaponId[])[i%4]):this.settings.defenderWeapon;
-  const rng=new SeededRandom(this.seed^Math.imul(i+1,0x45d9f3b)^Math.imul(this.epoch,0x19a1)),gun=new Weapon(weaponProfilesFor(usesCurrentWeapons(this.rules))[weapon],this.seed^Math.imul(i+1,0x1f123bb5)^Math.imul(this.epoch,0x4417));
+  const rng=new SeededRandom(this.seed^Math.imul(i+1,0x45d9f3b)^Math.imul(this.epoch,0x19a1)),gun=new Weapon((weaponProfilesFor(usesCurrentWeapons(this.rules)) as Record<WeaponId,WeaponProfile>)[weapon],this.seed^Math.imul(i+1,0x1f123bb5)^Math.imul(this.epoch,0x4417));
   gun.scopeMode='hold';gun.autoRescope=true;gun.infiniteReserve=this.settings.infiniteReserve;gun.autoReload=true;if(usesReferenceRules(this.rules))gun.holdBloomWhileFiring=true;
   const footsteps=new Footsteps();
   footsteps.onStep=e=>{if(this.memories[i]?.footsteps!==footsteps||!t.enabled||!t.active)return;
@@ -580,7 +583,8 @@ export class DefenderAI {
   // Nothing is stored when styles are off: memory is part of the replay checksum.
   const choice=this.settings.botMovement;
   if(!choice||choice==='off'||this.sectors[t.id]?.motion||this.policy)return null;
-  const style=chooseStyle(choice,m.rng);if(style)m.style=new BotMovementController(style);return m.style??null;
+  const style=chooseStyle(choice,m.rng);if(style)m.style=new BotMovementController(style,usesLineHold(t.characterGeometry),
+   usesClearingPeek(t.characterGeometry)&&isDuelMap(this.settings.practiceMap));return m.style??null;
  }
  /** Style of a bot, for the HUD and death replay. */
  styleOf(id:number):BotMovementStyleId|null{return this.memories[id]?.style?.style.id??null;}
@@ -622,8 +626,9 @@ export class DefenderAI {
   t.updatePose(time,false);
   const aim=['tracking','firing'].includes(m.state)?1:m.state==='recovering'?.8:m.destination?.25:m.state==='alert'||m.state==='listening'?.6:.35;
   m.pose+=(aim-m.pose)*(1-Math.exp(-dt*9));
-  t.leftArm.rotation.set(-m.pose,.0,.4*m.pose);
-  t.rightArm.rotation.set(-1.18*m.pose,0,-.4*m.pose);
+  if(usesWeaponHold(t.characterGeometry))poseWeaponHold(t,m.weapon,m.pose,...defenderAim(m));
+  else{t.leftArm.rotation.set(-m.pose,.0,.4*m.pose);
+   t.rightArm.rotation.set(-1.18*m.pose,0,-.4*m.pose);}
   if(!facing)t.root.rotation.y=Math.atan2(m.face.x,m.face.z);
   t.root.updateMatrixWorld(true);
  }
@@ -783,4 +788,8 @@ export class DefenderAI {
  }
  snapshot():PeekReport{const enabled=this.targets.filter(t=>t.enabled),unclearedAngles=enabled.filter(t=>t.active).length;
    return{...this.report,combatSummary:this.combatSummary(),totalAngles:enabled.length,currentClears:enabled.length-unclearedAngles,unclearedAngles,health:Math.max(0,this.health),episodes:[...this.report.episodes.map(e=>({...e})),...this.current?[{...this.current}]:[]],path:this.report.path.map(vec),lastDeath:this.report.lastDeath?{...this.report.lastDeath,player:vec(this.report.lastDeath.player),defender:vec(this.report.lastDeath.defender),line:this.report.lastDeath.line.map(vec),path:this.report.lastDeath.path.map(vec)}:null,operator:{...this.report.operator}};}
+}
+/** Pitch and yaw the defender's weapon points (radians): aim, recoil and the compensation for it. */
+export function defenderAim(m:Pick<Memory,'motor'|'gun'>):[number,number]{
+ return [m.motor.pitch+m.motor.compensationPitch+m.gun.recoil.pitch*Math.PI/180,m.motor.compensationYaw+m.gun.recoil.yaw*Math.PI/180];
 }

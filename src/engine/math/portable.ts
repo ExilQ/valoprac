@@ -17,6 +17,8 @@
  * this notice is preserved.
  */
 
+import {remPio2Large} from './remPio2Large';
+
 const bits=new DataView(new ArrayBuffer(8));
 const hiWord=(x:number)=>{bits.setFloat64(0,x,false);return bits.getInt32(0,false);};
 const loWord=(x:number)=>{bits.setFloat64(0,x,false);return bits.getUint32(4,false);};
@@ -46,10 +48,11 @@ function kernelCos(x:number,y:number){
 const INV_PIO2=6.36619772367581382433e-01,PIO2_1=1.57079632673412561417e+00,PIO2_1T=6.07710050650619224932e-11,PIO2_2=6.07710050630396597660e-11;
 const PIO2_2T=2.02226624879595063154e-21,PIO2_3=2.02226624871116645580e-21,PIO2_3T=8.47842766036889956997e-32;
 const reduced=[0,0];
-/** x = n·π/2 + reduced[0] + reduced[1]. The medium path is exact for |x| < 2^19·π/2; beyond that it stays deterministic but loses accuracy (the simulation never gets near it). */
+/** x = n·π/2 + reduced[0] + reduced[1]. The medium path covers |x| ≤ 2^19·π/2; larger finite arguments use fdlibm's full reduction (remPio2Large.ts). */
 function remPio2(x:number){
   const hx=hiWord(x),ix=hx&0x7fffffff;
   if(ix<=0x3fe921fb){reduced[0]=x;reduced[1]=0;return 0;}
+  if(ix>0x413921fb)return remPio2Large(x,reduced);
   if(ix<0x4002d97c){
     if(hx>0){let z=x-PIO2_1;if(ix!==0x3ff921fb){reduced[0]=z-PIO2_1T;reduced[1]=(z-reduced[0])-PIO2_1T;}else{z-=PIO2_2;reduced[0]=z-PIO2_2T;reduced[1]=(z-reduced[0])-PIO2_2T;}return 1;}
     let z=x+PIO2_1;if(ix!==0x3ff921fb){reduced[0]=z+PIO2_1T;reduced[1]=(z-reduced[0])+PIO2_1T;}else{z+=PIO2_2;reduced[0]=z+PIO2_2T;reduced[1]=(z-reduced[0])+PIO2_2T;}return -1;

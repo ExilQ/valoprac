@@ -21,7 +21,8 @@ const archivedSources={
  'src/ui/Results.tsx':'docs/modern-web-baseline/Results.tsx.txt',
  'src/app/navigation.ts':'docs/modern-web-baseline/navigation.ts.txt',
  'src/ui/TrainingPlatform.tsx':'docs/modern-web-baseline/TrainingPlatform.tsx.txt',
- 'src/streaming/StreamingStage.tsx':'docs/modern-web-baseline/StreamingStage.tsx.txt'
+ 'src/streaming/StreamingStage.tsx':'docs/modern-web-baseline/StreamingStage.tsx.txt',
+ 'src/ui/MapLibrary.tsx':'docs/modern-web-baseline/MapLibrary.tsx.txt'
 };
 for(const [path,expected]of Object.entries(report.sourceSha256)){
  const capturedSource=archivedSources[path]??path;

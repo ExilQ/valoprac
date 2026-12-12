@@ -6,7 +6,7 @@
 // Coordinates stay in browser space (metres, +Y up, -Z = forward from spawn);
 // Source/VALOPRAC/Private/ValopracNative.cpp converts them to Unreal space.
 import {createServer} from 'vite';
-import {writeFileSync,mkdirSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 
 const server=await createServer({logLevel:'error',server:{middlewareMode:true,hmr:false},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}});
 try{
@@ -29,8 +29,10 @@ try{
    obstacles:level.obstacles.map(box),angles:level.angles.map(a=>({id:a.id,position:a.position,radius:a.radius,facingYaw:a.facingYaw??null})),light:light(id)};
  }
  const out={schema:1,source:'browser-simulation',units:'metres, +Y up, -Z forward',generatedFrom:'src/engine/tactical/levels.ts',maps};
- const dir='unreal/VALOPRAC/Content/Data';mkdirSync(dir,{recursive:true});
- writeFileSync(`${dir}/maps.json`,JSON.stringify(out)+'\n');
+ const dir='unreal/VALOPRAC/Content/Data',file=`${dir}/maps.json`,text=JSON.stringify(out)+'\n';
+ // --check compares with the committed file instead of writing it.
+ if(process.argv.includes('--check')){if(!existsSync(file)||readFileSync(file,'utf8')!==text){console.error(`Out of date; run pnpm export:unreal:maps:\n${file}`);process.exitCode=1;}}
+ else{mkdirSync(dir,{recursive:true});writeFileSync(file,text);}
  const counts=Object.values(maps).map(m=>m.obstacles.length);
  console.log(`Exported ${Object.keys(maps).length} maps, ${counts.reduce((a,b)=>a+b,0)} obstacles to ${dir}/maps.json`);
 }finally{await server.close();}

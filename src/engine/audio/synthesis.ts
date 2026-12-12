@@ -2,6 +2,8 @@ import type { GunId } from '../types';
 import type { AudioAction } from '../../config/audio';
 import {Rng,unit,band,biquad,envelope,fadeEdges,glideTone,matchLoudness,mixInto,modal,noise,normalize,samplesFor,saturate,scale,sweepLowpass,toMono,windowRms,type Mode} from './dsp';
 import type {Pcm} from './dsp';
+import {ALL_WEAPONS} from '../../config/weapons';
+import {RACK_AT,RAISE_END,cycleCue,drawStyle} from '../../config/draw';
 
 /* Independently synthesized weapon audio (12.24). Each shot is built the way
  * game weapon sounds are layered: mechanism click, muzzle crack, mid body,
@@ -25,10 +27,15 @@ interface GunRecipe {
    * from across the map. `crackHi` scales the crack's top band, `lowpass` is
    * the final darkening, `mech` keeps the action audible, `slap` adds a
    * weapon-specific mid "voice", `bolt` schedules distant bolt clacks (s). */
-  third:{crackHi:number;crackLevel:number;lowpass:number;mech:number;tail:number;slap:{freq:number;q:number;decay:number;level:number};bolt?:readonly number[]};
+  /** Optional for the 13.01 arsenal, whose enemy signature is derived from the recipe (thirdOf). */
+  third?:{crackHi:number;crackLevel:number;lowpass:number;mech:number;tail:number;slap:{freq:number;q:number;decay:number;level:number};bolt?:readonly number[]};
 }
 
 const m=(freq:number,decayMs:number,amp:number):Mode=>({freq,decay:decayMs/1000,amp});
+/** Enemy signature for a recipe without an authored one: the crack carries,
+ * the near mechanism drops out and the body becomes a low slap at its own pitch. */
+const thirdOf=(r:GunRecipe):NonNullable<GunRecipe['third']>=>r.third??{crackHi:.8,crackLevel:.9,lowpass:10500,mech:0,tail:1.2,slap:{freq:Math.max(180,r.body.freq*.55),q:1,decay:Math.min(.12,
+  r.body.decay*.8),level:.75}};
 export const GUN_RECIPES:Readonly<Record<GunId,GunRecipe>>={
   // Full-power rifle: hard crack, a wide mid blast and a tight low punch.
   rifleA:{seconds:.62,seed:2303,drive:1.4,width:.55,
@@ -59,6 +66,41 @@ export const GUN_RECIPES:Readonly<Record<GunId,GunRecipe>>={
     // Enemy Operator: a supersonic crack, a deep boom with a long roll and the
     // bolt cycling afterwards, so a sniper is recognisable on its own.
     third:{crackHi:1,crackLevel:1.2,lowpass:12000,mech:0,tail:1.5,slap:{freq:210,q:.8,decay:.12,level:.9},bolt:[.62,.86]}},
+  // 13.01 arsenal. Each recipe is an original design built from weapon type:
+  // sidearms are short and bright, silenced weapons trade crack for air and
+  // mechanism, shotguns add a wide low boom, snipers a long rolling tail.
+  classic:{seconds:.5,seed:3101,drive:1.25,width:.45,mech:{modes:[m(2800,12,.5),m(4300,8,.3)],level:.34},
+    crack:{lo:2200,hi:11000,decay:.014,level:.9},body:{freq:880,q:.6,decay:.05,level:.85},punch:{f0:170,f1:70,glide:.014,decay:.035,level:.42},tail:{decay:.18,level:.24,cutoff:3000}},
+  shorty:{seconds:.85,seed:3121,drive:1.7,width:.7,mech:{modes:[m(1500,30,.5),m(2400,20,.35)],level:.3},
+    crack:{lo:900,hi:7500,decay:.03,level:.95},body:{freq:360,q:.45,decay:.11,level:1.1},punch:{f0:120,f1:40,glide:.03,decay:.1,level:.78},tail:{decay:.36,level:.38,cutoff:2200}},
+  frenzy:{seconds:.36,seed:3141,drive:1.2,width:.4,mech:{modes:[m(3100,10,.45),m(4700,7,.3)],level:.36},
+    crack:{lo:2600,hi:11500,decay:.011,level:.85},body:{freq:960,q:.65,decay:.04,level:.8},punch:{f0:180,f1:80,glide:.012,decay:.03,level:.36},tail:{decay:.14,level:.2,cutoff:3200}},
+  ghost:{seconds:.32,seed:3161,drive:1.05,width:.35,mech:{modes:[m(3300,12,.6),m(5000,8,.4),m(1800,20,.3)],level:.66},
+    crack:{lo:3800,hi:12000,decay:.007,level:.3},body:{freq:1250,q:.8,decay:.035,level:.9},punch:{f0:150,f1:80,glide:.012,decay:.028,level:.28},tail:{decay:.09,level:.14,cutoff:2000}},
+  bandit:{seconds:.72,seed:3181,drive:1.45,width:.5,mech:{modes:[m(2100,20,.5),m(3400,13,.35)],level:.3},
+    crack:{lo:1800,hi:10500,decay:.02,level:1},body:{freq:640,q:.55,decay:.08,level:.95},punch:{f0:165,f1:58,glide:.02,decay:.06,level:.55},tail:{decay:.28,level:.3,cutoff:3000}},
+  stinger:{seconds:.3,seed:3201,drive:1.2,width:.4,mech:{modes:[m(3400,9,.45),m(5200,6,.3)],level:.38},
+    crack:{lo:2800,hi:12000,decay:.01,level:.82},body:{freq:1100,q:.7,decay:.035,level:.78},punch:{f0:190,f1:90,glide:.01,decay:.025,level:.32},tail:{decay:.12,level:.18,cutoff:3300}},
+  spectre:{seconds:.3,seed:3221,drive:1.05,width:.38,mech:{modes:[m(3000,11,.6),m(4600,8,.38),m(1700,18,.3)],level:.64},
+    crack:{lo:3600,hi:12000,decay:.007,level:.32},body:{freq:1180,q:.8,decay:.034,level:.9},punch:{f0:140,f1:75,glide:.012,decay:.028,level:.3},tail:{decay:.1,level:.15,cutoff:2000}},
+  bucky:{seconds:1.1,seed:3241,drive:1.75,width:.72,mech:{modes:[m(1300,40,.55),m(2100,28,.4),m(900,60,.3)],level:.34},
+    crack:{lo:800,hi:7000,decay:.034,level:.95},body:{freq:330,q:.45,decay:.13,level:1.15},punch:{f0:110,f1:36,glide:.034,decay:.12,level:.82},tail:{decay:.45,level:.4,cutoff:2100}},
+  judge:{seconds:.8,seed:3261,drive:1.7,width:.68,mech:{modes:[m(1600,26,.5),m(2600,18,.35)],level:.3},
+    crack:{lo:950,hi:7600,decay:.028,level:.95},body:{freq:380,q:.45,decay:.1,level:1.1},punch:{f0:125,f1:42,glide:.028,decay:.09,level:.74},tail:{decay:.32,level:.35,cutoff:2300}},
+  bulldog:{seconds:.55,seed:3281,drive:1.35,width:.5,mech:{modes:[m(2400,16,.5),m(3800,11,.33)],level:.32},
+    crack:{lo:1900,hi:10000,decay:.017,level:.95},body:{freq:780,q:.55,decay:.065,level:.95},punch:{f0:155,f1:60,glide:.018,decay:.05,level:.55},tail:{decay:.2,level:.28,cutoff:2900}},
+  guardian:{seconds:.85,seed:3301,drive:1.5,width:.58,mech:{modes:[m(2000,22,.5),m(3300,15,.35)],level:.3},
+    crack:{lo:1500,hi:11000,decay:.024,level:1},body:{freq:600,q:.5,decay:.1,level:1},punch:{f0:150,f1:50,glide:.024,decay:.075,level:.64},tail:{decay:.36,level:.34,cutoff:3100}},
+  warden:{seconds:.75,seed:3321,drive:1.5,width:.56,mech:{modes:[m(2150,20,.5),m(3500,14,.34)],level:.3},
+    crack:{lo:1600,hi:10500,decay:.022,level:1},body:{freq:640,q:.52,decay:.09,level:1},punch:{f0:145,f1:50,glide:.022,decay:.07,level:.66},tail:{decay:.3,level:.32,cutoff:3000}},
+  marshal:{seconds:1.25,seed:3341,drive:1.5,width:.6,mech:{modes:[m(1800,28,.5),m(3000,18,.35)],level:.3},
+    crack:{lo:1400,hi:10000,decay:.028,level:1},body:{freq:540,q:.5,decay:.13,level:1.05},punch:{f0:130,f1:42,glide:.03,decay:.1,level:.68},tail:{decay:.5,level:.4,cutoff:2700}},
+  outlaw:{seconds:1.6,seed:3361,drive:1.65,width:.68,mech:{modes:[m(1500,34,.52),m(2500,22,.36),m(4100,12,.22)],level:.3},
+    crack:{lo:1100,hi:9000,decay:.034,level:1},body:{freq:430,q:.48,decay:.18,level:1.12},punch:{f0:112,f1:34,glide:.04,decay:.14,level:.8},tail:{decay:.62,level:.46,cutoff:2400}},
+  ares:{seconds:.42,seed:3381,drive:1.4,width:.55,mech:{modes:[m(2100,14,.5),m(3200,10,.36),m(1200,24,.25)],level:.36},
+    crack:{lo:1700,hi:9500,decay:.014,level:.9},body:{freq:700,q:.55,decay:.055,level:1},punch:{f0:150,f1:62,glide:.016,decay:.045,level:.58},tail:{decay:.18,level:.28,cutoff:2700}},
+  odin:{seconds:.4,seed:3401,drive:1.5,width:.58,mech:{modes:[m(1900,14,.5),m(2900,10,.36),m(1100,26,.28)],level:.36},
+    crack:{lo:1500,hi:9000,decay:.014,level:.95},body:{freq:620,q:.5,decay:.055,level:1.05},punch:{f0:140,f1:52,glide:.016,decay:.048,level:.64},tail:{decay:.18,level:.3,cutoff:2600}},
 };
 
 /** One gunshot. First person: stereo, with the mechanism up close. Third
@@ -80,7 +122,7 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
   const common=new Float32Array(length);
   // Every layer is normalised to unit peak first, so the recipe levels are
   // true relative levels regardless of how much filtering removed.
-  const third=perspective==='third'?r.third:null;
+  const third=perspective==='third'?thirdOf(r):null;
   if(!third||third.mech>0)mixInto(common,unit(modal(samplesFor(.06,rate),rate,r.mech.modes,rng,.0002,pitch)),third?third.mech:r.mech.level,mechDelay,rate);
   const crack=band(noise(samplesFor(r.crack.decay*6,rate),rng),rate,r.crack.lo*pitch,Math.min(rate*.45,r.crack.hi*(third?third.crackHi:1)));
   for(let i=0;i<crack.length;i++)crack[i]*=envelope(i/rate,.0002,r.crack.decay);
@@ -115,6 +157,10 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     out.push(ch);
   }
   for(const ch of out){saturate(ch,r.drive);fadeEdges(ch,rate,.0002,.04);}
+  // Manual actions are worked after every shot (Bucky pump, Marshal bolt), in
+  // step with the viewmodel's cycle (config/draw.ts).
+  const cue=perspective==='first'?cycleCue(weapon):null;
+  if(cue){const work=CYCLE_FOLEY(rate,weapon,cue,length/rate);for(const ch of out)mixInto(ch,work,.3,0,rate);}
   normalize(out,.89*level);
   return {channels:out,level};
 }
@@ -185,14 +231,87 @@ const BOLT_CYCLE=(rate:number,seconds:number,seed:number):Pcm=>foley(rate,second
   [1.12,(r,g)=>clack(r,g,480,1),1],                      // locked down
 ] as Cue[]).map(([t,f,g])=>[Math.min((t as number)*seconds/1.5,seconds-.12),f,g] as Cue));
 
+/** Weapon swap: cloth, the grip settling into the hands, then the action is
+ * worked once at the moment the viewmodel works it (config/draw.ts). */
 const EQUIP=(rate:number,weapon:GunId):Pcm=>{
-  const seconds=weapon==='operator'?.65:.32,low=weapon==='sheriff'?700:weapon==='operator'?430:520;
-  return foley(rate,seconds,weapon.length*977,[
-    [0,(r,g)=>cloth(r,g,seconds*.7,.7),1],
-    [seconds*.42,(r,g)=>clack(r,g,low,.8),.75],
-    [seconds*.42+.03,(r,g)=>click(r,g,[3000,5100],9),.4],
-  ],.6);
+  const E=ALL_WEAPONS[weapon].equipTime,style=drawStyle(weapon),R=RACK_AT[style]*E,low=weapon==='sheriff'?700:weapon==='operator'?430:LOW[weapon]??520;
+  const cues:Cue[]=[[0,(r,g)=>cloth(r,g,Math.min(.5,E*.5),.7),1],[RAISE_END[style]*E,(r,g)=>clack(r,g,low*.62,.4),.35]];
+  switch(style){
+    case 'pistol':cues.push([R-.09*E,(r,g)=>slide(r,g,.07,2600,6200),.5],[R,(r,g)=>clack(r,g,low*1.5,1),.9],[R+.012,(r,g)=>click(r,g,[3600,5900],7),.45]);break;
+    case 'revolver':for(let k=0;k<6;k++)cues.push([RAISE_END[style]*E+.05+k*.045,(r,g)=>click(r,g,[4200+k*90,6800],12,.6),.45]);cues.push([R+.05*E,(r,g)=>clack(r,g,low,.7),.6]);break;
+    case 'pump':cues.push([R-.12*E,(r,g)=>slide(r,g,.09,1400,4200),.6],[R-.03*E,(r,g)=>clack(r,g,low*.9,.8),.75],[R-.01*E,(r,g)=>slide(r,g,.07,4200,1600),.5],[R+.05*E,(r,g)=>clack(r,g,low*1.1,1),1]);
+      break;
+    case 'bolt':cues.push([R-.14*E,(r,g)=>click(r,g,[1900,3300,5100],16),.7],[R-.12*E,(r,g)=>slide(r,g,.12,2200,5200),.55],[R-.01*E,(r,g)=>clack(r,g,560,.55),.5],[R+.02*E,(r,g)=>slide(r,g,.1,5200,
+      2200),.5],[R+.11*E,(r,g)=>clack(r,g,480,1),1]);break;
+    case 'break':cues.push([R-.02,(r,g)=>click(r,g,[2200,3700],14),.5],[R,(r,g)=>clack(r,g,low*.8,1),1]);break;
+    default:{const h=style==='heavy';cues.push([R-.1*E,(r,g)=>slide(r,g,.1,2500,6000),.5],[R-.035*E,(r,g)=>click(r,g,[2400,3900,6100],12),.6],[R,(r,g)=>clack(r,g,low*(h?1.2:1.8),.9),.85]);
+      if(h)cues.push([R+.07*E,(r,g)=>clack(r,g,low*.7,.7),.6]);}
+  }
+  const seconds=Math.max(...cues.map(c=>c[0]))+.2;
+  return foley(rate,seconds,weapon.length*977+E*100,cues,.6);
 };
+
+/** Size of the mechanism, as the fundamental of its seating "clack". */
+const LOW:Partial<Record<GunId,number>>={classic:640,shorty:430,frenzy:660,ghost:620,bandit:560,stinger:600,spectre:560,bucky:420,judge:440,bulldog:500,guardian:480,warden:470,marshal:470,outlaw:400,
+  ares:400,odin:360};
+
+/** Pump or bolt worked after a shot: [back, forward] cue times. */
+const CYCLE_FOLEY=(rate:number,weapon:GunId,[back,forward]:readonly [number,number],seconds:number):Pcm=>weapon==='bucky'
+  ?foley(rate,seconds,4111,[[back,(r,g)=>slide(r,g,.1,1400,4200),.6],[back+.1,(r,g)=>clack(r,g,380,.8),.8],[forward-.05,(r,g)=>slide(r,g,.08,4200,1600),.5],[forward+.04,(r,g)=>clack(r,g,460,1),1]],.7)
+  :foley(rate,seconds,4133,[[back-.03,(r,g)=>click(r,g,[1900,3300,5100],14),.7],[back,(r,g)=>slide(r,g,.1,2200,5200),.55],[back+.11,(r,g)=>clack(r,g,560,.55),.5],[forward-.02,(r,g)=>slide(r,g,.08,
+    5200,2200),.5],[forward+.08,(r,g)=>clack(r,g,480,1),1]],.7);
+
+/** Reload foley built from the weapon's mechanism, as long as its reload. */
+function reloadFor(weapon:GunId,rate:number,rounds:number):Pcm{
+  const p=ALL_WEAPONS[weapon],T=p.reloadTime,low=LOW[weapon]??520,style=drawStyle(weapon);
+  const at=(x:number)=>x*T;
+  if(style==='pistol')return foley(rate,T,weapon.length*311+3,[
+    [.02,(r,g)=>cloth(r,g,.22,.45),1],
+    [at(.16),(r,g)=>click(r,g,[3200,5400],8),.55],                 // magazine release
+    [at(.2),(r,g)=>slide(r,g,.1,4800,1500),.4],                    // magazine drops
+    [at(.55),(r,g)=>slide(r,g,.09,1800,5200),.4],                  // fresh magazine in
+    [at(.64),(r,g)=>clack(r,g,low,1),1],                           // seated
+    [at(.84),(r,g)=>clack(r,g,low*1.5,.9),.8],                     // slide released forward
+    [at(.84)+.012,(r,g)=>click(r,g,[3600,5900],7),.4],
+  ]);
+  if(style==='break'){
+    const n=Math.max(1,Math.min(2,rounds));
+    const cues:Cue[]=[[.02,(r,g)=>cloth(r,g,.25,.45),1],[at(.08),(r,g)=>click(r,g,[2200,3700],14),.55],[at(.12),(r,g)=>slide(r,g,.12,1800,800),.45],
+      [at(.24),(r,g)=>clack(r,g,1400,.5),.45],[at(.27),(r,g)=>clack(r,g,1250,.5),.4]];  // hinge open, spent cases out
+    for(let k=0;k<n;k++)cues.push([at(.42+k*.2),(r,g)=>slide(r,g,.08,1500,3800),.45],[at(.48+k*.2),(r,g)=>clack(r,g,low*1.3,.6),.55]);
+    cues.push([at(.88),(r,g)=>clack(r,g,low*.8,1),1],[at(.88)+.015,(r,g)=>click(r,g,[2600,4300],9),.45]);
+    return foley(rate,T,weapon.length*313+n,cues);
+  }
+  if(p.reloadPerRound){
+    const n=Math.max(1,Math.min(p.magazine,rounds)),per=p.reloadPerRound,seconds=n*per+.15,bolt=weapon==='marshal';
+    const cues:Cue[]=[[.02,(r,g)=>cloth(r,g,.2,.4),1]];
+    if(bolt)cues.push([.04,(r,g)=>click(r,g,[1900,3300,5100],16),.6],[.08,(r,g)=>slide(r,g,.1,2200,5200),.5]);
+    for(let k=0;k<n;k++){const t=k*per;cues.push([t+per*.45,(r,g)=>slide(r,g,.08,1600,4400),.4],[t+per*.7,(r,g)=>clack(r,g,bolt?low*1.4:low*1.2,.7),.7],[t+per*.72,(r,g)=>click(r,g,[3900,6100],6,.6),
+      .35]);}
+    if(bolt)cues.push([n*per-.1,(r,g)=>slide(r,g,.08,5200,2200),.45],[n*per-.02,(r,g)=>clack(r,g,480,1),1]);
+    return foley(rate,seconds,weapon.length*317+n,cues);
+  }
+  if(p.magazine>=100){
+    // Belt feed: cover up, box out, new box, belt laid over the tray, cover slammed, handle racked.
+    const links=Array.from({length:7},(_,k)=>[at(.52)+k*.028,(r:number,g:Rng)=>click(r,g,[3800+k*60,6200],9,.5),.3] as Cue);
+    return foley(rate,T,7319,[[.02,(r,g)=>cloth(r,g,.4,.5),1],[at(.08),(r,g)=>click(r,g,[2000,3400],12),.6],[at(.1),(r,g)=>clack(r,g,820,.6),.55],
+      [at(.2),(r,g)=>slide(r,g,.2,4200,1200),.45],[at(.3),(r,g)=>clack(r,g,300,.6),.5],[at(.4),(r,g)=>slide(r,g,.18,1200,4200),.45],[at(.47),(r,g)=>clack(r,g,low,1),.9],
+      ...links,[at(.72),(r,g)=>clack(r,g,700,1),1],[at(.88),(r,g)=>slide(r,g,.1,2500,6000),.5],[at(.93),(r,g)=>clack(r,g,low*1.4,.9),.85]]);
+  }
+  // Magazine-fed long guns: the rifle cue sheet scaled to this reload time.
+  const scaleT=T/2.5;
+  return foley(rate,T,weapon.length*311+7,([
+    [.02,(r,g)=>cloth(r,g,.3,.5),1],
+    [.4,(r,g)=>click(r,g,[3100,5200,7400],7),.55],
+    [.46,(r,g)=>slide(r,g,.16,5000,1500),.45],
+    [.56,(r,g)=>clack(r,g,low*1.4,.35),.5],
+    [1.25,(r,g)=>slide(r,g,.14,1800,5200),.4],
+    [1.4,(r,g)=>clack(r,g,low,1),1],
+    [1.95,(r,g)=>slide(r,g,.1,2500,6000),.5],
+    [2.06,(r,g)=>click(r,g,[2400,3900,6100],12),.6],
+    [2.12,(r,g)=>clack(r,g,low*1.8,.9),.85],
+  ] as Cue[]).map(([t,f,g])=>[Math.min(t*scaleT,T-.15),f,g] as Cue));
+}
 
 /** Scope in/out: a short lens "fwip" and a detent click. */
 const SCOPE=(rate:number):Pcm=>foley(rate,.18,733,[
@@ -205,10 +324,11 @@ const SCOPE=(rate:number):Pcm=>foley(rate,.18,733,[
 export function synthesize(weapon:GunId,action:AudioAction,rate:number):Pcm{
   return toMono(synthesizeAction(weapon,action,rate));
 }
-export function synthesizeAction(weapon:GunId,action:AudioAction,rate:number,variant=0):Pcm[]{
+export function synthesizeAction(weapon:GunId,action:AudioAction,rate:number,variant=0,rounds=0):Pcm[]{
   switch(action){
     case 'fire':return synthesizeShot(weapon,rate,variant,'first');
-    case 'reload':return [weapon==='sheriff'?SIDEARM_RELOAD(rate,2.25):RIFLE_RELOAD(rate,weapon.length*311+7,weapon==='operator'?3.7:2.5,weapon==='rifleB'?470:weapon==='operator'?400:520)];
+    case 'reload':return [weapon==='sheriff'?SIDEARM_RELOAD(rate,2.25):weapon==='rifleA'||weapon==='rifleB'||weapon==='operator'?RIFLE_RELOAD(rate,weapon.length*311+7,weapon==='operator'?3.7:2.5,
+      weapon==='rifleB'?470:weapon==='operator'?400:520):reloadFor(weapon,rate,rounds||ALL_WEAPONS[weapon].magazine)];
     case 'bolt':return [BOLT_CYCLE(rate,1.5,weapon.length*53)];
     case 'equip':return [EQUIP(rate,weapon)];
     case 'scope':return [SCOPE(rate)];

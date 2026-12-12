@@ -130,3 +130,55 @@
  .precision-shell .utility-primary-nav a{min-inline-size:44px;min-block-size:44px}
  .patch-button,.music-control .music-button{min-block-size:44px;min-inline-size:44px}
 }
+
+/* Narrow-screen containment: long English labels, file inputs and single-
+   column grids must not push the page wider than a 320px viewport. */
+.practice-buttons{flex-wrap:wrap}
+.utility-advanced-layout>*{min-width:0}
+.utility-advanced-layout select{max-width:100%}
+.practice-buttons>*{min-width:0;max-width:100%}
+.settings-card input[type=file]{max-width:100%}
+.valorant-import label{grid-template-columns:minmax(0,1fr)}
+.precision-accept .primary-button{min-width:0;white-space:normal}
+.scenario-editor-layout>*{min-width:0}
+@media(max-width:800px){.scenario-editor-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){
+ .history-view .history-overview dd{white-space:normal}
+ .utility-tools-entry,.movement-tool-setup .primary-button{white-space:normal;max-width:100%}
+}
+
+/* Theme-aware map cards everywhere: premium.css makes the cards transparent,
+   so tactical.css's light-on-dark text vanished on light surfaces. Same
+   tokens as the map library. */
+:root[data-theme] .tactical-map-grid>button{color:var(--ink)}
+:root[data-theme] .tactical-map-grid>button small{color:var(--muted)}
+:root[data-theme] .tactical-map-grid>button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+/* The replay-route entry is a fixed dark panel; its heading must not take
+   the page ink colour from the global h3 rule. */
+.scenario-motion-entry h3{color:inherit}
+/* Same panel: the theme focus colour is a dark teal in the light theme, invisible here. */
+:root[data-theme] .scenario-motion-entry :is(a,button,input,select,summary):focus-visible{outline-color:#f7f2e9}
+/* Forced colours drop the backgrounds these choice groups use for their
+   selected item, which then looks exactly like the others; mark it with the
+   system selection colour, as the mode cards and primary nav already do. */
+@media(forced-colors:active){
+ :root[data-theme] :is(.combat-mode-options,.target-speed-options,.tactical-map-grid,.practice-buttons,.precision-mode-options,.scenario-map-views) [aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}
+}
+/* The selection outline would otherwise hide the keyboard focus ring on the
+   selected item; while it has focus draw an inset double ring (no parent can clip it), so
+   focus shows and still differs from focus on an unselected item. */
+@media(forced-colors:active){
+ :root[data-theme] :is(.combat-mode-options,.target-speed-options,.tactical-map-grid,.practice-buttons,.precision-mode-options,.scenario-map-views) [aria-pressed=true]:focus-visible{outline:7px double Highlight;outline-offset:-7px}
+}
+/* The global reset (`*,::file-selector-button{padding:0;border:0 solid}`)
+   leaves the file picker's button as bare text, so it no longer reads as a
+   control. Give it a control boundary (≥3:1, WCAG 1.4.11); the replay
+   library's own, more specific rule still applies there. */
+input[type=file]::file-selector-button{margin-right:10px;padding:7px 12px;border:1px solid var(--control-border);border-radius:var(--radius-control);background:var(--surface-raised);color:var(--ink);font:inherit;cursor:pointer}
+input[type=file]:hover::file-selector-button{border-color:var(--accent)}
+/* The scenario editor's file pickers hide the input inside a label that acts
+   as the button: give that label a control boundary, and show the keyboard
+   ring on it, since the focused 1px transparent input cannot show one. */
+:root[data-theme] .scenario-file-input{border-color:var(--control-border);color:var(--ink)}
+:root[data-theme] .scenario-file-input:hover{border-color:var(--accent)}
+:root[data-theme] .scenario-file-input:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}

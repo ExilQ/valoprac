@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {DEFAULT_SETTINGS} from '../config/settings';
-import {WEAPONS,WEAPON_ORDER} from '../config/weapons';
+import {WEAPON_ORDER, ALL_WEAPONS} from '../config/weapons';
 import {emptyInput} from '../engine/types';
 import {Simulation} from '../engine/simulation/Simulation';
 import {Weapon} from '../engine/weapons/Weapon';
@@ -8,7 +8,7 @@ import {standingSpace} from '../engine/tactical/levels';
 const dt=1/120;
 describe('Encounter ownership and full repeated-training reset',()=>{
  for(const id of WEAPON_ORDER)it(`${id} restores its configured ammunition, chamber, scope, spread and recoil`,()=>{
-  const w=new Weapon(WEAPONS[id],16);w.ammo=0;w.reserve=0;w.bloom=3;w.shotIndex=17;w.magazineShot=22;w.recoil.pitch=12;w.recoil.yaw=3;w.recoil.cameraPitch=5;
+  const w=new Weapon(ALL_WEAPONS[id],16);w.ammo=0;w.reserve=0;w.bloom=3;w.shotIndex=17;w.magazineShot=22;w.recoil.pitch=12;w.recoil.yaw=3;w.recoil.cameraPitch=5;
   w.reloadingUntil=90;w.boltUntil=70;w.scopeLevel=2;w.scopeAmount=1;w.scopeZoom=5;w.nextShot=80;w.ads=true;
   w.resetForEncounter(4);expect(w.ammo).toBe(w.profile.magazine);expect(w.reserve).toBe(w.profile.reserve);expect(w.reloadingUntil).toBeNull();expect(w.boltUntil).toBe(0);expect(w.scopeLevel).toBe(0);expect(w.scopeZoom).toBe(1);expect(w.ads).toBe(false);expect(w.bloom).toBe(0);expect(w.shotIndex).toBe(0);expect(w.magazineShot).toBe(0);expect(w.recoil.pitch).toBe(0);expect(w.recoil.cameraPitch).toBe(0);
   let shots=0;const input={...emptyInput(),fire:true,firePresses:1};w.step(4,dt,input,()=>shots++);expect(shots).toBe(0);input.fire=false;input.firePresses=0;w.step(5.6,dt,input,()=>shots++);input.fire=true;input.firePresses=1;w.step(5.61,dt,input,()=>shots++);expect(shots).toBe(1);expect(w.ammo).toBe(w.profile.magazine-1);

@@ -167,8 +167,12 @@
 
 /* Number-row loadout (1 primary, 2 sidearm, 3 knife) above the ammo readout. */
 .game-stage .precision-hud .weapon-slots-hud{display:flex;justify-content:flex-end;gap:4px;margin:auto 0 6px;padding:0;list-style:none;font-size:11px;color:var(--hud-muted)}
-.game-stage .precision-hud .weapon-slots-hud li{display:flex;align-items:center;gap:5px;padding:3px 7px;border-bottom:2px solid transparent;opacity:.72}
-.game-stage .precision-hud .weapon-slots-hud li[data-active]{color:var(--hud-ink);border-bottom-color:var(--hud-accent);opacity:1}
+.game-stage .precision-hud .weapon-slots-hud li{display:flex;align-items:center;gap:5px;padding:3px 7px;border-bottom:2px solid transparent;background:var(--hud-panel)}
+.game-stage .precision-hud .weapon-slots-hud li[data-active]{color:var(--hud-ink);border-bottom-color:var(--hud-accent)}
+/* Slots sit on the 3D scene, not inside a panel: each carries the panel backing,
+   since bare text vanished against sky and lit walls (1.6:1). Inactive slots
+   stay muted by colour and a quieter key outline, not by transparency. */
+.game-stage .precision-hud .weapon-slots-hud li:not([data-active]) kbd{border-color:var(--hud-line)}
 .game-stage .precision-hud .weapon-slots-hud kbd{all:unset;font:inherit;font-weight:700;color:inherit;min-width:1.4em;text-align:center;padding:0 3px;border:1px solid currentColor;border-radius:3px;line-height:1.4}
 .game-stage .precision-hud .weapon-slots-hud+.ammo-hud{margin-top:0}
 .game-stage .precision-hud .knife-hud>strong{font-size:28px}
@@ -177,3 +181,24 @@
 .game-stage .precision-hud .game-bottom-center{transition:opacity .8s ease}
 .game-stage .precision-hud .game-bottom-center[data-faded="true"]{opacity:0}
 @media (prefers-reduced-motion:reduce){.game-stage .precision-hud .game-bottom-center{transition:none}}
+/* Opened explanations in the map and footstep panels pushed the live movement
+   and accuracy readout below the screen edge (from 1024×768 to 1600×900). Keep
+   that readout pinned to the bottom of the dock and let the panels above it
+   scroll within themselves, as the right dock does for the ammo panel. */
+/* .footstep-hud is display:contents, so the map and gauge are the dock's flex items. */
+.game-stage .precision-hud .hud-left-dock :is(.hearing-map,.footstep-gauge){flex-shrink:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hud-line) transparent}
+.game-stage .precision-hud .hud-left-dock>.braking-hud{flex-shrink:0;margin-top:auto;overflow:visible}
+/* Hit confirmation sat as bare text on the scene: the headshot label took the
+   menu theme's accent (dark teal in the light theme, 1.7:1 median) and every
+   label fell to about 2.5:1 over mid-grey walls, where no single colour holds.
+   Give it the instrument backplate and theme-independent gameplay colours. */
+.game-stage .hit-confirm{padding:4px 10px;background:rgba(19,26,30,.86);border-bottom:2px solid currentColor;color:#ffcc97;text-shadow:none;white-space:nowrap;line-height:1.35}
+.game-stage .hit-confirm.head{color:#9bdbcc}
+/* The early-shot warning took the menu theme's --danger: dark red in the light
+   theme (1.4–2.3:1 over the scene) and pale pink on a .72 plate in the dark one
+   (3.1–3.6:1 over bright walls). Same backplate and fixed colour as above. */
+.game-stage .early-feedback{background:rgba(19,26,30,.86);border-color:rgba(255,170,163,.35);color:#ffaaa3;text-shadow:none}
+/* The slot row never wrapped: in English ("1 Vandal 2 Classic 3 Knife") it was wider than a
+   narrow dock (4:3 letterbox at 1280×720 leaves a 960 px stage) and spilled ~27 px left into the
+   centre column, onto the control-hint bar. Wrap it inside the dock instead. */
+.game-stage .precision-hud .weapon-slots-hud{flex-wrap:wrap;max-width:100%}

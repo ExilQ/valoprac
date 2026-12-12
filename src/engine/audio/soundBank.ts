@@ -1,5 +1,5 @@
 import type {GunId,WeaponId} from '../types';
-import {WEAPON_ORDER} from '../../config/weapons';
+import {ALL_GUNS,WEAPON_ORDER} from '../../config/weapons';
 import {AUDIO_ACTIONS,type AudioAction} from '../../config/audio';
 import {SURFACE_FOOTSTEP_SOUND_PROFILES,type BulletImpactProfile} from '../../config/surfaces';
 import type {FootstepMaterial} from '../footsteps/Footsteps';
@@ -28,14 +28,16 @@ export const SPACES:Readonly<Record<AcousticSpace,SpaceSpec>>={
 };
 export function spaceForMap(map:string):AcousticSpace{return map==='range'||map==='bunny'?'range':map==='complex'||map==='garage'?'indoor':'courtyard';}
 
-const GUNS=new Set<string>(WEAPON_ORDER),ACTIONS=new Set<string>(AUDIO_ACTIONS),FLOORS=new Set<string>(SURFACE_FOOTSTEP_SOUND_PROFILES);
+// Every firearm, including the 13.01 arsenal (keys like `classic:fire:0`).
+const GUNS=new Set<string>(ALL_GUNS),ACTIONS=new Set<string>(AUDIO_ACTIONS),FLOORS=new Set<string>(SURFACE_FOOTSTEP_SOUND_PROFILES);
 export function renderSound(key:string,rate:number):Pcm[]|null{
   const [a,b,c]=key.split(':');
   if(GUNS.has(a)){
     const gun=a as GunId;
     if(b==='fire'&&c!==undefined)return synthesizeShot(gun,rate,+c||0,'first');
     if(b==='fire3p')return synthesizeShot(gun,rate,+(c??0)||0,'third');
-    if(ACTIONS.has(b))return synthesizeAction(gun,b as AudioAction,rate);
+    // `gun:reload:n` is the reload for n missing rounds (per-round and break-open reloads).
+    if(ACTIONS.has(b))return synthesizeAction(gun,b as AudioAction,rate,0,b==='reload'&&c!==undefined?Math.max(1,Math.floor(+c)||1):0);
     return null;
   }
   switch(a){
@@ -52,8 +54,10 @@ export function renderSound(key:string,rate:number):Pcm[]|null{
 
 /** Keys in the order they are needed: the equipped weapon and the room
  * first, then feedback and footsteps, then everything else. */
+/** Sound keys one firearm needs (fire variants, third person, equip, reload). */
+export const gunSoundKeys=(gun:GunId)=>[...Array.from({length:FIRE_VARIANTS},(_,v)=>`${gun}:fire:${v}`),...Array.from({length:THIRD_PERSON_VARIANTS},(_,v)=>`${gun}:fire3p:${v}`),`${gun}:equip`,`${gun}:reload`,...(gun==='operator'?[`${gun}:bolt`,`${gun}:scope`]:[])];
 export function prefetchOrder(weapon:WeaponId,space:AcousticSpace):string[]{
-  const gunKeys=(gun:GunId)=>[...Array.from({length:FIRE_VARIANTS},(_,v)=>`${gun}:fire:${v}`),...Array.from({length:THIRD_PERSON_VARIANTS},(_,v)=>`${gun}:fire3p:${v}`),`${gun}:equip`,`${gun}:reload`,...(gun==='operator'?[`${gun}:bolt`,`${gun}:scope`]:[])];
+  const gunKeys=gunSoundKeys;
   const first=weapon!=='knife'?weapon:'rifleA';
   const keys=[`ir:${space}`,...gunKeys(first),'feedback:headshot','feedback:body','feedback:kill:0','feedback:whiz','feedback:hurt:0','feedback:hurt:1','feedback:hurt:2','feedback:shieldbreak','feedback:lowammo',
     // 12.56: every enemy gun's distant variants early, so the first enemy shot is never silent.

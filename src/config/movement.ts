@@ -74,3 +74,11 @@ export const MOVEMENT_CALIBRATION_EVIDENCE={
  F9:{category:'provisional-calibration',source:'Retained VALOPRAC profile; reference-game measurement required',walkingRatio:.48,changed:false,nativeGameMeasured:false},
  F10:{category:'provisional-calibration',source:'Retained independent impact-based landing stream; reference-game audio measurement required',changed:false,nativeGameMeasured:false}
 } as const;
+
+/** Diagnostic readouts show derived physics values (for example the jump
+ * impulse solved from jump height), so round them to at most two decimals. */
+export function formatPhysicsReadout(value:number):string{
+ if(!Number.isFinite(value))return '—';
+ const rounded=Math.round(value*100)/100;
+ return String(Object.is(rounded,-0)?0:rounded);
+}

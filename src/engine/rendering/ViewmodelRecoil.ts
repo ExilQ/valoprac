@@ -21,6 +21,24 @@ export const RECOIL_IMPULSE:Readonly<Record<Exclude<WeaponId,'knife'>,RecoilImpu
   rifleB:{back:.48,flip:1.9,roll:1.1,shake:.55},
   sheriff:{back:.95,flip:6.5,roll:2.2,shake:.9},
   operator:{back:1.35,flip:3.4,roll:1.4,shake:.6},
+  // 13.01 arsenal, scaled from the four above by weapon class: light sidearms
+  // and SMGs barely move, shotguns and the snipers kick hard, the heavies shake.
+  classic:{back:.55,flip:3.6,roll:1.3,shake:.6},
+  shorty:{back:1.25,flip:6.8,roll:2.4,shake:1},
+  frenzy:{back:.45,flip:2.6,roll:1.2,shake:.75},
+  ghost:{back:.5,flip:3.2,roll:1.1,shake:.5},
+  bandit:{back:.8,flip:5.2,roll:1.9,shake:.8},
+  stinger:{back:.36,flip:1.4,roll:.9,shake:.6},
+  spectre:{back:.4,flip:1.6,roll:.9,shake:.5},
+  bucky:{back:1.45,flip:4.2,roll:1.8,shake:.9},
+  judge:{back:1.05,flip:3.1,roll:1.6,shake:.95},
+  bulldog:{back:.58,flip:2.3,roll:1.3,shake:.65},
+  guardian:{back:.85,flip:3,roll:1.4,shake:.6},
+  warden:{back:.8,flip:2.9,roll:1.4,shake:.6},
+  marshal:{back:1.2,flip:3.2,roll:1.3,shake:.55},
+  outlaw:{back:1.5,flip:4,roll:1.6,shake:.7},
+  ares:{back:.55,flip:1.7,roll:1.2,shake:1},
+  odin:{back:.6,flip:1.6,roll:1.3,shake:1.15},
 };
 /** Muzzle climb relative to the camera per degree of accumulated recoil (rad/°, m/°). */
 export const SPRAY_CLIMB={pitch:.013,lift:.0016,yaw:.015,side:.0011};

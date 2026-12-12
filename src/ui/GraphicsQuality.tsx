@@ -6,6 +6,7 @@ import {renderPixelRatio} from '../config/graphicsPolicy';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from '../engine/rendering/GraphicsCapabilities';
 import {SURFACE_QUALITY} from '../config/surfaceQuality';
 import type {GraphicsBenchmarkResult} from '../engine/rendering/graphicsBenchmark';
+import {parseStoredBenchmark} from '../engine/rendering/storedBenchmark';
 import type {GraphicsPreset,Quality,Settings} from '../engine/types';
 import {NativeClientPanel} from './NativeClientPanel';
 import {unrealLookFor} from '../config/unrealLook';
@@ -51,7 +52,7 @@ function detectOnce():GraphicsCapabilities|null{
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return result;}catch{return null;}
 }
-function loadBenchmark():GraphicsBenchmarkResult|null{try{const raw=localStorage.getItem(BENCHMARK_KEY);return raw?JSON.parse(raw) as GraphicsBenchmarkResult:null;}catch{return null;}}
+function loadBenchmark():GraphicsBenchmarkResult|null{try{const raw=localStorage.getItem(BENCHMARK_KEY);return raw&&raw.length<=20000?parseStoredBenchmark(JSON.parse(raw)):null;}catch{return null;}}
 
 export function GraphicsDiagnostics(){
   const observed=useApp(s=>s.graphics),settings=useApp(s=>s.settings);

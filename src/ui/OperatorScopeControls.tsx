@@ -3,10 +3,15 @@ import {useApp} from '../app/store';
 import {DEFAULT_SETTINGS} from '../config/settings';
 import type {Settings} from '../engine/types';
 
+/** Enabled movement tools own their keys; binding over one would silently move it. */
+export function usedByMovementTools(code:string,settings:Partial<Pick<Settings,'movementTools'>>){
+ return !!settings.movementTools?.enabled&&Object.values(settings.movementTools.bindings).includes(code);
+}
 export function bindingLabel(code:string){return code.replace(/^Key/,'').replace(/^Digit/,'').replace('Left',' 왼쪽').replace('Right',' 오른쪽').replace('Space','공백');}
-export function scopeBindingError(code:string,settings:Pick<Settings,'bindings'>):string|null{
+export function scopeBindingError(code:string,settings:Pick<Settings,'bindings'>&Partial<Pick<Settings,'movementTools'>>):string|null{
  if(!/^Key[A-Z]$/.test(code))return '배율 전환에는 영문 문자 키 하나를 지정하세요.';
  if(Object.values(settings.bindings).includes(code))return '이동·조작에 이미 사용 중인 키입니다.';
+ if(usedByMovementTools(code,settings))return '이동 도구에 사용 중인 키입니다.';
  return null;
 }
 export function OperatorScopeControls({compact=false}:{compact?:boolean}){

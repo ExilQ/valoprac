@@ -3189,7 +3189,7 @@
     {
       "id": "msg_4a12b9e12d63",
       "source": "약 20–40분",
-      "en": "About 20–40minutes"
+      "en": "About 20–40 minutes"
     },
     {
       "id": "msg_4a3ca361856c",
@@ -4044,17 +4044,17 @@
     {
       "id": "msg_36ab2288d5cf",
       "source": "10 미터",
-      "en": "10meters"
+      "en": "10 meters"
     },
     {
       "id": "msg_44d399cc0f40",
       "source": "20 미터",
-      "en": "20meters"
+      "en": "20 meters"
     },
     {
       "id": "msg_96496a435ccc",
       "source": "30 미터",
-      "en": "30meters"
+      "en": "30 meters"
     },
     {
       "id": "msg_ad669c6f3490",
@@ -7774,7 +7774,7 @@
     {
       "id": "msg_5e074dc14fb8",
       "source": "개 ·",
-      "en": "angles ·"
+      "en": " ·"
     },
     {
       "id": "msg_4d7423387d89",
@@ -10902,6 +10902,36 @@
       "en": "Adjust head height to the local floor as you climb the stairs."
     },
     {
+      "id": "msg_285e5fe17b65",
+      "source": "하단 뒤 상단 경사로",
+      "en": "Low room, then the upper ramp"
+    },
+    {
+      "id": "msg_cf47a445399b",
+      "source": "원본 수직 중앙 교차로의 하단 방과 경사로 상단",
+      "en": "Lower room and ramp top in the original vertical crossing"
+    },
+    {
+      "id": "msg_dde26e919929",
+      "source": "하단 수비각을 먼저 정리한 뒤 경사로를 오르며 조준을 2.4m 상단 높이로 올리세요.",
+      "en": "Clear the low angle first, then raise your aim to the 2.4 m upper angle as you climb the ramp."
+    },
+    {
+      "id": "msg_263abc8b6266",
+      "source": "높이가 다른 두 방",
+      "en": "Two rooms at different heights"
+    },
+    {
+      "id": "msg_1be124043a65",
+      "source": "원본 복층 거점의 하단 방과 1.2m 상단 방",
+      "en": "Lower room and 1.2 m upper room in the original split-level site"
+    },
+    {
+      "id": "msg_484c778b16e3",
+      "source": "바닥 높이 수비각 뒤 1.2m 상단 수비각으로 넘어갈 때 머리 높이를 다시 맞추세요.",
+      "en": "Reset your head height as you move from the floor-level angle to the 1.2 m upper angle."
+    },
+    {
       "id": "msg_cf8e80b2c351",
       "source": "세 개의 분리 사선",
       "en": "Three separated sightlines"
@@ -11707,9 +11737,9 @@
       "en": "Hold an angle and eliminate passing targets with real 3D aiming and shooting. Compare one score: eliminations."
     },
     {
-      "id": "msg_3e2a4263b634",
-      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다.",
-      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle."
+      "id": "msg_a59f88d2e997",
+      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽 신호는 신호에서 멀어지는 각도로 판정합니다.",
+      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle. Side and above cues are judged by the angle away from the cue."
     },
     {
       "id": "msg_9f7bf9383d18",
@@ -13535,6 +13565,11 @@
       "id": "msg_344285cc4caa",
       "source": "작은 패치",
       "en": "Minor update"
+    },
+    {
+      "id": "msg_d9fb49dcd56a",
+      "source": "이전 번호",
+      "en": "Formerly"
     },
     {
       "id": "msg_dabe40819def",
@@ -16410,6 +16445,766 @@
       "id": "msg_796a1b3ec9f5",
       "source": "VALOPRAC 전술 사격 훈련장 · 훈련장 홈",
       "en": "VALOPRAC tactical practice range · Training home"
+    },
+    {
+      "id": "msg_efb65b2a11ed",
+      "source": "권총",
+      "en": "Sidearm"
+    },
+    {
+      "id": "msg_8162d875a572",
+      "source": "기관단총",
+      "en": "SMG"
+    },
+    {
+      "id": "msg_a63f8511a104",
+      "source": "산탄총",
+      "en": "Shotgun"
+    },
+    {
+      "id": "msg_175864c1de2e",
+      "source": "소총",
+      "en": "Rifle"
+    },
+    {
+      "id": "msg_47913766872c",
+      "source": "저격총",
+      "en": "Sniper"
+    },
+    {
+      "id": "msg_bdfa97324271",
+      "source": "중화기",
+      "en": "Heavy"
+    },
+    {
+      "id": "msg_76f41fa90d88",
+      "source": "클래식",
+      "en": "Classic"
+    },
+    {
+      "id": "msg_f80be22baa06",
+      "source": "쇼티",
+      "en": "Shorty"
+    },
+    {
+      "id": "msg_45af7329fb05",
+      "source": "프렌지",
+      "en": "Frenzy"
+    },
+    {
+      "id": "msg_295556f5480d",
+      "source": "고스트",
+      "en": "Ghost"
+    },
+    {
+      "id": "msg_0f55fccd0525",
+      "source": "밴딧",
+      "en": "Bandit"
+    },
+    {
+      "id": "msg_674b7cfe1230",
+      "source": "스팅어",
+      "en": "Stinger"
+    },
+    {
+      "id": "msg_04d4effdaeb7",
+      "source": "스펙터",
+      "en": "Spectre"
+    },
+    {
+      "id": "msg_fc84bd3e770c",
+      "source": "버키",
+      "en": "Bucky"
+    },
+    {
+      "id": "msg_7f452cfe0c2b",
+      "source": "저지",
+      "en": "Judge"
+    },
+    {
+      "id": "msg_249922117d8d",
+      "source": "불독",
+      "en": "Bulldog"
+    },
+    {
+      "id": "msg_e336a58d8784",
+      "source": "가디언",
+      "en": "Guardian"
+    },
+    {
+      "id": "msg_23e3f9c361f0",
+      "source": "워든",
+      "en": "Warden"
+    },
+    {
+      "id": "msg_dad4f2f8a747",
+      "source": "마샬",
+      "en": "Marshal"
+    },
+    {
+      "id": "msg_bcbb225ab953",
+      "source": "아웃로",
+      "en": "Outlaw"
+    },
+    {
+      "id": "msg_ed9f81a620b9",
+      "source": "아레스",
+      "en": "Ares"
+    },
+    {
+      "id": "msg_4e71b6bbc14c",
+      "source": "오딘",
+      "en": "Odin"
+    },
+    {
+      "id": "msg_885f993503ba",
+      "source": "클래식 선택",
+      "en": "Select Classic"
+    },
+    {
+      "id": "msg_f47826ab17c5",
+      "source": "쇼티 선택",
+      "en": "Select Shorty"
+    },
+    {
+      "id": "msg_ddbc64082dc4",
+      "source": "프렌지 선택",
+      "en": "Select Frenzy"
+    },
+    {
+      "id": "msg_ab617e89967c",
+      "source": "고스트 선택",
+      "en": "Select Ghost"
+    },
+    {
+      "id": "msg_d83cf2c59266",
+      "source": "밴딧 선택",
+      "en": "Select Bandit"
+    },
+    {
+      "id": "msg_a14d58758558",
+      "source": "스팅어 선택",
+      "en": "Select Stinger"
+    },
+    {
+      "id": "msg_26f0ae773d4b",
+      "source": "스펙터 선택",
+      "en": "Select Spectre"
+    },
+    {
+      "id": "msg_b62c16afd7f1",
+      "source": "버키 선택",
+      "en": "Select Bucky"
+    },
+    {
+      "id": "msg_1d9efc309d59",
+      "source": "저지 선택",
+      "en": "Select Judge"
+    },
+    {
+      "id": "msg_1d082b9ab85e",
+      "source": "불독 선택",
+      "en": "Select Bulldog"
+    },
+    {
+      "id": "msg_52be39cb62d0",
+      "source": "가디언 선택",
+      "en": "Select Guardian"
+    },
+    {
+      "id": "msg_38713d9551f5",
+      "source": "워든 선택",
+      "en": "Select Warden"
+    },
+    {
+      "id": "msg_2b6a02dcc54e",
+      "source": "마샬 선택",
+      "en": "Select Marshal"
+    },
+    {
+      "id": "msg_a8d0250df6e7",
+      "source": "아웃로 선택",
+      "en": "Select Outlaw"
+    },
+    {
+      "id": "msg_e2abcb5679c1",
+      "source": "아레스 선택",
+      "en": "Select Ares"
+    },
+    {
+      "id": "msg_5442629e9530",
+      "source": "오딘 선택",
+      "en": "Select Odin"
+    },
+    {
+      "id": "msg_cfc06e97f7d2",
+      "source": "무기를 바꿔도 감도와 훈련 설정은 유지됩니다. 1번 키는 마지막으로 고른 주무기, 2번 키는 마지막으로 고른 보조 무기를 꺼냅니다. 훈련 중에는 B 키로 상점을 열 수 있습니다.",
+      "en": "Changing weapons keeps your sensitivity and training settings. Key 1 draws the last primary you chose and key 2 the last sidearm. Press B during training to open the shop."
+    },
+    {
+      "id": "msg_50b290d3e953",
+      "source": "보조 무기 슬롯(2번)에 들어갑니다. 짧은 교전과 경제 라운드를 연습하세요.",
+      "en": "Goes in the sidearm slot (2). Practice short fights and eco rounds."
+    },
+    {
+      "id": "msg_98b993c618ce",
+      "source": "근거리 이동 사격과 짧은 연사를 연습하세요.",
+      "en": "Practice close-range moving fire and short bursts."
+    },
+    {
+      "id": "msg_6f76e6d05d74",
+      "source": "여러 산탄이 한 번에 나갑니다. 가까운 거리에서 몸통 중앙을 노리세요.",
+      "en": "Fires many pellets at once. Aim at the center of the body at close range."
+    },
+    {
+      "id": "msg_b05053280870",
+      "source": "중거리 첫 발과 짧은 연사를 연습하세요.",
+      "en": "Practice the first shot and short bursts at mid range."
+    },
+    {
+      "id": "msg_a3946aba97ca",
+      "source": "스코프 조준 뒤 멈춰서 한 발을 정확히 맞히세요.",
+      "en": "Scope in, stop, and land one precise shot."
+    },
+    {
+      "id": "msg_7ab14683856d",
+      "source": "긴 연사와 반동 제어를 연습하세요.",
+      "en": "Practice long sprays and recoil control."
+    },
+    {
+      "id": "msg_257971eb6e45",
+      "source": "훈련 상점",
+      "en": "Training shop"
+    },
+    {
+      "id": "msg_3ad8d219c665",
+      "source": "무기 구매",
+      "en": "Buy weapons"
+    },
+    {
+      "id": "msg_db4c621985a1",
+      "source": "1 주무기",
+      "en": "1 Primary"
+    },
+    {
+      "id": "msg_5fcce9033f31",
+      "source": "2 보조 무기",
+      "en": "2 Sidearm"
+    },
+    {
+      "id": "msg_5c82c4151887",
+      "source": "크레딧",
+      "en": "credits"
+    },
+    {
+      "id": "msg_e3b3cd12d67e",
+      "source": "상점 닫고 훈련 계속하기",
+      "en": "Close the shop and continue training"
+    },
+    {
+      "id": "msg_51378a461444",
+      "source": "보조",
+      "en": "Sidearm"
+    },
+    {
+      "id": "msg_e34a01f72722",
+      "source": "주무기",
+      "en": "Primary"
+    },
+    {
+      "id": "msg_6f2a161fa205",
+      "source": "구매",
+      "en": "Buy"
+    },
+    {
+      "id": "msg_3857717d3951",
+      "source": "벽 관통",
+      "en": "Wall penetration"
+    },
+    {
+      "id": "msg_c7e54fe95951",
+      "source": "중간",
+      "en": "Medium"
+    },
+    {
+      "id": "msg_c17fbe3a8896",
+      "source": "보조 사격",
+      "en": "Alternate fire"
+    },
+    {
+      "id": "msg_c170a08be954",
+      "source": "1번 슬롯(주무기)에 장착됩니다.",
+      "en": "Equips in slot 1 (primary)."
+    },
+    {
+      "id": "msg_aee876c32542",
+      "source": "2번 슬롯(보조 무기)에 장착됩니다.",
+      "en": "Equips in slot 2 (sidearm)."
+    },
+    {
+      "id": "msg_6e3b1fc9f981",
+      "source": "클릭",
+      "en": "Click"
+    },
+    {
+      "id": "msg_4a30454e6416",
+      "source": "구매 후 바로 장착",
+      "en": "buy and equip at once"
+    },
+    {
+      "id": "msg_a2cd4f82ae39",
+      "source": "닫고 계속",
+      "en": "close and continue"
+    },
+    {
+      "id": "msg_535911bb59ce",
+      "source": "일시정지 메뉴",
+      "en": "pause menu"
+    },
+    {
+      "id": "msg_15933b5d0dfe",
+      "source": "반자동",
+      "en": "Semi-auto"
+    },
+    {
+      "id": "msg_a4827affbfc4",
+      "source": "우클릭 3발 산탄",
+      "en": "Right-click 3-pellet shot"
+    },
+    {
+      "id": "msg_620177837287",
+      "source": "우클릭 공중 폭발탄 (7.5미터)",
+      "en": "Right-click air burst (7.5 m)"
+    },
+    {
+      "id": "msg_456669ea6450",
+      "source": "정조준 1.15배 · 4점사",
+      "en": "ADS 1.15× · 4-round burst"
+    },
+    {
+      "id": "msg_0493094e38c4",
+      "source": "정조준 1.25배 · 3점사",
+      "en": "ADS 1.25× · 3-round burst"
+    },
+    {
+      "id": "msg_a667fb3cff33",
+      "source": "산탄 15발 · 발당 피해",
+      "en": "15 pellets · damage per pellet"
+    },
+    {
+      "id": "msg_e8ef54e11e74",
+      "source": "산탄 12발 · 발당 피해",
+      "en": "12 pellets · damage per pellet"
+    },
+    {
+      "id": "msg_9cb367f7100d",
+      "source": "계속하기",
+      "en": "Resume"
+    },
+    {
+      "id": "msg_0af12e8e262e",
+      "source": "무기 상점",
+      "en": "Weapon shop"
+    },
+    {
+      "id": "msg_5f10f38a543a",
+      "source": "훈련 다시 시작",
+      "en": "Restart training"
+    },
+    {
+      "id": "msg_7ffa0389cdf0",
+      "source": "메인 메뉴로 나가기",
+      "en": "Exit to main menu"
+    },
+    {
+      "id": "msg_3f05bf1eb1fb",
+      "source": "전체화면 · 키 잠금으로 계속",
+      "en": "Continue in full screen with key lock"
+    },
+    {
+      "id": "msg_748eb4f8d4af",
+      "source": "화면 정보 살펴보기",
+      "en": "Inspect the screen"
+    },
+    {
+      "id": "msg_b7f5dc682003",
+      "source": "한 번 더 눌러 다시 시작",
+      "en": "Press again to restart"
+    },
+    {
+      "id": "msg_b428c1226b5f",
+      "source": "한 번 더 눌러 나가기 (저장 안 함)",
+      "en": "Press again to exit (not saved)"
+    },
+    {
+      "id": "msg_076925c57174",
+      "source": "메뉴",
+      "en": "menu"
+    },
+    {
+      "id": "msg_9f66ded32686",
+      "source": "상점",
+      "en": "shop"
+    },
+    {
+      "id": "msg_e3c6124fdcbc",
+      "source": "보조 무기",
+      "en": "sidearm"
+    },
+    {
+      "id": "msg_a86fe6a8b1fc",
+      "source": "표적 설정 · 기록 초기화",
+      "en": "Targets · reset records"
+    },
+    {
+      "id": "msg_f3dfc6562bfc",
+      "source": "고정 배율",
+      "en": "fixed zoom"
+    },
+    {
+      "id": "msg_a5244398cb2d",
+      "source": "훈련 중 1 주무기 · 2 보조무기 · 3 칼. 무기 교체에는 장착 시간이 적용됩니다. 다른 무기 16종은 훈련 중 B 키 상점에서 고르세요.",
+      "en": "During training: 1 primary · 2 sidearm · 3 knife. Switching applies the equip time. Pick from the other 16 weapons in the B shop during training."
+    },
+    {
+      "id": "msg_98a41aecd8d8",
+      "source": "이 키는 지정할 수 없습니다. 영문자, 숫자 0·5~9, 공백, Shift·Ctrl·Alt, 방향키를 사용하세요.",
+      "en": "This key cannot be assigned. Use a letter, 0 or 5-9, Space, Shift, Ctrl, Alt or an arrow key."
+    },
+    {
+      "id": "msg_be4cb106845e",
+      "source": "이동 도구에 사용 중인 키입니다.",
+      "en": "This key is used by a movement tool."
+    },
+    {
+      "id": "msg_6ad2cdd8be15",
+      "source": "노출 반응 훈련",
+      "en": "Exposure reaction training"
+    },
+    {
+      "id": "msg_d6bc1c17f515",
+      "source": "노출 반응",
+      "en": "Exposure reaction"
+    },
+    {
+      "id": "msg_06677dbc3faf",
+      "source": "표적 노출 시간",
+      "en": "Target exposure time"
+    },
+    {
+      "id": "msg_ac5e2aa91bfe",
+      "source": "최단 제거",
+      "en": "Fastest elimination"
+    },
+    {
+      "id": "msg_4cb62c1037fe",
+      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 넓은 배치는 표적이 좌우 60°까지 흩어져 매번 크게 돌려야 합니다. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.",
+      "en": "A still target appears briefly at a new spot in the lane and then hides. Eliminate it within the exposure time. The wide spread scatters targets up to 60° to either side, so each one needs a large turn. The score is eliminations; each kill time is recorded."
+    },
+    {
+      "id": "msg_668de5f733bb",
+      "source": "노출 시간은 0.4–1.6초여야 합니다.",
+      "en": "Exposure time must be 0.4–1.6 s."
+    },
+    {
+      "id": "msg_18e3000b012a",
+      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타납니다. 사라지기 전에 제거하세요. 60초 동안 제거 수와 제거까지 걸린 시간을 기록합니다.",
+      "en": "A still target appears briefly at a new spot in the lane. Eliminate it before it hides. For 60 seconds, eliminations and kill times are recorded."
+    },
+    {
+      "id": "msg_144c3ce2f481",
+      "source": "1분 과제 점수 추이",
+      "en": "One-minute task score trend"
+    },
+    {
+      "id": "msg_001a89099a51",
+      "source": "과제",
+      "en": "Task"
+    },
+    {
+      "id": "msg_135abd311891",
+      "source": "1분 과제",
+      "en": "One-minute task"
+    },
+    {
+      "id": "msg_330c5dc286e7",
+      "source": "이 과제를 60초 끝까지 완료하면 점수 추이를 표시합니다.",
+      "en": "Complete this task for the full 60 seconds to see its score trend."
+    },
+    {
+      "id": "msg_8d9bcaaead3a",
+      "source": "최근 1분 과제 점수 추이",
+      "en": "Recent one-minute task scores"
+    },
+    {
+      "id": "msg_2f9658fef350",
+      "source": "노출 표적 거리",
+      "en": "Exposure target distance"
+    },
+    {
+      "id": "msg_6c8d162b0263",
+      "source": "웜업 표적 거리",
+      "en": "Warm-up target distance"
+    },
+    {
+      "id": "msg_c3b092236832",
+      "source": "훈련 표적 크기",
+      "en": "Training target size"
+    },
+    {
+      "id": "msg_d1bfc85bb86a",
+      "source": "작게 · 0.7배",
+      "en": "Small · 0.7×"
+    },
+    {
+      "id": "msg_4431d30ae7d5",
+      "source": "기본 · 1배",
+      "en": "Standard · 1×"
+    },
+    {
+      "id": "msg_96161ced102e",
+      "source": "크게 · 1.4배",
+      "en": "Large · 1.4×"
+    },
+    {
+      "id": "msg_980c003424f7",
+      "source": "표적 크기는 작게·기본·크게 중 하나여야 합니다.",
+      "en": "Target size must be small, standard or large."
+    },
+    {
+      "id": "msg_7cbce8996e0c",
+      "source": "가까이 · 10m",
+      "en": "Close · 10 m"
+    },
+    {
+      "id": "msg_45e60712ed8e",
+      "source": "기본 · 20m",
+      "en": "Standard · 20 m"
+    },
+    {
+      "id": "msg_a6a85d1ba11b",
+      "source": "멀리 · 30m",
+      "en": "Long · 30 m"
+    },
+    {
+      "id": "msg_c1e2afe767fc",
+      "source": "가까이 · 8–15m",
+      "en": "Close · 8–15 m"
+    },
+    {
+      "id": "msg_4cb3e1a4f961",
+      "source": "기본 · 17–28m",
+      "en": "Standard · 17–28 m"
+    },
+    {
+      "id": "msg_32604a0e0ca1",
+      "source": "멀리 · 26–32m",
+      "en": "Long · 26–32 m"
+    },
+    {
+      "id": "msg_46591b077676",
+      "source": "표적 거리는 가까이·기본·멀리 중 하나여야 합니다.",
+      "en": "Target distance must be close, standard or long."
+    },
+    {
+      "id": "msg_3ac96b57af21",
+      "source": "신호 방향",
+      "en": "Cue direction"
+    },
+    {
+      "id": "msg_a73ea5f9d58e",
+      "source": "정면",
+      "en": "Front"
+    },
+    {
+      "id": "msg_548b72283e9d",
+      "source": "측면 · 좌우 60°",
+      "en": "Side · 60° left or right"
+    },
+    {
+      "id": "msg_aed4e35f3318",
+      "source": "오른쪽 신호 · 왼쪽으로 돌리세요",
+      "en": "Cue on the right · Turn left"
+    },
+    {
+      "id": "msg_d2089e5e95f2",
+      "source": "왼쪽 신호 · 오른쪽으로 돌리세요",
+      "en": "Cue on the left · Turn right"
+    },
+    {
+      "id": "msg_c20c5f8e3ae3",
+      "source": "신호에서 ",
+      "en": "From the cue "
+    },
+    {
+      "id": "msg_993b21047471",
+      "source": "신호 방향은 정면·측면·위쪽·무작위 중 하나여야 합니다.",
+      "en": "The cue direction must be front, side, above or mixed."
+    },
+    {
+      "id": "msg_a981bceddee0",
+      "source": "측면·무작위 신호의 회전 기준은 80–150도여야 합니다.",
+      "en": "The turn threshold for side and mixed cues must be 80–150°."
+    },
+    {
+      "id": "msg_0272c18e74d7",
+      "source": "위쪽 · 40°",
+      "en": "Above · 40°"
+    },
+    {
+      "id": "msg_04a2dc1dab2a",
+      "source": "무작위 · 정면·좌우·위",
+      "en": "Mixed · front, left, right, above"
+    },
+    {
+      "id": "msg_791c8c85cd4a",
+      "source": "위쪽 신호 · 아래나 옆으로 돌리세요",
+      "en": "Cue above · Turn down or aside"
+    },
+    {
+      "id": "msg_91d7cb8ce888",
+      "source": "표적 배치",
+      "en": "Target spread"
+    },
+    {
+      "id": "msg_303b27dd6f5c",
+      "source": "노출 표적 배치",
+      "en": "Exposure target spread"
+    },
+    {
+      "id": "msg_600c2faf251b",
+      "source": "사선 · 정면 ±23°",
+      "en": "Lane · ±23° ahead"
+    },
+    {
+      "id": "msg_2c13597d8105",
+      "source": "넓게 · 좌우 60° · 7–10m",
+      "en": "Wide · 60° either side · 7–10 m"
+    },
+    {
+      "id": "msg_b40fa25465a3",
+      "source": "표적 배치는 사선·넓게 중 하나여야 합니다.",
+      "en": "Target spread must be lane or wide."
+    },
+    {
+      "id": "msg_91293f85ce45",
+      "source": "넓은 배치는 자체 거리(7–10m)를 쓰므로 거리 옵션과 함께 쓸 수 없습니다.",
+      "en": "The wide spread uses its own distance (7–10 m), so it cannot be combined with a distance band."
+    },
+    {
+      "id": "msg_6ddcdc405ffa",
+      "source": "결투장",
+      "en": "Arena"
+    },
+    {
+      "id": "msg_822493f9f584",
+      "source": "근접 결투실",
+      "en": "Close duel room"
+    },
+    {
+      "id": "msg_2f79ba1c429f",
+      "source": "10m 안팎에서 맞붙는 좁은 결투장입니다. 짧은 피킹과 빠른 첫 사격을 연습합니다.",
+      "en": "A tight duel arena where fights start at about 10 m. Practise short peeks and a fast first shot."
+    },
+    {
+      "id": "msg_d46bac5a1fd4",
+      "source": "약 18m",
+      "en": "about 18 m"
+    },
+    {
+      "id": "msg_4d2e3c180f36",
+      "source": "약 10m",
+      "en": "about 10 m"
+    },
+    {
+      "id": "msg_52fa3be60796",
+      "source": "웜업 표적 속도",
+      "en": "Warm-up target speed"
+    },
+    {
+      "id": "msg_454ffa1b9896",
+      "source": "느리게 · 2.4m/s",
+      "en": "Slow · 2.4 m/s"
+    },
+    {
+      "id": "msg_02361c2de6dd",
+      "source": "기본 · 3.8m/s",
+      "en": "Standard · 3.8 m/s"
+    },
+    {
+      "id": "msg_b64014208a73",
+      "source": "빠르게 · 5.4m/s 달리기",
+      "en": "Fast · 5.4 m/s run"
+    },
+    {
+      "id": "msg_c13fd51a8aaa",
+      "source": "표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.",
+      "en": "Target speed must be slow, standard or fast."
+    },
+    {
+      "id": "msg_feb8f98d1532",
+      "source": "표적 움직임",
+      "en": "Target motion"
+    },
+    {
+      "id": "msg_4ba05d29abdc",
+      "source": "웜업 표적 움직임",
+      "en": "Warm-up target motion"
+    },
+    {
+      "id": "msg_c56de84eb884",
+      "source": "그대로 지나감",
+      "en": "Straight across"
+    },
+    {
+      "id": "msg_e2389fe75e8e",
+      "source": "중간에 한 번 멈춤 · 0.35–0.6초",
+      "en": "Stops once midway · 0.35–0.6 s"
+    },
+    {
+      "id": "msg_b96187c5a6d8",
+      "source": "표적 움직임은 그대로·한 번 멈춤 중 하나여야 합니다.",
+      "en": "Target motion must be straight or stop once."
+    },
+    {
+      "id": "msg_13c9065fdfdc",
+      "source": "아래쪽 · 40°",
+      "en": "Below · 40°"
+    },
+    {
+      "id": "msg_e4bb3dea353a",
+      "source": "아래쪽 신호 · 위나 옆으로 돌리세요",
+      "en": "Cue below · Turn up or aside"
+    },
+    {
+      "id": "msg_2ea9771263f4",
+      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위 중 하나여야 합니다.",
+      "en": "The cue direction must be front, side, above, below or mixed."
+    },
+    {
+      "id": "msg_fb29c345f777",
+      "source": "신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽·아래쪽 신호는 신호에서 멀어지는 각도로 판정합니다.",
+      "en": "Turn your view with the mouse when the cue appears. Record the actual turn onset and time to the required angle. Side, above and below cues are judged by the angle away from the cue."
+    },
+    {
+      "id": "msg_bbb4850db567",
+      "source": "중간에 한 번 되돌아감 · 0.6–1m",
+      "en": "Turns back once midway · 0.6–1 m"
+    },
+    {
+      "id": "msg_5593ebe68267",
+      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서 중 하나여야 합니다.",
+      "en": "Target motion must be straight, stop once, turn back once, chain a stop and a turn back, or mixed."
+    },
+    {
+      "id": "msg_4b374a2ee596",
+      "source": "멈춤 → 되돌아감 → 잠깐 정지 연속",
+      "en": "Stop → turn back → brief settle, in one crossing"
+    },
+    {
+      "id": "msg_0f18eb579857",
+      "source": "섞어서 · 매번 위 네 가지 중 하나",
+      "en": "Mixed · one of the four above each time"
     }
   ]
 }

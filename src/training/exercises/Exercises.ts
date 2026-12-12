@@ -1,21 +1,38 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,validateExerciseOptions,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
+ type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 const EPS=1e-9,DEG=180/Math.PI;
 function direction(yaw:number,pitch:number):Vec3{return{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};}
-function cueCopy(cue:FlashCue):FlashCue{return{...cue,source:{...cue.source},initialDirection:{...cue.initialDirection}};}
+function cueCopy(cue:FlashCue):FlashCue{
+ const copy={...cue,source:{...cue.source},initialDirection:{...cue.initialDirection}};
+ if(cue.sourceDirection)copy.sourceDirection={...cue.sourceDirection};
+ return copy;}
+const angleDegrees=(a:Vec3,b:Vec3)=>Math.acos(Math.max(-1,Math.min(1,a.x*b.x+a.y*b.y+a.z*b.z)))*DEG;
 const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 
 /** A deterministic task controller around the existing movement, Target.step,
  * weapon and hit authority. It never drives the player's camera or movement. */
 export class Exercises {
+ /** 13.06: scale of the warm-up and exposure targets (EXERCISE_TARGET_SIZES). */
+ private get targetScale(){
+  return EXERCISE_TARGET_SIZES[this.options.kind==='flash'?'standard':this.options.size??'standard'];
+ }
+ /** 13.07: the warm-up crossing's share of the run speed (WARMUP_PACES). */
+ private get warmupSpeed(){return this.options.kind==='warmup'&&this.options.pace?WARMUP_PACES[this.options.pace]:EXERCISE_PROTOCOL.warmup.speedMultiplier;}
  readonly ownsTargets=true;
  readonly options:ExerciseOptions;
  private rng:SeededRandom;
  private startTime=0;private elapsed=0;private initialized=false;private done=false;
  private appearances=0;private escaped=0;private firstTargetAt:number|null=null;private nextTargetAt:number|null=null;
  private stats={eliminations:0,shots:0,heads:0,bodies:0,limbs:0};
+ // 13.06 exposure: when the shown target appeared, its x (so the next one moves), and kill times.
+ private shownAt:number|null=null;private lastX:number|null=null;private lastBearing:number|null=null;private killSeconds:number[]=[];
+ // 13.07 warm-up stop: where the current crossing brakes (null once it has) and how long it holds.
+ private stopX:number|null=null;private stopHold=0;private turnX:number|null=null;private returnX:number|null=null;private turnBack=0;private settle=0;
+ /** The motion of the crossing on the lane (a mixed run draws it per crossing). */
+ private crossing:typeof WARMUP_MIXED[number]='straight';
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -31,42 +48,110 @@ export class Exercises {
   this.nextTargetAt=null;
   this.events=[];
   this.active=null;
+  this.shownAt=null;this.lastX=null;this.lastBearing=null;this.killSeconds=[];this.stopX=null;this.stopHold=0;this.turnX=null;this.returnX=null;
   this.nextCueId=1;
   this.stats={eliminations:ctx.stats.eliminations,shots:ctx.stats.shots,heads:ctx.stats.heads,bodies:ctx.stats.bodies,limbs:ctx.stats.limbs};
   this.hideTargets(ctx);
   if(this.options.kind==='warmup')this.spawn(ctx);
+  else if(this.options.kind==='exposure')this.nextTargetAt=ctx.time+this.rng.range(.6,1);
   else this.nextCueAt=ctx.time+this.rng.range(.8,1.3);
  }
  private hideTargets(ctx:ExerciseContext){for(const target of ctx.targets){target.enabled=false;target.active=false;target.velocity.set(0,0,0);}}
  private spawn(ctx:ExerciseContext){
   const target=ctx.targets[0];if(!target)return;
   const sign=this.rng.next()<.5?-1:1;
-  target.enabled=true;target.scale=1;target.behavior='long';target.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;target.difficulty='normal';
-  target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,-15,ctx.time);
-  target.anchor.set(0,0,-15);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
+  target.enabled=true;target.scale=this.targetScale;target.behavior='long';target.speedMultiplier=this.warmupSpeed;target.difficulty='normal';
+  const z=this.options.kind==='warmup'?WARMUP_DISTANCES[this.options.distance??'standard']:WARMUP_DISTANCES.standard;
+  target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,z,ctx.time);
+  target.anchor.set(0,0,z);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
+  // A crossing starts with no pending change (a target shot before its stop or turn leaves one behind; every
+  // other motion redraws its own at the next spawn, so only a mixed run can meet a stale one).
+  this.stopX=null;this.turnX=null;this.returnX=null;
+  // A mixed run draws this crossing's motion; the other runs draw nothing here.
+  const motion=this.options.kind!=='warmup'?'straight':this.options.motion!=='mixed'?this.options.motion??'straight'
+   :WARMUP_MIXED[Math.min(WARMUP_MIXED.length-1,Math.floor(this.rng.next()*WARMUP_MIXED.length))];
+  this.crossing=motion;
+  // The stop is drawn only for stopping crossings, so straight runs keep their random stream.
+  if(motion==='stop'){const s=WARMUP_STOP;target.holdUntil=-1;
+   this.stopX=this.rng.range(-s.span,s.span);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);}
+  // A reversing run draws its turn point and back distance; the doubled-back run takes longer than the 4 s turn.
+  if(motion==='reverse'){const r=WARMUP_REVERSE;target.nextChange=ctx.time+30;
+   this.turnX=this.rng.range(-r.span,r.span);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);this.returnX=null;}
+  // A chained run stops on the near half (the target starts on the `sign` side), turns back on the far half and
+  // settles where the step back ends; its draws happen only for chained runs.
+  if(motion==='chain'){const c=WARMUP_CHAIN,s=WARMUP_STOP,r=WARMUP_REVERSE;
+   target.holdUntil=-1;target.nextChange=ctx.time+30;
+   this.stopX=sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);
+   this.turnX=-sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);
+   this.settle=this.rng.range(c.minimumSettle,c.maximumSettle);this.returnX=null;}
   this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
+ }
+ /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
+ private show(ctx:ExerciseContext){
+  const target=ctx.targets[0];if(!target||this.options.kind!=='exposure')return;const e=EXERCISE_PROTOCOL.exposure;
+  if(this.options.spread==='wide'){this.showWide(ctx,target);return;}
+  const band=EXPOSURE_DISTANCES[this.options.distance??'standard'],minimumX=-band.maximumX,maximumX=band.maximumX;
+  let x=this.rng.range(minimumX,maximumX);
+  if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
+  if(x<minimumX||x>maximumX)x=this.lastX!==null&&this.lastX>0?this.lastX-e.minimumJumpMeters*1.5:(this.lastX??0)+e.minimumJumpMeters*1.5;
+  const z=this.rng.range(band.farZ,band.nearZ);
+  target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  target.spawn(x,z,ctx.time);
+  this.lastX=x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
+ }
+ /** 13.07: one target on the wide arc, at least minimumJumpDegrees from the last one (one draw for the
+  * bearing from the allowed stretches either side of it, one for the distance), facing the player. */
+ private showWide(ctx:ExerciseContext,target:ExerciseContext['targets'][number]){
+  const w=EXPOSURE_WIDE,last=this.lastBearing;
+  const left=last===null?[-w.maximumDegrees,w.maximumDegrees]:[-w.maximumDegrees,Math.max(-w.maximumDegrees,last-w.minimumJumpDegrees)];
+  const right=last===null?[w.maximumDegrees,w.maximumDegrees]:[Math.min(w.maximumDegrees,last+w.minimumJumpDegrees),w.maximumDegrees];
+  const leftLength=left[1]-left[0],pick=this.rng.range(0,leftLength+right[1]-right[0]);
+  const bearing=pick<leftLength?left[0]+pick:right[0]+pick-leftLength,distance=this.rng.range(w.nearMeters,w.farMeters);
+  const o=w.origin,x=o.x+Math.sin(bearing/DEG)*distance,z=o.z-Math.cos(bearing/DEG)*distance;
+  target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  const p=ctx.movement.position;target.lookYaw=Math.atan2(p.x-x,p.z-z);
+  target.spawn(x,z,ctx.time);
+  this.lastX=x;this.lastBearing=bearing;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
  /** A manual target reset changes the target appearance, not the session clock,
   * random stream or score. Its existing Simulation command is replayed normally. */
- resetTargets(ctx:ExerciseContext){this.hideTargets(ctx);if(!this.done&&this.options.kind==='warmup')this.spawn(ctx);}
+ resetTargets(ctx:ExerciseContext){this.hideTargets(ctx);if(!this.done&&this.options.kind==='warmup')this.spawn(ctx);
+  if(this.options.kind==='exposure'){this.shownAt=null;if(!this.done&&this.nextTargetAt===null)this.scheduleTarget(ctx);}}
  private scheduleTarget(ctx:ExerciseContext){
   if(this.nextTargetAt!==null||this.done)return;
-  this.nextTargetAt=ctx.time+this.rng.range(EXERCISE_PROTOCOL.warmup.minimumGapSeconds,EXERCISE_PROTOCOL.warmup.maximumGapSeconds);
+  const gap=this.options.kind==='exposure'?EXERCISE_PROTOCOL.exposure:EXERCISE_PROTOCOL.warmup;
+  this.nextTargetAt=ctx.time+this.rng.range(gap.minimumGapSeconds,gap.maximumGapSeconds);
  }
  beforeTargets(ctx:ExerciseContext,_dt:number){
   if(!this.initialized)this.initialize(ctx);
   // Configuration edits cannot accidentally re-enable the ordinary free-range
   // targets while this protocol owns its target slots.
-  for(let i=this.options.kind==='warmup'?1:0;i<ctx.targets.length;i++){ctx.targets[i].enabled=false;ctx.targets[i].active=false;}
+  for(let i=this.options.kind==='flash'?0:1;i<ctx.targets.length;i++){ctx.targets[i].enabled=false;ctx.targets[i].active=false;}
   if(this.done)return;
   if(this.options.kind==='warmup'){
-   const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=1;t.behavior='long';t.speedMultiplier=EXERCISE_PROTOCOL.warmup.speedMultiplier;t.difficulty='normal';
+   const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=this.targetScale;t.behavior='long';t.speedMultiplier=this.warmupSpeed;t.difficulty='normal';
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.spawn(ctx);
+   // A stopping crossing brakes once it reaches its stop point (Target holds desired speed at 0 until holdUntil).
+   if(this.stopX!==null&&t.active&&(t.position.x-this.stopX)*t.direction>=0){t.holdUntil=ctx.time+this.stopHold;this.stopX=null;}
+   // A reversing crossing turns at its turn point, runs back turnBack metres past it, then turns again.
+   if(this.turnX!==null&&t.active&&(t.position.x-this.turnX)*t.direction>=0){
+    t.direction*=-1;this.returnX=this.turnX+t.direction*this.turnBack;this.turnX=null;}
+   else if(this.returnX!==null&&t.active&&(t.position.x-this.returnX)*t.direction>=0){t.direction*=-1;this.returnX=null;
+    // A chained crossing settles where its step back ends before it runs on.
+    if(this.crossing==='chain')t.holdUntil=ctx.time+this.settle;}
+  }else if(this.options.kind==='exposure'){
+   const t=ctx.targets[0];if(!t)return;t.enabled=true;
+   if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.show(ctx);
   }
  }
  afterTargets(ctx:ExerciseContext,_dt:number){
-  if(this.done||this.options.kind!=='warmup')return;
+  if(this.done)return;
   const t=ctx.targets[0];if(!t)return;
+  if(this.options.kind==='exposure'){
+   if(t.active&&this.shownAt!==null&&ctx.time+EPS>=this.shownAt+this.options.exposureSeconds){t.eliminate(ctx.time);this.escaped++;this.shownAt=null;this.scheduleTarget(ctx);}
+   return;
+  }
+  if(this.options.kind!=='warmup')return;
   if(t.active&&Math.abs(t.position.x)>=EXERCISE_PROTOCOL.warmup.exitX){t.eliminate(ctx.time);this.escaped++;}
   if(!t.active)this.scheduleTarget(ctx);
  }
@@ -77,9 +162,13 @@ export class Exercises {
   if(this.done)return;
   if(this.options.kind==='warmup'){
    if(ctx.targets[0]&&!ctx.targets[0].active)this.scheduleTarget(ctx);
+  }else if(this.options.kind==='exposure'){
+   // A shown target that is no longer active and was not hidden by the window was eliminated this tick.
+   const t=ctx.targets[0];
+   if(t&&!t.active&&this.shownAt!==null){this.killSeconds.push(ctx.time-this.shownAt);if(this.killSeconds.length>256)this.killSeconds.shift();this.shownAt=null;this.scheduleTarget(ctx);}
   }else this.flashStep(ctx);
   if(this.elapsed+EPS>=this.options.durationSeconds){
-   this.done=true;this.nextTargetAt=null;
+   this.done=true;this.nextTargetAt=null;this.shownAt=null;
    if(this.active){this.active.success=false;this.events.push(cueCopy(this.active));this.active=null;}
    for(const target of ctx.targets)if(target.active)target.eliminate(ctx.time);
   }
@@ -89,14 +178,27 @@ export class Exercises {
   const end=this.startTime+this.options.durationSeconds;
   if(!this.active&&ctx.time+EPS>=this.nextCueAt&&ctx.time+this.options.responseWindowSeconds<=end+EPS){
    const forward=direction(ctx.viewYaw,ctx.viewPitch),p=ctx.movement.position;
-   this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source:{x:p.x+forward.x*6,y:p.y+ctx.movement.eyeHeight+forward.y*6,z:p.z+forward.z*6},initialDirection:forward,movementOnset:null,maximumTurnDegrees:0,completionTime:null,success:null};
+   // 13.07: a side cue draws its side from the task's random stream; front cues draw nothing, so earlier runs replay.
+   // A mixed task first draws the cue's direction: front a quarter of the time, side half, above a quarter.
+   const chosen=this.options.cueDirection??'front',r=chosen==='mixed'?this.rng.next():0;
+   const place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen;
+   const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above',below=place==='below',off=!!side||above||below;
+   const pitch=below?Math.max(ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG,-85/DEG):Math.min(ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG,85/DEG);
+   const toSource=side?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):above||below?direction(ctx.viewYaw,pitch):forward;
+   // 13.09: a below cue comes in until it sits over the floor (the 6 m distance would put it under it).
+   const eye=ctx.movement.eyeHeight,full=EXERCISE_PROTOCOL.flash.cueDistanceMeters;
+   const d=below&&toSource.y<0?Math.min(full,(eye-FLASH_BELOW_CLEARANCE_METERS)/-toSource.y):full;
+   const source={x:p.x+toSource.x*d,y:p.y+eye+toSource.y*d,z:p.z+toSource.z*d};
+   this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source,initialDirection:forward,
+    ...(off?{sourceDirection:toSource}:{}),movementOnset:null,maximumTurnDegrees:off?angleDegrees(forward,toSource):0,completionTime:null,success:null};
   }
   const cue=this.active;if(!cue)return;
-  const current=direction(ctx.viewYaw,ctx.viewPitch),dot=current.x*cue.initialDirection.x+current.y*cue.initialDirection.y+current.z*cue.initialDirection.z;
-  const turn=Math.acos(Math.max(-1,Math.min(1,dot)))*DEG;
+  // Onset is any turn of the view; the threshold is the angle away from the cue (the start view for a front cue).
+  const current=direction(ctx.viewYaw,ctx.viewPitch),moved=angleDegrees(current,cue.initialDirection);
+  const turn=cue.sourceDirection?angleDegrees(current,cue.sourceDirection):moved;
   if(ctx.time<=cue.deadline+EPS){
    cue.maximumTurnDegrees=Math.max(cue.maximumTurnDegrees,turn);
-   if(turn+EPS>=EXERCISE_PROTOCOL.flash.movementOnsetDegrees)cue.movementOnset??=ctx.time;
+   if(moved+EPS>=EXERCISE_PROTOCOL.flash.movementOnsetDegrees)cue.movementOnset??=ctx.time;
    if(turn+EPS>=this.options.turnThresholdDegrees){cue.completionTime=ctx.time;cue.success=true;}
   }
   if(cue.success===true||ctx.time+EPS>=cue.deadline){
@@ -110,10 +212,26 @@ export class Exercises {
    const hits=this.stats.heads+this.stats.bodies+this.stats.limbs;
    return{...base,score:this.stats.eliminations,warmup:{appearances:this.appearances,escaped:this.escaped,eliminations:this.stats.eliminations,shots:this.stats.shots,hits,headshots:this.stats.heads,hitAccuracy:this.stats.shots?hits/this.stats.shots*100:0,firstTargetAt:this.firstTargetAt,targetActive:this.nextTargetAt===null&&!this.done,nextTargetAt:this.nextTargetAt===null?null:this.nextTargetAt-this.startTime}};
   }
+  if(this.options.kind==='exposure'){
+   const hits=this.stats.heads+this.stats.bodies+this.stats.limbs,kills=this.killSeconds;
+   return{...base,score:this.stats.eliminations,exposure:{appearances:this.appearances,eliminations:this.stats.eliminations,escaped:this.escaped,shots:this.stats.shots,hits,headshots:this.stats.heads,
+    hitAccuracy:this.stats.shots?hits/this.stats.shots*100:0,
+    meanKillSeconds:mean(kills),fastestKillSeconds:kills.length?Math.min(...kills):null,killSeconds:[...kills],targetActive:this.shownAt!==null}};
+  }
   const successes=this.events.filter(e=>e.success).length,failures=this.events.length-successes,onsets=this.events.flatMap(e=>e.movementOnset===null?[]:[e.movementOnset-e.cueTime]),completions=this.events.flatMap(e=>e.completionTime===null?[]:[e.completionTime-e.cueTime]);
   return{...base,score:successes,flash:{cues:this.events.length+Number(!!this.active),successes,failures,successRate:this.events.length?successes/this.events.length*100:0,meanOnsetSeconds:mean(onsets),meanCompletionSeconds:mean(completions),events:this.events.map(cueCopy),active:this.currentCue}};
  }
  /** All controller state that can affect subsequent targets/cues/outcomes.
   * UI records and local personal-best storage never enter this state. */
- integrityState(){return{version:EXERCISE_VERSION,options:{...this.options},rngState:(this.rng as unknown as {state:number}).state,startTime:this.startTime,elapsed:this.elapsed,initialized:this.initialized,completed:this.done,appearances:this.appearances,escaped:this.escaped,firstTargetAt:this.firstTargetAt,nextTargetAt:this.nextTargetAt,nextCueAt:this.nextCueAt,nextCueId:this.nextCueId,active:this.currentCue,events:this.events.map(cueCopy),stats:{...this.stats}};}
+ integrityState(){return{version:EXERCISE_VERSION,options:{...this.options},rngState:(this.rng as unknown as {state:number}).state,startTime:this.startTime,elapsed:this.elapsed,initialized:this.initialized,completed:this.done,appearances:this.appearances,escaped:this.escaped,firstTargetAt:this.firstTargetAt,nextTargetAt:this.nextTargetAt,nextCueAt:this.nextCueAt,nextCueId:this.nextCueId,active:this.currentCue,events:this.events.map(cueCopy),stats:{...this.stats},
+  // Only the exposure task adds state, so warm-up and flash replays keep their recorded checksums.
+  ...(this.options.kind==='warmup'&&this.options.motion==='stop'?{warmup:{stopX:this.stopX,stopHold:this.stopHold}}:{}),
+  ...(this.options.kind==='warmup'&&this.options.motion==='reverse'?{warmup:{turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX}}:{}),
+  ...(this.options.kind==='warmup'&&this.options.motion==='chain'?{warmup:{stopX:this.stopX,stopHold:this.stopHold,turnX:this.turnX,
+   turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
+  ...(this.options.kind==='warmup'&&this.options.motion==='mixed'?{warmup:{crossing:this.crossing,stopX:this.stopX,stopHold:this.stopHold,
+   turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
+  ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds],
+   // 13.07: only the wide arc adds its last bearing, so lane runs keep their recorded checksums.
+   ...(this.options.spread==='wide'?{lastBearing:this.lastBearing}:{})}}:{})};}
 }

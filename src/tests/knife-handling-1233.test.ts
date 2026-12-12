@@ -22,8 +22,10 @@ describe('12.33 knife grips',()=>{
   const hand=knife.root.getObjectByName('knife hand')!,mount=knife.root.getObjectByName('knife grip mount')!;
   // Ring centre (knife-local z .107) in the hand frame, against the index finger capsule through it.
   const ring=new T.Vector3(0,-.002,.107).applyQuaternion(mount.quaternion).add(mount.position);
-  const finger=hand.children.find(o=>o.visible&&(o as T.Mesh).geometry instanceof T.CapsuleGeometry&&Math.abs(o.position.z-ring.z)<.01)!;
-  expect(finger).toBeDefined();expect(Math.hypot(finger.position.y-ring.y,finger.position.z-ring.z)).toBeLessThan(.019-.0048);
+  // 13.06: the index finger is a lofted curl; where its centre line crosses the ring's plane (x = 0) it is inside the hole.
+  const finger=hand.getObjectByName('knife hand karambit')!.getObjectByName('knife finger 0')!,path=finger.userData.path as T.Vector3[];
+  const k=path.findIndex((p,i)=>i>0&&Math.sign(p.x)!==Math.sign(path[i-1].x)),a=path[k-1],b=path[k],cross=a.clone().lerp(b,a.x/(a.x-b.x));
+  expect(k).toBeGreaterThan(0);expect(Math.hypot(cross.y-ring.y,cross.z-ring.z)).toBeLessThan(.019-.0048-.0062);
   for(const skin of ['karambit','kunai'] as const){const g=KNIFE_GRIP_POSES[KNIFE_GRIPS[skin]];expect(g.mount.flip).toBe(true);expect(g.mount.p[2]).toBeGreaterThan(.066);}
  });
 });

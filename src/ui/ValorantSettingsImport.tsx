@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Settings } from '../engine/types';
-import { MAX_SETTINGS_FILE_BYTES, previewValorantSettings } from '../config/valorantSettingsImport';
+import { acceptsSettingsFile, previewValorantSettings } from '../config/valorantSettingsImport';
 
 export function ValorantSettingsImport({ settings, update }: {
   settings: Settings;
@@ -14,7 +14,7 @@ export function ValorantSettingsImport({ settings, update }: {
     const sequence = ++request.current;
     setPreview(null);
     setMessage('');
-    if (file.name.toLowerCase() !== 'riotusersettings.ini' || file.size > MAX_SETTINGS_FILE_BYTES) {
+    if (!acceptsSettingsFile(file)) {
       setMessage('2MB 이하의 RiotUserSettings.ini 파일을 선택하세요.');
       return;
     }

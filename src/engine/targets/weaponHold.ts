@@ -1,0 +1,110 @@
+import {Matrix4,Object3D,Quaternion,Vector3} from 'three';
+import type {WeaponId} from '../types';
+import type {Target} from './Target';
+import {characterPartSourceGeometry} from '../rendering/CharacterGeometry';
+
+/** 13.06 (field-agent-6): defenders hold their weapon with both hands.
+ * Before, the gun was placed in front of the body by one formula and the arms
+ * were rotated by another: the firing hand sat 10–13 cm off the pistol grip
+ * and the support hand 24–47 cm to the left of the gun. Now the gun is posed
+ * in the upper body (butt in the shoulder for long guns, pistols pushed out
+ * two-handed) and both arms reach it by two-bone IK, so the arm hit boxes
+ * follow the visible hold. Older replays keep their recorded arm poses. */
+
+interface HoldSpec {
+ /** Gun-local point that stays fixed while the gun pitches (butt or grip). */
+ pivot:[number,number,number];
+ /** Where `pivot` sits in the upper body at low ready (pose 0) and aimed (pose 1), unbladed. */
+ low:[number,number,number];aim:[number,number,number];
+ /** Firing hand target (pistol grip) and the support hand's range along the gun's underside. */
+ grip:[number,number,number];support:{x:number;y:number;z:[number,number]};
+ /** Upper body turned toward the support side, a bladed stance (radians). */
+ blade:number;
+}
+const RIFLE:HoldSpec={pivot:[0,-.03,-.34],low:[.12,1.25,.05],aim:[.12,1.27,.07],grip:[0,-.07,-.025],support:{x:0,y:-.04,z:[.06,.3]},blade:.44};
+const HOLDS:Record<'rifle'|'operator'|'pistol',HoldSpec>={
+ rifle:RIFLE,
+ operator:{...RIFLE,support:{x:0,y:-.04,z:[.065,.4]}},
+ // Two-handed pistol: support hand cups the firing hand from the left.
+ pistol:{pivot:[0,-.065,-.02],low:[.05,1.06,.3],aim:[.03,1.27,.48],grip:[0,-.065,-.02],support:{x:-.035,y:-.075,z:[-.01,-.01]},blade:0},
+};
+const holdFor=(weapon:WeaponId)=>weapon==='sheriff'?HOLDS.pistol:weapon==='operator'?HOLDS.operator:HOLDS.rifle;
+/** Muzzle angle below the line of sight at low ready (radians). */
+export const LOW_READY_PITCH=.75;
+/** Shoulder joints come forward this far when aimed (m). */
+const PROTRACTION=.04;
+const UPPER_ARM=new Vector3(0,-.4,.025),FOREARM=.22,REACH_MIN=.3,REACH_MAX=.615;
+
+const v=new Vector3(),w=new Vector3(),f=new Vector3(),e=new Vector3(),pole=new Vector3(),qa=new Quaternion(),qb=new Quaternion(),m=new Matrix4();
+const pivotAt=new Vector3(),local=new Vector3(),bladeQ=new Quaternion(),UP=new Vector3(0,1,0);
+
+/** Gun transform in the target's upper-body frame for `pose` (0 low ready, 1
+ * aimed), aim `pitch` (radians, + up) and `yaw` offset (recoil, compensation). */
+export function heldWeaponPose(weapon:WeaponId,pose:number,pitch:number,yaw:number,out:Object3D){
+ const h=holdFor(weapon),p=Math.min(1,Math.max(0,pose));
+ out.rotation.set((1-p)*LOW_READY_PITCH-pitch*p,yaw*p,0,'YXZ');
+ pivotAt.set(h.low[0]+(h.aim[0]-h.low[0])*p,h.low[1]+(h.aim[1]-h.low[1])*p,h.low[2]+(h.aim[2]-h.low[2])*p);
+ out.quaternion.premultiply(bladeQ.setFromAxisAngle(UP,-h.blade));
+ pivotAt.applyQuaternion(bladeQ);
+ out.position.copy(pivotAt).sub(local.set(...h.pivot).applyQuaternion(out.quaternion));
+ out.scale.setScalar(1);out.updateMatrix();
+ return out;
+}
+
+/** Forearm bend (radians, negative flexes forward) putting the hand `distance` from the shoulder. */
+function bendFor(distance:number){
+ let lo=-2.4,hi=0;const d=Math.min(REACH_MAX,Math.max(REACH_MIN,distance));
+ for(let i=0;i<24;i++){const b=(lo+hi)/2,c=Math.cos(b),s=Math.sin(b),r=Math.hypot(.4+FOREARM*c,.025-FOREARM*s);if(r>d)hi=b;else lo=b;}
+ return (lo+hi)/2;
+}
+/** Two-bone IK: shoulder `arm` (child of upper), forearm node, hand target in upper space. */
+function reach(arm:Object3D,forearm:Object3D,target:Vector3,side:number){
+ v.copy(target).sub(arm.position);const b=bendFor(v.length());
+ forearm.rotation.set(b,0,0);forearm.position.set(0,-.4-.11*Math.cos(b),.025-.11*Math.sin(b));
+ f.set(0,-.4-FOREARM*Math.cos(b),.025-FOREARM*Math.sin(b));
+ qa.setFromUnitVectors(w.copy(f).normalize(),v.normalize());
+ // Swing the elbow round the shoulder–hand line toward down, out and back.
+ e.copy(UPPER_ARM).applyQuaternion(qa);pole.set(.55*side,-1,-.35);
+ e.addScaledVector(v,-e.dot(v));pole.addScaledVector(v,-pole.dot(v));
+ if(e.lengthSq()>1e-10&&pole.lengthSq()>1e-10){e.normalize();pole.normalize();
+  const angle=Math.atan2(w.crossVectors(e,pole).dot(v),e.dot(pole));qb.setFromAxisAngle(v,angle);qa.premultiply(qb);}
+ arm.quaternion.copy(qa);
+}
+
+/** 13.07 (M32): centre of each glove (vertices below y -0.16) in its forearm part's normalized frame.
+ * The arm meshes are drawn 51 mm in from their joints, so aiming the joint at the grip left the firing
+ * glove 46 mm inside and 51 mm behind the pistol grip and the support glove up to 30 mm off the fore-end. */
+const GLOVES=new Map<number,Vector3>();
+function gloveCentre(index:number){let c=GLOVES.get(index);if(c)return c;
+ const p=characterPartSourceGeometry(index).getAttribute('position');c=new Vector3();let n=0;
+ for(let i=0;i<p.count;i++)if(p.getY(i)<-.16){c.x+=p.getX(i);c.y+=p.getY(i);c.z+=p.getZ(i);n++;}
+ c.multiplyScalar(1/Math.max(1,n));GLOVES.set(index,c);return c;}
+const aim=new Vector3(),glove=new Vector3();
+/** Reaches so the glove centre, not the forearm joint line, lands on `target` (upper-body space). */
+/** How far the support glove may end from its point on the fore-end (m). */
+const SUPPORT_TOLERANCE=.008,GRASP_PASSES=3;
+/** Reaches so the glove centre, not the forearm joint line, lands on `target` (upper-body space);
+ * returns how far the glove ends from it (out of reach). */
+function grasp(t:Target,arm:Object3D,index:number,target:Vector3,side:number){
+ const part=t.parts[index],forearm=part.node;aim.copy(target);let miss=0;
+ for(let k=0;k<GRASP_PASSES;k++){reach(arm,forearm,aim,side);arm.updateMatrix();forearm.updateMatrix();
+  glove.copy(gloveCentre(index)).multiply(part.size).applyMatrix4(forearm.matrix).applyMatrix4(arm.matrix);
+  miss=v.subVectors(target,glove).length();aim.add(v);}
+ return miss;
+}
+
+const gun=new Object3D(),hand=new Vector3();
+/** Poses the arms of a field-agent-6 defender onto its weapon (upper-body space). */
+export function poseWeaponHold(t:Target,weapon:WeaponId,pose:number,pitch:number,yaw:number){
+ const h=holdFor(weapon),p=Math.min(1,Math.max(0,pose));
+ t.upper.rotation.y=h.blade;
+ t.leftArm.position.set(-.34,1.36,PROTRACTION*p);t.rightArm.position.set(.34,1.36,PROTRACTION*p);
+ heldWeaponPose(weapon,p,pitch,yaw,gun);m.copy(gun.matrix);
+ grasp(t,t.rightArm,6,hand.set(...h.grip).applyMatrix4(m),1);
+ // Support hand: as far forward along the underside as the left arm reaches.
+ const [z0,z1]=h.support.z;let z=z1;
+ for(let i=0;i<12&&z>z0;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);if(hand.distanceTo(t.leftArm.position)<=REACH_MAX-.01)break;z=Math.max(z0,z-(z1-z0)/10);}
+ // 13.07 (M32): the drawn glove, not the joint line, must reach the point: step back while it falls short.
+ for(let i=0;i<6;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);
+  if(grasp(t,t.leftArm,4,hand,-1)<=SUPPORT_TOLERANCE||z<=z0)break;z=Math.max(z0,z-(z1-z0)/10);}
+}

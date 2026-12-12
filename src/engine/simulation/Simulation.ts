@@ -24,7 +24,7 @@ import {Footsteps,type FootstepEvent} from '../footsteps/Footsteps';
 import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
-import {CURRENT_SIMULATION_RULES,LEGACY_SIMULATION_RULES,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
+import {CURRENT_SIMULATION_RULES,LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
@@ -35,13 +35,17 @@ import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
 import {obstaclesFor} from '../tactical/map';
 import { Ray, Vector3, MathUtils } from 'three';
+import type {AltFire} from '../../config/arsenal';
+import type {ReferenceSpread} from '../../config/valorantReference';
+/** Bucky air-burst pellet cone after detonation (deg). Provisional: not published. */
+const AIRBURST_CONE=4;
 import type { Mode, Settings, PracticeMap, WeaponId, InputState, ShotEvent, KillEvent, DirectionResponse, SessionData, HitZone, MeleeEvent, GunId } from '../types';
 import { Movement } from '../movement/Movement';
 import { Braking } from '../movement/Braking';
 import { Weapon } from '../weapons/Weapon';
 import { Target } from '../targets/Target';
 import { SeededRandom } from './random';
-import { damageAt, WEAPON_ORDER, EQUIP_ORDER, KNIFE_ATTACKS, weaponProfilesFor, type KnifeAttack } from '../../config/weapons';
+import { damageAt, WEAPON_ORDER, ALL_GUNS, EQUIP_ORDER, ARSENAL_EQUIP_ORDER, ARSENAL_WEAPONS, KNIFE_ATTACKS, weaponProfilesFor, type KnifeAttack, type WeaponProfile } from '../../config/weapons';
 import { MODES } from '../../training/modes/modes';
 import { castWeaponShot,castShot, type HitResult } from '../collision/shoot';
 import { summarize } from '../../training/analytics/statistics';
@@ -77,21 +81,13 @@ class SimulationCore {
   /** audio-v8 jump push-off sounds (display journal; bots hear them through `hear`). */
   onJump:((event:JumpSoundEvent)=>void)|null=null;jumpSounds:JumpSoundEvent[]=[];jumpSoundEvents=0;silentJumps=0;
 
-  operatorStats={scopedShots:0,scopedHits:0,unscopedShots:0,unscopedHits:0,holdingSeconds:0,scopeTransitions:0,recoverySamples:0,recoverySum:0,highGroundShots:0,highGroundHits:0,missedRecoverySeconds:0};
+  operatorStats={scopedShots:0,scopedHits:0,unscopedShots:0,unscopedHits:0,holdingSeconds:0,scopeTransitions:0,recoverySamples:0,recoverySum:0,highGroundShots:0,highGroundHits:0,
+    missedRecoverySeconds:0};
   private operatorLastShot:number|null=null;
   private emptySummary=summarize([],[],[],{samples:0,onHead:0,errorSquared:0});
-  stats=new LifetimeStats();
-  ads=false;
-  adsAmount=0;
-  previousAdsAmount=0;
-  weapons:Record<WeaponId,Weapon>;
-  time=0;
-  ticks=0;
-  running=false;
-  completed=false;
-  movement=new Movement();
-  braking=new Braking();
-  weapon:Weapon;
+  stats=new LifetimeStats();ads=false;adsAmount=0;previousAdsAmount=0;weapons:Record<WeaponId,Weapon>;
+  /** Guns this session carries: the original four, plus the arsenal under arsenal-v14. */
+  private get gunIds():readonly GunId[]{return this.weapons.classic?ALL_GUNS:WEAPON_ORDER;}time=0;ticks=0;running=false;completed=false;movement=new Movement();braking=new Braking();weapon:Weapon;
   yaw=0;pitch=0;targets:Target[]=[];shots:ShotEvent[]=[];kills:KillEvent[]=[];reactions:DirectionResponse[]=[];
   tracking={samples:0,onHead:0,errorSquared:0};lastHitAt=-100;lastHit='miss';lastEarlyAt=-100;lastShotAt=-100;
   origin=new Vector3();direction=new Vector3();ray=new Ray();hit:HitResult={zone:'miss',target:null,point:new Vector3(),distance:150};
@@ -114,7 +110,8 @@ class SimulationCore {
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
     if(this.scenario)this.weaponId=this.scenario.weapon;
-    this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),bindings:{...settings.bindings}};
+    this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),
+      bindings:{...settings.bindings}};
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
     this.practiceMap=mode==='free'?settings.practiceMap:'range';
     this.settings.practiceMap=this.practiceMap;
@@ -142,11 +139,9 @@ class SimulationCore {
       this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
       this.movement.previous.copy(this.movement.position);}
     this.tap=new TapDrill(settings.drill);
-    const profiles=weaponProfilesFor(usesCurrentWeapons(rules));
-    this.weapons=Object.fromEntries(EQUIP_ORDER.map((id,i)=>[id,new Weapon(profiles[id],settings.seed+i*907)])) as Record<WeaponId,Weapon>;
-    this.weapon=this.weapons[weaponId];
-    this.configureAmmo();
-    this.rng=new SeededRandom(settings.seed^0xF91);
+    const profiles:Partial<Record<WeaponId,WeaponProfile>>={...weaponProfilesFor(usesCurrentWeapons(rules)),...(usesArsenalRules(rules)?ARSENAL_WEAPONS:{})};
+      this.weapons=Object.fromEntries((usesArsenalRules(rules)?ARSENAL_EQUIP_ORDER:EQUIP_ORDER).map((id,i)=>[id,new Weapon(profiles[id]!,settings.seed+i*907)])) as Record<WeaponId,Weapon>;
+        this.weapon=this.weapons[weaponId];this.configureAmmo();this.rng=new SeededRandom(settings.seed^0xF91);
     for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:MODES[mode].count);i++){
       const behavior=mode==='tracking'||mode==='free'||settings.drill==='stopMoving'?settings.behavior:'stationary';
       const t=new Target(i,behavior,new SeededRandom(settings.seed+i*139+1),this.characterGeometry);
@@ -169,7 +164,8 @@ class SimulationCore {
       this.resetTargets();
       this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level!.spawn,settings.seed,activeAngles(settings.peekScenario).slice(0,settings.targetCount));}
     if(this.practiceMap==='tactical'){this.hearing=new TacticalHearing(this.targets,new SeededRandom(settings.seed^0xF007));this.resetTargets();}
-    if(this.level&&!this.scenario&&!this.drill&&this.level.angles.length&&this.practiceMap!=='complex')this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level.spawn,settings.seed,this.level.angles);
+    if(this.level&&!this.scenario&&!this.drill&&this.level.angles.length&&this.practiceMap!=='complex')this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level.spawn,
+      settings.seed,this.level.angles);
     const minX=Math.min(...this.obstacles.map(o=>o.box.min.x)),minZ=Math.min(...this.obstacles.map(o=>o.box.min.z));
     this.practiceBounds=this.level?.bounds??[minX,minZ,Math.max(...this.obstacles.map(o=>o.box.max.x))-minX,Math.max(...this.obstacles.map(o=>o.box.max.z))-minZ];
     if(this.scenario){this.angles=null;this.hearing=null;this.movement.reset(this.scenario.spawn,0,true);this.yaw=this.scenario.yaw;this.pitch=this.scenario.pitch;this.applyScenarioTargets();}
@@ -248,7 +244,8 @@ class SimulationCore {
     const hop=this.movement.lastJump();if(!hop)return;
     if(this.movement.crouch>=(usesBrakingRules(this.rules)?CROUCH_REFERENCE.silentTakeoffCrouch:AUDIO_RULES.silentTakeoffCrouch)){this.silentJumps++;return;}
     const position={...hop.position},surfaceId=resolveGroundSurface(this.practiceMap,this.obstacles,position,this.rules,this.movement.profile);
-    const e:JumpSoundEvent={kind:'jump',id:++this.jumpSoundEvents,timestamp:hop.time,position,radius:this.settings.stepHearingRadius,speed:hop.speed,surfaceId,material:SURFACES[surfaceId].footstepSoundProfile};
+    const e:JumpSoundEvent={kind:'jump',id:++this.jumpSoundEvents,timestamp:hop.time,position,radius:this.settings.stepHearingRadius,speed:hop.speed,surfaceId,
+      material:SURFACES[surfaceId].footstepSoundProfile};
     this.jumpSounds.push(e);if(this.jumpSounds.length>16)this.jumpSounds.shift();
     this.hearing?.hear(e);this.angles?.hear(e);this.defenders?.hear(e);this.onJump?.(e);
   }
@@ -280,7 +277,8 @@ class SimulationCore {
     t.spawn(x,z,this.time);
   }
   look(deltaX:number,deltaY:number){
-    const degrees=angularGain(this.settings,this.ads,this.weaponId==='operator'?this.scopeZoom:this.weapon.profile.adsZoom,this.weaponId==='operator'&&this.scopeLevel>0?this.scopeLevel as 1|2:undefined);
+    const degrees=angularGain(this.settings,this.ads,this.weaponId==='operator'?this.scopeZoom:this.weapon.profile.adsZoom,
+      this.weaponId==='operator'&&this.scopeLevel>0?this.scopeLevel as 1|2:undefined);
     const [pitch,yaw]=this.weapon.recoil.compensate(-deltaY*degrees,-deltaX*degrees,this.weapon.profile.cameraScale);
     this.yaw+=yaw*DEG;this.pitch=MathUtils.clamp(this.pitch+pitch*DEG,-1.48,1.48);
   }
@@ -345,7 +343,8 @@ class SimulationCore {
       for(let index=0;index<count;index++)this.activateScenarioTarget(index);
     }
     if(this.settings.movementTools?.enabled)this.movementPractice.afterStep(this.movementContext());
-    this.landings.step(this.movement,this.time,dt,this.rules==='legacy-v2'?p=>this.practiceMap==='complex'?zoneAt(p)?.material:undefined:undefined,this.settings.stepHearingRadius,usesBrakingRules(this.rules)?CROUCH_REFERENCE.silentLandingBelow:usesConsistencyRules(this.rules)?CONSISTENCY_RULES.silentLandingBelow:.35);
+    this.landings.step(this.movement,this.time,dt,this.rules==='legacy-v2'?p=>this.practiceMap==='complex'?zoneAt(p)?.material:undefined:undefined,this.settings.stepHearingRadius,
+      usesBrakingRules(this.rules)?CROUCH_REFERENCE.silentLandingBelow:usesConsistencyRules(this.rules)?CONSISTENCY_RULES.silentLandingBelow:.35);
     this.braking.observe(this.movement,this.time,this.accuracyThreshold);
     if(usesReferenceRules(this.rules)){
       // Patch 0.50: slowing from a run keeps running accuracy down to the deadzone.
@@ -387,7 +386,8 @@ class SimulationCore {
   /** Returns true when the player died this tick, which ends the tick here. */
   private stepCombat(dt:number):boolean{
     this.exercise?.afterTargets(this,dt);
-    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});
+    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,
+      grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});
       for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;
       this.exposure.values[i]=value;
       this.exposure.max=Math.max(this.exposure.max,value);}
@@ -398,7 +398,8 @@ class SimulationCore {
       this.exposure.deaths=this.defenders.report.deaths;
       this.running=false;
       return true;}}
-    if(this.level&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,this.readyAt,this.rules);
+    if(this.level&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,
+      this.readyAt,this.rules);
       if(this.exposure.death){this.running=false;
       return true;}}
     return false;
@@ -411,7 +412,7 @@ class SimulationCore {
       this.weapon.step(this.time,dt,input,this.fireShot);
       input.ads=originalAds;}
     this.clearFireView();
-    for(const id of WEAPON_ORDER){if(id!==this.weaponId){const w=this.weapons[id];w.recoil.recover(dt,w.profile,this.time-w.lastShot);w.bloom=Math.max(0,w.bloom-w.profile.bloomRecovery*dt);}}
+    for(const id of this.gunIds){if(id!==this.weaponId){const w=this.weapons[id];w.recoil.recover(dt,w.profile,this.time-w.lastShot);w.bloom=Math.max(0,w.bloom-w.profile.bloomRecovery*dt);}}
     if(this.mode==='tracking'||this.mode==='free')this.sampleTracking();
   }
   private fireShot=()=>{
@@ -419,12 +420,24 @@ class SimulationCore {
     const w=this.weapon,m=this.movement;const first=w.profile.fireMode==='bolt'||w.shotIndex===0;
     if(first){w.recoil.compensationPitch=0;w.recoil.compensationYaw=0;}
     const compensationPitch=w.recoil.compensationPitch,compensationYaw=w.recoil.compensationYaw;
-    const reference=usesReferenceRules(this.rules)?VALORANT_REFERENCE.spread[this.weaponId as keyof typeof VALORANT_REFERENCE.spread]:undefined;
-    const spread=reference?w.calculateReferenceSpread(m,this.currentInput.ads,this.time-m.landedAt<VALORANT_REFERENCE.landing.seconds,reference,this.runningAccuracy):w.calculateSpread(m,this.currentInput.ads,this.time-m.landedAt<(this.weaponId==='operator'?.225:.09));
+    const p=w.profile,alt=w.shotKind==='alt'?p.alt:undefined;
+    const tableReference=usesReferenceRules(this.rules)?VALORANT_REFERENCE.spread[this.weaponId as keyof typeof VALORANT_REFERENCE.spread]??p.reference:undefined;
+    // Classic alternate fire uses its own spread table.
+    const reference=alt?.spread&&tableReference?{...tableReference,first:alt.spread.first,max:alt.spread.max,crouch:alt.spread.crouch,adsFirst:undefined,adsMax:undefined}:tableReference;
+    const landing=this.time-m.landedAt<VALORANT_REFERENCE.landing.seconds;
+    const spread=reference?w.calculateReferenceSpread(m,this.currentInput.ads,landing,reference,this.runningAccuracy):w.calculateSpread(m,this.currentInput.ads,
+      this.time-m.landedAt<(this.weaponId==='operator'?.225:.09));
+    // Outlaw: a scoped follow-up fired before recovery adds the 13.01 penalty.
+    if(p.alt?.followUp&&this.ads&&this.time-w.lastShot<p.resetTime){const before=spread.total||1;spread.bloom+=p.alt.followUp;spread.total+=p.alt.followUp;const k=spread.total/before;spread.x*=k;
+      spread.y*=k;}
     const yaw=this.bulletYaw,pitch=this.bulletPitch;
     this.origin.copy(m.position);this.origin.y+=m.eyeHeight;
     spreadDirection(yaw,pitch,spread.x,spread.y,this.direction);
     this.ray.set(this.origin,this.direction);castWeaponShot(this.ray,this.targets,this.hit,w.profile,this.obstacles,frame,this.rules);
+    // 13.01 shotguns, Classic alternate fire and the Bucky air burst cast several
+    // pellets; damage is summed per target. The original five cast one ray.
+    const pelletCount=alt?.kind==='pellets'?w.shotRounds??1:alt?.kind==='airburst'?alt.pellets??5:p.pellets??1;
+    const pellets=pelletCount>1||alt?.kind==='airburst'?this.castPellets(pelletCount,alt?.kind==='airburst'?alt:undefined,reference,landing,yaw,pitch,frame):null;
     // Fire along the pre-kick aim; recoil from this shot affects the next shot.
     w.recoil.kick(w.shotIndex,w.profile,w.recoilRng,m.crouch,this.time);
     const t=this.hit.target,b=this.braking,shown=t&&frame?poseForTarget(t,frame):undefined,targetPosition=t?(shown?.position??t.position):null;
@@ -440,11 +453,23 @@ class SimulationCore {
         const error=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;
         angularError=angularError===null?error:Math.min(angularError,error);}
     }
-    const s:ShotEvent={timestamp:this.time,lifeGeneration:this.lifeGeneration,targetPoseSource:frame?'rendered-frame':'simulation',renderedFrameTime:frame?.submittedAt,inputTime:this.pendingFireStamp??undefined,weapon:this.weaponId as GunId,damage:damageAt(w.profile,this.hit.zone,this.hit.distance)*(this.hit.penetrationScale??1),penetratedLayers:this.hit.penetratedLayers??0,penetrationSegments:this.hit.segments??[],penetrationStop:this.hit.stopReason,ads:this.ads,scopeZoom:this.scopeZoom,recoveryUntil:this.time+1/w.profile.fireRate,accuracyState:!m.grounded?'airborne':this.time-m.landedAt<(this.weaponId==='operator'?.225:.09)?'landing':(this.weaponId==='operator'?m.speed<=5.13*.72*.15:m.accurate)?(m.crouch>0.5?'crouching':'stationary'):m.crouch>0.5?'crouchMoving':this.braking.active?'braking':this.currentInput.walk?'walking':'running',horizontalDirection:w.recoil.horizontalDirection,shotIndex:w.shotIndex,magazineShot:w.magazineShot,firstShot:first,
-      adsTransition:this.ads?this.time-this.adsChangedAt:undefined,targetElevation:targetPosition?targetPosition.y-m.position.y:undefined,stoppedFor:this.stoppedAt===null?0:this.time-this.stoppedAt,position:{x:m.position.x,y:m.position.y,z:m.position.z},velocity:{x:m.velocity.x,y:m.velocity.y,z:m.velocity.z},direction:{x:this.direction.x,y:this.direction.y,z:this.direction.z},aim:{yaw:this.yaw,pitch:this.pitch},
-      recoil:{pitch:w.recoil.pitch,yaw:w.recoil.yaw},spread:{...spread},hit:this.hit.zone,impact:{x:this.hit.point.x,y:this.hit.point.y,z:this.hit.point.z},targetId:t?.id??null,targetPosition:targetPosition?{x:targetPosition.x,y:targetPosition.y,z:targetPosition.z}:null,targetState:t?.behavior??null,targetGeneration:t?.generation??null,
-      playerCompensation:{pitch:compensationPitch,yaw:compensationYaw},accurate:reference?m.accurate&&this.time-m.landedAt>=VALORANT_REFERENCE.landing.seconds&&(this.weaponId!=='operator'||this.ads&&w.scopeAmount>.98):this.weaponId==='operator'?this.ads&&w.scopeAmount>.98&&m.grounded&&m.speed<=5.13*.72*.15&&this.time-m.landedAt>=.225:m.accurate,releaseTime:episode?b.releaseTime:null,thresholdDelta:episode&&b.thresholdTime!==null?this.time-b.thresholdTime:null,brakingKind:episode?b.kind:null,initialSpeed:episode?b.initialSpeed:null,brakingDuration:episode?b.duration:null,decelerationDuration:episode?b.fullDuration:null,
-      movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError};
+    const s:ShotEvent={timestamp:this.time,lifeGeneration:this.lifeGeneration,targetPoseSource:frame?'rendered-frame':'simulation',renderedFrameTime:frame?.submittedAt,
+      inputTime:this.pendingFireStamp??undefined,weapon:this.weaponId as GunId,damage:pellets?pellets.damage:damageAt(w.profile,this.hit.zone,this.hit.distance)*(this.hit.penetrationScale??1),
+        penetratedLayers:this.hit.penetratedLayers??0,penetrationSegments:this.hit.segments??[],penetrationStop:this.hit.stopReason,ads:this.ads,scopeZoom:this.scopeZoom,
+          recoveryUntil:this.time+1/w.profile.fireRate,
+            accuracyState:!m.grounded?'airborne':this.time-m.landedAt<(this.weaponId==='operator'?.225:.09)?'landing':(this.weaponId==='operator'?m.speed<=5.13*.72*.15:m.accurate)?(m.crouch>0.5?'crouching':'stationary'):m.crouch>0.5?'crouchMoving':this.braking.active?'braking':this.currentInput.walk?'walking':'running',
+              horizontalDirection:w.recoil.horizontalDirection,shotIndex:w.shotIndex,magazineShot:w.magazineShot,firstShot:first,
+      adsTransition:this.ads?this.time-this.adsChangedAt:undefined,targetElevation:targetPosition?targetPosition.y-m.position.y:undefined,stoppedFor:this.stoppedAt===null?0:this.time-this.stoppedAt,
+        position:{x:m.position.x,y:m.position.y,z:m.position.z},velocity:{x:m.velocity.x,y:m.velocity.y,z:m.velocity.z},direction:{x:this.direction.x,y:this.direction.y,z:this.direction.z},
+          aim:{yaw:this.yaw,pitch:this.pitch},
+      recoil:{pitch:w.recoil.pitch,yaw:w.recoil.yaw},spread:{...spread},hit:this.hit.zone,impact:{x:this.hit.point.x,y:this.hit.point.y,z:this.hit.point.z},targetId:t?.id??null,
+        targetPosition:targetPosition?{x:targetPosition.x,y:targetPosition.y,z:targetPosition.z}:null,targetState:t?.behavior??null,targetGeneration:t?.generation??null,
+      playerCompensation:{pitch:compensationPitch,yaw:compensationYaw},
+        accurate:reference?m.accurate&&this.time-m.landedAt>=VALORANT_REFERENCE.landing.seconds&&(this.weaponId!=='operator'||this.ads&&w.scopeAmount>.98):this.weaponId==='operator'?this.ads&&w.scopeAmount>.98&&m.grounded&&m.speed<=5.13*.72*.15&&this.time-m.landedAt>=.225:m.accurate,
+          releaseTime:episode?b.releaseTime:null,thresholdDelta:episode&&b.thresholdTime!==null?this.time-b.thresholdTime:null,brakingKind:episode?b.kind:null,initialSpeed:episode?b.initialSpeed:null,
+            brakingDuration:episode?b.duration:null,decelerationDuration:episode?b.fullDuration:null,
+      movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError,...(pellets?{pellets:{count:pellets.count,hits:pellets.hits,targets:pellets.extra.length+(t?1:0),
+        ...(alt?.kind==='pellets'||alt?.kind==='airburst'?{alt:alt.kind}:{})}}:{})};
     if(episode){b.shotRecorded=true;if(s.thresholdDelta===null||s.decelerationDuration===null)this.pendingBrakeShot=s;else this.stats.settleBrake(s);}
     if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));
       if(s.ads){o.scopedShots++;
@@ -475,8 +500,51 @@ class SimulationCore {
       if(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0){
       this.eliminateTarget(t);
     }t.shotsReceived++;}
+    // Pellets that struck other targets in the same shot.
+    if(pellets)for(const e of pellets.extra){if(!e.target.active)continue;e.target.health-=e.damage;const rule=this.mode==='free'?this.settings.eliminationRule:'head';
+      if(e.head||rule==='any'||rule==='damage'&&e.target.health<=0)this.eliminateTarget(e.target);e.target.shotsReceived++;}
     this.onShot?.(s);
   };
+  private pelletHit:HitResult={zone:'miss',target:null,point:new Vector3(),distance:150};private pelletRay=new Ray();private pelletDirection=new Vector3();
+  /** Casts every pellet of a shotgun shot (or the Bucky air burst) and keeps
+   * the most damaging pellet on the primary target in this.hit, the summed
+   * damage of every pellet on that target, and the other targets struck. */
+  private castPellets(count:number,airburst:AltFire|undefined,reference:ReferenceSpread|undefined,landing:boolean,yaw:number,pitch:number,frame:ReturnType<RenderedTargets['forShot']>){
+    const w=this.weapon,m=this.movement,p=w.profile,rank=(z:HitZone)=>z==='head'?4:z==='torso'||z==='arm'?3:z==='leg'?2:z==='wall'?1:0;
+    const totals=new Map<Target,{damage:number;head:boolean}>();let hits=0;
+    const add=(h:HitResult,damage:number)=>{if(!h.target||damage<=0)return;hits++;const e=totals.get(h.target)??{damage:0,head:false};e.damage+=damage;e.head||=h.zone==='head';totals.set(h.target,
+      e);};
+    let origin=this.origin,extraDistance=0;
+    const best={zone:this.hit.zone,target:this.hit.target,point:this.hit.point.clone(),distance:this.hit.distance,penetrationScale:this.hit.penetrationScale,penetratedLayers:this.hit.penetratedLayers,
+      segments:this.hit.segments,stopReason:this.hit.stopReason,direction:this.direction.clone()};
+    if(airburst){
+      // The canister flies straight; a hit before the detonation distance
+      // deals canister damage, otherwise it splits into pellets there.
+      const canister=airburst.canister!,detonate=airburst.detonate??7.5;
+      if(this.hit.distance<=detonate){if(this.hit.target){const c=this.hit.zone==='head'?canister.head:this.hit.zone==='leg'?canister.leg:canister.body;add(this.hit,c*(this.hit.penetrationScale??1));}
+        const e=this.hit.target?totals.get(this.hit.target):undefined;return {count:1,hits,damage:e?.damage??0,extra:[] as {target:Target;damage:number;head:boolean}[]};}
+      origin=this.direction.clone().multiplyScalar(detonate).add(this.origin);extraDistance=detonate;
+      this.hit.zone='miss';this.hit.target=null;best.zone='miss';best.target=null;
+    }else add(this.hit,damageAt(p,this.hit.zone,this.hit.distance)*(this.hit.penetrationScale??1));
+    for(let i=airburst?0:1;i<count;i++){
+      let sx:number,sy:number;
+      if(airburst){const a=w.rng.next()*Math.PI*2,r=Math.sqrt(w.rng.next())*AIRBURST_CONE;sx=Math.cos(a)*r;sy=Math.sin(a)*r;spreadDirection(Math.atan2(-this.direction.x,-this.direction.z),
+        Math.asin(MathUtils.clamp(this.direction.y,-1,1)),sx,sy,this.pelletDirection);}
+      else{const s=reference?w.calculateReferenceSpread(m,this.currentInput.ads,landing,reference,this.runningAccuracy):w.calculateSpread(m,this.currentInput.ads,landing);spreadDirection(yaw,pitch,
+        s.x,s.y,this.pelletDirection);}
+      this.pelletRay.set(origin,this.pelletDirection);castWeaponShot(this.pelletRay,this.targets,this.pelletHit,p,this.obstacles,frame,this.rules);
+      const h=this.pelletHit,distance=h.distance+extraDistance;add(h,damageAt(p,h.zone,distance)*(h.penetrationScale??1));
+      if(rank(h.zone)>rank(best.zone)){best.zone=h.zone;best.target=h.target;best.point.copy(h.point);best.distance=distance;best.penetrationScale=h.penetrationScale;
+        best.penetratedLayers=h.penetratedLayers;best.segments=h.segments;best.stopReason=h.stopReason;best.direction.copy(this.pelletDirection);}
+    }
+    if(airburst&&best.zone==='miss'){best.point.copy(this.direction).multiplyScalar(150).add(this.origin);best.distance=150;}
+    this.hit.zone=best.zone;this.hit.target=best.target;this.hit.point.copy(best.point);this.hit.distance=best.distance;this.hit.penetrationScale=best.penetrationScale;
+      this.hit.penetratedLayers=best.penetratedLayers;this.hit.segments=best.segments;this.hit.stopReason=best.stopReason;this.direction.copy(best.direction);
+    const primary=best.target?totals.get(best.target):undefined;
+    // The event's damage is the primary target's total; the hit zone carries the pellet multiplier already.
+    const extra=[...totals].filter(([t])=>t!==best.target).map(([target,e])=>({target,damage:e.damage,head:e.head}));
+    return {count,hits,damage:primary?.damage??0,extra};
+  }
   private eliminateTarget(t:Target){
     const kill={timestamp:this.time,targetId:t.id,generation:t.generation,elapsed:this.time-t.spawnAt,firstShot:t.shotsReceived===0};
     this.kills.push(kill);
@@ -533,8 +601,10 @@ class SimulationCore {
       if(target.health<=0||rule==='any'){this.eliminateTarget(target);killed=true;}
       target.shotsReceived++;
     }
-    const impact=target?{x:this.origin.x+this.direction.x*distance,y:this.origin.y+this.direction.y*distance,z:this.origin.z+this.direction.z*distance}:this.hit.zone==='wall'&&this.hit.distance<=spec.range?{x:this.hit.point.x,y:this.hit.point.y,z:this.hit.point.z}:null;
-    const event:MeleeEvent={serial:++this.meleeSerial,timestamp:this.time,kind,hit:target?zone:impact?'wall':'miss',targetId:target?.id??null,damage:target?damage:0,killed,impact,lifeGeneration:this.lifeGeneration};
+    const impact=target?{x:this.origin.x+this.direction.x*distance,y:this.origin.y+this.direction.y*distance,
+      z:this.origin.z+this.direction.z*distance}:this.hit.zone==='wall'&&this.hit.distance<=spec.range?{x:this.hit.point.x,y:this.hit.point.y,z:this.hit.point.z}:null;
+    const event:MeleeEvent={serial:++this.meleeSerial,timestamp:this.time,kind,hit:target?zone:impact?'wall':'miss',targetId:target?.id??null,damage:target?damage:0,killed,impact,
+      lifeGeneration:this.lifeGeneration};
     this.lastMelee=event;this.onMelee?.(event);
   }
   /** A cleared pre-aim/angles round restarts from the map's start. */
@@ -556,24 +626,14 @@ class SimulationCore {
     }
     if(Number.isFinite(nearestError)){this.tracking.samples++;this.tracking.errorSquared+=square(nearestError);if(onHead)this.tracking.onHead++;}
   }
-  configureAmmo(){for(const id of WEAPON_ORDER){const w=this.weapons[id];
-    if(usesReferenceRules(this.rules))w.holdBloomWhileFiring=true;else delete w.holdBloomWhileFiring;
-    w.infiniteReserve=this.settings.infiniteReserve;
-    w.autoReload=this.settings.autoReload;
-    if(this.settings.infiniteMagazine){w.infiniteMagazine=true;
-    w.ammo=w.profile.magazine;
-    w.reloadingUntil=null;}else delete w.infiniteMagazine;}}
-  switchWeapon(id:WeaponId){this.clearFireView();
-    if(id===this.weaponId)return;
-    this.meleeReadyAt=0;
-    const old=this.weapon;
-    old.reloadingUntil=null;
-    this.weaponId=id;
-    this.weapon=this.weapons[id];
-    this.ads=false;
-    this.weapon.equip(this.time);}
+  configureAmmo(){for(const id of this.gunIds){const w=this.weapons[id];if(usesReferenceRules(this.rules))w.holdBloomWhileFiring=true;else delete w.holdBloomWhileFiring;
+    w.infiniteReserve=this.settings.infiniteReserve;w.autoReload=this.settings.autoReload;if(this.settings.infiniteMagazine){w.infiniteMagazine=true;w.ammo=w.profile.magazine;
+      w.reloadingUntil=null;}else delete w.infiniteMagazine;}}
+  switchWeapon(id:WeaponId){this.clearFireView();if(id===this.weaponId)return;this.meleeReadyAt=0;const old=this.weapon;old.reloadingUntil=null;this.weaponId=id;this.weapon=this.weapons[id];
+    this.ads=false;this.weapon.equip(this.time);}
   configure(patch:Partial<Settings>){
-    const targetChange=['targetCount','targetSize','targetSpeed','targetDistance','spawnInterval','behavior','analysisWall','peekScenario','randomDefenders','defenderWeapon','botMovement'].some(k=>k in patch&&(patch as unknown as Record<string,unknown>)[k]!== (this.settings as unknown as Record<string,unknown>)[k]);
+    const targetChange=['targetCount','targetSize','targetSpeed','targetDistance','spawnInterval','behavior','analysisWall','peekScenario','randomDefenders','defenderWeapon',
+      'botMovement'].some(k=>k in patch&&(patch as unknown as Record<string,unknown>)[k]!== (this.settings as unknown as Record<string,unknown>)[k]);
     const bufferChanged=patch.jumpBufferMs!==undefined&&patch.jumpBufferMs!==this.settings.jumpBufferMs;
     Object.assign(this.settings,patch);this.tap.drill=this.settings.drill;
     if(this.movement.configurePhysics(this.settings,this.time)){
@@ -660,7 +720,15 @@ class SimulationCore {
     this.pendingBrakeShot=null;}
   hudSummary(){return this.stats.apply(this.emptySummary,this.pendingBrakeShot);}
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
-  snapshot():SessionData{return {duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
+  snapshot():SessionData{return {duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+    movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
+      physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
+        transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),
+          tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,
+            drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,
+              finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,
+                createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),
+                  reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
 }
 
 let constructingMath:MathMode|null=null;

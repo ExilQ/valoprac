@@ -120,3 +120,12 @@ test('signalling upgrade validates tokens, proxies bytes and excludes private pa
   await pool.release(lease.id);assert.equal(pool.leases.size,0);
  }finally{client?.destroy();await pool.close();await new Promise(r=>server.close(r));await new Promise(r=>upstream.close(r));}
 });
+test('a client reset during a rejected upgrade cannot crash the broker',async()=>{
+ const {EventEmitter}=await import('node:events');const {pool}=setup();
+ const server=createBroker({pool,origin,publicOrigin:'https://gpu.valoprac.trade'});
+ const socket=Object.assign(new EventEmitter(),{destroyed:false,end(){},destroy(){this.destroyed=true;}});
+ server.emit('upgrade',{url:'/signal/forged',headers:{}},socket,Buffer.alloc(0));
+ // Node removes its own socket error listener before 'upgrade'; an unhandled ECONNRESET would throw here.
+ assert.doesNotThrow(()=>socket.emit('error',Object.assign(new Error('read ECONNRESET'),{code:'ECONNRESET'})));
+ assert.equal(socket.destroyed,true);
+});

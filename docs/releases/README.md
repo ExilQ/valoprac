@@ -1,25 +1,42 @@
 # VALOPRAC GitHub releases
 
-Development happens on the `production` line (package `12.0.N`, app label `12.N`).
-Each development version is published as a GitHub Release by
-`.github/workflows/release.yml`.
+Each `docs/releases/vMAJOR.NN.md` file is the English note for one GitHub
+Release, published by `.github/workflows/release.yml`.
 
-1. Bump `package.json` and `public/release.json` to `12.0.N`.
-2. Add `docs/releases/v12.N.md`: first line `# VALOPRAC 12.N — <title>`, then Korean patch notes
-   (user-visible changes, fixes, validation limits).
-3. Commit and push to `production` or a `claude/` branch.
+## Writing a release
+
+- Ship fewer, larger releases. Batch related work into one patch instead of
+  releasing every small change.
+- Notes are in English, short and factual: one line per user-visible change,
+  described by its effect. Do not paste task instructions or name individual
+  players; for example, write "Bot movement modelled on professional players".
+- First line `# VALOPRAC MAJOR.NN — <title>`, then a date and patch-size line,
+  a one-sentence summary and a `## Changes` list.
+
+## Publishing
+
+1. Bump `package.json` to `MAJOR.0.N` (13.01 → `13.0.1`) and `public/release.json`.
+2. Add the in-game entry in `src/ui/patchNotesData.ts` (Korean) and
+   `src/i18n/patches.en.json` (English).
+3. Add `docs/releases/vMAJOR.NN.md`, commit and push to `production` or a
+   `claude/` branch.
 
 On that push the workflow releases every version that has notes but no release
-yet: it tags `v12.N` on the last commit whose `package.json` says `12.0.N` and
-that contains the notes, runs the tests, typecheck, broker/hosting tests and the
-bundle build on that commit, packages `valoprac-v12.0.N-unreal-source.zip`,
-appends its SHA-256 to the notes and publishes the release. The newest version
-is marked latest.
+yet: it tags the last commit whose `package.json` matches, runs the tests,
+typecheck, broker/hosting tests and the bundle build on that commit, packages
+the browser + Unreal staging source, appends its SHA-256 and publishes the
+release. The newest version is marked latest.
 
 The workflow needs the repository secret `RELEASE_TOKEN`: a fine-grained personal
 access token for `ExilQ/valoprac` only, with **Contents** and **Workflows** set to
-read and write. The built-in `GITHUB_TOKEN` cannot create a tag on a commit that
-carries a workflow file the default branch lacks, and every commit on this line
-carries `release.yml`.
+read and write.
 
 A GitHub Release does not deploy the website.
+
+## History
+
+On 2026-12-06 the 64 small 12.xx releases were consolidated into 12.01–12.12,
+and every release was re-published in patch order with `vMAJOR.NN` tags
+(`v4.0.0` became `v4.00`, and so on). Each consolidated entry lists the former
+numbers it absorbed, and the patch-notes search still finds them. The original
+release notes are kept verbatim in [`archive/`](archive/).

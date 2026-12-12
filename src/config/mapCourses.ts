@@ -249,6 +249,18 @@ export const MAP_COURSES = [
    '.....S...',
    '*........',
   ]},
+ // 13.07: every contact in the first arena falls at 17.6-18.6 m. This one is half the depth: the same
+ // mirrored start behind a central pillar, so fights begin at about 10 m with short, fast peeks.
+ {id:"duel-close",title:"근접 결투실",description:"10m 안팎에서 맞붙는 좁은 결투장입니다. 짧은 피킹과 빠른 첫 사격을 연습합니다.",
+  duel:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xcfd6d2,0x6b6f86,0xd2b04a],cell:2.2,height:2.2,entryYaw:20,rows:[
+   '.........',
+   '...A.....',
+   '.##...+..',
+   '....#....',
+   '..+...##.',
+   '.....S...',
+   '*........',
+  ]},
 ] as const satisfies readonly MapCourse[];
 export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
 /** 12.53 duel arenas. */

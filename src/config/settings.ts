@@ -25,6 +25,10 @@ export const DEFAULT_SETTINGS: Settings = {
   renderScale:1,antialias:true,showPerformance:true,aspectRatio:'native',aspectFit:'letterbox',behavior:'random'
 };
 const storedRevision=(o:Record<string,unknown>)=>typeof o.gameplayRevision==='number'&&Number.isSafeInteger(o.gameplayRevision)&&o.gameplayRevision>=0?o.gameplayRevision:0;
+/** Keys an action binding may use. The settings panel checks the same rule, so
+ * a key it accepts always survives sanitizing and is never dropped silently. */
+const BINDABLE_KEY=/^(Key[A-Z]|Digit[05-9]|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/;
+export function isBindableKey(code:unknown):code is string{return typeof code==='string'&&BINDABLE_KEY.test(code);}
 export function sanitizeSettings(raw: unknown): Settings {
   const s={...DEFAULT_SETTINGS,bindings:{...DEFAULT_SETTINGS.bindings},crosshairAdvanced:defaultCrosshairAdvanced(),movementTools:defaultMovementTools()}; if(!raw || typeof raw!=='object')return s;
   const o=raw as Record<string,unknown>,revision=storedRevision(o);
@@ -73,7 +77,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(o.bindings&&typeof o.bindings==='object'){
     const b=o.bindings as Record<string,unknown>;const proposed={...s.bindings};
     for(const k of Object.keys(proposed) as (keyof Settings['bindings'])[]){const v=b[k];
-      if(typeof v==='string'&&/^(Key[A-Z]|Digit[05-9]|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(v))proposed[k]=v;}
+      if(isBindableKey(v))proposed[k]=v;}
     if(new Set(Object.values(proposed)).size===Object.keys(proposed).length)s.bindings=proposed;
   }
   // 3.x stored no revision and used CtrlLeft + Hold as its defaults. Revision 1

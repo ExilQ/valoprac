@@ -13,18 +13,20 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
+import {heldWeaponPose} from '../targets/weaponHold';
 import {tacticalArchitecture,updateTacticalArchitecture} from './TacticalArchitecture';
 import {PEEK_ZONES,zoneForScenario} from '../tactical/complex';
 import {characterPartGeometry} from './CharacterGeometry';
 import {applyBotAppearance} from './BotAppearance';
 import {createEnemyRim,setEnemyRim,useCharacterFinishes,useEnemyRim,type EnemyHighlight} from './CharacterMaterial';
 import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHighlight';
-import {LEGACY_CHARACTER_GEOMETRY} from '../targets/characterProfile';
+import {LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
+import {defenderAim} from '../tactical/DefenderAI';
 import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {poseViewmodel,viewmodelVerticalFov} from './viewmodel';
+import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} from './viewmodel';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -33,12 +35,12 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { WEAPON_ORDER } from '../../config/weapons';
+import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
-import {VIEWMODEL_LIGHTS,viewmodelLights} from './ViewmodelLighting';
+import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
 import {applyShadowFit,fitDirectionalShadow,shadowCoverage} from './ShadowFit';
 import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,UE_FILMIC_EXPOSURE,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
@@ -49,12 +51,13 @@ import {DynamicResolution,DYNAMIC_RESOLUTION} from './DynamicResolution';
 import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type CharacterBatchObject} from './CharacterBatches';
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
+import {createArsenalView,isScopedArsenal} from './ArsenalView';
+import {cycleAction,drawPose,drawStyle} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
 import {subscribeLocale,translateText} from '../../i18n/locale';
-const DEG=Math.PI/180;
 interface Impact {mesh:THREE.Mesh;shot:ShotEvent|null}
 export interface ShaderPreparationReport {revision:number;milliseconds:number;programs:number;method:'parallel'|'synchronous';disposed:boolean;}
 export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gpu'|'ready'|'failed'|'disposed';
@@ -84,6 +87,9 @@ export class RangeRenderer {
   private architecture:THREE.Group|null=null;private defenderWeapons=new Map<WeaponId,THREE.InstancedMesh>();private heldMatrix=new THREE.Matrix4();private heldPose=new THREE.Object3D();
   /** Minimum preset: Lambert stand-ins for every PBR surface. */
   private readonly simpleMaterials=new SimpleMaterialSwap();
+  /** 13.06: the viewmodel's own swap scales metal colours (see VIEWMODEL_MINIMUM_FILL). */
+  private readonly simpleViewmodel=new SimpleMaterialSwap({metalLift:VIEWMODEL_MINIMUM_FILL.metalLift});
+  private readonly minimumFill=viewmodelMinimumFill();
   /** 12.52 baked sky occlusion (UE Distance Field AO equivalent), High/Ultra only. */
   private skyOcclusion:SkyOcclusion|null=null;private simpleRecheck=0;
   /** 12.49 Minimum: dynamic resolution and a flat sky (the equirectangular sky
@@ -110,15 +116,10 @@ export class RangeRenderer {
   private environmentTarget:THREE.WebGLRenderTarget|null=null;private sparks:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private sparkIndex=0;
   private entryMarker:THREE.Mesh|null=null;
   private visuals={} as Record<WeaponId,WeaponVisual>;
-  private sun!:THREE.DirectionalLight;
-  private readonly enemyRim=createEnemyRim(loadEnemyHighlight());
-  private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);
-    this.needsDraw=true;};
-  private composer:EffectComposer|null=null;
-  private bloom:UnrealBloomPass|null=null;
-  private ao:GTAOPass|null=null;
-  private adsBlend=0;
-  private settingsKey='';
+  /** Weapons with a built viewmodel: the original four at start, arsenal guns on first equip. */
+  private get builtWeapons(){return Object.keys(this.visuals) as WeaponId[];}private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());
+    private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;
+      private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
   private materialLibrary!:SurfaceMaterialLibrary;
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
   /** 12.51 High/Ultra arena reflection capture (see UnrealLook.ts). */
@@ -140,7 +141,8 @@ export class RangeRenderer {
   private canvasWarmHidden=false;private canvasVisibility='';
   private preparationPhase:ShaderPreparationStatus['stage']='idle';private preparationStarted=0;private preparationRevision=-1;private completedPrograms:number|null=null;
   private preparationReport:ShaderPreparationReport={revision:-1,milliseconds:0,programs:0,method:'synchronous',disposed:false};
-  constructor(private host:HTMLElement,public simulation:Simulation,private settings:Settings,options:{recordFrames?:boolean;/** Verification only: keep per-mesh static shadow casters. */shadowProxy?:boolean}={}){
+  constructor(private host:HTMLElement,public simulation:Simulation,private settings:Settings,
+    options:{recordFrames?:boolean;/** Verification only: keep per-mesh static shadow casters. */shadowProxy?:boolean}={}){
     this.recordFrames=options.recordFrames??true;
     // 12.22: native canvas MSAA when no full-screen pass is needed; with a composer,
     // the composer's own multisampled target antialiases instead (no FXAA blur).
@@ -209,7 +211,9 @@ export class RangeRenderer {
   get preparationReady(){return this.mounted&&this.preparedRevision===this.materialRevision;}
   get preparationStatus():ShaderPreparationStatus {
     const ready=this.preparationReady,phase=this.preparationPhase??'idle';
-    return {stage:!this.mounted?'disposed':ready?'ready':phase==='ready'?'idle':phase,revision:this.preparationRevision??-1,requestedRevision:this.materialRevision,elapsedMs:ready?this.preparationReport.milliseconds:this.preparationStarted?Math.max(0,performance.now()-this.preparationStarted):0,completedPrograms:this.completedPrograms??null,totalPrograms:this.renderer.info.programs?.length??0};
+    return {stage:!this.mounted?'disposed':ready?'ready':phase==='ready'?'idle':phase,revision:this.preparationRevision??-1,requestedRevision:this.materialRevision,
+      elapsedMs:ready?this.preparationReport.milliseconds:this.preparationStarted?Math.max(0,performance.now()-this.preparationStarted):0,completedPrograms:this.completedPrograms??null,
+        totalPrograms:this.renderer.info.programs?.length??0};
   }
   /** Eagerly await before offering PointerLock. Calling this repeatedly shares
    * work; quality changes during compilation are prepared at their latest revision. */
@@ -273,22 +277,17 @@ export class RangeRenderer {
   }
   private warmRenderPaths(){
     const previousTarget=this.renderer.getRenderTarget(),previousClear=this.renderer.autoClear,weaponVisible=this.weapon.visible;
-    const weaponVisibility=WEAPON_ORDER.map(id=>this.visuals[id].root.visible),probe=new THREE.WebGLRenderTarget(16,16);
+    const built=this.builtWeapons,weaponVisibility=built.map(id=>this.visuals[id].root.visible),probe=new THREE.WebGLRenderTarget(16,16);
     const composerScreen=this.composer?.renderToScreen;
-    const candidates:(THREE.Object3D|undefined)[]=[this.impacts[0]?.mesh,this.surfaceImpacts[0],this.tracerField.mesh,this.shells[0]?.mesh,this.sparks[0]?.mesh,...WEAPON_ORDER.map(id=>this.visuals[id].muzzle)];
+    const candidates:(THREE.Object3D|undefined)[]=[this.impacts[0]?.mesh,this.surfaceImpacts[0],this.tracerField.mesh,this.shells[0]?.mesh,this.sparks[0]?.mesh,
+      ...this.builtWeapons.map(id=>this.visuals[id].muzzle)];
     const representatives=candidates.filter((v):v is THREE.Object3D=>!!v);
     const effectVisibility=representatives.map(mesh=>mesh.visible),effectCulling=representatives.map(mesh=>mesh.frustumCulled);
     try{
       if(!this.canvasWarmHidden){this.canvasVisibility=this.canvas.style.visibility;this.canvas.style.visibility='hidden';this.canvasWarmHidden=true;}
       this.updateCharacters(1);
-      this.weapon.visible=true;
-      for(const id of WEAPON_ORDER)this.visuals[id].root.visible=true;
-      if(this.knife){this.knife.root.visible=true;
-        this.knife.showAll(true);}
-      for(const mesh of representatives){mesh.visible=true;
-        mesh.frustumCulled=false;}
-      this.decalsDirty=true;
-      this.updateSurfaceDecals();
+      this.weapon.visible=true;for(const id of built)this.visuals[id].root.visible=true;if(this.knife){this.knife.root.visible=true;this.knife.showAll(true);}
+        for(const mesh of representatives){mesh.visible=true;mesh.frustumCulled=false;}this.decalsDirty=true;this.updateSurfaceDecals();
       this.scene.updateMatrixWorld(true);this.weaponScene.updateMatrixWorld(true);this.renderer.setRenderTarget(probe);
       // The shadow map no longer updates every frame (12.39), so request one
       // pass here; otherwise its depth shaders compile on the first real frame.
@@ -297,22 +296,15 @@ export class RangeRenderer {
       // Regular offscreen targets use linear output in Three. Also warm the
       // actual default framebuffer's sRGB variant while the canvas is hidden;
       // otherwise the first visible frame can compile a second shader set.
-      this.renderer.setRenderTarget(null);
-      for(const id of WEAPON_ORDER)this.visuals[id].root.visible=id===this.simulation.weaponId;
-      if(this.knife){this.knife.showAll(false);
+      this.renderer.setRenderTarget(null);for(const id of built)this.visuals[id].root.visible=id===this.simulation.weaponId;if(this.knife){this.knife.showAll(false);
         this.knife.root.visible=this.simulation.weaponId==='knife';}
       this.renderer.render(this.scene,this.camera);this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);
       if(this.composer){this.composer.renderToScreen=true;this.composer.render(0);}
     }finally{
       if(this.composer&&composerScreen!==undefined)this.composer.renderToScreen=composerScreen;
-      this.weapon.visible=weaponVisible;
-      WEAPON_ORDER.forEach((id,i)=>{this.visuals[id].root.visible=weaponVisibility[i];});
-      if(this.knife){this.knife.showAll(false);
-        this.knife.root.visible=this.simulation.weaponId==='knife';}
-      representatives.forEach((mesh,i)=>{mesh.visible=effectVisibility[i];
-        mesh.frustumCulled=effectCulling[i];});
-      this.decalsDirty=true;
-      this.updateSurfaceDecals();
+      this.weapon.visible=weaponVisible;built.forEach((id,i)=>{this.visuals[id].root.visible=weaponVisibility[i];});if(this.knife){this.knife.showAll(false);
+        this.knife.root.visible=this.simulation.weaponId==='knife';}representatives.forEach((mesh,i)=>{mesh.visible=effectVisibility[i];mesh.frustumCulled=effectCulling[i];});this.decalsDirty=true;
+          this.updateSurfaceDecals();
       this.renderer.autoClear=previousClear;this.renderer.setRenderTarget(previousTarget);probe.dispose();
     }
   }
@@ -444,7 +436,8 @@ export class RangeRenderer {
     if(this.simulation.practiceMap!=='range'){this.buildTactical();return;}
 
     const style=arenaPalette('range');
-    const floor=this.material(style.floor,.94,style.floorFamily,arenaPattern('range',true,this.patterns)),trim=this.material(style.trim,.7,'painted-metal'),metal=this.material(style.skirt,.55,'brushed-metal'),accent=this.material(style.accent,.85,'painted-concrete');
+    const floor=this.material(style.floor,.94,style.floorFamily,arenaPattern('range',true,this.patterns)),trim=this.material(style.trim,.7,'painted-metal'),metal=this.material(style.skirt,.55,
+      'brushed-metal'),accent=this.material(style.accent,.85,'painted-concrete');
     this.box(24,0.15,40,0,-0.075,-10,floor);
     // Broad expansion seams give depth without high-frequency combat clutter.
     const seam=this.material(0x7a8d90,.95);for(let z=5;z>-30;z-=5)this.box(23.9,.006,.024,0,.004,z,seam);
@@ -533,7 +526,8 @@ export class RangeRenderer {
       geometries.push(geometry);
       perPart.push(material);
     }
-    this.characterBatches=createCharacterBatches(geometries,perPart,count,this.settings.graphicsPreset!=='minimum'&&useMultiDrawCharacters(this.capabilities,!!this.renderer.getContext().getExtension('WEBGL_multi_draw')));
+    this.characterBatches=createCharacterBatches(geometries,perPart,count,this.settings.graphicsPreset!=='minimum'&&useMultiDrawCharacters(this.capabilities,
+      !!this.renderer.getContext().getExtension('WEBGL_multi_draw')));
     this.targetBatches=[...this.characterBatches.objects];for(const batch of this.targetBatches)this.scene.add(batch);
     for(let i=0;i<count;i++){
       const meshes=geometries.map((geometry,j)=>{const mesh=new THREE.Mesh(geometry,perPart[j]);mesh.matrixAutoUpdate=false;return mesh;});
@@ -563,12 +557,17 @@ export class RangeRenderer {
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
         const slot=equipped++;
         const pose=(memory as {pose?:number}).pose??.35;
-        this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
-        const pitch=memory.motor.pitch+memory.motor.compensationPitch+memory.gun.recoil.pitch*DEG;
-        this.heldPose.rotation.set((1-pose)*.75-pitch*pose,memory.motor.compensationYaw+memory.gun.recoil.yaw*DEG,0);
-        this.heldPose.scale.setScalar(1);
-        this.heldPose.updateMatrix();
-        this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+        const [pitch,yaw]=defenderAim(memory);
+        if(usesWeaponHold(t.characterGeometry)){
+          // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
+          heldWeaponPose(id,pose,pitch,yaw,this.heldPose);this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
+        }else{
+          this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
+          this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
+          this.heldPose.scale.setScalar(1);
+          this.heldPose.updateMatrix();
+          this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+        }
         this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
         this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
         batch.setMatrixAt(slot,this.heldMatrix);
@@ -580,12 +579,20 @@ export class RangeRenderer {
       batch.count=equipped;batch.visible=equipped>0;batch.castShadow=this.settings.shadowQuality!=='off';
     }
   }
+  private buildArsenalVisual(id:WeaponId){
+    if(!isArsenal(id)||this.visuals[id])return;
+    const visual=createArsenalView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
+    visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);
+    visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
+  }
   private buildWeapon(){
     this.weaponCamera.add(this.weapon);
     this.weaponScene.add(this.weaponCamera);
     this.weaponScene.environment=this.scene.environment;
     this.weaponScene.environmentIntensity=VIEWMODEL_LIGHTS.environment;
     for(const light of viewmodelLights())this.weaponScene.add(light);
+    this.weaponScene.add(this.minimumFill);
     const finishes=loadWeaponFinishes();
     for(const id of WEAPON_ORDER){
       const finish=finishes[id];
@@ -593,6 +600,9 @@ export class RangeRenderer {
       this.visuals[id]=visual;
       this.weapon.add(visual.root);
     }
+    // Arsenal guns already equipped at start (primary/sidearm) get a model now so
+    // preparation warms their shaders; others build on first equip.
+    if(this.simulation.weaponId!=='knife'&&isArsenal(this.simulation.weaponId))this.buildArsenalVisual(this.simulation.weaponId);
     this.knife=createKnifeView(g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary,loadKnifeSkin());
     this.knife.root.visible=this.simulation.weaponId==='knife';this.weapon.add(this.knife.root);
     if(typeof window!=='undefined')window.addEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
@@ -614,7 +624,8 @@ export class RangeRenderer {
   private buildShells(){
     const g=new THREE.CylinderGeometry(0.008,0.008,0.03,6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
     for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
-    this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
+    this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
+      'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
     const particleGeometry=this.debrisGeometries['metal-sparks'];
     this.geometries.add(particleGeometry);
@@ -651,7 +662,8 @@ export class RangeRenderer {
   }
   private buildTactical(){
     const style=arenaPalette(this.simulation.practiceMap);
-    const trim=this.material(style.trim,.68,'painted-metal'),floor=this.material(style.floor,.96,style.floorFamily,arenaPattern(this.simulation.practiceMap,true,this.patterns)),light=new THREE.MeshBasicMaterial({color:style.accent});
+    const trim=this.material(style.trim,.68,'painted-metal'),floor=this.material(style.floor,.96,style.floorFamily,arenaPattern(this.simulation.practiceMap,true,this.patterns)),
+      light=new THREE.MeshBasicMaterial({color:style.accent});
     this.materials.add(light);
     const b=this.simulation.level?.bounds??[-24,-24,48,48];this.box(b[2],.15,b[3],b[0]+b[2]/2,-.075,b[1]+b[3]/2,floor);
     for(const obstacle of this.simulation.obstacles){
@@ -726,7 +738,8 @@ export class RangeRenderer {
   }
   private buildRangePolish(){
     const style=arenaPalette('range');
-    const concrete=this.material(style.wall,.92,style.wallFamily),paint=this.material(style.trim,.7,'painted-metal'),rubber=this.material(0x6c8a8e,.97,'rubber',arenaPattern('range',true,this.patterns)),edge=this.material(style.coverPanel,.65,'aluminum');
+    const concrete=this.material(style.wall,.92,style.wallFamily),paint=this.material(style.trim,.7,'painted-metal'),rubber=this.material(0x6c8a8e,.97,'rubber',arenaPattern('range',true,
+      this.patterns)),edge=this.material(style.coverPanel,.65,'aluminum');
     this.surfaceMaterials.push(concrete,rubber);concrete.userData.surface='concrete';rubber.userData.surface='rubber';
     this.box(23.8,0.012,9.4,0,-0.004,5,rubber);this.box(24,0.26,0.4,0,0.13,9.7,paint);
     for(const x of [-11.85,11.85]){this.box(0.12,1.15,39,x,0.58,-10,concrete);
@@ -831,7 +844,9 @@ export class RangeRenderer {
       let surface=material;
       if(palette){const family=material.userData.visualMaterialId as VisualMaterialId|undefined;
       const source=material as THREE.MeshStandardMaterial;
-      const tinted=family?this.materialLibrary.material(family,{tint:0xffffff,vertexColors:true,roughness:source.roughness,metalness:source.metalness,normalStrength:source.normalScale.x,surfacePattern:source.userData.surfacePattern,metersPerTile:source.userData.surfaceMetersPerTile,polygonOffset:source.polygonOffset,polygonOffsetFactor:source.polygonOffsetFactor,polygonOffsetUnits:source.polygonOffsetUnits}):material.clone() as THREE.MeshStandardMaterial;
+      const tinted=family?this.materialLibrary.material(family,{tint:0xffffff,vertexColors:true,roughness:source.roughness,metalness:source.metalness,normalStrength:source.normalScale.x,
+        surfacePattern:source.userData.surfacePattern,metersPerTile:source.userData.surfaceMetersPerTile,polygonOffset:source.polygonOffset,polygonOffsetFactor:source.polygonOffsetFactor,
+          polygonOffsetUnits:source.polygonOffsetUnits}):material.clone() as THREE.MeshStandardMaterial;
       tinted.color.setHex(0xffffff);
       tinted.vertexColors=true;
       surface=tinted;
@@ -850,7 +865,8 @@ export class RangeRenderer {
   applySettings(settings:Settings){
     this.invalidate();this.shadowDirty=this.shadowForce=true;
     settings={...settings,...automaticGraphicsPatch(settings,this.capabilities.recommendLow,this.capabilities.kind)};
-    const shaderKey=[settings.graphicsPreset,settings.shadowQuality,settings.textureQuality,settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,settings.renderScale].join(':');
+    const shaderKey=[settings.graphicsPreset,settings.shadowQuality,settings.textureQuality,settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,
+      settings.renderScale].join(':');
     if(shaderKey!==this.shaderKey){this.shaderKey=shaderKey;this.materialRevision++;}
     this.settings={...settings};this.materialLibrary.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
     this.syncPixelRatio();
@@ -890,7 +906,7 @@ export class RangeRenderer {
       }
     }
     this.surfaceImpacts.forEach((mesh,i)=>{if(i>={low:12,medium:24,high:48,ultra:96}[settings.effectsQuality])mesh.visible=false;});this.decalsDirty=true;
-    for(const id of WEAPON_ORDER)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
+    for(const id of this.builtWeapons)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
     this.scene.background=minimum?this.flatSky:this.paintedSky();
@@ -899,7 +915,7 @@ export class RangeRenderer {
     const skyAo=look.enabled&&!!this.captureDynamic;
     if(skyAo&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();}catch{this.skyOcclusion=null;}}
     this.skyOcclusion?.apply([this.scene],skyAo,new Set(this.captureDynamic??[]));
-    this.simpleMaterials.apply([this.scene,this.weaponScene],minimum);
+    this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],minimum);this.minimumFill.visible=minimum;
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
   }
@@ -936,7 +952,8 @@ export class RangeRenderer {
     batch.count=count;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;this.decalsDirty=false;
   }
   private placeSurfaceImpact(material:SurfaceId,p:Vec3,n:Vec3,exit:boolean,thickness=0,lift=.004){
-    const definition=SURFACES[material],profile=SURFACE_PARTICLE_PROFILES[definition.particleProfile],budget={low:12,medium:24,high:48,ultra:96}[this.settings.effectsQuality],mesh=this.surfaceImpacts[this.surfaceImpactIndex++%budget];
+    const definition=SURFACES[material],profile=SURFACE_PARTICLE_PROFILES[definition.particleProfile],budget={low:12,medium:24,high:48,ultra:96}[this.settings.effectsQuality],
+      mesh=this.surfaceImpacts[this.surfaceImpactIndex++%budget];
     mesh.position.set(p.x+n.x*lift,p.y+n.y*lift,p.z+n.z*lift);this.effectNormal.set(n.x,n.y,n.z);mesh.quaternion.setFromUnitVectors(this.effectForward,this.effectNormal);
     (mesh.material as THREE.MeshBasicMaterial).color.setHex(profile.decalColor);mesh.scale.setScalar(exit?1.5:1);mesh.visible=true;this.decalsDirty=true;
     if(this.settings.effectsQuality!=='low'){
@@ -1082,7 +1099,8 @@ export class RangeRenderer {
       const swayX=THREE.MathUtils.clamp((s.viewYaw-this.previousViewYaw)*2,-0.04,0.04),swayY=THREE.MathUtils.clamp((s.viewPitch-this.previousViewPitch)*2,-0.04,0.04);
       this.adsBlend=s.previousAdsAmount+(s.adsAmount-s.previousAdsAmount)*alpha;
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
-      const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
+      const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),
+        equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
       // 12.59: bob and sway come from ViewmodelMotion (springs, distance-timed steps, landing dip);
       // the base pose keeps only aim, kick, equip and reload.
       poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,0,0,0,this.weapon);
@@ -1104,15 +1122,22 @@ export class RangeRenderer {
         this.weapon.rotation.y+=r.yaw;
         this.weapon.rotation.z+=r.roll;
         if(this.viewRecoil.settling)this.invalidate();}
-      for(const id of WEAPON_ORDER){const v=this.visuals[id];
+      if(s.weaponId!=='knife'&&!this.visuals[s.weaponId])this.buildArsenalVisual(s.weaponId);
+      for(const id of this.builtWeapons){const v=this.visuals[id];
         v.root.visible=id===s.weaponId;
         if(id!==s.weaponId)continue;
-        v.magazine.position.y=-0.06-reloadPose*0.18;
+        // 13.06: the magazine drops from where its model seats it; a fixed
+        // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
+        // and pistol baseplates 6 cm below the grip.
+        v.magazine.position.y=magazineRest(v.magazine)-reloadPose*RELOAD_MAGAZINE_DROP;
         v.cylinder.position.x=-reloadPose*0.09;
         v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;
         v.hammer.rotation.x=-this.gunSlide*0.45;
         v.sights.visible=id==='operator'||this.adsBlend>.1;
-        v.animateBolt?.(s.weapon.boltProgress);
+        const draw=drawPose(drawStyle(id),1-equip);
+        v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
+        v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
+        if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
         v.muzzle.scale.setScalar(1-this.adsBlend*.5);
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
         v.muzzle.rotation.z=w.magazineShot*1.7;
@@ -1122,7 +1147,8 @@ export class RangeRenderer {
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;
         if(phase>=1)this.meleeSwing=null;
         this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
-      this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75);this.previousViewYaw=s.viewYaw;this.previousViewPitch=s.viewPitch;
+      this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&isScopedArsenal(s.weaponId)&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
+        this.previousViewPitch=s.viewPitch;
     }
     const inspection=this.inspectionCamera;
     if(inspection){this.camera.position.set(inspection.position.x,inspection.position.y,inspection.position.z);
@@ -1151,10 +1177,10 @@ export class RangeRenderer {
       p.mesh.position.addScaledVector(p.velocity,dt);}
     this.updateSurfaceDecals();
     if(this.settings.graphicsPreset==='minimum'&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
-    if(this.simpleMaterials.active){this.simpleMaterials.sync();
+    if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
       this.simpleRecheck+=Math.max(0,elapsed);
       if(this.simpleRecheck>=1){this.simpleRecheck=0;
-      this.simpleMaterials.apply([this.scene,this.weaponScene],true);}}
+      this.simpleMaterials.apply([this.scene],true);this.simpleViewmodel.apply([this.weaponScene],true);}}
     // Moving characters refresh the shadow map at most SHADOW_REFRESH_HZ; a
     // settings or scene change refreshes it at once.
     this.shadowAge+=Math.max(0,elapsed);
@@ -1174,8 +1200,8 @@ export class RangeRenderer {
     if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
     this.knife?.dispose();
     this.knife=null;
-    this.simpleMaterials.apply([this.scene,this.weaponScene],false);
-    this.simpleMaterials.dispose();
+    this.simpleMaterials.apply([this.scene],false);this.simpleViewmodel.apply([this.weaponScene],false);
+    this.simpleMaterials.dispose();this.simpleViewmodel.dispose();
     this.mounted=false;
     this.unsubscribeLocale?.();
     this.localizedSigns.length=0;

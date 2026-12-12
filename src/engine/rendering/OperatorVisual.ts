@@ -54,19 +54,22 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  // negative-space window, not a large opaque butt-side panel near the camera.
  profile([[.16,.02],[.318,.018],[.367,-.002],[.365,-.09],[.342,-.091],[.309,-.047],[.173,-.042]],.04,polymer,root,[[[.19,.003],[.307,.002],[.347,-.016],[.347,-.065],[.337,-.065],[.306,-.029],[.19,-.027]]]).name='stock';
  profile([[.349,.004],[.369,-.001],[.37,-.093],[.348,-.093]],.044,rubber);profile([[.07,-.03],[.112,-.035],[.145,-.131],[.126,-.147],[.087,-.137],[.059,-.071]],.037,polymer);
- magazine.position.set(0,-.06,-.01);profile([[-.054,.014],[.014,.014],[.015,-.095],[-.047,-.098]],.041,rubber,magazine);
+ // 13.06: the magazine's top reaches into the receiver (it stopped 10 mm short
+ // and the magazine floated below the action).
+ magazine.position.set(0,-.06,-.01);profile([[-.054,.026],[.014,.026],[.015,-.095],[-.047,-.098]],.041,rubber,magazine);
  const guard=new T.CatmullRomCurve3([new T.Vector3(0,-.049,.063),new T.Vector3(0,-.09,.045),new T.Vector3(0,-.093,-.023),new T.Vector3(0,-.045,-.04)]);
  mesh(new T.TubeGeometry(guard,12,.003,6,false),steel);
- profile([[-.005,-.05],[.003,-.074],[.012,-.079],[.006,-.046]],.007,rubber);
+ profile([[-.005,-.05],[.003,-.074],[.012,-.079],[.006,-.046]],.007,rubber).name='trigger';
  // A 34mm central tube, tapered objective and ocular transitions, low split
  // rings and recessed coated lenses replace the old stack of thick cylinders.
  const scopeY=.09,taper=(front:number,rear:number,length:number,z:number,m:T.Material)=>{const o=mesh(new T.CylinderGeometry(rear,front,length,24),m,sights);
    o.rotation.x=Math.PI/2;
    o.position.set(0,scopeY,z);
    return o;};
- tube(.017,.23,0,scopeY,-.04,steel,sights,24);taper(.032,.017,.08,-.205,polymer);tube(.032,.013,0,scopeY,-.251,rubber,sights,24);tube(.028,.004,0,scopeY,-.254,glass,sights,24);
+ // 13.09: the tube reaches the objective bell (it stopped 10 mm short) and the mounts stand on the receiver.
+ tube(.017,.24,0,scopeY,-.045,steel,sights,24);taper(.032,.017,.08,-.205,polymer);tube(.032,.013,0,scopeY,-.251,rubber,sights,24);tube(.028,.004,0,scopeY,-.254,glass,sights,24);
  taper(.017,.023,.045,.08,steel);tube(.024,.035,0,scopeY,.12,rubber,sights,24);tube(.02,.004,0,scopeY,.132,glass,sights,24);
- for(const z of [-.12,.035]){tube(.0205,.011,0,scopeY,z,edge,sights,24);const mount=mesh(new T.BoxGeometry(.026,.033,.021),steel,sights);mount.position.set(0,.055,z);}
+ for(const z of [-.12,.035]){tube(.0205,.011,0,scopeY,z,edge,sights,24);const mount=mesh(new T.BoxGeometry(.026,.0365,.021),steel,sights);mount.position.set(0,.05325,z);}
  const turret=mesh(new T.CylinderGeometry(.012,.012,.021,16),rubber,sights);
  turret.position.set(0,.115,-.025);
  const wind=mesh(new T.CylinderGeometry(.01,.01,.018,12),rubber,sights);

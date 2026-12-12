@@ -8,7 +8,7 @@ import {COMBAT_MODE_LABELS} from './CombatControls';
 import {PeekingFeedback} from './PeekingFeedback';
 import type {Runtime,Telemetry} from '../engine/Runtime';
 import type {Mode,WeaponId,Settings} from '../engine/types';
-import {WEAPONS,KNIFE_SKINS,SIDEARM,slotOf} from '../config/weapons';
+import {KNIFE_SKINS,slotOf, ALL_WEAPONS} from '../config/weapons';
 import {loadKnifeSkin} from '../config/weaponFinishes';
 import {useApp} from '../app/store';
 import {trainingTitle,trainingTimed,scenarioTitleIsLiteral,trainingKeyLabel} from './trainingPresentation';
@@ -18,12 +18,15 @@ import {LiveRecoil} from './LiveRecoil';
 import {VITALS,VITALS_TOTAL,displayVitals} from '../engine/combat/vitals';
 import './precisionHud.css';
 
+/** Pads the round count to the magazine's own digit count: "2 / 6", "05 / 25", "099 / 100".
+ *  A fixed two-digit pad read "06 / 6" on small magazines and let 3-digit magazines jump in width. */
+export function ammoCountLabel(ammo:number,magazine:number):string{return String(ammo).padStart(String(magazine).length,'0');}
 export type HudRuntime=Pick<Runtime,'simulation'|'input'>;
 
 /** Number-row loadout: 1 primary, 2 sidearm, 3 knife. */
 function WeaponSlots({weapon}:{weapon:WeaponId}){
- const primary=useApp(s=>s.primaryWeapon),active=slotOf(weapon);
- const items:[1|2|3,string][]=[[1,WEAPONS[primary].name],[2,WEAPONS[SIDEARM].name],[3,'칼']];
+ const primary=useApp(s=>s.primaryWeapon),secondary=useApp(s=>s.secondaryWeapon),active=slotOf(weapon);
+ const items:[1|2|3,string][]=[[1,ALL_WEAPONS[primary].name],[2,ALL_WEAPONS[secondary].name],[3,'칼']];
  return <ol className="weapon-slots-hud" aria-label="무기 슬롯">{items.map(([slot,name])=><li key={slot} data-active={slot===active?'true':undefined}><kbd>{slot}</kbd><span>{name}</span></li>)}</ol>;
 }
 
@@ -38,7 +41,7 @@ function KnifeReadout(){
 
 function Magazine({weapon,settings,telemetry}:{weapon:WeaponId;settings:Settings;telemetry:Telemetry}) {
  if(weapon==='knife')return <KnifeReadout/>;
- const profile=WEAPONS[weapon];
+ const profile=ALL_WEAPONS[weapon];
  const current=telemetry.weapon===weapon;
  const ammo=Math.max(0,Math.min(profile.magazine,current?telemetry.ammo:profile.magazine));
  const reserve=current?telemetry.reserve:profile.reserve;
@@ -57,7 +60,7 @@ function Magazine({weapon,settings,telemetry}:{weapon:WeaponId;settings:Settings
  else if(ammo===0)action=`${trainingKeyLabel(settings.bindings.reload)} · 재장전`;
  return <div className="ammo-hud" data-ammo-state={reload!==null?'reloading':low?'low':'ready'}>
   <span>{profile.name}</span><small className="reserve-count">예비 {settings.infiniteReserve?'∞':reserve}</small>
-  <strong aria-label={`탄창 ${ammo} / ${profile.magazine}발`}>{String(ammo).padStart(2,'0')}<small> / {profile.magazine}</small></strong>
+  <strong aria-label={`탄창 ${ammo} / ${profile.magazine}발`}>{ammoCountLabel(ammo,profile.magazine)}<small> / {profile.magazine}</small></strong>
   <div className="ammo-segments" aria-hidden="true">{segments.map((filled,index)=><span key={index}><i style={{width:`${filled*100}%`}}/></span>)}</div>
   <p>{action}</p>
  </div>;

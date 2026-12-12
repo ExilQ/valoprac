@@ -30,7 +30,8 @@ export function defenderWeaponGeometry(id:WeaponId){
  if(id==='sheriff'){
   profile([[-.035,.025],[.11,.025],[.13,.002],[.08,-.035],[-.03,-.03]],.036,steel);
   profile([[-.032,-.02],[.006,-.025],[.021,-.107],[-.025,-.12],[-.052,-.08]],.032,dark);tube(.012,.15,.012,.19,steel);tube(.03,.062,-.004,.045,edge);
-  add(new T.BoxGeometry(.006,.012,.012),dark,0,.042,.255);add(new T.BoxGeometry(.014,.01,.01),dark,0,.038,-.02);
+  // The front post stands on the barrel and the rear sight on the frame (13.09 M40: both floated 6-12 mm over them).
+  add(new T.BoxGeometry(.006,.025,.012),dark,0,.0355,.255);add(new T.BoxGeometry(.014,.018,.01),dark,0,.034,-.02);
  }else{
   const operator=id==='operator';
   // Upper receiver with a chamfered nose, lower receiver and fore-end.
@@ -46,14 +47,16 @@ export function defenderWeaponGeometry(id:WeaponId){
   profile([[-.3,-.045],[-.32,-.07],[-.08,-.04],[-.06,-.02]],.026,polymer);
   // Rail and sights read as a broken top line.
   add(new T.BoxGeometry(.024,.009,operator?.2:.3),edge,0,.045,.04);
-  if(!operator){add(new T.BoxGeometry(.006,.026,.01),dark,0,.06,.37);add(new T.BoxGeometry(.018,.018,.012),dark,0,.055,-.09);}
+  // The front post reaches down to the fore-end (M40: it floated 18 mm over it).
+  if(!operator){add(new T.BoxGeometry(.006,.048,.01),dark,0,.049,.37);add(new T.BoxGeometry(.018,.018,.012),dark,0,.055,-.09);}
   tube(.011,operator?.48:.24,.008,operator?.67:.5,steel);tube(.015,.04,.008,operator?.92:.64,edge);
   if(id==='rifleB')tube(.022,.17,.008,.6,dark);
   if(operator){tube(.022,.24,.1,.06,steel);
     tube(.03,.07,.1,.21,dark);
     tube(.024,.04,.1,-.08,dark);
     add(new T.BoxGeometry(.026,.045,.11),polymer,0,.058,.065);
-    add(new T.CylinderGeometry(.007,.007,.05,8),dark,.04,.0,-.03);}
+    // Bolt handle: a rod out of the receiver's side and a round knob (M40: it stood 6.5 mm off the side).
+    add(new T.CylinderGeometry(.0045,.0045,.03,8).rotateZ(Math.PI/2),dark,.038,0,-.03);add(new T.SphereGeometry(.009,8,6),dark,.054,0,-.03);}
  }
  const merged=mergeGeometries(parts,false);
  for(const p of parts)p.dispose();

@@ -53,6 +53,14 @@ export const UNAWARE_WAIT=2.5;
 export const TAP_MAX_SECONDS=.22,TAP_SETTLE_SECONDS=.07;
 /** Lateral distances (m) searched for the side that hides the bot from its held angle. */
 export const COVER_SEARCH=[.9,1.4,2] as const;
+/** Extra hold (s) after braking on the remembered sight line, long enough to react and fire. */
+export const LINE_HOLD=.45;
+/** field-agent-7: a full peek runs at least this far (m) past the held angle. */
+export const LINE_PAST=.3;
+/** field-agent-8 duels: each fruitless peek reaches this much further (m), up to CLEAR_MAX beyond the style's peek. */
+export const CLEAR_STEP=.8,CLEAR_MAX=4;
+/** field-agent-8 duels: half-width (m) of the fight on a far line a wide peek found (the view there can be a sliver). */
+export const CLEAR_LEASH=.4;
 export const BOT_KINEMATICS={acceleration:22,braking:32,counterBraking:40,crouchSeconds:.275,crouchSpeed:.36};
 export interface StyleWorld {
   /** Floor height at (x,z) reachable from y, or null when blocked. */
@@ -91,7 +99,30 @@ export class BotMovementController {
   burstFor():number|null{return this.style.pattern==='cane'&&this.phase==='fight'&&this.caneState==='spray'?this.sprayBurst:this.tapping?1:null;}
   /** Called by the AI with the result of the bot's shot. */
   shotResult(hit:boolean){this.lastHit=hit;}
-  constructor(readonly style:BotMovementStyle){}
+  /** Lateral offset where the bot last saw the player (unset: not seen since the last stop on it).
+   * Both fields stay unset before field-agent-7, so earlier replays keep their checksum. */
+  private line?:number;
+  /** field-agent-7: stop on the remembered sight line and peek past the held angle. */
+  readonly lineHold?:true;
+  /** field-agent-8 duels: extra peek reach (m) after peeks that found no one; unset before (replay checksums). */
+  private widen?:number;
+  /** field-agent-8 duels: lateral centre of the fight (the line a wide peek found the player on). */
+  private fightCentre?:number;
+  constructor(readonly style:BotMovementStyle,lineHold=false,clearing=false){if(lineHold)this.lineHold=true;if(clearing)this.widen=0;}
+  /** Extra reach the next peek has from clearing (diagnostics and tests). */
+  get clearing(){return this.widen??0;}
+  /** How far a full peek runs from cover: the style's peek, and from field-agent-7 at least
+   * LINE_PAST beyond the held angle (cover can be two metres away, more than some styles peek). */
+  private get peekReach(){return (this.lineHold?Math.max(this.style.peek,this.coverDistance+LINE_PAST):this.style.peek)+(this.widen??0);}
+  /** Stop on the remembered sight line: true when the bot, not seeing the player, would brake to a
+   * stop on it now. Without this a narrow held angle is only ever crossed at speed. */
+  private brakeOnLine(body:StyleBody,ctx:StyleContext,lateral:number,lat:{x:number;z:number}){
+    if(!this.lineHold||ctx.seen||this.line===undefined)return false;
+    const v=Math.abs(body.velocity.x*lat.x+body.velocity.z*lat.z),ahead=(this.line-lateral)*this.dir;
+    // One stop per sighting: if the player is not there any more, the bot moves on.
+    if(ahead>0&&ahead<=v*v/(2*BOT_KINEMATICS.braking)+v*ctx.dt){this.line=undefined;return true;}
+    return false;
+  }
   /** Signed lateral side with cover (−1/1), or 0 in the open. */
   get coverSide(){return this.cover;}
   private axis(face:Vec3){return{x:-face.z,z:face.x};}
@@ -109,7 +140,12 @@ export class BotMovementController {
     const s=this.style,lat=this.axis(ctx.face),t=ctx.time;
     const lateral=(body.position.x-this.origin.x)*lat.x+(body.position.z-this.origin.z)*lat.z;
     // Phase changes use only what the bot perceives (seen / known), never a hidden player position.
-    if(ctx.seen){this.lostAt=-1;
+    if(ctx.seen){this.lostAt=-1;if(this.lineHold)this.line=lateral;
+      // A widened peek that found the player off the held angle fights round that line (following the latest
+      // sighting); the reach that found them is kept for the next peek.
+      if(this.widen!==undefined&&(this.phase!=='fight'||this.fightCentre))
+        this.fightCentre=(this.widen>0||this.fightCentre)&&Math.abs(lateral)>s.leash*.8?lateral:0;
+      if(this.widen!==undefined&&!this.fightCentre)this.widen=0;
       if(this.phase!=='fight'){this.phase='fight';
       this.moving=false;
       this.caneState='strafe';
@@ -118,16 +154,20 @@ export class BotMovementController {
       this.jiggle=false;}}
     else if(this.phase==='fight'){if(this.lostAt<0)this.lostAt=t;if(t-this.lostAt>.8){this.phase='return';this.lostAt=-1;}}
     let wishLateral=0,wishForward=0;
+    // The fight's ADAD runs round the held angle, or (clearing duels) round the line where a wide peek found the player.
+    const rel=lateral-(this.fightCentre??0),leash=this.fightCentre?Math.min(s.leash,CLEAR_LEASH):s.leash;
     const home=this.cover*this.coverDistance,toHome=Math.abs(lateral-home)>.06?Math.sign(home-lateral):0,outward=this.cover?-this.cover:this.dir;
     if(this.phase==='hide'){
       wishLateral=toHome;
       if(t>=this.until&&!toHome){this.phase='peek';this.moving=true;this.dir=outward;
-        this.jiggle=this.jigglesLeft>0;this.segmentEnds=t+(this.jiggle?ctx.rng.range(s.strafe[0],s.strafe[1]):s.peek/Math.max(.5,ctx.runSpeed)+.12);}
+        this.jiggle=this.jigglesLeft>0;this.segmentEnds=t+(this.jiggle?ctx.rng.range(s.strafe[0],s.strafe[1]):this.peekReach/Math.max(.5,ctx.runSpeed)+.12);}
     }else if(this.phase==='peek'){
       if(this.moving){wishLateral=this.dir;
-        if(t>=this.segmentEnds||Math.abs(lateral-home)>=s.peek){this.moving=false;
+        if(t>=this.segmentEnds||Math.abs(lateral-home)>=this.peekReach||!this.jiggle&&this.brakeOnLine(body,ctx,lateral,lat)){this.moving=false;
         this.segmentEnds=t+(this.jiggle?s.stop[0]*.5:ctx.rng.range(s.stop[0],s.stop[1])+.4);}}
-      else if(t>=this.segmentEnds){this.phase='return';}
+      else if(t>=this.segmentEnds){this.phase='return';
+        // A full peek that found no one: the next one looks further across (the player is not on this angle).
+        if(this.widen!==undefined&&!this.jiggle&&!ctx.known)this.widen=Math.min(CLEAR_MAX,this.widen+CLEAR_STEP);}
     }else if(this.phase==='fight'&&s.pattern==='cane'){
       // Fast ADAD that reverses through zero speed (taps land in the deadzone), crouch taps on
       // some reversals, and a standing spray to finish once a shot connects. It keeps fighting
@@ -146,14 +186,14 @@ export class BotMovementController {
         if(this.lastHit&&near){this.caneState='spray';this.lastHit=null;this.misses=0;this.moving=false;this.crouchUntil=-1;
           this.sprayBurst=Math.round(ctx.rng.range(s.spray!.burst[0],s.spray!.burst[1]));this.segmentEnds=t+ctx.rng.range(s.spray!.seconds[0],s.spray!.seconds[1]);}
         else{this.lastHit=null;this.moving=true;wishLateral=this.dir;
-          const pastLeash=Math.sign(lateral)===this.dir&&Math.abs(lateral)>=s.leash;
-          if(t>=this.segmentEnds||pastLeash){this.stopCount++;this.dir=pastLeash?-Math.sign(lateral)||-this.dir:-this.dir;wishLateral=this.dir;this.segmentStart=t;
+          const pastLeash=Math.sign(rel)===this.dir&&Math.abs(rel)>=leash;
+          if(t>=this.segmentEnds||pastLeash){this.stopCount++;this.dir=pastLeash?-Math.sign(rel)||-this.dir:-this.dir;wishLateral=this.dir;this.segmentStart=t;
             const long=ctx.rng.next()<.25&&s.wide;this.segmentEnds=t+(long?ctx.rng.range(s.wide!.strafe[0],s.wide!.strafe[1]):ctx.rng.range(s.strafe[0],s.strafe[1]));
             if(ctx.rng.next()<s.crouchChance)this.crouchUntil=t+ctx.rng.range(.22,.35);}}
       }
     }else if(this.phase==='fight'){
       if(this.moving){wishLateral=this.dir;
-        const pastLeash=Math.sign(lateral)===this.dir&&Math.abs(lateral)>=s.leash,minimum=t>=this.segmentStart+Math.max(.12,s.strafe[0]);
+        const pastLeash=Math.sign(rel)===this.dir&&Math.abs(rel)>=leash,minimum=t>=this.segmentStart+Math.max(.12,s.strafe[0]);
         if(s.pattern==='tapWide'){
           if(t>=this.segmentEnds||pastLeash){this.moving=false;
             this.stopCount++;
@@ -161,7 +201,8 @@ export class BotMovementController {
             this.tapStep=tap?1:3;
             const w=!tap&&s.wide?s.wide.stop:s.stop;
             this.segmentEnds=t+ctx.rng.range(w[0],w[1]);}
-        }else if(t>=this.segmentEnds||pastLeash||ctx.wantsShot&&minimum){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);}
+        }else if(this.brakeOnLine(body,ctx,lateral,lat)){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1])+LINE_HOLD;}
+        else if(t>=this.segmentEnds||pastLeash||ctx.wantsShot&&minimum){this.moving=false;this.stopCount++;this.segmentEnds=t+ctx.rng.range(s.stop[0],s.stop[1]);}
         if(this.tapStep===1){this.tapShot=false;this.slowSince=-1;this.segmentEnds=t+TAP_MAX_SECONDS;}
       }else if(s.pattern==='tapWide'&&this.tapStep===1&&t<this.segmentEnds){
         // Rough brake: only down to the deadzone, one tap, then swipe on without settling.
@@ -171,16 +212,17 @@ export class BotMovementController {
       }else if(t>=this.segmentEnds&&s.pattern==='tapWide'){
         // Tap: the brake is cut short and the swipe continues the same way; after the full stop the next cycle starts from the other side.
         this.moving=true;this.segmentStart=t;this.tapStep=this.tapStep===1?2:0;
-        if(this.tapStep===0){this.dir=Math.abs(lateral)>s.leash*.5?-Math.sign(lateral)||-this.dir:-this.dir;}
+        if(this.tapStep===0){this.dir=Math.abs(rel)>leash*.5?-Math.sign(rel)||-this.dir:-this.dir;}
         const w=this.tapStep===2&&s.wide?s.wide.strafe:s.strafe;this.segmentEnds=t+ctx.rng.range(w[0],w[1]);
       }else if(t>=this.segmentEnds){
-        this.moving=true;this.segmentStart=t;const atEdge=Math.abs(lateral)>=s.leash*.95&&Math.sign(lateral)===this.dir;
+        this.moving=true;this.segmentStart=t;const atEdge=Math.abs(rel)>=leash*.95&&Math.sign(rel)===this.dir;
         if(s.pattern==='adad'||atEdge)this.dir=-this.dir;
         // ADAD stays centred on the held angle.
-        if(s.pattern==='adad'&&Math.abs(lateral)>s.leash*.8)this.dir=-Math.sign(lateral)||this.dir;
+        if(s.pattern==='adad'&&Math.abs(rel)>leash*.8)this.dir=-Math.sign(rel)||this.dir;
         this.segmentEnds=t+ctx.rng.range(s.strafe[0],s.strafe[1]);
       }
-      if(s.advance>0&&ctx.known){const dx=ctx.known.x-body.position.x,dz=ctx.known.z-body.position.z;if(Math.hypot(dx,dz)>s.minDistance+.5)wishForward=s.advance;}
+      // A clearing duel bot that found the player on a far line fights there instead of walking off it.
+      if(s.advance>0&&ctx.known&&!this.fightCentre){const dx=ctx.known.x-body.position.x,dz=ctx.known.z-body.position.z;if(Math.hypot(dx,dz)>s.minDistance+.5)wishForward=s.advance;}
     }else{
       wishLateral=toHome;
       if(!toHome){this.phase='hide';
