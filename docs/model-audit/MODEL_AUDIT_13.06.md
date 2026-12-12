@@ -677,8 +677,6 @@ hand closed at rest).
   re-measure the Stinger's after M35.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- On a shot the firing wrist turns about 2° with the kick (existing); how far the pad slides on the blade then is
-  not measured.
 
 ## M36 — third-person hold while crouched (no defect in play)
 - **Checked:** the defender's held gun against its own body parts (3-ray parity, every second gun vertex) and
@@ -703,8 +701,6 @@ hand closed at rest).
   re-measure the Stinger's after M35.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- On a shot the firing wrist turns about 2° with the kick (existing); how far the pad slides on the blade then is
-  not measured.
 - Third person: arsenal guns share the rifle hold (holdFor maps every non-sheriff, non-operator weapon to it).
 
 ## M37 — which guns third-person defenders hold, and the support fist round the gun (no defect)
@@ -731,8 +727,6 @@ hand closed at rest).
   re-measure the Stinger's after M35.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- On a shot the firing wrist turns about 2° with the kick (existing); how far the pad slides on the blade then is
-  not measured.
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
 
 ## M38 — Stinger and Spectre support contacts after M35, and their reload (no defect in play)
@@ -757,8 +751,6 @@ hand closed at rest).
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- On a shot the firing wrist turns about 2° with the kick (existing); how far the pad slides on the blade then is
-  not measured.
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
 
 ## M39 — floating parts on the first-person guns and knives
@@ -916,10 +908,27 @@ hand closed at rest).
   depth in the gun and the return to rest on all 20 guns; the Marshal's bolt lets go of the trigger). The probe page
   takes `trig=0..1`.
 
-## Open (after M47)
+## M48 — The firing hand against the gun on a shot's kick
+- Checked: every glove vertex at rest and at full kick (the value set on each shot, decaying at 22/s) on all 20 guns;
+  the index pad against the trigger blade; the deepest finger point inside the gun at both; the Sheriff's hammer
+  turning with the kick; side renders of the Stinger and the Sheriff before and after; live play (Xvfb, headed
+  Chromium): a Vandal spray and a Sheriff shot.
+- Found: the firing wrist flexed 2° against the gun on every shot (kick × 0.035 rad), on top of the whole viewmodel's
+  own kick. The gun did not turn with the hand, so the hand slid on it:
+  - The index pad moved 5.1-6.3 mm down and 2.4-3.9 mm toward the muzzle, against the trigger press (M47). The
+    before renders show it off the blade: on the Stinger's guard bar, and behind the Sheriff's blade.
+  - Fingers went deeper into the gun: Stinger and Bucky 0.6 to 2.8 mm (24 vertices), Operator 0.4 to 2.3 mm, Sheriff
+    thumb 0.7 to 2.5 mm, Spectre 0 to 1.6 mm. Other hands lifted off their grips.
+  - The hammer adds nothing: the Sheriff's thumb stays at 0.7 mm with it turned.
+- Fixed: no wrist flex on a shot. The hands hold the gun; the viewmodel's kick and recoil still move gun and hands
+  together. The bolt pull's wrist turn is unchanged.
+- Result: every glove vertex stays where it rests at full kick on all 20 guns, with and without the trigger pressed.
+  The renders show the pad on the blade at the kick. Live: the spray and the shot kick as before, without errors.
+- Test: viewmodel-kick-grip-1306 (both gloves on all 20 guns at full kick, with and without the trigger pressed; it
+  fails on the old code at 6.4 mm on rifleA).
+
+## Open (after M48)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- On a shot the firing wrist turns about 2° with the kick (existing); how far the pad slides on the blade then is
-  not measured.
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.

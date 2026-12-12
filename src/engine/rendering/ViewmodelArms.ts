@@ -493,11 +493,13 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    r.root.position.z+=reload*(sheriff?-.045:.12);
    r.root.position.x-=reload*(sheriff?.04:0);
    r.wrist.rotation.x=reload*(sheriff?-.15:.32);}else{
+   // 13.10 (M48): no wrist flex on a shot. The hands hold the gun, and the whole viewmodel already kicks; a 2° flex
+   // slid the index pad 5-6 mm down and 3-4 mm forward on the trigger and pushed fingers up to 2.8 mm into the gun.
    // The dominant hand leaves the pistol grip, follows the mechanical handle
    // rearward, then returns before the next round is available. Shoulder/elbow
    // roots stay fixed; the modest wrist excursion remains within arm reach.
    const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-reload),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
-   r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-kick*.035-.17*grip;r.wrist.rotation.z=-.24*grip;
+   r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-.17*grip;r.wrist.rotation.z=-.24*grip;
   }
   let open=0,fist=0;
   if(i===1&&!sheriff&&reload>0)open=Math.min(1,reload*RELOAD_FINGER_OPEN);
