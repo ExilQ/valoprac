@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.9",
   "patchLabel": "13.09",
-  "generatedAt": "2026-12-12T04:50:14.561Z",
+  "generatedAt": "2026-12-12T05:03:24.683Z",
   "tests": {
-    "application": 2367,
+    "application": 2371,
     "broker": 29,
     "hosting": 42,
     "passed": true,
@@ -17331,7 +17331,7 @@
         "hits": 103,
         "deaths": 0
       },
-      "gzipBytes": 7909,
+      "gzipBytes": 7910,
       "method": "Deterministic scripted test input aims at the real target; product contains no automatic aiming or movement."
     },
     "flash": {
@@ -18229,7 +18229,7 @@
         "routeSamples": 141,
         "maxThreats": 1,
         "codeBytes": 752,
-        "replayGzipBytes": 3603
+        "replayGzipBytes": 3604
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18245,7 +18245,7 @@
         "routeSamples": 101,
         "maxThreats": 1,
         "codeBytes": 792,
-        "replayGzipBytes": 3297
+        "replayGzipBytes": 3298
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18261,7 +18261,7 @@
         "routeSamples": 101,
         "maxThreats": 1,
         "codeBytes": 790,
-        "replayGzipBytes": 3294
+        "replayGzipBytes": 3295
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18293,7 +18293,7 @@
         "routeSamples": 116,
         "maxThreats": 1,
         "codeBytes": 741,
-        "replayGzipBytes": 3220
+        "replayGzipBytes": 3221
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18325,7 +18325,7 @@
         "routeSamples": 171,
         "maxThreats": 1,
         "codeBytes": 768,
-        "replayGzipBytes": 3619
+        "replayGzipBytes": 3620
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18341,7 +18341,7 @@
         "routeSamples": 282,
         "maxThreats": 1,
         "codeBytes": 1436,
-        "replayGzipBytes": 5161
+        "replayGzipBytes": 5162
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18357,7 +18357,7 @@
         "routeSamples": 282,
         "maxThreats": 1,
         "codeBytes": 1434,
-        "replayGzipBytes": 5162
+        "replayGzipBytes": 5161
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18373,7 +18373,7 @@
         "routeSamples": 291,
         "maxThreats": 1,
         "codeBytes": 836,
-        "replayGzipBytes": 6150
+        "replayGzipBytes": 6151
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18405,7 +18405,7 @@
         "routeSamples": 421,
         "maxThreats": 1,
         "codeBytes": 868,
-        "replayGzipBytes": 6465
+        "replayGzipBytes": 6464
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18421,7 +18421,7 @@
         "routeSamples": 421,
         "maxThreats": 1,
         "codeBytes": 866,
-        "replayGzipBytes": 6464
+        "replayGzipBytes": 6463
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18437,7 +18437,7 @@
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 1000,
-        "replayGzipBytes": 7250
+        "replayGzipBytes": 7251
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18453,7 +18453,7 @@
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 998,
-        "replayGzipBytes": 7251
+        "replayGzipBytes": 7252
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18485,7 +18485,7 @@
         "routeSamples": 566,
         "maxThreats": 1,
         "codeBytes": 1006,
-        "replayGzipBytes": 7632
+        "replayGzipBytes": 7631
       }
     ],
     "browser": {

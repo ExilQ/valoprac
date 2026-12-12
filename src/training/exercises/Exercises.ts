@@ -32,7 +32,7 @@ export class Exercises {
  // 13.07 warm-up stop: where the current crossing brakes (null once it has) and how long it holds.
  private stopX:number|null=null;private stopHold=0;private turnX:number|null=null;private returnX:number|null=null;private turnBack=0;private settle=0;
  /** The motion of the crossing on the lane (a mixed run draws it per crossing). */
- private crossing:typeof WARMUP_MIXED[number]='straight';
+ private crossing:typeof WARMUP_MIXED[number]|'feint'='straight';
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -84,6 +84,11 @@ export class Exercises {
    this.stopX=sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);
    this.turnX=-sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);
    this.settle=this.rng.range(c.minimumSettle,c.maximumSettle);this.returnX=null;}
+  // A feint turns back on the near half first and stops on the far half after it; its draws happen only for feints.
+  if(motion==='feint'){const c=WARMUP_CHAIN,s=WARMUP_STOP,r=WARMUP_REVERSE;
+   target.holdUntil=-1;target.nextChange=ctx.time+30;
+   this.turnX=sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);
+   this.stopX=-sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);this.returnX=null;}
   this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
  /** Shows one still target at a new spot in the lane; it hides after exposureSeconds. */
@@ -132,7 +137,9 @@ export class Exercises {
    const t=ctx.targets[0];if(!t)return;t.enabled=true;t.scale=this.targetScale;t.behavior='long';t.speedMultiplier=this.warmupSpeed;t.difficulty='normal';
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.spawn(ctx);
    // A stopping crossing brakes once it reaches its stop point (Target holds desired speed at 0 until holdUntil).
-   if(this.stopX!==null&&t.active&&(t.position.x-this.stopX)*t.direction>=0){t.holdUntil=ctx.time+this.stopHold;this.stopX=null;}
+   // A feint's stop waits until its turn and step back are done (the step back runs toward the stop point's side).
+   const stopReady=this.crossing!=='feint'||this.turnX===null&&this.returnX===null;
+   if(this.stopX!==null&&stopReady&&t.active&&(t.position.x-this.stopX)*t.direction>=0){t.holdUntil=ctx.time+this.stopHold;this.stopX=null;}
    // A reversing crossing turns at its turn point, runs back turnBack metres past it, then turns again.
    if(this.turnX!==null&&t.active&&(t.position.x-this.turnX)*t.direction>=0){
     t.direction*=-1;this.returnX=this.turnX+t.direction*this.turnBack;this.turnX=null;}
@@ -240,6 +247,8 @@ export class Exercises {
   ...(this.options.kind==='warmup'&&this.options.motion==='reverse'?{warmup:{turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX}}:{}),
   ...(this.options.kind==='warmup'&&this.options.motion==='chain'?{warmup:{stopX:this.stopX,stopHold:this.stopHold,turnX:this.turnX,
    turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
+  ...(this.options.kind==='warmup'&&this.options.motion==='feint'?{warmup:{stopX:this.stopX,stopHold:this.stopHold,turnX:this.turnX,
+   turnBack:this.turnBack,returnX:this.returnX}}:{}),
   ...(this.options.kind==='warmup'&&this.options.motion==='mixed'?{warmup:{crossing:this.crossing,stopX:this.stopX,stopHold:this.stopHold,
    turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
   ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds],

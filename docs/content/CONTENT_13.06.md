@@ -429,6 +429,24 @@ chart on the rendered history screen).
   The exercise checksum pins (warm-up mixed, flash full mix) now name the field-agent-8 body; their values are
   unchanged.
 
+## C25 — Feint crossing for the warm-up (chain in the other order)
+- Checked: the order of changes inside every chained crossing (6 seeds, slow, standard and fast pace); how a mixed
+  run's label reads with a sixth motion; a full minute in live play (Xvfb, headed Chromium) with the new motion.
+- Found: a chained crossing always stops on the near half first and turns back on the far half after it. After one
+  crossing the stop gives the turn away (C21's mixed run varies the motion per crossing, not the order inside a
+  chain).
+- Added: a feint motion, labelled "되돌아감 → 멈춤 연속 · 연속의 반대 순서".
+  - It turns back on the near half (0.6-1 m step back), turns again where the step back ends, then stops once on the
+    far half for 0.35-0.6 s and runs on across.
+  - Its stop waits until the turn and the step back are done, since the step back runs toward the stop's side.
+  - It has its own draws and state. Chain and mixed runs keep their 60 s checksums, and the mixed draw is unchanged.
+  - The mixed label now names its four motions instead of "the four above".
+- Result: every feint crossing reads turn, turn, stop (more than 80 crossings). It turns on the start side and stands
+  still at least 0.4 m past the turn on the other half. Chained crossings still read stop, turn, turn, stop.
+  - Live: the option is listed and 17 crossings passed in the minute.
+- Test: exercise-warmup-feint-1306 (validation and label; the order and halves; chain and mixed checksums pinned; its
+  own personal best; replay verifies). The motion-list pin in exercise-warmup-reverse-1306 now includes the feint.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -439,5 +457,4 @@ chart on the rendered history screen).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
-- The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
-  not the order inside a chain).
+- A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.
