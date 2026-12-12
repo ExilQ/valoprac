@@ -353,12 +353,26 @@ chart on the rendered history screen).
   the target visibly stops, doubles back and settles, and the minute ends with 15 completed crossings.
 - Test: exercise-warmup-chain-1306 (fails on the old code); exercise-warmup-reverse-1306 now lists four motions.
 
+## C21 — Mixed crossings for the warm-up
+- Checked: each crossing classified by its velocity turns and standing pauses over twelve seeds at each pace; the 60 s
+  checksums of the existing motions before and after the change; the setup and a full minute in live play (Xvfb,
+  headed Chromium).
+- Found: a warm-up run used one motion for the whole minute, so after the first crossing the player knew what every
+  target would do.
+- Added: a mixed motion that draws each crossing's motion (straight, stop, turn back or chain) with equal chances. A
+  crossing now starts with no pending stop or turn (a target shot early used to leave one, which only a mixed run could
+  meet). The draw happens only for mixed runs; straight, stop, reverse and chain runs keep their 60 s checksums.
+- Result: every mixed crossing is exactly one of the four motions; over twelve seeds 182 / 245 / 292 crossings at
+  slow / standard / fast split 19-31 % to each; 15-17 / 20-23 / 24-27 crossings a minute; the run with a firing player
+  replays. Live: the select lists "섞어서 · 매번 위 네 가지 중 하나" and the minute ends with 20 completed crossings.
+- Test: exercise-warmup-mixed-1306 (fails on the old code; pins the other motions' checksums).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
-- The warm-up chain always runs stop, turn back, settle in that order; a run that draws the order (or mixes all
-  motions within one minute) is not built.
+- The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
+  not the order inside a chain).
 - Duel bots now widen their peek to find a silent player (C19) but never advance on one; a gap of 40-55 s
   can still pass in some arena and offset pairs before the widened peek reaches the player.

@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
  type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
@@ -31,6 +31,8 @@ export class Exercises {
  private shownAt:number|null=null;private lastX:number|null=null;private lastBearing:number|null=null;private killSeconds:number[]=[];
  // 13.07 warm-up stop: where the current crossing brakes (null once it has) and how long it holds.
  private stopX:number|null=null;private stopHold=0;private turnX:number|null=null;private returnX:number|null=null;private turnBack=0;private settle=0;
+ /** The motion of the crossing on the lane (a mixed run draws it per crossing). */
+ private crossing:typeof WARMUP_MIXED[number]='straight';
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -62,15 +64,22 @@ export class Exercises {
   const z=this.options.kind==='warmup'?WARMUP_DISTANCES[this.options.distance??'standard']:WARMUP_DISTANCES.standard;
   target.spawn(sign*EXERCISE_PROTOCOL.warmup.startX,z,ctx.time);
   target.anchor.set(0,0,z);target.direction=-sign;target.directionZ=0;target.nextChange=ctx.time+4;target.updatePose(ctx.time);
-  // The stop is drawn only for stopping runs, so straight runs keep their random stream.
-  if(this.options.kind==='warmup'&&this.options.motion==='stop'){const s=WARMUP_STOP;target.holdUntil=-1;
+  // A crossing starts with no pending change (a target shot before its stop or turn leaves one behind; every
+  // other motion redraws its own at the next spawn, so only a mixed run can meet a stale one).
+  this.stopX=null;this.turnX=null;this.returnX=null;
+  // A mixed run draws this crossing's motion; the other runs draw nothing here.
+  const motion=this.options.kind!=='warmup'?'straight':this.options.motion!=='mixed'?this.options.motion??'straight'
+   :WARMUP_MIXED[Math.min(WARMUP_MIXED.length-1,Math.floor(this.rng.next()*WARMUP_MIXED.length))];
+  this.crossing=motion;
+  // The stop is drawn only for stopping crossings, so straight runs keep their random stream.
+  if(motion==='stop'){const s=WARMUP_STOP;target.holdUntil=-1;
    this.stopX=this.rng.range(-s.span,s.span);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);}
   // A reversing run draws its turn point and back distance; the doubled-back run takes longer than the 4 s turn.
-  if(this.options.kind==='warmup'&&this.options.motion==='reverse'){const r=WARMUP_REVERSE;target.nextChange=ctx.time+30;
+  if(motion==='reverse'){const r=WARMUP_REVERSE;target.nextChange=ctx.time+30;
    this.turnX=this.rng.range(-r.span,r.span);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);this.returnX=null;}
   // A chained run stops on the near half (the target starts on the `sign` side), turns back on the far half and
   // settles where the step back ends; its draws happen only for chained runs.
-  if(this.options.kind==='warmup'&&this.options.motion==='chain'){const c=WARMUP_CHAIN,s=WARMUP_STOP,r=WARMUP_REVERSE;
+  if(motion==='chain'){const c=WARMUP_CHAIN,s=WARMUP_STOP,r=WARMUP_REVERSE;
    target.holdUntil=-1;target.nextChange=ctx.time+30;
    this.stopX=sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.stopHold=this.rng.range(s.minimumSeconds,s.maximumSeconds);
    this.turnX=-sign*this.rng.range(c.minimumOffset,c.maximumOffset);this.turnBack=this.rng.range(r.minimumMeters,r.maximumMeters);
@@ -129,7 +138,7 @@ export class Exercises {
     t.direction*=-1;this.returnX=this.turnX+t.direction*this.turnBack;this.turnX=null;}
    else if(this.returnX!==null&&t.active&&(t.position.x-this.returnX)*t.direction>=0){t.direction*=-1;this.returnX=null;
     // A chained crossing settles where its step back ends before it runs on.
-    if(this.options.kind==='warmup'&&this.options.motion==='chain')t.holdUntil=ctx.time+this.settle;}
+    if(this.crossing==='chain')t.holdUntil=ctx.time+this.settle;}
   }else if(this.options.kind==='exposure'){
    const t=ctx.targets[0];if(!t)return;t.enabled=true;
    if(this.nextTargetAt!==null&&ctx.time+EPS>=this.nextTargetAt)this.show(ctx);
@@ -220,6 +229,8 @@ export class Exercises {
   ...(this.options.kind==='warmup'&&this.options.motion==='reverse'?{warmup:{turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX}}:{}),
   ...(this.options.kind==='warmup'&&this.options.motion==='chain'?{warmup:{stopX:this.stopX,stopHold:this.stopHold,turnX:this.turnX,
    turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
+  ...(this.options.kind==='warmup'&&this.options.motion==='mixed'?{warmup:{crossing:this.crossing,stopX:this.stopX,stopHold:this.stopHold,
+   turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
   ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds],
    // 13.07: only the wide arc adds its last bearing, so lane runs keep their recorded checksums.
    ...(this.options.spread==='wide'?{lastBearing:this.lastBearing}:{})}}:{})};}

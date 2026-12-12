@@ -63,7 +63,7 @@ describe('13.09 warm-up reversing crossing',()=>{
  it('the setup passes every listed motion on to the run (it dropped all but the stop)',()=>{
   const base:ExerciseChoices={window:0,turn:0,exposure:0,distance:'standard',size:'standard',cue:'front',spread:'lane',pace:'standard',
    motion:'straight'};
-  expect(Object.keys(MOTION_LABELS)).toEqual(['straight','stop','reverse','chain']);
+  expect(Object.keys(MOTION_LABELS)).toEqual(['straight','stop','reverse','chain','mixed']);
   for(const motion of Object.keys(MOTION_LABELS) as ExerciseChoices['motion'][]){
    const options=exerciseOptions('warmup',{...base,motion});
    expect(options).toEqual(validateExerciseOptions(options));
