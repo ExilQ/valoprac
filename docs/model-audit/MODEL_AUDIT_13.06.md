@@ -781,10 +781,23 @@ hand closed at rest).
   one piece.
 - **Test:** `src/tests/gun-parts-attached-1306.test.ts` (old code fails 14 guns and the knife skins).
 
-## Open (after M39)
+## M40 — Floating parts on the third-person guns
+- Checked: the four third-person guns defenders carry (rifleA, rifleB, operator, Sheriff; DefenderWeaponGeometry)
+  split into triangle islands and joined where their boxes come within 1 mm, as M39 did for first person; side and
+  top renders of the held guns on the bot page and under the game's medium-preset lights.
+- Found: four parts stood off the rest of the model. The rifles' front post floated 18 mm over the fore-end (clearly
+  visible in profile), the Sheriff's front post 12 mm over the barrel and its rear sight 6.5 mm over the frame, and the
+  operator's bolt handle was a loose vertical peg 6.5 mm off the receiver's side.
+- Fixed: the rifle post reaches down to the fore-end, the Sheriff's sights stand on the barrel and the frame (tops
+  unchanged), and the operator's bolt handle is a rod out of the receiver's side ending in a round knob.
+- Result: every third-person gun is one group; the renders show the sights seated and the handle on the receiver.
+  The silhouettes and the hold are otherwise unchanged (third-person geometry is not in the Unreal export).
+- Test: defender-gun-parts-1306 (fails on the old code for all four guns).
+
+## Open (after M40)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
-- Third-person guns (DefenderWeaponGeometry) have not had the floating-part check.
+- Third person: how deep the stock and the operator's bolt handle cut into the torso and sleeves is not measured.
