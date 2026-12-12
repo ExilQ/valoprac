@@ -819,7 +819,23 @@ hand closed at rest).
 - Result: guard test with a 100 mm floor; the Sheriff pulled to 4 cm from the eye fails it.
 - Test: viewmodel-near-plane-1306.
 
-## Open (after M42)
+## M43 — Firing fingers against the grip's length
+- Checked: on all 20 guns, the share of each firing finger's outer segment (middle, ring, little) within 4 mm of the
+  gun, and the nearest part; the firing-hand bone heights against the gun's lowest point on the five pistols; close
+  renders from the front, below and the firing side, before and after; live play (Xvfb, headed Chromium) with the
+  Classic, Ghost and Shorty at rest and mid-reload.
+- Found: the firing hand is the same on every pistol, with the little finger about 3 cm down the grip (centre line
+  at y -0.131 to -0.137). The Classic, Shorty and Ghost grips ended at -0.126 (baseplate), so the little finger curled
+  round empty air under the grip: 0.7-1 % of its outer segment touched the gun, against 11-18 % on every other gun.
+  The Bandit (18 mm magazine drop) and Frenzy (85 mm) were long enough.
+- Fixed: the three short grips take the Bandit's 18 mm magazine drop, so the grip and baseplate reach -0.144. The hand
+  does not move; the curl now finds the grip, and the little finger rests 1.2 mm off it (13 % of the segment within
+  4 mm). Arsenal guns are not in the Unreal export (unchanged).
+- Result: every firing finger on every gun has 10-18 % of its outer segment on the gun. In play the longer grip and
+  the hand show together at rest and through the reload, with no gap under the little finger.
+- Test: viewmodel-little-finger-grip-1306 (fails on the old code for the Classic, Shorty and Ghost).
+
+## Open (after M43)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

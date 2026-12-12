@@ -50,10 +50,10 @@ interface Palette {metal:number;polymer:number;dark:number;accent:number;}
 const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>={
  // Sidearms: compact service pistol, sawn-off double, machine pistol, suppressed
  // long-slide, and a hammer-fired pistol with an integral compensator.
- classic:{layout:{type:'pistol',action:'slide',slide:[-.13,.078,.036,.026],grip:.06},palette:{metal:0x5a666d,polymer:0x3b464c,dark:0x22292d,accent:0xc9a46a}},
- shorty:{layout:{type:'pistol',action:'break',slide:[-.22,.076,.044,.05],hammer:true,grip:.06},palette:{metal:0x67625c,polymer:0x7a5338,dark:0x2a2522,accent:0xb08a55}},
+ classic:{layout:{type:'pistol',action:'slide',slide:[-.13,.078,.036,.026],magazineDrop:.018,grip:.06},palette:{metal:0x5a666d,polymer:0x3b464c,dark:0x22292d,accent:0xc9a46a}},
+ shorty:{layout:{type:'pistol',action:'break',slide:[-.22,.076,.044,.05],hammer:true,magazineDrop:.018,grip:.06},palette:{metal:0x67625c,polymer:0x7a5338,dark:0x2a2522,accent:0xb08a55}},
  frenzy:{layout:{type:'pistol',action:'machine',slide:[-.12,.072,.034,.026],ported:true,magazineDrop:.085,grip:.056},palette:{metal:0x4f626b,polymer:0x2f3f47,dark:0x1d2529,accent:0x6fc0c4}},
- ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,grip:.06},palette:{metal:0x6a777c,polymer:0x39444a,dark:0x22292d,accent:0x9fb8bd}},
+ ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,magazineDrop:.018,grip:.06},palette:{metal:0x6a777c,polymer:0x39444a,dark:0x22292d,accent:0x9fb8bd}},
  bandit:{layout:{type:'pistol',action:'slide',slide:[-.16,.082,.038,.028],comp:true,hammer:true,magazineDrop:.018,grip:.062},palette:{metal:0x7a7d7e,polymer:0x403a35,dark:0x24221f,accent:0xd08a4e}},
  // Submachine guns.
  stinger:{layout:{type:'long',receiver:[-.12,.1,.038,-.036,.05],foreEnd:[-.26,-.12,.024,-.022,.042],handguard:'slotted',support:-.17,
