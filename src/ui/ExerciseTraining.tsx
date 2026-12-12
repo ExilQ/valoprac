@@ -75,13 +75,16 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
 /** 13.07: a side cue names its side; the view turns away from it. */
 export function flashCueTitle(cue:Pick<FlashCue,'initialDirection'|'sourceDirection'>){const s=cue.sourceDirection;
  if(!s)return '회피 신호 · 시야를 돌리세요';
- const v=cue.initialDirection;
- const rise=Math.asin(Math.max(-1,Math.min(1,s.y)))-Math.asin(Math.max(-1,Math.min(1,v.y)));
+ // 13.10: above, below and side are read in the start view's own frame (its right and up), not by world height:
+ // a side cue beside a pitched view sits higher or lower in the world but level on the screen.
+ const v=cue.initialDirection,h=Math.hypot(v.x,v.z)||1,right={x:-v.z/h,y:0,z:v.x/h};
+ const up={x:right.y*v.z-right.z*v.y,y:right.z*v.x-right.x*v.z,z:right.x*v.y-right.y*v.x};
+ const rise=Math.asin(Math.max(-1,Math.min(1,s.x*up.x+s.y*up.y+s.z*up.z)));
  if(rise>20*Math.PI/180)return '위쪽 신호 · 아래나 옆으로 돌리세요';
  if(rise<-20*Math.PI/180)return '아래쪽 신호 · 위나 옆으로 돌리세요';
- // Right of the start view is +x when looking down -z: cross(view, source).y < 0 means the cue is on the right.
- const right=v.z*s.x-v.x*s.z<0;
- return right?'오른쪽 신호 · 왼쪽으로 돌리세요':'왼쪽 신호 · 오른쪽으로 돌리세요';}
+ // Right of the start view is +x when looking down -z.
+ const onRight=s.x*right.x+s.z*right.z>0;
+ return onRight?'오른쪽 신호 · 왼쪽으로 돌리세요':'왼쪽 신호 · 오른쪽으로 돌리세요';}
 export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cue=report?.flash?.active;
   if(!cue)return null;
   return <aside className="flash-turn-cue" role="status"><b>{flashCueTitle(cue)}</b><span>{cue.sourceDirection?'신호에서 ':''}{cue.maximumTurnDegrees.toFixed(0)}°{cue.sourceDirection?'':' 회전'} · 남은 {Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2)}초</span></aside>;}

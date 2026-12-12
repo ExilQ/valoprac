@@ -386,12 +386,33 @@ chart on the rendered history screen).
 - Test: flash-all-cue-1306 (fails on the old code; pins the other directions' checksums); flash-cue-directions-1306
   now lists the threshold for the new direction.
 
+## C23 — Full-mix cues from a pitched view
+- Checked: each cue's start angle, label and height over the floor in full-mix runs where vertical dodges stack and
+  the view stays pitched (four seeds, and views held at -89° to 120° of mouse pitch); the old and new label rules on
+  pitched views; a full minute in live play (Xvfb, headed Chromium) with a script that keeps each vertical dodge.
+- Found: three faults once the view is pitched, all in the full mix (C22, not yet released).
+  - Side cues sat level with the horizon, 60° round the world's up axis. From a pitched view they started 64-80° away
+    (an easier cue) and could be labelled above or below; C22's live run showed this at 64°.
+  - A front or side cue from a view pitched down could be placed under the floor (4.3 m under it in the test run).
+  - Near the 85° pitch limit an above or below cue was clamped onto the view: 0.2° away at 85°, 25° at 60°, and
+    labelled a side cue. Live play showed "왼쪽 신호 · 신호에서 0°".
+- Fixed (full mix only, so released settings replay as before):
+  - A side cue turns about the view's own up axis and starts exactly 60° beside it at any pitch.
+  - Every full-mix cue keeps the floor clearance that below cues use.
+  - An above or below cue that would pass 85° comes from the other vertical side.
+  - The cue label reads above, below and side in the start view's own frame for every setting. This changes only the
+    label: a level side cue beside a view pitched 29° up now reads as a side cue, not "below".
+- Result: every full-mix cue starts 60° beside, 40° over or under, or on the view (front), is labelled to match, and
+  sits at least 0.3 m over the floor. The other directions keep their 60 s checksums. Live: 8 side cues at 60° (5
+  left, 3 right), 12 vertical cues at 40°, 10 front cues, and no cue on the view.
+- Test: flash-all-side-pitch-1306 (fails on the old code; without the vertical swap it fails on the clamped cue).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - The flash task has no cue from behind (the full mix covers front, sides, above and below).
-- Flash side cues sit at 0° pitch rather than at the view's pitch, so after a vertical dodge a side cue can read as
-  above or below (kept for earlier runs; a later version could place it at the view's pitch).
+- Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
+  in the full mix, C23); their labels now read in the view's frame.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
 - The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
   not the order inside a chain).
