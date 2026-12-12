@@ -82,7 +82,7 @@ describe('12.53 sounds',()=>{
 describe('12.53 1:1 duel',()=>{
   it('keeps the duel arena out of the tactical course list and both sides hidden at the start',()=>{
     // 13.07: a close arena joined the first one.
-    expect(DUEL_COURSES.map(c=>c.id)).toEqual(['duel','duel-close']);expect(TACTICAL_COURSES.some(c=>'duel' in c)).toBe(false);
+    expect(DUEL_COURSES.map(c=>c.id)).toEqual(['duel','duel-close','duel-mid']);expect(TACTICAL_COURSES.some(c=>'duel' in c)).toBe(false);
     const level=levelFor('duel')!,a=level.angles[0].position,s=level.spawn;
     expect(level.angles).toHaveLength(1);
     const see=(bot:number,player:number)=>visibleBetween(level.obstacles,{x:a.x+bot,y:1.6,z:a.z},{x:s.x+player,y:1.6,z:s.z});

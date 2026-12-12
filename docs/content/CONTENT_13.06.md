@@ -447,11 +447,27 @@ chart on the rendered history screen).
 - Test: exercise-warmup-feint-1306 (validation and label; the order and halves; chain and mixed checksums pinned; its
   own personal best; replay verifies). The motion-list pin in exercise-warmup-reverse-1306 now includes the feint.
 
+## C26 — Pillar duel hall at mid range
+- Checked: the open item "close arena, beginner bot, player at -1.2 m, no kill for 120 s"; how far fights start in
+  the two duel arenas; a new third arena over 90 s for beginner and expert bots at five player offsets; a minute of
+  live play (Xvfb, headed Chromium) in the new arena.
+- Found: the -1.2 m case is a test-harness artefact, not a bot defect. The bot sees about 11% of the player from what
+  it heard and fires about one shot every 3-5 s without a hit, while from the test player's eye the bot's head, chest
+  and shoulder are never visible, so the harness never fires. A real player there can step out and take the fight.
+  - Fights start at about 18 m (duel) and about 10 m (close); nothing sat between them.
+- Added: a third arena, "기둥 결투장" (Pillar duel hall), with starts about 13.9 m apart.
+  - There is no starting wall. One central pillar hides the two starts from each other (also 0.4 and 0.8 m off the
+    line), so a round opens with the choice of which side to peek; two low crates give a crouched hold.
+  - The duel report labels its range "약 14m"; it stays out of the map-course lists like the other arenas.
+- Result: rounds at every offset from -2 to 2 m for both bots (4-18 rounds in 90 s, longest gap at most 50 s), with
+  most contacts at 12-15 m. Peeking the same side as the bot opens the line; crossed peeks stay hidden.
+  - Live: the arena loads, the pillar stands between the starts and rounds ran (0:4 after 60 s standing still).
+- Test: duel-pillar-hall-1306 (arena list and sanitize; start distance and hidden start; same-side and crossed peeks;
+  expert rounds and contact distances at three offsets; replay verifies; the setup lists the arena and its range).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- In the close arena a beginner bot and a player at -1.2 m trade without a kill for 120 s (the bot fights from what it
-  heard; the test player only fires when it sees the head).
 - A pushed duel bot needs about 40-60 s to reach a player behind their own wall.
 - The flash task has no cue from behind (the full mix covers front, sides, above and below).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed

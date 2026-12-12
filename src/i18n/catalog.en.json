@@ -17117,6 +17117,21 @@
       "en": "about 10 m"
     },
     {
+      "id": "msg_1e864b44b5f7",
+      "source": "기둥 결투장",
+      "en": "Pillar duel hall"
+    },
+    {
+      "id": "msg_f4d7c6bc5b77",
+      "source": "14m 안팎에서 맞붙는 트인 결투장입니다. 가운데 기둥 하나를 두고 어느 쪽으로 피킹할지 고르는 연습을 합니다.",
+      "en": "An open duel arena where fights start at about 14 m. Practise choosing which side of the central pillar to peek."
+    },
+    {
+      "id": "msg_6ad25f2bd206",
+      "source": "약 14m",
+      "en": "about 14 m"
+    },
+    {
       "id": "msg_52fa3be60796",
       "source": "웜업 표적 속도",
       "en": "Warm-up target speed"

@@ -15,7 +15,7 @@ const sec=(v:number|null)=>v===null?'—':`${v.toFixed(2)}초`;
 export const DUEL_SETTINGS:Partial<Settings>={practiceMap:'duel',drill:'none',targetCount:1,analysisWall:false,exposureEnabled:true,eliminationRule:'damage'};
 
 /** 13.07: where the fights in each arena begin (measured contact distances). */
-const DUEL_ARENA_RANGES:Readonly<Record<(typeof DUEL_COURSES)[number]['id'],string>>={duel:'약 18m','duel-close':'약 10m'};
+const DUEL_ARENA_RANGES:Readonly<Record<(typeof DUEL_COURSES)[number]['id'],string>>={duel:'약 18m','duel-close':'약 10m','duel-mid':'약 14m'};
 /** Map selection card: pick the arena, the bot's movement style and skill, then start. */
 export function DuelSetup(){
   const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setMode=useApp(x=>x.setMode),start=useApp(x=>x.start);

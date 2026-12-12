@@ -261,6 +261,21 @@ export const MAP_COURSES = [
    '.....S...',
    '*........',
   ]},
+ // 13.10: fights in the two arenas start at about 18 m and about 10 m. This open hall sits between them (about 14 m).
+ // There is no starting wall: one central pillar hides the two starts from each other, so a round opens with
+ // the choice of which side of it to peek, with two low crates for a crouched hold.
+ {id:"duel-mid",title:"기둥 결투장",description:"14m 안팎에서 맞붙는 트인 결투장입니다. 가운데 기둥 하나를 두고 어느 쪽으로 피킹할지 고르는 연습을 합니다.",
+  duel:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd6d1c4,0x5f7564,0xc8603e],cell:2.2,height:2.2,entryYaw:20,rows:[
+   '.........',
+   '...A.....',
+   '.........',
+   '..+......',
+   '....#....',
+   '......+..',
+   '.........',
+   '.....S...',
+   '*........',
+  ]},
 ] as const satisfies readonly MapCourse[];
 export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
 /** 12.53 duel arenas. */
