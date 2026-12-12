@@ -22,7 +22,7 @@ const SIZE_LABELS:Record<ExerciseTargetSize,string>={small:'작게 · 0.7배',st
 const SPREAD_LABELS:Record<ExposureSpread,string>={lane:'사선 · 정면 ±23°',wide:'넓게 · 좌우 60° · 7–10m'};
 /** 13.07: flash cue directions (FlashCueDirection). */
 export const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',below:'아래쪽 · 40°',mixed:'무작위 · 정면·좌우·위',
- all:'전체 무작위 · 정면·좌우·위·아래'};
+ all:'전체 무작위 · 정면·좌우·위·아래',behind:'앞뒤 판단 · 정면이면 돌리고 뒤쪽이면 버티기'};
 /** 13.07: warm-up crossing speeds (WARMUP_PACES). */
 const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
 /** 13.07: warm-up crossing motion (WARMUP_STOP). */
@@ -75,6 +75,8 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
 /** 13.07: a side cue names its side; the view turns away from it. */
 export function flashCueTitle(cue:Pick<FlashCue,'initialDirection'|'sourceDirection'>){const s=cue.sourceDirection;
  if(!s)return '회피 신호 · 시야를 돌리세요';
+ // 13.10: a cue behind the player (more than 120° from the view; no other cue starts past 60°) is held.
+ const v0=cue.initialDirection;if(s.x*v0.x+s.y*v0.y+s.z*v0.z<-.5)return '뒤쪽 신호 · 돌아보지 말고 버티세요';
  // 13.10: above, below and side are read in the start view's own frame (its right and up), not by world height:
  // a side cue beside a pitched view sits higher or lower in the world but level on the screen.
  const v=cue.initialDirection,h=Math.hypot(v.x,v.z)||1,right={x:-v.z/h,y:0,z:v.x/h};
@@ -87,7 +89,7 @@ export function flashCueTitle(cue:Pick<FlashCue,'initialDirection'|'sourceDirect
  return onRight?'오른쪽 신호 · 왼쪽으로 돌리세요':'왼쪽 신호 · 오른쪽으로 돌리세요';}
 export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cue=report?.flash?.active;
   if(!cue)return null;
-  return <aside className="flash-turn-cue" role="status"><b>{flashCueTitle(cue)}</b><span>{cue.sourceDirection?'신호에서 ':''}{cue.maximumTurnDegrees.toFixed(0)}°{cue.sourceDirection?'':' 회전'} · 남은 {Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2)}초</span></aside>;}
+  return <aside className="flash-turn-cue" role="status"><b>{flashCueTitle(cue)}</b><span>{cue.sourceDirection&&!cue.hold?'신호에서 ':''}{cue.maximumTurnDegrees.toFixed(0)}°{cue.sourceDirection&&!cue.hold?'':' 회전'} · 남은 {Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2)}초</span></aside>;}
 export function ExerciseResults({session,onRetry,onDetails,onExit}:{session:SessionData;onRetry:()=>void;onDetails?:()=>void;onExit:()=>void}){
  const report=session.exercise,[best,setBest]=useState<{score:number|null;improved:boolean;saved:boolean}>({score:null,improved:false,saved:true});
  useEffect(()=>{setBest(recordExerciseBest(session));},[session.id]);if(!report)return null;

@@ -17192,9 +17192,9 @@
       "en": "Cue below · Turn up or aside"
     },
     {
-      "id": "msg_77006366df31",
-      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위 중 하나여야 합니다.",
-      "en": "Cue direction must be front, side, above, below, mixed or full mix."
+      "id": "msg_96dafc1ab36b",
+      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위·앞뒤 판단 중 하나여야 합니다.",
+      "en": "Cue direction must be front, side, above, below, mixed, full mix or front and behind."
     },
     {
       "id": "msg_fb29c345f777",
@@ -17230,6 +17230,31 @@
       "id": "msg_3a54acd27356",
       "source": "전체 무작위 · 정면·좌우·위·아래",
       "en": "Full mix · front, sides, above, below"
+    },
+    {
+      "id": "msg_b362c83e4529",
+      "source": "앞뒤 판단 · 정면이면 돌리고 뒤쪽이면 버티기",
+      "en": "Front and behind · dodge a front cue, hold on a cue behind"
+    },
+    {
+      "id": "msg_1d9671a84531",
+      "source": "뒤쪽 신호 · 돌아보지 말고 버티세요",
+      "en": "Cue behind · hold your view, do not turn"
+    },
+    {
+      "id": "msg_49d70ba50caa",
+      "source": "뒤쪽 신호",
+      "en": "Cue behind"
+    },
+    {
+      "id": "msg_9b92c2aa0a59",
+      "source": "버티기 성공",
+      "en": "Held"
+    },
+    {
+      "id": "msg_e24d9e8b4497",
+      "source": "돌아봄",
+      "en": "Turned toward"
     }
   ]
 }

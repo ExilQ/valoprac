@@ -1,6 +1,6 @@
 import {SeededRandom} from '../../engine/simulation/random';
 import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
- type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
+ FLASH_BEHIND_HOLD_DEGREES,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 const EPS=1e-9,DEG=180/Math.PI;
@@ -188,39 +188,44 @@ export class Exercises {
    // 13.07: a side cue draws its side from the task's random stream; front cues draw nothing, so earlier runs replay.
    // A mixed task first draws the cue's direction: front a quarter of the time, side half, above a quarter.
    // 13.09: the full mix adds below: front, either side, above and below a fifth each (the side draws left or right).
-   const chosen=this.options.cueDirection??'front',r=chosen==='mixed'||chosen==='all'?this.rng.next():0;
-   let place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen==='all'?(r<.2?'front':r<.6?'side':r<.8?'above':'below'):chosen;
+   // 13.10: the front-and-behind setting draws a front cue (dodge) or a cue behind the player (hold), half each.
+   const chosen=this.options.cueDirection??'front',r=chosen==='mixed'||chosen==='all'||chosen==='behind'?this.rng.next():0;
+   let place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen==='all'?(r<.2?'front':r<.6?'side':r<.8?'above':'below')
+    :chosen==='behind'?(r<.5?'front':'behind'):chosen;
    // 13.10: stacked vertical dodges in the full mix can leave the view near the 85° limit, where an above or below
    // cue was clamped onto the view (0.2° away at 85°, 25° at 60°). It comes from the other side, which has room.
    if(chosen==='all'){if(place==='above'&&ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG>85/DEG)place='below';
     else if(place==='below'&&ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG<-85/DEG)place='above';}
-   const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above',below=place==='below',off=!!side||above||below;
+   const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above',below=place==='below',behind=place==='behind',off=!!side||above||below||behind;
    const pitch=below?Math.max(ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG,-85/DEG):Math.min(ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG,85/DEG);
    // 13.10: in the full mix a side cue turns about the view's own up axis, so it starts 60° beside the view however far
    // the last dodge left it pitched (at 0° pitch, as the other settings use, the view could sit 64-80° away and the cue
    // read as above or below). The other settings keep the level cue, so their runs replay.
    const level=side&&chosen!=='all',ss=Math.sin(FLASH_SIDE_CUE_DEGREES/DEG)*side,cs=Math.cos(FLASH_SIDE_CUE_DEGREES/DEG),left=direction(ctx.viewYaw+Math.PI/2,0);
    const toSource=level?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):side?{x:forward.x*cs+left.x*ss,y:forward.y*cs,z:forward.z*cs+left.z*ss}
-    :above||below?direction(ctx.viewYaw,pitch):forward;
+    :above||below?direction(ctx.viewYaw,pitch):behind?direction(ctx.viewYaw+Math.PI,0):forward;
    // 13.09: a below cue comes in until it sits over the floor (the 6 m distance would put it under it). 13.10: in the
    // full mix every cue does, since a side or front cue from a view pitched down can point under the floor too.
    const eye=ctx.movement.eyeHeight,full=EXERCISE_PROTOCOL.flash.cueDistanceMeters;
    const d=(below||chosen==='all')&&toSource.y<0?Math.min(full,(eye-FLASH_BELOW_CLEARANCE_METERS)/-toSource.y):full;
    const source={x:p.x+toSource.x*d,y:p.y+eye+toSource.y*d,z:p.z+toSource.z*d};
    this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source,initialDirection:forward,
-    ...(off?{sourceDirection:toSource}:{}),movementOnset:null,maximumTurnDegrees:off?angleDegrees(forward,toSource):0,completionTime:null,success:null};
+    ...(off?{sourceDirection:toSource}:{}),...(behind?{hold:true as const}:{}),movementOnset:null,
+    maximumTurnDegrees:off&&!behind?angleDegrees(forward,toSource):0,completionTime:null,success:null};
   }
   const cue=this.active;if(!cue)return;
   // Onset is any turn of the view; the threshold is the angle away from the cue (the start view for a front cue).
   const current=direction(ctx.viewYaw,ctx.viewPitch),moved=angleDegrees(current,cue.initialDirection);
-  const turn=cue.sourceDirection?angleDegrees(current,cue.sourceDirection):moved;
+  // A held cue (behind the player) measures the turn from the start view and fails once it passes the hold limit.
+  const turn=cue.sourceDirection&&!cue.hold?angleDegrees(current,cue.sourceDirection):moved;
   if(ctx.time<=cue.deadline+EPS){
    cue.maximumTurnDegrees=Math.max(cue.maximumTurnDegrees,turn);
    if(moved+EPS>=EXERCISE_PROTOCOL.flash.movementOnsetDegrees)cue.movementOnset??=ctx.time;
-   if(turn+EPS>=this.options.turnThresholdDegrees){cue.completionTime=ctx.time;cue.success=true;}
+   if(cue.hold){if(turn+EPS>=FLASH_BEHIND_HOLD_DEGREES){cue.completionTime=ctx.time;cue.success=false;}}
+   else if(turn+EPS>=this.options.turnThresholdDegrees){cue.completionTime=ctx.time;cue.success=true;}
   }
-  if(cue.success===true||ctx.time+EPS>=cue.deadline){
-   cue.success=cue.success===true;this.events.push(cueCopy(cue));if(this.events.length>128)this.events.shift();
+  if(cue.success!==null||ctx.time+EPS>=cue.deadline){
+   cue.success=cue.hold?cue.success!==false:cue.success===true;this.events.push(cueCopy(cue));if(this.events.length>128)this.events.shift();
    this.active=null;this.nextCueAt=ctx.time+this.rng.range(EXERCISE_PROTOCOL.flash.minimumRestSeconds,EXERCISE_PROTOCOL.flash.maximumRestSeconds);
   }
  }
@@ -236,7 +241,9 @@ export class Exercises {
     hitAccuracy:this.stats.shots?hits/this.stats.shots*100:0,
     meanKillSeconds:mean(kills),fastestKillSeconds:kills.length?Math.min(...kills):null,killSeconds:[...kills],targetActive:this.shownAt!==null}};
   }
-  const successes=this.events.filter(e=>e.success).length,failures=this.events.length-successes,onsets=this.events.flatMap(e=>e.movementOnset===null?[]:[e.movementOnset-e.cueTime]),completions=this.events.flatMap(e=>e.completionTime===null?[]:[e.completionTime-e.cueTime]);
+  // 13.10: held cues (behind the player) stay out of the turn timings: their turn is a flinch, not a dodge.
+  const successes=this.events.filter(e=>e.success).length,failures=this.events.length-successes,dodges=this.events.filter(e=>!e.hold);
+  const onsets=dodges.flatMap(e=>e.movementOnset===null?[]:[e.movementOnset-e.cueTime]),completions=dodges.flatMap(e=>e.completionTime===null?[]:[e.completionTime-e.cueTime]);
   return{...base,score:successes,flash:{cues:this.events.length+Number(!!this.active),successes,failures,successRate:this.events.length?successes/this.events.length*100:0,meanOnsetSeconds:mean(onsets),meanCompletionSeconds:mean(completions),events:this.events.map(cueCopy),active:this.currentCue}};
  }
  /** All controller state that can affect subsequent targets/cues/outcomes.

@@ -29,7 +29,7 @@ describe('13.07 flash task side cue',()=>{
   expect(validateExerciseOptions(DEFAULT_FLASH_OPTIONS)).toEqual(DEFAULT_FLASH_OPTIONS);
   expect(validateExerciseOptions({...DEFAULT_FLASH_OPTIONS,cueDirection:'front'})).toEqual(DEFAULT_FLASH_OPTIONS);
   expect(validateExerciseOptions(SIDE)).toEqual(SIDE);
-  expect(()=>validateExerciseOptions({...DEFAULT_FLASH_OPTIONS,cueDirection:'behind'})).toThrow();
+  expect(()=>validateExerciseOptions({...DEFAULT_FLASH_OPTIONS,cueDirection:'around' as never})).toThrow();
   // A side cue starts 60° away: a threshold under 80° would pass with almost no turn.
   expect(FLASH_SIDE_MINIMUM_TURN_DEGREES).toBe(80);
   expect(()=>validateExerciseOptions({...SIDE,turnThresholdDegrees:75})).toThrow();

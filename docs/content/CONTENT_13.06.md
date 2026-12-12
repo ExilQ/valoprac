@@ -465,11 +465,36 @@ chart on the rendered history screen).
 - Test: duel-pillar-hall-1306 (arena list and sanitize; start distance and hidden start; same-side and crossed peeks;
   expert rounds and contact distances at three offsets; replay verifies; the setup lists the arena and its range).
 
+## C27 — Front-and-behind cues for the flash task
+- Checked: what the flash task asks for on each cue (every direction); where a cue behind the player would start and
+  how the existing scoring would treat it; 60 s runs for a player who always turns, never turns, turns toward the
+  cue behind and makes the right call; the full mix's checksum before and after; a full minute in live play (Xvfb,
+  headed Chromium).
+- Found: every cue asked for a turn, so the task never trained the other half of the call. A flash that pops behind
+  the player is already out of sight; turning toward its sound brings it into view and leaves the held angle. Under
+  the existing rule a cue 180° away scores at once with no input.
+- Added: a front-and-behind direction (앞뒤 판단). Each cue is drawn as a front cue (dodge, as before) or a cue level
+  behind the player, half each. The cue sound plays from where the cue is.
+  - A cue behind is held: it succeeds when the view stays within 30° of where it started until the deadline, and
+    fails the moment it passes 30° (a small flinch still holds).
+  - It reads "뒤쪽 신호 · 돌아보지 말고 버티세요", the HUD counts the turn from the start, and the replay timeline marks it
+    held or turned toward.
+  - Held cues stay out of the turn-timing averages, so they show reaction to front cues only.
+  - The draw happens only for this setting; the other directions and the full mix keep their 60 s checksums.
+- Result: over eight seeds front and behind cues each make up 40-60 % of the cues; every cue behind starts level and
+  180° from the view. The right call scores every cue; turning every time scores only the front cues, never turning
+  only the cues behind; turning toward a cue behind fails it at 0.25 s. The run replays.
+  - Live: the select lists the setting at the 60° threshold; a minute showed 33 cues (19 front, 14 behind) and 32
+    successes (97 %) with a script that dodges front cues and holds on cues behind.
+- Test: flash-behind-cue-1306 (validation and label; the draw and placement; scoring, timings and timeline labels;
+  replay; the full mix's checksum pinned on the old code). flash-cue-directions-1306 and flash-side-cue-1306 now use
+  another invalid direction name.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - A pushed duel bot needs about 40-60 s to reach a player behind their own wall.
-- The flash task has no cue from behind (the full mix covers front, sides, above and below).
+- The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
