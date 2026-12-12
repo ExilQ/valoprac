@@ -407,7 +407,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   for(const [surface,list] of groups){if(list.length<2)continue;const merged=mergeStaticArchitecture(list,'local');if(!merged)continue;const batch=new T.Mesh(geometry(merged),surface);
     batch.name='batched static detail';parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
  }
- return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateAction(amount){const a=Math.max(0,Math.min(1,amount));
+ return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateTrigger:arms.animateTrigger,
+  animateAction(amount){const a=Math.max(0,Math.min(1,amount));
   arms.animateAction(a);
    action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
 }

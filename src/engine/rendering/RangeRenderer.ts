@@ -52,7 +52,7 @@ import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
-import {cycleAction,drawPose,drawStyle} from '../../config/draw';
+import {cycleAction,drawPose,drawStyle,triggerPress} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
@@ -1137,6 +1137,7 @@ export class RangeRenderer {
         const draw=drawPose(drawStyle(id),1-equip);
         v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
         v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
+        v.animateTrigger?.(triggerPress(s.time-w.lastShot,w.profile.fireRate,w.profile.fireMode==='auto'));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
         v.muzzle.scale.setScalar(1-this.adsBlend*.5);
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';

@@ -77,6 +77,10 @@ const TRIGGER_PAD_STEPS=[.001,.002,.003,.004,.005,.006,.007,.008,.009,.01,.012];
 const PALM_END_LIFT=.007;
 /** 13.06: how far (metres, down the grip) the trigger finger's middle joint may drop to clear the receiver. */
 const INDEX_DROP_STEPS=[.001,.002,.003,.004,.005,.006,.008,.01];
+/** 13.10 (M47): trigger travel (metres) at the index pad on a shot; the blade turns on its top pin. */
+export const TRIGGER_TRAVEL=.004;
+/** Share of the grip's downward axis in the direction the pressing finger's middle joint gives way. */
+const INDEX_BEND_DOWN=.6;
 /** Thumb base segments longer than this get a middle ring (metres). */
 const THUMB_BASE_SPLIT=.066;
 /** Most a finger's clearance is stretched on a slanted face (1 / this). */
@@ -160,6 +164,14 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  let actionAmount=0;
  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3;grip:T.Vector3;curl:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
  let boltPhase=0;
+ // 13.10 (M47): the trigger blade turns back on its top pin when a shot breaks, and the index pad follows it:
+ // the finger bends at its middle joint (two-link reach, both links keep their length) instead of staying still.
+ let triggerAmount=0,press:{base:T.Bone;joint:T.Bone;turn:T.Quaternion;rest:T.Vector3;pressed:T.Vector3;pad:T.Quaternion}|undefined;
+ const blade=parent.children.find(o=>o.name==='curved trigger'||o.name==='trigger') as T.Mesh|undefined;
+ let bladePin:T.Vector3|undefined,bladeTurn=0;
+ const noTurn=new T.Quaternion(),pressTurn=new T.Quaternion(),pinTurn=new T.Quaternion(),xAxis=new T.Vector3(1,0,0);
+ if(blade){blade.geometry.computeBoundingBox();const box=blade.geometry.boundingBox!.clone().applyMatrix4(blade.matrix);
+  bladePin=new T.Vector3((box.min.x+box.max.x)/2,box.max.y-.002,(box.min.z+box.max.z)/2);}
  // Tan synthetic-leather gloves read against dark steel and polymer; the
  // dark teal sleeve separates the arm from the hands (value contrast, not hue only).
  const sleeve=material(surfaces.material('fabric',{tint:SLEEVE_TINT})),glove=material(surfaces.material('rubber',{tint:GLOVE_TINT,roughness:.82}));
@@ -429,6 +441,20 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    let jointAt=curled?4:2;
    if(points[1].distanceTo(points[0])>THUMB_BASE_SPLIT){points.splice(1,0,points[0].clone().lerp(points[1],.5));radii.splice(1,0,[(radii[0][0]+radii[1][0])/2,(radii[0][1]+radii[1][1])/2]);jointAt++;}
    const finger=addBone(points[0],palm),joint=addBone(points[jointAt],finger);fingers.push(finger);
+   if(!support&&f===0&&spec.trigger&&bladePin){
+    // The pad's way back: the blade's turn about its pin, carried to the pad's ring.
+    const contact=v(spec.trigger),reach=Math.hypot(contact.y-bladePin.y,contact.z-bladePin.z);bladeTurn=-TRIGGER_TRAVEL/reach;
+    const K=points[0],M=points[jointAt-1],P=points[jointAt];
+    const P2=P.clone().sub(bladePin).applyAxisAngle(xAxis,bladeTurn).add(bladePin);
+    // The middle joint gives way outward and down the grip, away from the receiver over the finger.
+    const a=M.distanceTo(K),b=P.distanceTo(M),u=P2.clone().sub(K).normalize();
+    const out=side.clone().addScaledVector(axis,INDEX_BEND_DOWN);out.addScaledVector(u,-out.dot(u)).normalize();
+    const at=(k:number)=>K.clone().add(M.clone().addScaledVector(out,k).sub(K).setLength(a));
+    let lo=0,hi=.02;for(let n=0;n<30;n++){const k=(lo+hi)/2;if(at(k).distanceTo(P2)<b)lo=k;else hi=k;}
+    const M2=at((lo+hi)/2);
+    const turn=new T.Quaternion().setFromUnitVectors(M.clone().sub(K).normalize(),M2.clone().sub(K).normalize()),back=turn.clone().invert();
+    const pad=back.clone().multiply(new T.Quaternion().setFromUnitVectors(P.clone().sub(M).normalize(),P2.clone().sub(M2).normalize()));
+    press={base:finger,joint,turn,rest:joint.position.clone(),pressed:P2.clone().sub(K).applyQuaternion(back),pad};}
    if(!support){for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
     // The fingertip pad reaches past the last ring (see FINGERTIP_DOME).
     const n=points.length-1,r=(radii[n][0]+radii[n][1])/2,tip=points[n].clone().sub(points[n-1]).normalize();
@@ -494,6 +520,13 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   for(let j=0;j<r.finger.length;j++){r.finger[j].rotation.set(0,0,Math.sin(time*1.9+j*.3)*.006*(1-ads)*Math.min(1,speed+.2));
    // Fingers (and the thumb, the other way) open off the grip while the hand travels.
    // On the knob the trigger finger closes into the fist with the others.
-   if(open>0||fist>0)r.finger[j].quaternion.setFromAxisAngle(r.curl,(j===4?-1:1)*FINGER_OPEN*open+(j===0?INDEX_CLOSE*fist:0));}}},
+   if(open>0||fist>0)r.finger[j].quaternion.setFromAxisAngle(r.curl,(j===4?-1:1)*FINGER_OPEN*open+(j===0?INDEX_CLOSE*fist:0));}
+  // A finger that leaves the trigger (bolt, pump, reload) lets go of it.
+  if(i===0&&press){const k=triggerAmount*(1-Math.max(open,fist));press.base.quaternion.multiply(pressTurn.slerpQuaternions(noTurn,press.turn,k));
+   press.joint.position.lerpVectors(press.rest,press.pressed,k);press.joint.quaternion.slerpQuaternions(noTurn,press.pad,k);}}
+  if(blade&&bladePin){const angle=bladeTurn*triggerAmount;blade.rotation.set(angle,0,0);
+   blade.position.copy(bladePin).sub(bladePin.clone().applyQuaternion(pinTurn.setFromAxisAngle(xAxis,angle)));}},
+  /** 13.10 (M47): 1 holds the trigger at the back of its travel, 0 lets it rest. */
+  animateTrigger(amount:number){triggerAmount=T.MathUtils.clamp(amount,0,1);},
   animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);}};
 }
