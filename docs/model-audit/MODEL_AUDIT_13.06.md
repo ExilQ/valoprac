@@ -835,7 +835,20 @@ hand closed at rest).
   the hand show together at rest and through the reload, with no gap under the little finger.
 - Test: viewmodel-little-finger-grip-1306 (fails on the old code for the Classic, Shorty and Ghost).
 
-## Open (after M43)
+## M44 — Knife fingers against the handle's length (guard, no defect)
+- Checked: after M43, the same measure on the knife: for each of the six skins, the share of each finger's surface
+  within 4 mm of the knife and the part it rests on, plus the finger centres along the handle; close renders of the
+  field, obsidian, kunai and karambit hands; the field knife at rest and mid-slash in live play (Xvfb, headed Chromium).
+- Found: no defect. Every finger rests on its handle with 16-23 % of its surface within 4 mm (karambit index finger,
+  through the ring, 11 %), all on the handle part. None hangs past the pommel or onto the guard. In play the hand sits
+  mostly below the screen.
+- Also looked at: the open "trigger and index do not move on a shot". Both are built into the static batch and the
+  skinned glove, and the trigger sits below the screen at the hip on every gun checked, so a press animation is a
+  large change for a motion the player rarely sees. Left open.
+- Test: knife-finger-handle-1306 (guard): every finger over 8 % (karambit index 6 %); it checks itself by sliding the
+  field hand 4 cm toward the pommel, which drops a finger under the floor.
+
+## Open (after M44)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
