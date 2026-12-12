@@ -5,6 +5,8 @@ import {emptyInput} from '../engine/types';
 import {DEFAULT_WARMUP_OPTIONS,validateExerciseOptions,type WarmupOptions} from '../training/exercises/types';
 import {exerciseBestKey} from '../training/exercises/personalBest';
 import {simulationChecksum} from '../engine/replay/integrity';
+import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {CLEARING_FIELD_GEOMETRY} from '../engine/targets/characterProfile';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {ReplayPlayer} from '../engine/replay/playback';
 import {MOTION_LABELS,exerciseOptions} from '../ui/ExerciseTraining';
@@ -27,7 +29,9 @@ function kinds(exercise:WarmupOptions,seed:number,fire=false){
   else if(on){on=false;out.push(kind());}}
  return{kinds:out,simulation:s};
 }
-const run=(exercise:WarmupOptions)=>{const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise});s.running=true;
+// Pinned on the field-agent-8 body (the checksum records the body version; exercises do not use the duel push).
+const run=(exercise:WarmupOptions)=>{const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise},CURRENT_SIMULATION_RULES,CLEARING_FIELD_GEOMETRY);
+ s.running=true;
  for(let k=0;k<7200;k++)s.step(DT,{...emptyInput(),fire:k%30<2});return simulationChecksum(s);};
 describe('13.09 warm-up mixed crossings',()=>{
  it('validates the motion and lists it in the setup',()=>{

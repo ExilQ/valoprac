@@ -61,6 +61,9 @@ export const LINE_PAST=.3;
 export const CLEAR_STEP=.8,CLEAR_MAX=4;
 /** field-agent-8 duels: half-width (m) of the fight on a far line a wide peek found (the view there can be a sliver). */
 export const CLEAR_LEASH=.4;
+/** field-agent-9 duels: after a full peek at CLEAR_MAX finds no one, the hold moves this far (m, one arena cell)
+ * forward along the held direction, up to CLEAR_PUSH_MAX. */
+export const CLEAR_PUSH_STEP=2.2,CLEAR_PUSH_MAX=15.4,CLEAR_PUSH_FROM=2.4;
 export const BOT_KINEMATICS={acceleration:22,braking:32,counterBraking:40,crouchSeconds:.275,crouchSpeed:.36};
 export interface StyleWorld {
   /** Floor height at (x,z) reachable from y, or null when blocked. */
@@ -108,7 +111,13 @@ export class BotMovementController {
   private widen?:number;
   /** field-agent-8 duels: lateral centre of the fight (the line a wide peek found the player on). */
   private fightCentre?:number;
-  constructor(readonly style:BotMovementStyle,lineHold=false,clearing=false){if(lineHold)this.lineHold=true;if(clearing)this.widen=0;}
+  /** field-agent-9 duels: how far (m) the hold has moved forward along the held direction; unset before. */
+  private push?:number;
+  /** field-agent-9 duels: where a pushed hold's walk back behind cover was blocked; it hides there instead. */
+  private homeAt?:number;
+  constructor(readonly style:BotMovementStyle,lineHold=false,clearing=false,pushing=false){if(lineHold)this.lineHold=true;if(clearing)this.widen=0;if(pushing)this.push=0;}
+  /** How far the hold has moved forward (diagnostics and tests). */
+  get pushed(){return this.push??0;}
   /** Extra reach the next peek has from clearing (diagnostics and tests). */
   get clearing(){return this.widen??0;}
   /** How far a full peek runs from cover: the style's peek, and from field-agent-7 at least
@@ -156,18 +165,24 @@ export class BotMovementController {
     let wishLateral=0,wishForward=0;
     // The fight's ADAD runs round the held angle, or (clearing duels) round the line where a wide peek found the player.
     const rel=lateral-(this.fightCentre??0),leash=this.fightCentre?Math.min(s.leash,CLEAR_LEASH):s.leash;
-    const home=this.cover*this.coverDistance,toHome=Math.abs(lateral-home)>.06?Math.sign(home-lateral):0,outward=this.cover?-this.cover:this.dir;
+    const home=this.homeAt??this.cover*this.coverDistance,toHome=Math.abs(lateral-home)>.06?Math.sign(home-lateral):0,outward=this.cover?-this.cover:this.dir;
+    // field-agent-9: outside a fight the bot walks up to its pushed depth (never back) before it hides or peeks again.
+    const forward=(body.position.x-this.origin.x)*ctx.face.x+(body.position.z-this.origin.z)*ctx.face.z;
+    const toDepth=this.push&&this.push-forward>.06?1:0;
     if(this.phase==='hide'){
-      wishLateral=toHome;
-      if(t>=this.until&&!toHome){this.phase='peek';this.moving=true;this.dir=outward;
+      wishLateral=toHome;wishForward=toDepth;
+      if(t>=this.until&&!toHome&&!toDepth){this.phase='peek';this.moving=true;this.dir=outward;
         this.jiggle=this.jigglesLeft>0;this.segmentEnds=t+(this.jiggle?ctx.rng.range(s.strafe[0],s.strafe[1]):this.peekReach/Math.max(.5,ctx.runSpeed)+.12);}
     }else if(this.phase==='peek'){
+      wishForward=toDepth;
       if(this.moving){wishLateral=this.dir;
         if(t>=this.segmentEnds||Math.abs(lateral-home)>=this.peekReach||!this.jiggle&&this.brakeOnLine(body,ctx,lateral,lat)){this.moving=false;
         this.segmentEnds=t+(this.jiggle?s.stop[0]*.5:ctx.rng.range(s.stop[0],s.stop[1])+.4);}}
       else if(t>=this.segmentEnds){this.phase='return';
         // A full peek that found no one: the next one looks further across (the player is not on this angle).
-        if(this.widen!==undefined&&!this.jiggle&&!ctx.known)this.widen=Math.min(CLEAR_MAX,this.widen+CLEAR_STEP);}
+        // field-agent-9: once that is as far as it goes, the hold moves forward to open the angle round cover.
+        if(this.widen!==undefined&&!this.jiggle&&!ctx.known){if(this.push!==undefined&&this.widen>=CLEAR_PUSH_FROM){this.push=Math.min(CLEAR_PUSH_MAX,this.push+CLEAR_PUSH_STEP);this.homeAt=undefined;}
+          this.widen=Math.min(CLEAR_MAX,this.widen+CLEAR_STEP);}}
     }else if(this.phase==='fight'&&s.pattern==='cane'){
       // Fast ADAD that reverses through zero speed (taps land in the deadzone), crouch taps on
       // some reversals, and a standing spray to finish once a shot connects. It keeps fighting
@@ -224,8 +239,9 @@ export class BotMovementController {
       // A clearing duel bot that found the player on a far line fights there instead of walking off it.
       if(s.advance>0&&ctx.known&&!this.fightCentre){const dx=ctx.known.x-body.position.x,dz=ctx.known.z-body.position.z;if(Math.hypot(dx,dz)>s.minDistance+.5)wishForward=s.advance;}
     }else{
-      wishLateral=toHome;
-      if(!toHome){this.phase='hide';
+      // A push is walked from where the peek ended (the open lane), then the bot steps back behind cover.
+      wishLateral=toDepth?0:toHome;wishForward=toDepth;
+      if(!toHome&&!toDepth){this.phase='hide';
         if(this.jiggle&&this.jigglesLeft>0){this.jigglesLeft--;this.until=t+ctx.rng.range(.04,.1);}
         else{this.jigglesLeft=s.jiggles;this.until=t+ctx.rng.range(s.hidden[0],s.hidden[1])*(ctx.known?.6:UNAWARE_WAIT);}
         this.jiggle=false;}
@@ -253,7 +269,11 @@ export class BotMovementController {
       body.velocity.set(vx+dx*k,0,vz+dz*k);}
     const nx=body.position.x+body.velocity.x*ctx.dt,nz=body.position.z+body.velocity.z*ctx.dt,ny=world.ground(nx,nz,body.position.y);
     if(ny!==null&&world.standing({x:nx,y:ny,z:nz})){body.position.set(nx,ny,nz);}
-    else{body.velocity.set(0,0,0);if(this.moving){this.moving=false;this.segmentEnds=t+s.stop[0];}this.dir=-this.dir;}
+    else{body.velocity.set(0,0,0);if(this.moving){this.moving=false;this.segmentEnds=t+s.stop[0];}this.dir=-this.dir;
+      // A pushed hold that runs into a wall stays where the bot stopped.
+      if(this.push!==undefined&&this.phase!=='fight'){if(wishForward>0)this.push=Math.max(0,forward);
+        // and one whose walk back behind cover is blocked at that depth hides where it stopped.
+        else if(this.phase!=='peek'&&wishLateral)this.homeAt=lateral;}}
   }
   /** Inside the accuracy rules this bot may shoot: stopped to the deadzone, or crouch-moving. */
   canShoot(speed:number,crouch:number,deadzone:number,runSpeed:number){return speed<=deadzone+1e-6||crouch>.5&&speed<=runSpeed*BOT_KINEMATICS.crouchSpeed+.05;}

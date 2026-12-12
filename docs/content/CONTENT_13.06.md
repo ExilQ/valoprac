@@ -407,14 +407,37 @@ chart on the rendered history screen).
   left, 3 right), 12 vertical cues at 40°, 10 front cues, and no cue on the view.
 - Test: flash-all-side-pitch-1306 (fails on the old code; without the vertical swap it fails on the clamped cue).
 
+## C24 — Duel bots push forward when no peek can find the player
+- Checked: rounds and the longest round-free gap over 120 s for a silent player standing -2 to +2 m beside the spawn
+  line, in both arenas at beginner and expert skill (36 runs per body version); the bot's phase, peek reach, hold
+  depth and knowledge once per second in the failing runs; live play in the close arena (Xvfb, headed Chromium) with
+  a script that steps 2 m right at every round start, stands still and never shoots.
+- Found: a player 1.6-2 m right of the spawn line stands behind their own starting wall. No point of the bot's peek,
+  even at the widest C19 reach, can see them (0 visible frames over the whole peek range), so 5 of 36 runs went
+  120 s without a round. The bot kept peeking the same row for the whole run.
+- Fixed (field-agent-9; field-agent-8 replays keep the old hold):
+  - After the third fruitless full peek, each further fruitless peek moves the hold one cell (2.2 m) forward, up to
+    15.4 m.
+  - The bot walks the push from where its peek ended (the open lane), then steps back behind cover at the new depth.
+    If that step back is blocked, it hides where it stopped; if the walk forward is blocked, the hold stays there.
+  - A pushed hold only ever moves forward: a bot that advanced in a fight is not pulled back to its old depth.
+- Result: the 0-round runs at +2 now meet the bot (duel 1, close 3 rounds; gap about 40-60 s), and +1.6 in the
+  original arena gets 2. Wider-peek cases improve (+1.2: 7 to 12-14 rounds, longest gap 52-71 s to 14-18 s). Runs
+  where the player is on the held angle (-2, -1.2) are unchanged round for round. Live: 8 rounds in 150 s with the
+  player behind their wall each round (2.7-27.6 s each).
+- Test: duel-push-1306 (fa8 0 rounds vs fa9 at +2; +1.2 at least as many rounds; -2 identical; fa8 checksum pinned).
+  The exercise checksum pins (warm-up mixed, flash full mix) now name the field-agent-8 body; their values are
+  unchanged.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
+- In the close arena a beginner bot and a player at -1.2 m trade without a kill for 120 s (the bot fights from what it
+  heard; the test player only fires when it sees the head).
+- A pushed duel bot needs about 40-60 s to reach a player behind their own wall.
 - The flash task has no cue from behind (the full mix covers front, sides, above and below).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
 - The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
   not the order inside a chain).
-- Duel bots now widen their peek to find a silent player (C19) but never advance on one; a gap of 40-55 s
-  can still pass in some arena and offset pairs before the widened peek reaches the player.

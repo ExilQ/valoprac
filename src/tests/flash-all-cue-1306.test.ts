@@ -3,6 +3,8 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS} from '../config/settings';
 import {emptyInput} from '../engine/types';
 import {simulationChecksum} from '../engine/replay/integrity';
+import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {CLEARING_FIELD_GEOMETRY} from '../engine/targets/characterProfile';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {ReplayPlayer} from '../engine/replay/playback';
 import {DEFAULT_FLASH_OPTIONS,FLASH_MINIMUM_TURN_DEGREES,validateExerciseOptions,type FlashCue,type FlashOptions} from '../training/exercises/types';
@@ -60,7 +62,8 @@ describe('13.10 flash full-mix cue direction',()=>{
   const sums:Record<string,string>={};
   for(const c of ['front','side','above','below','mixed'] as const){
    const o:FlashOptions={...DEFAULT_FLASH_OPTIONS,cueDirection:c,turnThresholdDegrees:c==='side'||c==='mixed'?80:60};
-   const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise:o});s.running=true;
+   // Pinned on the field-agent-8 body (the checksum records the body version; exercises do not use the duel push).
+   const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise:o},CURRENT_SIMULATION_RULES,CLEARING_FIELD_GEOMETRY);s.running=true;
    for(let k=0;k<7200;k++){if(k%240===60)s.look(300,0);s.step(DT,emptyInput());}
    sums[c]=simulationChecksum(s);}
   expect(sums).toEqual({front:'784757484bcc4122',side:'444529ceb08098f0',above:'226138cac8c14630',below:'01fdb195cea06ff3',mixed:'763f5da56a7650cf'});

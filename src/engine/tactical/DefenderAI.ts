@@ -1,5 +1,5 @@
 import {square} from '../math/deterministic';
-import {usesBodyFacing,usesClearingPeek,usesLineHold,usesWeaponHold} from '../targets/characterProfile';
+import {usesBodyFacing,usesClearingPeek,usesClearingPush,usesLineHold,usesWeaponHold} from '../targets/characterProfile';
 import {isDuelMap} from '../../config/mapCourses';
 import {poseWeaponHold} from '../targets/weaponHold';
 import {VALORANT_REFERENCE} from '../../config/valorantReference';
@@ -584,7 +584,8 @@ export class DefenderAI {
   const choice=this.settings.botMovement;
   if(!choice||choice==='off'||this.sectors[t.id]?.motion||this.policy)return null;
   const style=chooseStyle(choice,m.rng);if(style)m.style=new BotMovementController(style,usesLineHold(t.characterGeometry),
-   usesClearingPeek(t.characterGeometry)&&isDuelMap(this.settings.practiceMap));return m.style??null;
+   usesClearingPeek(t.characterGeometry)&&isDuelMap(this.settings.practiceMap),usesClearingPush(t.characterGeometry)&&isDuelMap(this.settings.practiceMap));
+  return m.style??null;
  }
  /** Style of a bot, for the HUD and death replay. */
  styleOf(id:number):BotMovementStyleId|null{return this.memories[id]?.style?.style.id??null;}
