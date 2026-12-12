@@ -794,10 +794,21 @@ hand closed at rest).
   The silhouettes and the hold are otherwise unchanged (third-person geometry is not in the Unreal export).
 - Test: defender-gun-parts-1306 (fails on the old code for all four guns).
 
-## Open (after M40)
+## M41 — Third-person guns against the body (guard)
+- Checked: the four held third-person guns (standing and crouched) against every body part. Points sampled over each
+  gun triangle were tested for being inside a part (ray parity on three axes) and the depth of each inside point was
+  taken as its distance to the part's surface; top, far-side and near-side renders of the rifle and operator holds.
+- Found: no defect. Only the butt plate (gun z -0.35 to -0.30) sits in the chest, 13 mm deep, which is the shoulder
+  pocket of a shouldered stock; the grip and fore-end sit inside the solid fists (up to 36 mm); the operator's bolt
+  handle from M40 touches no part; nothing reaches the head, upper arms, waist or legs. Crouching does not change it
+  (the upper body keeps its pose).
+- Fixed: nothing.
+- Result: guard test pins it. Lengthening the stock by 5 cm (butt 21 mm into the chest) fails it.
+- Test: defender-gun-body-1306.
+
+## Open (after M41)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
-- Third person: how deep the stock and the operator's bolt handle cut into the torso and sleeves is not measured.
