@@ -11,16 +11,21 @@ export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
  /** 13.07: crossing speed; left out for the standard pace (earlier runs). */
  pace?:Exclude<WarmupPace,'standard'>;
  /** 13.07: 'stop' halts each crossing once (WARMUP_STOP); 13.09: 'reverse' turns back once (WARMUP_REVERSE);
-  * left out for a straight crossing (earlier runs). */
- motion?:'stop'|'reverse';}
+  * 13.09: 'chain' stops, turns back and settles in one crossing (WARMUP_CHAIN); left out for a straight crossing (earlier runs). */
+ motion?:'stop'|'reverse'|'chain';}
 /** 13.07: every warm-up crossing ran straight across at one speed. A stopping crossing brakes once at a
  * random point within `span` metres of the lane's middle, holds for minimumSeconds-maximumSeconds and runs on,
  * like a strafe that stops to shoot. */
-export type WarmupMotion='straight'|'stop'|'reverse';
+export type WarmupMotion='straight'|'stop'|'reverse'|'chain';
 export const WARMUP_STOP={span:1.2,minimumSeconds:.35,maximumSeconds:.6} as const;
 /** 13.09: a reversing crossing turns once at a random point within `span` metres of the lane's middle, runs back
  * minimumMeters-maximumMeters past that point (a counter-strafe), then turns again and runs on across. */
 export const WARMUP_REVERSE={span:1,minimumMeters:.6,maximumMeters:1} as const;
+/** 13.09: a chained crossing strings three changes together, like a strafe fight: it stops once on the near half
+ * of the lane (WARMUP_STOP's hold), turns back on the far half (WARMUP_REVERSE's distance), and at the end of
+ * the step back settles for minimumSettle-maximumSettle seconds (braking included, about 0.2-0.4 s standing still)
+ * before running on across. Both points lie minimumOffset-maximumOffset metres from the lane's middle. */
+export const WARMUP_CHAIN={minimumOffset:.2,maximumOffset:1.1,minimumSettle:.35,maximumSettle:.55} as const;
 /** 13.07: every warm-up crossing ran at 0.7 of the run speed (3.8 m/s). Slow crosses at 0.45 (2.4 m/s),
  * fast at the full run speed (5.4 m/s), as a full-speed strafe. Standard is EXERCISE_PROTOCOL's own value. */
 export type WarmupPace='slow'|'standard'|'fast';
@@ -102,8 +107,8 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(o.kind==='warmup'){const pace=o.pace===undefined?'standard':o.pace;
    if(typeof pace!=='string'||!Object.hasOwn(WARMUP_PACES,pace))throw new ExerciseValidationError('표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.');
    const motion=o.motion===undefined?'straight':o.motion;
-   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse')
-    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감 중 하나여야 합니다.');
+   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse'&&motion!=='chain')
+    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속 중 하나여야 합니다.');
    return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize),...(pace==='standard'?{}:{pace:pace as 'slow'|'fast'}),
     ...(motion==='straight'?{}:{motion})};}}
  if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;

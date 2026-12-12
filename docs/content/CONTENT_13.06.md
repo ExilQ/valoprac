@@ -337,12 +337,28 @@ chart on the rendered history screen).
   three times in a minute in each arena.
 - Test: duel-clearing-1306 (fails on the old code); version pins moved to field-agent-8.
 
+## C20 — Chained crossing for the warm-up
+- Checked: crossings, velocity turns and standing pauses (under 0.05 m/s for at least 0.12 s) in 60 s runs for every
+  motion at each pace and over twelve seeds; the setup and a full minute in live play (Xvfb, headed Chromium).
+- Found: each warm-up crossing changed at most once (one stop or one turn back), so the task never trained a target
+  that strings changes together the way a strafing opponent does.
+- Added: a chained motion. Each crossing stops once on the half it started from (0.2-1.1 m from the middle, the stop
+  motion's hold), turns back on the far half (0.2-1.1 m from the middle, 0.6-1 m back), settles where the step back
+  ends (0.35-0.55 s including braking) and runs on across. A first build settled for 0.2-0.4 s, which braking from the
+  step back used up on some crossings (no visible pause), so the settle was lengthened. Draws happen only for chained
+  runs, so the other motions, personal bests and replays are unchanged.
+- Result: every chained crossing turns twice and stands still twice (stop 0.17-0.47 s, settle 0.18-0.46 s) and ends on
+  the far side; 13 / 17 / 19 crossings a minute at slow / standard / fast (16 / 21 / 25 reversing), 16-17 over twelve
+  seeds at standard; the run with a firing player replays. Live: the select lists "멈춤 → 되돌아감 → 잠깐 정지 연속",
+  the target visibly stops, doubles back and settles, and the minute ends with 15 completed crossings.
+- Test: exercise-warmup-chain-1306 (fails on the old code); exercise-warmup-reverse-1306 now lists four motions.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
-- Warm-up crossings change only once (one stop or one turn back); a crossing that strings several together
-  (stop, turn, stop) is not built.
+- The warm-up chain always runs stop, turn back, settle in that order; a run that draws the order (or mixes all
+  motions within one minute) is not built.
 - Duel bots now widen their peek to find a silent player (C19) but never advance on one; a gap of 40-55 s
   can still pass in some arena and offset pairs before the widened peek reaches the player.

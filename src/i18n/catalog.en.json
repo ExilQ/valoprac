@@ -17192,9 +17192,14 @@
       "en": "Turns back once midway · 0.6–1 m"
     },
     {
-      "id": "msg_56c6af3b7a4a",
-      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감 중 하나여야 합니다.",
-      "en": "Target motion must be straight, stop once or turn back once."
+      "id": "msg_5abf49fe15cb",
+      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속 중 하나여야 합니다.",
+      "en": "Target motion must be straight, stop once, turn back once or chain a stop and a turn back."
+    },
+    {
+      "id": "msg_4b374a2ee596",
+      "source": "멈춤 → 되돌아감 → 잠깐 정지 연속",
+      "en": "Stop → turn back → brief settle, in one crossing"
     }
   ]
 }
