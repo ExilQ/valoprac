@@ -52,7 +52,8 @@ describe('13.10 pillar duel hall',()=>{
    expect(r.rounds,`${offset}`).toBeGreaterThanOrEqual(6);expect(r.gap,`${offset}`).toBeLessThan(30);all.push(...r.distances);}
   all.sort((x,y)=>x-y);const median=all[Math.floor(all.length/2)];
   expect(median).toBeGreaterThan(12);expect(median).toBeLessThan(15.5);
-  for(const d of all){expect(d).toBeGreaterThan(8);expect(d).toBeLessThan(17);}
+  // A bot that pushed toward a player behind their own wall (+2) can meet them nearer (C28: 7.9 m).
+  for(const d of all){expect(d).toBeGreaterThan(7.5);expect(d).toBeLessThan(17);}
  },120000);
  it('replays a duel in the hall exactly',async()=>{
   const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'duel-mid',botMovement:'random',targetCount:1,eliminationRule:'damage',exposureEnabled:true});

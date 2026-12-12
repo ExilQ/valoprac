@@ -490,10 +490,30 @@ chart on the rendered history screen).
   replay; the full mix's checksum pinned on the old code). flash-cue-directions-1306 and flash-side-cue-1306 now use
   another invalid direction name.
 
+## C28 — A pushing duel bot keeps moving
+- Checked: rounds and the longest round-free gap over 90 s for a silent player -2 to +2 m beside the spawn line in all
+  three duel arenas (beginner and expert); the push timeline at +2; the push step (2.2, 3.3, 4.4 m), the peek count
+  before the first push (2.4 vs 1.6) and the hide between peeks while pushing (x2.5, x1, x0.3, x0); live play in the
+  close arena (Xvfb, headed Chromium) stepping 2 m right at every round start.
+- Found: after a push the bot still hid 2-3 s (the unaware x2.5 wait) behind each new cell before peeking again, so
+  each 2.2 m cell cost about 6 s: first contact came at 60 s in the original arena and 42 s in the close arena.
+  Bigger steps and an earlier push overshoot the player in the 18 m arena (0 rounds), so neither was kept.
+  - Close arena, expert, +1.6 m: 0 rounds with and without the change. The bot finds the player and fights, but the
+    scripted player never sees the head from where it stands (a harness limit, as in C26).
+- Fixed: once a bot has pushed its hold, its hide between peeks uses x0.3 instead of x2.5 (field-agent-9 is
+  unreleased; field-agent-8 never pushes and keeps its checksum).
+- Result: first contact at +2 comes at 48-49 s (was 60) in the original arena and 34-35 s (was 42) in the close
+  arena; +1.6 in the original arena 59 to 48 s. All other offsets and the mid hall at -2 to +1.2 are identical round
+  for round. In the mid hall at +2 (expert) rounds stay at 8 and contacts rise from 8 to 12; the deepest push meets
+  the player at 7.9 m (the hall test's lower bound is now 7.5 m) and the longest gap is 30 s instead of 23 s. Live: 9 rounds in 180 s with the player behind their wall each round (2.7-29.1 s each).
+- Test: duel-push-wait-1306 (fails on the old code at 60.3 s); duel-push-1306 still passes; duel-pillar-hall-1306
+  allows pushed fights down to 7.5 m.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- A pushed duel bot needs about 40-60 s to reach a player behind their own wall.
+- A pushed duel bot still needs about 35-50 s to reach a player behind their own wall (C28); a faster push overshoots
+  in the 18 m arena.
 - The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.

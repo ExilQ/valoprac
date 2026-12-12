@@ -64,6 +64,9 @@ export const CLEAR_LEASH=.4;
 /** field-agent-9 duels: after a full peek at CLEAR_MAX finds no one, the hold moves this far (m, one arena cell)
  * forward along the held direction, up to CLEAR_PUSH_MAX. */
 export const CLEAR_PUSH_STEP=2.2,CLEAR_PUSH_MAX=15.4,CLEAR_PUSH_FROM=2.4;
+/** field-agent-9 duels (13.10, C28): once a bot has pushed its hold, its hide between peeks uses this
+ * factor instead of UNAWARE_WAIT, so the push keeps moving instead of idling 2-3 s behind each cell. */
+export const PUSH_WAIT=.3;
 export const BOT_KINEMATICS={acceleration:22,braking:32,counterBraking:40,crouchSeconds:.275,crouchSpeed:.36};
 export interface StyleWorld {
   /** Floor height at (x,z) reachable from y, or null when blocked. */
@@ -243,7 +246,7 @@ export class BotMovementController {
       wishLateral=toDepth?0:toHome;wishForward=toDepth;
       if(!toHome&&!toDepth){this.phase='hide';
         if(this.jiggle&&this.jigglesLeft>0){this.jigglesLeft--;this.until=t+ctx.rng.range(.04,.1);}
-        else{this.jigglesLeft=s.jiggles;this.until=t+ctx.rng.range(s.hidden[0],s.hidden[1])*(ctx.known?.6:UNAWARE_WAIT);}
+        else{this.jigglesLeft=s.jiggles;this.until=t+ctx.rng.range(s.hidden[0],s.hidden[1])*(ctx.known?.6:this.push?PUSH_WAIT:UNAWARE_WAIT);}
         this.jiggle=false;}
     }
     // Crouch use per style.
