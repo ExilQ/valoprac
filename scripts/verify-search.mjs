@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {indexedPages,contentPages,origin} from './search-metadata.mjs';
+import {indexedPages,contentPages,origin,english} from './search-metadata.mjs';
 
 const root='dist-client';
 const sitemap=readFileSync(root+'/sitemap.xml','utf8');
 const listed=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
 assert.deepEqual([...listed].sort(),indexedPages.map(page=>origin+page.path).sort(),'Sitemap must list each canonical content page exactly once');
-assert.deepEqual(listed,[origin+'/'],'Only the main homepage may appear in the sitemap');
+assert.deepEqual(listed,[origin+'/',origin+'/en/'],'Only the homepage and its English entry page may appear in the sitemap');
 for(const page of contentPages){
  const html=readFileSync(root+(page.path==='/'?'/index.html':page.path),'utf8');
  assert(html.includes(`<link rel="canonical" href="${origin+page.path}">`),page.path+' canonical');
@@ -29,7 +29,7 @@ let excludedDocuments=0;
 function verifyExcluded(directory){for(const entry of readdirSync(directory,{withFileTypes:true})){
  const file=join(directory,entry.name);
  if(entry.isDirectory())verifyExcluded(file);
- else if(entry.name.endsWith('.html')&&file!==root+'/index.html'){
+ else if(entry.name.endsWith('.html')&&file!==root+'/index.html'&&file!==root+'/en/index.html'){
   const document=readFileSync(file,'utf8');
   if(document.includes('</head>'))assert(document.includes('<meta name="robots" content="noindex,follow">'),file+' must be excluded');
   else assert(/^google-site-verification: google[a-f0-9]+\.html\s*$/.test(document),'Only an official verification file may lack an HTML head');
@@ -38,6 +38,15 @@ function verifyExcluded(directory){for(const entry of readdirSync(directory,{wit
 }}
 verifyExcluded(root);
 const home=readFileSync(root+'/index.html','utf8');
+for(const lang of ['ko','en','x-default'])assert(home.includes(`hreflang="${lang}"`),'Homepage must declare the '+lang+' alternate');
+assert(home.includes('<a href="/en/" hreflang="en" lang="en">English</a>'),'Homepage must link the English entry page');
+const englishPage=readFileSync(root+'/en/index.html','utf8');
+assert(englishPage.includes(`<link rel="canonical" href="${origin}/en/">`)&&englishPage.includes(`<title>${english.title}</title>`),'English entry canonical and title');
+assert(englishPage.includes('<meta name="robots" content="index,follow,max-image-preview:large">')&&englishPage.includes('<html lang="en"'),'English entry must be indexable English');
+for(const lang of ['ko','en','x-default'])assert(englishPage.includes(`hreflang="${lang}"`),'English entry must declare the '+lang+' alternate');
+assert.equal([...englishPage.matchAll(/<h1(?:\s|>)/g)].length,1,'English entry must have one main heading');
+assert(!/[가-힣]/.test(englishPage.replace('lang="ko">한국어<','')),'English entry must be written in English');
+assert(englishPage.includes('data-start-english')&&englishPage.includes('Riot Games'),'English entry must open the English trainer and state independence');
 for(const term of ['발로란트 에임 연습 사이트','Valorant aim trainer','바로 훈련 시작','발로란트 대기샷 연습'])assert(home.includes(term),'Homepage HTML must contain '+term);
 const landing=readFileSync(root+'/valorant-aim-trainer.html','utf8');
 for(const term of ['Valorant aim training','10분 에임 연습 루틴','톡브레이킹','무료','Riot Games'])assert(landing.includes(term),'Training introduction must explain '+term);

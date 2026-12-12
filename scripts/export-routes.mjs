@@ -29,13 +29,13 @@ for(const page of guides){
 function excludeDocuments(directory){for(const entry of readdirSync(directory,{withFileTypes:true})){
  const file=join(directory,entry.name);
  if(entry.isDirectory())excludeDocuments(file);
- else if(entry.name.endsWith('.html')&&file!=='dist-client/index.html')writeFileSync(file,withIndexingPolicy(readFileSync(file,'utf8'),false));
+ else if(entry.name.endsWith('.html')&&file!=='dist-client/index.html'&&file!=='dist-client/en/index.html')writeFileSync(file,withIndexingPolicy(readFileSync(file,'utf8'),false));
 }}
 excludeDocuments('dist-client');
 
 const telemetryPaths = ['index.html','training.html','maps.html','weapons.html','aim.html','statistics.html',
  'settings.html','tools.html','results.html','unreal.html','guide.html','valorant-aim-trainer.html',
- 'aim-methodology.html','footsteps.html','tactical-guide.html'];
+ 'aim-methodology.html','footsteps.html','tactical-guide.html','en/index.html'];
 const beaconToken = process.env.VALOPRAC_CF_WEB_ANALYTICS_TOKEN?.trim();
 if (beaconToken && !/^[a-f0-9]{32}$/.test(beaconToken)) throw new Error('Invalid public Cloudflare Web Analytics site token');
 const beacon = beaconToken

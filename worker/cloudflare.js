@@ -5,7 +5,7 @@
 // - Inline scripts (theme bootstrap, guide scripts) are authorised by their
 //   SHA-256 hashes, computed from the served document, under a strict CSP.
 // - Unknown documents get a real 404 page instead of the SPA shell.
-// - Only the homepage is indexable; the usage API keeps its route.
+// - Only the homepage and its English entry (/en/) are indexable; the usage API keeps its route.
 // - The GPU admission API is NOT served here: it trusts the
 //   oai-authenticated-user-id header, which only ChatGPT Sites sets and
 //   overwrites. On Cloudflare any client could send it and mint grants.
@@ -56,7 +56,7 @@ export default {
   if(asset.status===304&&!headers.get('content-type')){const type=(await current()).headers.get('content-type');if(type)headers.set('Content-Type',type);}
   const type=(headers.get('content-type')??'').toLowerCase(),html=type.startsWith('text/html');
   headers.set('Cache-Control',path.startsWith('/assets/')?'public, max-age=31536000, immutable':html?HTML_CACHE:type.includes('json')?'no-store':'public, max-age=86400');
-  if(html||/^(?:text\/plain|application\/(?:json|xml|pdf|zip))/.test(type))headers.set('X-Robots-Tag',html&&path==='/'?'index, follow, max-image-preview:large':'noindex, follow');
+  if(html||/^(?:text\/plain|application\/(?:json|xml|pdf|zip))/.test(type))headers.set('X-Robots-Tag',html&&(path==='/'||path==='/en/')?'index, follow, max-image-preview:large':'noindex, follow');
   if(path.endsWith('.zip'))headers.set('Content-Disposition','attachment; filename="valoprac-source.zip"');
   if(html){
    const document=asset.status===200&&request.method==='GET'?await asset.text():await (await current()).text();

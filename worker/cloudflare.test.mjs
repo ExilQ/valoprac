@@ -54,3 +54,9 @@ test('/favicon.ico points at the SVG icon instead of a 404',async()=>{
 test('Permissions-Policy lists only features Chrome recognises (no console errors)',async()=>{
  const r=await request('/');assert.doesNotMatch(r.headers.get('permissions-policy'),/bluetooth/);
 });
+test('13.10: the English entry page is indexable alongside the homepage',async()=>{
+ files['/en/index.html']={body:'<!doctype html><html lang="en"><head><title>VALOPRAC</title></head><body><h1>Aim trainer</h1></body></html>',type:'text/html; charset=utf-8'};
+ try{assert.match((await request('/en/')).headers.get('x-robots-tag'),/^index/);
+  for(const p of ['/en/index.html','/training'])assert.match((await request(p)).headers.get('x-robots-tag'),/noindex/);}
+ finally{delete files['/en/index.html'];}
+});

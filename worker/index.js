@@ -32,9 +32,9 @@ export function createAssetHandler(assets,rules=[],aliases={}){
   // Detections. Apply after header rules so aliases, HEAD and 304 responses keep
   // the same strict script policy without untrusted inline CDN scripts.
   const html=headers.get('Content-Type')?.toLowerCase().startsWith('text/html');
-  // Keep only the actual homepage searchable, including on HEAD and 304 replies.
+  // Keep only the homepage and its English entry searchable, including on HEAD and 304 replies.
   // Crawling stays allowed so engines can discover noindex on existing results.
-  if(html||/^(?:text\/plain|application\/(?:json|xml|pdf|zip))/.test(headers.get('Content-Type')??''))headers.set('X-Robots-Tag',html&&entry&&original==='/'?'index, follow, max-image-preview:large':'noindex, follow');
+  if(html||/^(?:text\/plain|application\/(?:json|xml|pdf|zip))/.test(headers.get('Content-Type')??''))headers.set('X-Robots-Tag',html&&entry&&(original==='/'||original==='/en/')?'index, follow, max-image-preview:large':'noindex, follow');
   if(html&&!/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(headers.get('Cache-Control')??''))headers.set('Cache-Control',`${headers.get('Cache-Control')??'no-cache'}, no-transform`);
   if(entry?.scripts?.length)headers.set('Content-Security-Policy',headers.get('Content-Security-Policy').replace("script-src 'self'",`script-src 'self' ${entry.scripts.map(hash=>`'sha256-${hash}'`).join(' ')}`));
   if(!entry){headers.set('Cache-Control',html?'no-store, no-transform':'no-store');const body=missingDocument?'<!doctype html><html lang="ko" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404 · VALOPRAC</title><script src="/interface-theme.js"></script><link rel="stylesheet" href="/precision-docs.css"></head><body class="not-found"><main><h1>주소를 찾을 수 없습니다.</h1><p>요청한 페이지가 없거나 이동했습니다.</p><a href="/">훈련장으로 돌아가기</a></main></body></html>':'주소를 찾지 못했습니다. 훈련장으로 돌아가 주세요.';return new Response(request.method==='HEAD'?null:body,{status:404,headers});}
