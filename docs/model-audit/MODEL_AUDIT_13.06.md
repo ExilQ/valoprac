@@ -867,7 +867,25 @@ hand closed at rest).
   - Self-check: knuckle spacing of 26 mm (splayed fingers, 4.2 mm gap) fails it; 14 mm (fingers sunk 4.1 mm into each
     other) fails it too.
 
-## Open (after M45)
+## M46 — Wrist bend (guard, no defect)
+- Checked: each glove's wrist bend, between the forearm (elbow to wrist bone) and the hand (wrist to the middle
+  knuckles), split into flexion or extension and deviation toward the thumb or little finger.
+  - Poses: all 20 guns at rest and through the reload, plus the operator bolt and the pump and lever actions
+    (bucky, judge, marshal, outlaw) at seven phases.
+  - Close-up renders of the most bent poses: operator mid-bolt, sheriff end of reload, rifleA mid-reload.
+  - No separate live run: these poses were seen in play in M7, M19 and M43.
+- Found: no defect.
+  - Every wrist bends 27° or less in all. Flexion or extension is at most 25°, ulnar deviation at most 25° (operator
+    firing hand at the bolt knob) and radial deviation at most 10°.
+  - At rest the firing hand sits 4-13° bent with 4-11° ulnar deviation, as on a real pistol grip.
+  - The pump support hands keep their rest bend through the stroke (the arm moves with the fore-end).
+  - A human wrist reaches about 70-80° of flexion and extension, 30-35° ulnar and 20° radial deviation.
+- Fixed: nothing.
+- Test: viewmodel-wrist-range-1306 (guard).
+  - Every pose must stay under 45° of flexion, 30° ulnar and 18° radial deviation.
+  - Self-check: a reload wrist turned 1.2 rad (69°) instead of 0.32 rad fails it on the rifleB support hand.
+
+## Open (after M46)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
