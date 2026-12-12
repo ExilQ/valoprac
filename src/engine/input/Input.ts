@@ -6,6 +6,7 @@ import type { Settings } from '../types';
 import {InputDiagnostics} from './InputDiagnostics';
 import {monotonicEventTime} from './sensitivity';
 import {InputCommandBuffer} from './InputCommandBuffer';
+import {knifeInspectKey} from './knifeInspect';
 /** 13.01: Classic (3-pellet shot) and Bucky (air burst) fire on right-click instead of aiming. */
 const hasAltShot=(id:WeaponId|undefined)=>{const kind=id&&id!=='knife'?ALL_WEAPONS[id].alt?.kind:undefined;return kind==='pellets'||kind==='airburst';};
 export interface InputTarget {readonly time?:number;readonly yaw?:number;readonly weaponId?:WeaponId;settings:Settings;running:boolean;look:(dx:number,dy:number)=>void;readonly viewYaw:number;
@@ -28,6 +29,8 @@ export class BrowserInput {
   private crouchToggle=false;
   private captureElement:HTMLElement|null=null;
   rawMode:'requested'|'fallback'|'unknown'='unknown';observer:InputObserver|null=null;
+  /** 13.10: called when Y is pressed with the knife out (cosmetic inspection). */
+  onInspect:(()=>void)|null=null;
   constructor(private canvas:HTMLCanvasElement,private simulation:InputTarget,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onWeapons:()=>void=()=>{},
     private onSlot:(slot:1|2|3)=>void=()=>{},private onTrainingAction?:(action:MovementAction)=>void){
     document.addEventListener('fullscreenchange',this.fullscreenChange);document.addEventListener('keydown',this.keyDown);document.addEventListener('keyup',this.keyUp);
@@ -121,6 +124,8 @@ export class BrowserInput {
     if(Object.values(b).includes(event.code)||['KeyC','ControlLeft','ControlRight','ShiftRight'].includes(event.code)||SLOT_KEYS.includes(event.code))event.preventDefault();
     if(event.code===b.weapons&&!event.repeat){this.reset();document.exitPointerLock();this.onWeapons();return;}
     if(SLOT_KEYS.includes(event.code)){if(!event.repeat){this.releaseCombat();this.onSlot(Number(event.code.slice(-1)) as 1|2|3);}return;}
+    if(this.simulation.weaponId==='knife'&&event.code===knifeInspectKey(this.simulation.settings)){event.preventDefault();
+      if(!event.repeat&&!this.keys.has(event.code))this.onInspect?.();}
     if(this.simulation.weaponId==='operator'&&event.code===this.simulation.settings.operatorZoomBinding&&!event.repeat){event.preventDefault();this.state.zoomPresses=(this.state.zoomPresses??0)+1;}
     const newPress=!event.repeat&&!this.keys.has(event.code);
     if(this.isCrouch(event.code)&&newPress&&this.simulation.settings.crouchMode==='toggle')this.crouchToggle=!this.crouchToggle;

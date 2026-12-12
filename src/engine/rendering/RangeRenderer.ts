@@ -54,7 +54,7 @@ import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } 
 import { createWeaponView, type WeaponVisual } from './WeaponView';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
 import {cycleAction,drawPose,drawStyle} from '../../config/draw';
-import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
+import { createKnifeView, KNIFE_SWING_SECONDS, knifeInspectPhase, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
@@ -129,6 +129,8 @@ export class RangeRenderer {
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
+  /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
+  private knifeInspectStart:number|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
   private gunSlide=0;private observer:ResizeObserver;private mounted=true;
   private viewport={ width:0, height:0, ratio:0, composer:null as EffectComposer|null };
@@ -614,8 +616,14 @@ export class RangeRenderer {
     if(typeof window!=='undefined')window.addEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
   }
   refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(this.knife&&this.knife.skin!==skin)this.knife.setSkin(skin);}
-  /** Start the viewmodel swing; wall contact throws a few sparks. */
-  addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;
+  /** 13.10: start the knife inspection. Ignored unless the knife is out and ready
+   * (not drawing or swinging) and no inspection is running. Cosmetic only. */
+  inspectKnife(){const s=this.simulation;
+    if(!this.knife||s.weaponId!=='knife'||s.weapon.equipUntil>s.time||this.meleeSwing&&s.time-this.meleeSwing.start<KNIFE_SWING_SECONDS[this.meleeSwing.kind])return false;
+    if(knifeInspectPhase(this.knifeInspectStart,s.time)!==null)return false;
+    this.knifeInspectStart=s.time;this.needsDraw=true;return true;}
+  /** Start the viewmodel swing; wall contact throws a few sparks. An attack cancels the inspection. */
+  addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;this.knifeInspectStart=null;
     // Slashes in quick succession run the three-swing combo; a stab or a pause restarts it.
     this.meleeSwing=this.lastMelee={kind:e.kind,start:e.timestamp,combo:nextKnifeCombo(this.lastMelee,e.kind,e.timestamp)};
     if(e.hit==='wall'&&e.impact&&this.settings.effectsQuality!=='low'){for(let i=0;i<3;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
@@ -650,6 +658,7 @@ export class RangeRenderer {
     this.shadowDirty=this.shadowForce=true;
     this.meleeSwing=null;
     this.lastMelee=null;
+    this.knifeInspectStart=null;
     this.previousViewYaw=this.simulation.viewYaw;
     this.previousViewPitch=this.simulation.viewPitch;
     this.adsBlend=0;
@@ -1152,7 +1161,11 @@ export class RangeRenderer {
         this.knife.root.visible=knife;
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;
         if(phase>=1)this.meleeSwing=null;
-        this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
+        const attack=swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null;
+        // 13.10: the inspection runs on simulation time (pausing freezes it); a draw or a swing ends it.
+        const inspect=attack||equip>0?null:knifeInspectPhase(this.knifeInspectStart,s.time);
+        if(inspect===null)this.knifeInspectStart=null;
+        this.knife.animate(s.time,m.speed,attack,equip,inspect??undefined);}else this.knifeInspectStart=null;}
       this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&isScopedArsenal(s.weaponId)&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
         this.previousViewPitch=s.viewPitch;
     }

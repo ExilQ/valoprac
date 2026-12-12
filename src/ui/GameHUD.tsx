@@ -13,6 +13,7 @@ import {loadKnifeSkin} from '../config/weaponFinishes';
 import {useApp} from '../app/store';
 import {trainingTitle,trainingTimed,scenarioTitleIsLiteral,trainingKeyLabel} from './trainingPresentation';
 import {FootstepHUD} from './FootstepHUD';
+import {knifeInspectKey} from '../engine/input/knifeInspect';
 import {GameplayDiagnostics} from './GameplayDiagnostics';
 import {LiveRecoil} from './LiveRecoil';
 import {VITALS,VITALS_TOTAL,displayVitals} from '../engine/combat/vitals';
@@ -160,6 +161,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     <span><kbd>{keys}</kbd> 이동</span><span><kbd>{trainingKeyLabel(binding.walk)}</kbd> 걷기</span>
     <span><kbd>{trainingKeyLabel(binding.crouch)}</kbd> 앉기</span><span><kbd>{trainingKeyLabel(binding.reload)}</kbd> 재장전</span>
     {weapon==='operator'&&<span><kbd>{trainingKeyLabel(settings.operatorZoomBinding)}</kbd> 배율 전환</span>}
+    {weapon==='knife'&&knifeInspectKey(settings)&&<span><kbd>{trainingKeyLabel(knifeInspectKey(settings)!)}</kbd> 칼 살펴보기</span>}
     <span><kbd>1·2·3</kbd> 주무기·보조·칼</span><span><kbd>Esc</kbd> 설정</span><span><kbd>{trainingKeyLabel(binding.weapons)}</kbd> 무기 선택</span>
    </div>}
    {settings.showPerformance&&<div className="performance-hud">{Math.round(telemetry.fps)} 프레임/초 <span>·</span> 지연 상위 5% {telemetry.p95.toFixed(1)} 밀리초 <span>·</span> 120회/초 연산 {telemetry.debt>0&&`· 대기 ${telemetry.debt}회`}</div>}
