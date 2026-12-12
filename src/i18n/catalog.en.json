@@ -17205,6 +17205,91 @@
       "id": "msg_0f18eb579857",
       "source": "섞어서 · 매번 위 네 가지 중 하나",
       "en": "Mixed · one of the four above each time"
+    },
+    {
+      "id": "msg_9452d17054b0",
+      "source": "친구가 도전장을 보냈습니다",
+      "en": "A friend sent you a challenge"
+    },
+    {
+      "id": "msg_9d89cf8aaa70",
+      "source": "친구의 기록",
+      "en": "Friend's score"
+    },
+    {
+      "id": "msg_05eed27ad4ec",
+      "source": "내 기록",
+      "en": "Your score"
+    },
+    {
+      "id": "msg_8e1115017677",
+      "source": "맵·표적·봇·시간 조건만 친구와 같게 맞춥니다. 감도·조준선·키 설정은 그대로입니다.",
+      "en": "Only the map, targets, bots and time are matched to your friend's run. Your sensitivity, crosshair and key bindings stay as they are."
+    },
+    {
+      "id": "msg_e1436d53384d",
+      "source": "같은 조건으로 도전",
+      "en": "Take the challenge"
+    },
+    {
+      "id": "msg_e7a3e2c9f4f2",
+      "source": "도전 링크를 읽지 못했습니다. 링크 전체가 복사되었는지 확인하세요.",
+      "en": "Could not read the challenge link. Check that the whole link was copied."
+    },
+    {
+      "id": "msg_d320c3a273f8",
+      "source": "VALOPRAC 도전장",
+      "en": "VALOPRAC challenge"
+    },
+    {
+      "id": "msg_7c1f2615276f",
+      "source": "도전장을 보냈습니다.",
+      "en": "Challenge sent."
+    },
+    {
+      "id": "msg_8ab85188ba30",
+      "source": "도전 링크를 복사했습니다. 친구에게 붙여 넣어 보내세요.",
+      "en": "Challenge link copied. Paste it to a friend."
+    },
+    {
+      "id": "msg_e755af591062",
+      "source": "복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.",
+      "en": "Could not copy. Check the browser's clipboard permission."
+    },
+    {
+      "id": "msg_0438f6922263",
+      "source": "친구에게 도전",
+      "en": "Challenge a friend"
+    },
+    {
+      "id": "msg_cd04e8ebcd29",
+      "source": "도전 성공! 친구의 기록을 넘었습니다",
+      "en": "Challenge won! You beat your friend's score"
+    },
+    {
+      "id": "msg_5bddbe3501c2",
+      "source": "친구와 같은 기록입니다",
+      "en": "You tied with your friend"
+    },
+    {
+      "id": "msg_0455637c6477",
+      "source": "아쉽게 친구의 기록에 못 미쳤습니다",
+      "en": "Just short of your friend's score"
+    },
+    {
+      "id": "msg_eb17e25a7f9e",
+      "source": "이 기록으로 친구에게 도전",
+      "en": "Challenge a friend with this score"
+    },
+    {
+      "id": "msg_ea5b39db2b66",
+      "source": "도전장 보내기",
+      "en": "Send challenge"
+    },
+    {
+      "id": "msg_498cb30d521e",
+      "source": "이 훈련은 조건이 길어서 링크로 보낼 수 없습니다.",
+      "en": "This drill's conditions are too long to send as a link."
     }
   ]
 }

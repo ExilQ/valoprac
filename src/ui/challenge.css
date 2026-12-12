@@ -1,0 +1,4 @@
+/* 13.10 friend challenges: the card title reads as one heading, not as a caption pair. */
+:root[data-theme] .data-card.challenge-card h3,.results-page .data-card.challenge-card h3{display:flex;align-items:center;justify-content:flex-start;gap:8px}
+:root[data-theme] .data-card.challenge-card h3>span,.results-page .data-card.challenge-card h3>span{font-size:inherit;line-height:inherit;color:inherit;font-weight:inherit}
+.challenge-card .scenario-route-actions{display:flex;flex-wrap:wrap;gap:8px}
