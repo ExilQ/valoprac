@@ -6,15 +6,14 @@
 //   SHA-256 hashes, computed from the served document, under a strict CSP.
 // - Unknown documents get a real 404 page instead of the SPA shell.
 // - Only the homepage and its English entry (/en/) are indexable; the usage API keeps its route.
-// - /api/versus opens the real-time 1:1 relay room (worker/versus.js).
+// - The real-time 1:1 relay runs on Railway (server/versus-relay), not here.
 // - The GPU admission API is NOT served here: it trusts the
 //   oai-authenticated-user-id header, which only ChatGPT Sites sets and
 //   overwrites. On Cloudflare any client could send it and mint grants.
 import {handleUsage} from './usage.js';
-import {handleVersus,VersusRoom} from './versus.js';
 import {SECURITY_HEADERS} from './headers.js';
 
-export {SECURITY_HEADERS,VersusRoom};
+export {SECURITY_HEADERS};
 const HTML_CACHE='no-cache, max-age=0, must-revalidate, no-transform';
 const NOT_FOUND_PAGE='<!doctype html><html lang="ko" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404 · VALOPRAC</title><script src="/interface-theme.js"></script><link rel="stylesheet" href="/precision-docs.css"></head><body class="not-found"><main><h1>주소를 찾을 수 없습니다.</h1><p>요청한 페이지가 없거나 이동했습니다.</p><a href="/">훈련장으로 돌아가기</a></main></body></html>';
 
@@ -37,7 +36,6 @@ export default {
  async fetch(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/usage'||url.pathname==='/api/usage/session')return handleUsage(request,env);
-  if(url.pathname==='/api/versus')return handleVersus(request,env,plain);
   if(url.pathname==='/api/gpu/grant')return plain(404,'이 주소에서는 제공하지 않는 기능입니다.',request.method);
   let path;try{path=decodeURIComponent(url.pathname);}catch{return plain(400,'잘못된 주소입니다.',request.method);}
   if(!['GET','HEAD'].includes(request.method))return plain(405,'허용하지 않는 요청입니다.',request.method,{Allow:'GET, HEAD'});

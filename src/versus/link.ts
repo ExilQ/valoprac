@@ -30,8 +30,13 @@ type SocketLike=Pick<WebSocket,'send'|'close'|'readyState'>&{onopen:((e:Event)=>
 
 const lerp=(a:number,b:number,k:number)=>a+(b-a)*k;
 const lerpAngle=(a:number,b:number,k:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
-export function versusSocketURL(code:string,location:{protocol:string;host:string}=window.location){
-  return `${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/versus?room=${code}`;
+/**
+ * The relay server (server/versus-relay), hosted on Railway. VITE_VERSUS_URL overrides it,
+ * for example ws://localhost:8080 with a relay running locally.
+ */
+export const VERSUS_RELAY_URL:string=import.meta.env.VITE_VERSUS_URL||'wss://versus-relay-production.up.railway.app';
+export function versusSocketURL(code:string,base:string=VERSUS_RELAY_URL){
+  return `${base.replace(/\/+$/,'')}/api/versus?room=${code}`;
 }
 
 export class VersusLink implements VersusFeed {

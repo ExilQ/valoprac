@@ -1,6 +1,6 @@
 /**
  * 13.10 real-time 1:1 (versus): the messages two players exchange through the
- * relay room (worker/versus.js). The relay only forwards text between the two
+ * relay room (server/versus-relay on Railway). The relay only forwards text between the two
  * sockets of a room; everything here is checked again on arrival, because the
  * other side is just another browser.
  *

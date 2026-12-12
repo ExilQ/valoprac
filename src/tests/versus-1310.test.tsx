@@ -6,7 +6,7 @@ import {DEFAULT_SETTINGS} from '../config/settings';
 import {ALL_WEAPONS} from '../config/weapons';
 import {emptyInput} from '../engine/types';
 import {setLocale,missingTranslations,clearMissingTranslations} from '../i18n/locale';
-import {VersusLink,type RemoteSample,type VersusFeed} from '../versus/link';
+import {VERSUS_RELAY_URL,VersusLink,versusSocketURL,type RemoteSample,type VersusFeed} from '../versus/link';
 import {VersusOpponent,VERSUS_HEALTH} from '../versus/opponent';
 import {
  createRoomCode,inviteURL,isRoomCode,MAX_SHOT_DAMAGE,parsePeerMessage,parseRelayMessage,roomFromHash,VERSUS_FIRST_TO,WIRE_WEAPONS,type Role,type StateMessage,
@@ -15,6 +15,8 @@ import {useVersus,setVersusLinkFactory} from '../versus/store';
 import {VersusLobby} from '../ui/VersusLobby';
 import {DuelHud,VersusResult} from '../ui/DuelReport';
 import type {Settings} from '../engine/types';
+// @ts-expect-error the hosting worker module is plain JavaScript without types.
+import {SECURITY_HEADERS} from '../../worker/headers.js';
 
 // 13.10 content: real-time 1:1. Two players meet in a duel arena through a relay room; each one's
 // simulation shows the other in the duel bot's place. The shooter decides hits, the victim decides
@@ -28,6 +30,12 @@ describe('13.10 versus protocol',()=>{
   const code=createRoomCode();expect(isRoomCode(code)).toBe(true);expect(code).not.toMatch(/[01OIL]/);
   expect(inviteURL('ABC234')).toBe('https://valoprac.trade/#versus=ABC234');
   expect(roomFromHash('#versus=abc234')).toBe('ABC234');expect(roomFromHash('#versus=ABC')).toBeNull();expect(roomFromHash('#challenge=x')).toBeNull();
+ });
+ it('connects to the Railway relay, which the page policy allows',()=>{
+  expect(versusSocketURL('ABC234')).toBe(`${VERSUS_RELAY_URL}/api/versus?room=ABC234`);
+  expect(versusSocketURL('ABC234','ws://localhost:8080/')).toBe('ws://localhost:8080/api/versus?room=ABC234');
+  expect(VERSUS_RELAY_URL).toMatch(/^wss:\/\/[a-z0-9.-]+$/);
+  expect(SECURITY_HEADERS['Content-Security-Policy']).toContain(`connect-src 'self' ${VERSUS_RELAY_URL};`);
  });
  it('lists every weapon the game knows',()=>{expect([...WIRE_WEAPONS].sort()).toEqual(Object.keys(ALL_WEAPONS).sort());});
  it('drops malformed or out-of-range messages',()=>{

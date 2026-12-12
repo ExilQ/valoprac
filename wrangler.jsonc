@@ -14,9 +14,6 @@
     "not_found_handling": "none",
     "run_worker_first": true
   },
-  // 13.10 real-time 1:1 relay rooms (worker/versus.js). SQLite-backed classes
-  // are the kind the Workers Free plan offers; the rooms keep no storage.
-  "durable_objects": { "bindings": [{ "name": "VERSUS", "class_name": "VersusRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VersusRoom"] }],
+  // The real-time 1:1 relay runs on Railway (server/versus-relay), not on a Durable Object.
   "observability": { "enabled": true }
 }
