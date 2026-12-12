@@ -806,7 +806,20 @@ hand closed at rest).
 - Result: guard test pins it. Lengthening the stock by 5 cm (butt 21 mm into the chest) fails it.
 - Test: defender-gun-body-1306.
 
-## Open (after M41)
+## M42 — Viewmodels against the 3 cm near plane (guard)
+- Checked: the game's viewmodel camera clips at 3 cm (RangeRenderer's weaponCamera) while the probe page draws from
+  1 cm, so a part that came closer would be cut open in play but whole in probe renders. All 20 guns with their
+  gloves (skinned vertices included) were posed at the hip, in ADS, on a shot, through the reload, the draw and the
+  pump, bolt or knob action, and all six knife skins through the draw and every slash and stab phase, at 16:9 and
+  4:3; triangles crossing the near plane on screen were counted and the nearest on-screen point measured. Live play
+  (Xvfb, headed Chromium) captured the Judge, Guardian and knife draws frame by frame.
+- Found: no defect. No triangle crosses the near plane on screen; the nearest on-screen point is 270 mm away (Judge
+  and Guardian early in the draw), 320 mm for the knife (karambit draw); the live frames show no cut edges.
+- Fixed: nothing.
+- Result: guard test with a 100 mm floor; the Sheriff pulled to 4 cm from the eye fails it.
+- Test: viewmodel-near-plane-1306.
+
+## Open (after M42)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
