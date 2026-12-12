@@ -848,7 +848,26 @@ hand closed at rest).
 - Test: knife-finger-handle-1306 (guard): every finger over 8 % (karambit index 6 %); it checks itself by sliding the
   field hand 4 cm toward the pommel, which drops a finger under the floor.
 
-## Open (after M44)
+## M45 — Fingers against each other (guard, no defect)
+- Checked: on all 20 guns at rest, each glove's fingers rebuilt as tubes from their 12-vertex rings. For each pair
+  of neighbouring fingers, the thumb against the index and middle finger, and on two-handed pistols every support
+  finger against every firing finger: the deepest overlap of one tube with the other. Live play (Xvfb, headed Chromium)
+  with the Classic, Ghost and Spectre in first person.
+- Found: no defect.
+  - Neighbouring fingers overlap 0.6-2.4 mm along their whole length (knuckles 19.8 mm apart, tubes about 21 mm
+    across), so they read as closed fingers with no gap.
+  - The firing index on the trigger sits 10-22 mm apart from the middle finger, as intended.
+  - Thumbs stay at least 11 mm clear of their own index and middle finger.
+  - Support fingers press at most 3.1 mm into the firing hand (sheriff little finger; 1.7-2.7 mm elsewhere). That is
+    under a third of a finger's radius and reads as contact in the renders and in play.
+- Fixed: nothing.
+- Test: viewmodel-finger-spacing-1306 (guard).
+  - Neighbours must overlap 0.3-3 mm, thumbs must stay 5 mm clear, and support fingers on pistols must touch without
+    going in more than 4 mm.
+  - Self-check: knuckle spacing of 26 mm (splayed fingers, 4.2 mm gap) fails it; 14 mm (fingers sunk 4.1 mm into each
+    other) fails it too.
+
+## Open (after M45)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
