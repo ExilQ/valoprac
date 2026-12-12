@@ -17177,9 +17177,9 @@
       "en": "Cue below · Turn up or aside"
     },
     {
-      "id": "msg_2ea9771263f4",
-      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위 중 하나여야 합니다.",
-      "en": "The cue direction must be front, side, above, below or mixed."
+      "id": "msg_77006366df31",
+      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위 중 하나여야 합니다.",
+      "en": "Cue direction must be front, side, above, below, mixed or full mix."
     },
     {
       "id": "msg_fb29c345f777",
@@ -17205,6 +17205,11 @@
       "id": "msg_0f18eb579857",
       "source": "섞어서 · 매번 위 네 가지 중 하나",
       "en": "Mixed · one of the four above each time"
+    },
+    {
+      "id": "msg_3a54acd27356",
+      "source": "전체 무작위 · 정면·좌우·위·아래",
+      "en": "Full mix · front, sides, above, below"
     }
   ]
 }

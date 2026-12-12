@@ -38,9 +38,10 @@ export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;response
  /** 13.07: where the cue comes from; left out for the standard cue straight ahead (earlier runs). */
  cueDirection?:FlashCueDirection;}
 /** front: the cue appears along the current view. side: it appears 60° to the left or right at eye height.
- * above: 40° above the view. below (13.09): 40° under the view, brought in to stay over the floor. mixed: each cue is front, left, right or above at random. Away from the front,
+ * above: 40° above the view. below (13.09): 40° under the view, brought in to stay over the floor. mixed: each cue is front, left, right
+ * or above at random. all (13.09): front, left, right, above or below, a fifth each. Away from the front,
  * the turn is measured away from the cue, so turning towards it does not count. */
-export type FlashCueDirection='front'|'side'|'above'|'below'|'mixed';
+export type FlashCueDirection='front'|'side'|'above'|'below'|'mixed'|'all';
 /** 13.07: horizontal angle of a side cue from the view, in degrees. */
 export const FLASH_SIDE_CUE_DEGREES=60;
 /** 13.07: angle of an above cue over the view, in degrees (its elevation stays at or under 85°). */
@@ -54,7 +55,8 @@ export const FLASH_BELOW_CLEARANCE_METERS=.3;
 export const FLASH_SIDE_MINIMUM_TURN_DEGREES=FLASH_SIDE_CUE_DEGREES+20;
 /** 13.07: lowest turn threshold per cue direction: at least 20° beyond the angle a cue starts at. */
 export const FLASH_MINIMUM_TURN_DEGREES:Readonly<Record<FlashCueDirection,number>>={
- front:60,side:FLASH_SIDE_MINIMUM_TURN_DEGREES,above:FLASH_ABOVE_CUE_DEGREES+20,below:FLASH_BELOW_CUE_DEGREES+20,mixed:FLASH_SIDE_MINIMUM_TURN_DEGREES};
+ front:60,side:FLASH_SIDE_MINIMUM_TURN_DEGREES,above:FLASH_ABOVE_CUE_DEGREES+20,below:FLASH_BELOW_CUE_DEGREES+20,mixed:FLASH_SIDE_MINIMUM_TURN_DEGREES,
+ all:FLASH_SIDE_MINIMUM_TURN_DEGREES};
 /** 13.06: a target shows beside the line for a short window and hides again unless eliminated. */
 export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;exposureSeconds:number;
  /** 13.06: distance band of the shown targets; left out for the standard band (earlier runs). */
@@ -127,7 +129,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  // The front cue is stored without the key, so earlier runs keep their options and replay checks.
  const cue=o.cueDirection??'front';
- if(typeof cue!=='string'||!Object.hasOwn(FLASH_MINIMUM_TURN_DEGREES,cue))throw new ExerciseValidationError('신호 방향은 정면·측면·위쪽·아래쪽·무작위 중 하나여야 합니다.');
+ if(typeof cue!=='string'||!Object.hasOwn(FLASH_MINIMUM_TURN_DEGREES,cue))throw new ExerciseValidationError('신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위 중 하나여야 합니다.');
  if(turn<FLASH_MINIMUM_TURN_DEGREES[cue as FlashCueDirection])throw new ExerciseValidationError('측면·무작위 신호의 회전 기준은 80–150도여야 합니다.');
  return{schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:response,turnThresholdDegrees:turn,...(cue==='front'?{}:{cueDirection:cue as FlashCueDirection})};
 }

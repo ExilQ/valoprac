@@ -21,7 +21,8 @@ const SIZE_LABELS:Record<ExerciseTargetSize,string>={small:'작게 · 0.7배',st
 /** 13.07: exposure target spread (EXPOSURE_WIDE). */
 const SPREAD_LABELS:Record<ExposureSpread,string>={lane:'사선 · 정면 ±23°',wide:'넓게 · 좌우 60° · 7–10m'};
 /** 13.07: flash cue directions (FlashCueDirection). */
-const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',below:'아래쪽 · 40°',mixed:'무작위 · 정면·좌우·위'};
+export const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',below:'아래쪽 · 40°',mixed:'무작위 · 정면·좌우·위',
+ all:'전체 무작위 · 정면·좌우·위·아래'};
 /** 13.07: warm-up crossing speeds (WARMUP_PACES). */
 const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
 /** 13.07: warm-up crossing motion (WARMUP_STOP). */

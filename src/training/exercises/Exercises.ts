@@ -180,8 +180,9 @@ export class Exercises {
    const forward=direction(ctx.viewYaw,ctx.viewPitch),p=ctx.movement.position;
    // 13.07: a side cue draws its side from the task's random stream; front cues draw nothing, so earlier runs replay.
    // A mixed task first draws the cue's direction: front a quarter of the time, side half, above a quarter.
-   const chosen=this.options.cueDirection??'front',r=chosen==='mixed'?this.rng.next():0;
-   const place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen;
+   // 13.09: the full mix adds below: front, either side, above and below a fifth each (the side draws left or right).
+   const chosen=this.options.cueDirection??'front',r=chosen==='mixed'||chosen==='all'?this.rng.next():0;
+   const place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen==='all'?(r<.2?'front':r<.6?'side':r<.8?'above':'below'):chosen;
    const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above',below=place==='below',off=!!side||above||below;
    const pitch=below?Math.max(ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG,-85/DEG):Math.min(ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG,85/DEG);
    const toSource=side?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):above||below?direction(ctx.viewYaw,pitch):forward;

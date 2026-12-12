@@ -367,10 +367,31 @@ chart on the rendered history screen).
   replays. Live: the select lists "섞어서 · 매번 위 네 가지 중 하나" and the minute ends with 20 completed crossings.
 - Test: exercise-warmup-mixed-1306 (fails on the old code; pins the other motions' checksums).
 
+## C22 — Full-mix cue direction for the flash task
+- Checked: where each cue starts relative to the view over twelve seeds, success for a player turning away from each
+  cue and for one who does not turn, the 60 s checksums of the existing directions before and after the change, and the
+  setup and a full minute in live play (Xvfb, headed Chromium).
+- Found: the mixed setting drew front, side and above cues but never below, so practising every direction in one
+  minute was not possible; below cues existed only as their own setting (C17).
+- Added: a full-mix direction (전체 무작위) that draws front, left or right, above and below, a fifth each (the side
+  share splits between left and right). Its threshold floor is 80°, as for side and mixed. The draw happens only for
+  this setting; front, side, above, below and mixed keep their 60 s checksums.
+- Result: over twelve seeds 509 cues split front 23 % / left 17 % / right 20 % / above 20 % / below 20 %; turning away
+  scores every cue (41 in one run), not turning scores none, and the run replays. Live: the select lists
+  "전체 무작위 · 정면·좌우·위·아래"; a minute at 80° showed 33 cues (front 10, left 6, right 4, above 7, below 6) and
+  87.9 % success with scripted 50-96° turns.
+- Note: side cues sit at 0° pitch, so a player still pitched far up or down from the previous cue can see one labelled
+  above or below. Live play first showed this only because the harness jumped the cursor; with a level view it does not
+  occur.
+- Test: flash-all-cue-1306 (fails on the old code; pins the other directions' checksums); flash-cue-directions-1306
+  now lists the threshold for the new direction.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
+- The flash task has no cue from behind (the full mix covers front, sides, above and below).
+- Flash side cues sit at 0° pitch rather than at the view's pitch, so after a vertical dodge a side cue can read as
+  above or below (kept for earlier runs; a later version could place it at the view's pitch).
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
 - The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
   not the order inside a chain).

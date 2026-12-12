@@ -28,7 +28,7 @@ const away=(p:Place):[number,number]=>p==='front'?[110,0]:p==='left'?[-45,0]:p==
 
 describe('13.07 flash cues above the view and in mixed directions',()=>{
  it('stores each direction and keeps every threshold 20° beyond where its cue starts',()=>{
-  expect(FLASH_MINIMUM_TURN_DEGREES).toEqual({front:60,side:80,above:60,below:60,mixed:80});
+  expect(FLASH_MINIMUM_TURN_DEGREES).toEqual({front:60,side:80,above:60,below:60,mixed:80,all:80});
   for(const cue of ['side','above','mixed'] as const)
    expect(validateExerciseOptions({...DEFAULT_FLASH_OPTIONS,cueDirection:cue})).toMatchObject({cueDirection:cue});
   expect(()=>validateExerciseOptions({...DEFAULT_FLASH_OPTIONS,cueDirection:'mixed',turnThresholdDegrees:75})).toThrow();
