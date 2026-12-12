@@ -11,14 +11,27 @@
  * input record, so a versus session keeps no replay.
  */
 import type {Target} from '../engine/targets/Target';
+import {usesWeaponHold} from '../engine/targets/characterProfile';
+import {poseWeaponHold,releaseWeaponHold} from '../engine/targets/weaponHold';
+import {ARSENAL_SPECS} from '../config/arsenal';
 import type {TacticalLevel} from '../engine/tactical/levels';
-import type {Vec3} from '../engine/types';
+import type {LegacyGunId,Vec3,WeaponId} from '../engine/types';
 import type {VersusFeed} from './link';
 import {VERSUS_FIRST_TO,type Role} from './protocol';
 
 export const VERSUS_HEALTH=150;
 export interface VersusReport {role:Role;wins:number;losses:number;firstTo:number;complete:boolean;}
 export interface VersusLive {waiting:boolean;opponentPaused:boolean;}
+/** The gun target 0 shows the other player holding: its weapon's silhouette class, hold (1 = aimed) and aim pitch. */
+export interface VersusHeld {weapon:LegacyGunId;pose:number;pitch:number;}
+/** Third-person silhouette for a weapon: sidearms as the pistol, snipers as the bolt rifle, the rest as the rifle; none for the knife. */
+export function heldSilhouette(weapon:WeaponId):LegacyGunId|null{
+  if(weapon==='knife')return null;
+  if(weapon==='rifleA'||weapon==='rifleB'||weapon==='sheriff'||weapon==='operator')return weapon;
+  const category=ARSENAL_SPECS[weapon].category;return category==='sidearm'?'sheriff':category==='sniper'?'operator':'rifleA';
+}
+/** Running lowers a held gun toward low ready (pose 1 is aimed, 0 low ready). */
+const RUN_POSE=.75;
 
 export class VersusOpponent {
   /** This player's health and life (a life ends at a death or a round reset). */
@@ -29,6 +42,8 @@ export class VersusOpponent {
   lastShotTime:number|null=null;
   /** Before the other player first arrives, this player waits at its spawn. */
   started=false;
+  /** 13.10: the gun target 0 holds, or null (knife out, or nothing shown). */
+  held:VersusHeld|null=null;
   readonly spawn:Vec3;readonly yaw:number;readonly firstTo=VERSUS_FIRST_TO;
   constructor(readonly feed:VersusFeed,level:TacticalLevel,private readonly clock:()=>number=()=>performance.now()){
     // The duel arenas are point-symmetric: the guest starts at the bot's post, turned around.
@@ -58,7 +73,15 @@ export class VersusOpponent {
     t.position.set(s.position.x,s.position.y,s.position.z);t.velocity.set(s.velocity.x,s.velocity.y,s.velocity.z);t.crouch=s.crouch;
     // A player's view yaw looks along (-sin, -cos); a body faces atan2(x, z).
     t.lookYaw=Math.atan2(-Math.sin(s.yaw),-Math.cos(s.yaw));
-    t.updatePose(time);
+    // 13.10: the other player holds its gun with both hands and aims it where it looks (it used to show
+    // empty swinging arms), like a duel defender; the arm hit boxes follow the hold.
+    const gun=heldSilhouette(s.weapon),speed=Math.hypot(s.velocity.x,s.velocity.z),was=this.held;
+    this.held=gun?{weapon:gun,pose:1-(1-RUN_POSE)*Math.min(1,speed/5.4),pitch:s.pitch}:null;
+    t.updatePose(time,false);
+    if(!usesWeaponHold(t.characterGeometry)){/* Older bodies have no two-handed hold. */}
+    else if(this.held)poseWeaponHold(t,this.held.weapon,this.held.pose,this.held.pitch,0);
+    else if(was)releaseWeaponHold(t);
+    t.root.updateMatrixWorld(true);
   }
   live():VersusLive{const now=this.clock(),s=this.feed.sample(now);return {waiting:!this.ready(),opponentPaused:!!s&&!s.playing};}
   report(wins:number,losses:number):VersusReport{return {role:this.role,wins,losses,firstTo:this.firstTo,complete:wins>=this.firstTo||losses>=this.firstTo};}

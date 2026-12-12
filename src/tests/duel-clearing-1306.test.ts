@@ -6,7 +6,7 @@ import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
 import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
-import {FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,usesClearingPeek,usesLineHold,
+import {CLEARING_PEEK_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,usesClearingPeek,usesLineHold,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
 
 // 13.09 (field-agent-8). A duel bot only ever peeked its own held angle. A player who stood a
@@ -34,7 +34,7 @@ function duel(map:string,skill:string,geometry:CharacterGeometryVersion,offset:n
 const CASES=[['duel','expert'],['duel-close','beginner']] as const;
 describe('duel bots clear the side a silent player stands on (field-agent-8)',()=>{
  it('is the current version; field-agent-7 replays keep the single-angle peek',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-8');expect(FIELD_GEOMETRY_VERSIONS).toContain(LINE_HOLD_FIELD_GEOMETRY);
+  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-9');expect(usesClearingPeek(CLEARING_PEEK_FIELD_GEOMETRY)).toBe(true);expect(FIELD_GEOMETRY_VERSIONS).toContain(LINE_HOLD_FIELD_GEOMETRY);
   expect(usesClearingPeek(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesClearingPeek(LINE_HOLD_FIELD_GEOMETRY)).toBe(false);
   expect(usesLineHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);
  });

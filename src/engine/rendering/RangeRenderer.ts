@@ -13,7 +13,7 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
-import {heldWeaponPose} from '../targets/weaponHold';
+import {heldWeaponPose,holdTilt} from '../targets/weaponHold';
 import {tacticalArchitecture,updateTacticalArchitecture} from './TacticalArchitecture';
 import {PEEK_ZONES,zoneForScenario} from '../tactical/complex';
 import {characterPartGeometry} from './CharacterGeometry';
@@ -30,6 +30,7 @@ import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} fr
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
+import type {Target} from '../targets/Target';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -536,7 +537,7 @@ export class RangeRenderer {
     this.groundContacts=new GroundContacts(count,g=>this.geometries.add(g),m=>this.materials.add(m),t=>this.textures.add(t));this.scene.add(this.groundContacts.rings,this.groundContacts.shadows);
   }
   private buildDefenderWeapons(){
-    if(!this.simulation.defenders)return;
+    if(!this.simulation.defenders&&!this.simulation.versus)return;
     const material=this.materialLibrary.material('painted-metal',{tint:0xffffff,vertexColors:true});this.materials.add(material);
     for(const id of WEAPON_ORDER){const geometry=defenderWeaponGeometry(id);
       writeWorldScaleUV(geometry,VISUAL_MATERIALS['painted-metal'].metersPerTile);
@@ -550,27 +551,16 @@ export class RangeRenderer {
   }
   private defenderWeaponPoses=new Map<string,Float32Array>();private defenderWeaponsMoved=false;
   private updateDefenderWeapons(alpha:number){
-    const ai=this.simulation.defenders;if(!ai)return;
+    const ai=this.simulation.defenders,versus=this.simulation.versus;if(!ai&&!versus)return;
     for(const [id,batch] of this.defenderWeapons){
       let equipped=0;
-      for(const t of this.simulation.targets){const memory=ai.memories[t.id];
+      // 13.10: in a 1:1 match target 0 is the other player, holding the gun it has out.
+      const shown=versus?.held,other=this.simulation.targets[0];
+      if(versus){if(shown&&other&&shown.weapon===id&&other.enabled&&other.active)this.placeHeldWeapon(batch,id,equipped++,other,shown.pose,shown.pitch,0,alpha);}
+      else for(const t of this.simulation.targets){const memory=ai!.memories[t.id];
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
-        const slot=equipped++;
-        const pose=(memory as {pose?:number}).pose??.35;
         const [pitch,yaw]=defenderAim(memory);
-        if(usesWeaponHold(t.characterGeometry)){
-          // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
-          heldWeaponPose(id,pose,pitch,yaw,this.heldPose);this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
-        }else{
-          this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
-          this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
-          this.heldPose.scale.setScalar(1);
-          this.heldPose.updateMatrix();
-          this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
-        }
-        this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
-        this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
-        batch.setMatrixAt(slot,this.heldMatrix);
+        this.placeHeldWeapon(batch,id,equipped++,t,(memory as {pose?:number}).pose??.35,pitch,yaw,alpha);
       }
       // Upload only when a held weapon moved: an unchanged pose needs no buffer write or shadow pass.
       const array=batch.instanceMatrix.array as Float32Array,previous=this.defenderWeaponPoses.get(id),length=equipped*16;
@@ -578,6 +568,22 @@ export class RangeRenderer {
       if(changed){this.defenderWeaponPoses.set(id,array.slice(0,length));batch.instanceMatrix.needsUpdate=true;this.defenderWeaponsMoved=true;}
       batch.count=equipped;batch.visible=equipped>0;batch.castShadow=this.settings.shadowQuality!=='off';
     }
+  }
+  /** Writes instance `slot` of `batch`: the gun `t` holds at `pose`, aimed at `pitch` and `yaw`. */
+  private placeHeldWeapon(batch:THREE.InstancedMesh,id:WeaponId,slot:number,t:Target,pose:number,pitch:number,yaw:number,alpha:number){
+    if(usesWeaponHold(t.characterGeometry)){
+      // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
+      heldWeaponPose(id,pose,pitch,yaw,this.heldPose,holdTilt(t));this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
+    }else{
+      this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
+      this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
+      this.heldPose.scale.setScalar(1);
+      this.heldPose.updateMatrix();
+      this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+    }
+    this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
+    this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
+    batch.setMatrixAt(slot,this.heldMatrix);
   }
   private buildArsenalVisual(id:WeaponId){
     if(!isArsenal(id)||this.visuals[id])return;

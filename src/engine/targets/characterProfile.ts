@@ -13,13 +13,17 @@ export const FACING_FIELD_GEOMETRY='field-agent-5';
 export const WEAPON_HOLD_FIELD_GEOMETRY='field-agent-6';
 /** 13.09: same body; duel bots stop on the line where they last saw you and peek past the angle they hold. */
 export const LINE_HOLD_FIELD_GEOMETRY='field-agent-7';
-/** 13.09: same body; a duel bot that finds no one widens each peek until it clears the player's side. */
-export const FIELD_CHARACTER_GEOMETRY='field-agent-8';
+/** 13.09: same body; a duel bot that finds no one widens each peek until it clears the player's side (replays up to 13.09). */
+export const CLEARING_PEEK_FIELD_GEOMETRY='field-agent-8';
+/** 13.10: same body; a real crouch: feet stay on the ground, hips sink and sit back, the torso leans forward. */
+export const FIELD_CHARACTER_GEOMETRY='field-agent-9';
 export type CharacterGeometryVersion=typeof LEGACY_CHARACTER_GEOMETRY|typeof PREVIOUS_FIELD_GEOMETRY|typeof TAILORED_FIELD_GEOMETRY|typeof CLOCK_GAIT_FIELD_GEOMETRY
- |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof LINE_HOLD_FIELD_GEOMETRY|typeof FIELD_CHARACTER_GEOMETRY;
+ |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof LINE_HOLD_FIELD_GEOMETRY|typeof CLEARING_PEEK_FIELD_GEOMETRY
+ |typeof FIELD_CHARACTER_GEOMETRY;
 /** Every version a replay header may name besides the legacy one. */
-export const FIELD_GEOMETRY_VERSIONS:readonly CharacterGeometryVersion[]=[PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY,CLOCK_GAIT_FIELD_GEOMETRY,WORLD_GAIT_FIELD_GEOMETRY,FACING_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,LINE_HOLD_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
-/** The field-agent-3 body (agent panels, proportions) is shared by 3 to 8. */
+export const FIELD_GEOMETRY_VERSIONS:readonly CharacterGeometryVersion[]=[PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY,CLOCK_GAIT_FIELD_GEOMETRY,WORLD_GAIT_FIELD_GEOMETRY,FACING_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,LINE_HOLD_FIELD_GEOMETRY,
+ CLEARING_PEEK_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
+/** The field-agent-3 body (agent panels, proportions) is shared by 3 to 9. */
 export function usesAgentBody(version:CharacterGeometryVersion){return version===CLOCK_GAIT_FIELD_GEOMETRY||usesDirectionalGait(version);}
 export function usesDirectionalGait(version:CharacterGeometryVersion){return version===WORLD_GAIT_FIELD_GEOMETRY||usesBodyFacing(version);}
 /** 12.59: the body turns (rate-limited) and the gait runs in its own axes. */
@@ -35,7 +39,13 @@ export function usesLineHold(version:CharacterGeometryVersion){return version===
  * (CLEAR_STEP, up to CLEAR_MAX) until the bot sees across the player's side. Up to field-agent-7 a
  * short-peek style never looked past its own cover, so a player who held still off its angle was
  * never found and the round never ended. */
-export function usesClearingPeek(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesClearingPeek(version:CharacterGeometryVersion){return version===CLEARING_PEEK_FIELD_GEOMETRY||usesCrouchStance(version);}
+/** 13.10: the crouch is a pose of its own (engine/targets/gait.ts, gaitPose `stance`). Up to field-agent-8 it
+ * added fixed hip and knee angles to the gait: a crouched body pushed its feet 5 cm into the floor standing
+ * still and lifted them 7-8 cm off it while crouch-walking, and the torso sank 23 cm into the thighs.
+ * Now the legs are solved so the planted foot stays on the ground, the hips sink and sit back over the
+ * feet and the torso leans forward from the hips; the head ends where it did (0.43 m lower). */
+export function usesCrouchStance(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import * as T from 'three';
 import {Target} from '../engine/targets/Target';
 import {SeededRandom} from '../engine/simulation/random';
-import {heldWeaponPose,poseWeaponHold} from '../engine/targets/weaponHold';
+import {heldWeaponPose,holdTilt,poseWeaponHold} from '../engine/targets/weaponHold';
 import {characterPartGeometry} from '../engine/rendering/CharacterGeometry';
 import {defenderWeaponGeometry} from '../engine/rendering/DefenderWeaponGeometry';
 import type {WeaponId} from '../engine/types';
@@ -16,7 +16,8 @@ const GRIPS:Record<string,[number,number,number]>={rifleA:[0,-.07,-.025],operato
 function posed(weapon:WeaponId,pose:number,crouch:number){
  const t=new Target(0,'stationary',new SeededRandom(1));t.spawn(0,0,0);t.crouch=crouch;t.updatePose(0,false);
  poseWeaponHold(t,weapon,pose,0,0);t.root.updateMatrixWorld(true);
- const gun=heldWeaponPose(weapon,pose,0,0,new T.Object3D()).matrix,world=new T.Matrix4().multiplyMatrices(t.upper.matrixWorld,gun);
+ // The gun as drawn (RangeRenderer): from field-agent-9 it pitches back by the crouched torso's lean.
+ const gun=heldWeaponPose(weapon,pose,0,0,new T.Object3D(),holdTilt(t)).matrix,world=new T.Matrix4().multiplyMatrices(t.upper.matrixWorld,gun);
  const p=defenderWeaponGeometry(weapon).getAttribute('position'),w=new T.Vector3();let low=Infinity;
  for(let i=0;i<p.count;i++)low=Math.min(low,w.fromBufferAttribute(p,i).applyMatrix4(world).y);
  // Drawn firing glove centre (forearm part 6, the vertices below its wrist) in the gun's frame.

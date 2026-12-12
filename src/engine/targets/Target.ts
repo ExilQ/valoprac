@@ -1,6 +1,7 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
+  type CharacterGeometryVersion} from './characterProfile';
 import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
@@ -181,10 +182,13 @@ export class Target {
       const c=Math.cos(this.bodyYaw),s=Math.sin(this.bodyYaw),wx=vx,wz=vz;vx=wx*c-wz*s;vz=wx*s+wz*c;
     }
     const speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);
-    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch);
+    const stance=usesCrouchStance(this.characterGeometry),g=gaitPose(this.gaitPhase,vx,vz,this.crouch,stance);
     if(usesBodyFacing(this.characterGeometry))this.root.rotation.y=this.bodyYaw;
     this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
-    this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
+    // field-agent-9: the stance already lowers the hips by the crouch and sits them back.
+    if(stance){this.upper.position.z=g.upperShift;this.leftHip.position.set(this.leftHip.position.x,.79-g.hipDrop,g.hipShift);
+      this.rightHip.position.set(this.rightHip.position.x,.79-g.hipDrop,g.hipShift);}
+    else this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
     this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);
     this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;
     this.leftArm.rotation.x=g.leftArm;this.rightArm.rotation.x=g.rightArm;

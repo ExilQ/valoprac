@@ -21,8 +21,8 @@ const foot=(knee:{matrixWorld:import('three').Matrix4},out:Vector3)=>out.set(0,-
 describe('12.58 VALORANT-style bot footwork',()=>{
   it('is the current body version and still accepts the clock-gait replays',()=>{
     // 12.59 moved the body to field-agent-5 (facing), 13.06 to field-agent-6 (two-handed hold), 13.09 to
-    // field-agent-7 (duel line hold) and field-agent-8 (duel clearing); 12.58 replays keep field-agent-4.
-    expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-8');
+    // field-agent-7 (duel line hold) and field-agent-8 (duel clearing) and field-agent-9 (crouch stance); 12.58 replays keep field-agent-4.
+    expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-9');
     expect(FIELD_GEOMETRY_VERSIONS).toEqual(expect.arrayContaining([CLOCK_GAIT_FIELD_GEOMETRY,'field-agent-4']));
     expect(new Simulation('free','rifleA',DEFAULT_SETTINGS).characterGeometry).toBe(FIELD_CHARACTER_GEOMETRY);
   });
