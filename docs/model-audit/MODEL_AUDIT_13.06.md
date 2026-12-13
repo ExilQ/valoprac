@@ -813,7 +813,7 @@ hand closed at rest).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
 
-## M42 — Karambit model, knife hand and attack motion (13.11)
+## M50 — Karambit model, knife hand and attack motion (13.11, numbered after PR #30's M42-M49)
 - Checked: CPU renders of the karambit, the six knife hands and every slash and stab at 2 ms steps; tip speed over
   each attack; hand depth and gap against each handle.
 - Found: the karambit was a straight tube with a 130 mm blade; the palm read as a flat paddle and the thumb as a peg;
@@ -825,7 +825,18 @@ hand closed at rest).
 - Result: contact speed is at least a quarter of the peak (it was 0); peak 8-12 m/s, as a real slash (Li 2024).
 - Test: knife-karambit-motion-1311. Sources: docs/KNIFE_MOTION_13.11.md.
 
-## Open (after M42)
+## M51 — First-person reloads (13.11)
+- Checked: CPU renders of every reload style at fixed fractions; 4 ms steps of every reload channel on every gun.
+- Found: the whole reload was one sin(pi p) bump: the same magazine sank 18 cm and rose again, the support hand went
+  to the well and back without fetching anything, revolvers and break actions moved like magazine guns, and a short
+  reload (one shell) was divided by the full reloadTime, so it snapped to rest a fifth of the way through.
+- Fixed: reloadMotion.ts. Cant, release (the empty magazine falls under gravity and leaves the frame), the support
+  hand drops out of frame to fetch, brings the fresh magazine up and heel-seats it (the gun gives), returns, settles.
+  Pistols come in toward the chin; the revolver swings out, tips up to eject and down to load; break actions tip the
+  barrels down; tube guns make one hand trip per shell. The renderer uses the reload's real length.
+- Test: reload-motion-1311, viewmodel-reload-hand-1306 (now on the game's frames). Sources: docs/RELOAD_MOTION_13.11.md.
+
+## Open (after M51)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

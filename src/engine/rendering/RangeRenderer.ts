@@ -26,7 +26,8 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} from './viewmodel';
+import {magazineRest,poseViewmodel,viewmodelVerticalFov} from './viewmodel';
+import {reloadFrame,reloadRounds} from './reloadMotion';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -1099,11 +1100,15 @@ export class RangeRenderer {
       const swayX=THREE.MathUtils.clamp((s.viewYaw-this.previousViewYaw)*2,-0.04,0.04),swayY=THREE.MathUtils.clamp((s.viewPitch-this.previousViewPitch)*2,-0.04,0.04);
       this.adsBlend=s.previousAdsAmount+(s.adsAmount-s.previousAdsAmount)*alpha;
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
-      const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),
+      // 13.11: the reload runs over its real length (a shotgun topping up one shell is shorter than reloadTime).
+      const w=s.weapon,length=w.reloadingUntil===null?0:w.reloadingUntil-w.reloadStarted,
+        rf=reloadFrame(s.weaponId,s.time-w.reloadStarted,length,reloadRounds(length,w.profile.reloadPerRound)),
         equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
       // 12.59: bob and sway come from ViewmodelMotion (springs, distance-timed steps, landing dip);
       // the base pose keeps only aim, kick, equip and reload.
-      poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,0,0,0,this.weapon);
+      poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,rf.cant,s.time,0,0,0,this.weapon);
+      this.weapon.position.x+=rf.x;this.weapon.position.y+=rf.y;this.weapon.position.z+=rf.z;
+      this.weapon.rotation.x+=rf.pitch;this.weapon.rotation.z+=rf.roll;
       const motion=this.viewmodelMotion.update({dt:elapsed,yaw:s.viewYaw,pitch:s.viewPitch,velocity:m.velocity,grounded:m.grounded,crouch:m.crouch,ads:this.adsBlend});
       this.weapon.position.x+=motion.x;
       this.weapon.position.y+=motion.y;
@@ -1129,9 +1134,9 @@ export class RangeRenderer {
         // 13.06: the magazine drops from where its model seats it; a fixed
         // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
         // and pistol baseplates 6 cm below the grip.
-        v.magazine.position.y=magazineRest(v.magazine)-reloadPose*RELOAD_MAGAZINE_DROP;
-        v.cylinder.position.x=-reloadPose*0.09;
-        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;
+        v.magazine.position.y=magazineRest(v.magazine)-rf.magazine;v.magazine.visible=rf.magazineShown;
+        v.cylinder.position.x=-rf.cylinder*0.09;
+        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+rf.spin;
         v.hammer.rotation.x=-this.gunSlide*0.45;
         v.sights.visible=id==='operator'||this.adsBlend>.1;
         const draw=drawPose(drawStyle(id),1-equip);
@@ -1141,7 +1146,7 @@ export class RangeRenderer {
         v.muzzle.scale.setScalar(1-this.adsBlend*.5);
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
         v.muzzle.rotation.z=w.magazineShot*1.7;
-        v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
+        v.animate?.(s.time,m.speed,rf.support,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';
         this.knife.root.visible=knife;
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;

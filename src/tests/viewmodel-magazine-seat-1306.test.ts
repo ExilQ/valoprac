@@ -37,7 +37,7 @@ function gap(root:T.Object3D,magazine:T.Object3D){
 describe('13.06 magazines stay seated in play',()=>{
  it('the renderer drops the magazine from its built height',()=>{
   const source=readFileSync('src/engine/rendering/RangeRenderer.ts','utf8');
-  expect(source).toContain('v.magazine.position.y=magazineRest(v.magazine)-reloadPose*RELOAD_MAGAZINE_DROP');
+  expect(source).toContain('v.magazine.position.y=magazineRest(v.magazine)-rf.magazine');
   expect(source).not.toMatch(/magazine\.position\.y=-0\.06/);
  });
  for(const id of GUNS)it(`${id}: magazine touches the gun at rest and drops on reload`,()=>{

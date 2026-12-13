@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {WeaponId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS} from '../../config/materials';
+import {RELOAD_FETCH_DROP} from './reloadMotion';
 
 /** 13.06: a support thumb that lies along the fore-end. It turns from turn[0] to `to` (degrees)
  * while moving `forward` metres toward the muzzle, then runs straight along the part. `front` (along the
@@ -154,6 +155,8 @@ const RELOAD_FINGER_OPEN=2.5;
 /** 13.06: a pistol's support hand drops straight off the grip during a reload
  * (metres at mid-reload); the rifle slide back put it into the pistol grip. */
 const SIDEARM_RELOAD_DROP=.09;
+/** 13.11: and moves this far (metres) in under the grip, where it brings the fresh magazine up from. */
+const SIDEARM_RELOAD_IN=.07;
 export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary,
   grips?:[GripSpec,GripSpec],action?:HandAction,sidearm=false){
  const sheriff=kind==='sheriff';
@@ -462,15 +465,18 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    r.root.position.copy(r.rest);r.root.quaternion.identity();
    r.wrist.position.copy(r.wristRest);
    r.wrist.rotation.set(0,0,0);
-   if(i===1&&sidearm&&!sheriff)r.root.position.y-=reload*SIDEARM_RELOAD_DROP;
-   else if(i===1){r.root.position.y+=reload*(sheriff?.055:-.065);
-   r.root.position.z+=reload*(sheriff?-.045:.12);
-   r.root.position.x-=reload*(sheriff?.04:0);
-   r.wrist.rotation.x=reload*(sheriff?-.15:.32);}else{
+   // 13.11: reload 0..1 takes the support hand to the well, 1..2 down out of frame to fetch (reloadMotion.ts).
+   const reach=Math.min(1,reload),fetch=Math.max(0,reload-1);
+   if(i===1&&sidearm&&!sheriff){r.root.position.y-=reach*SIDEARM_RELOAD_DROP+fetch*RELOAD_FETCH_DROP;
+    r.root.position.x+=reach*SIDEARM_RELOAD_IN;}
+   else if(i===1){r.root.position.y+=reach*(sheriff?.055:-.065)-fetch*RELOAD_FETCH_DROP;
+   r.root.position.z+=reach*(sheriff?-.045:.12);
+   r.root.position.x-=reach*(sheriff?.04:0);
+   r.wrist.rotation.x=reach*(sheriff?-.15:.32);}else{
    // The dominant hand leaves the pistol grip, follows the mechanical handle
    // rearward, then returns before the next round is available. Shoulder/elbow
    // roots stay fixed; the modest wrist excursion remains within arm reach.
-   const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-reload),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
+   const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-Math.min(1,reload)),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
    r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-kick*.035-.17*grip;r.wrist.rotation.z=-.24*grip;
   }
   let open=0,fist=0;
