@@ -17,8 +17,8 @@
   },
   "simulation": {
     "gameVersion": "12.0.0",
-    "version": "valoprac-replay-simulation-14",
-    "rules": "arsenal-v14",
+    "version": "valoprac-replay-simulation-15",
+    "rules": "air-control-v15",
     "fixedHz": 120,
     "movementVersion": "dual-movement-1.4.0",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",

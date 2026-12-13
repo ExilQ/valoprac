@@ -676,8 +676,8 @@
   },
   "currentSimulation": {
     "gameVersion": "12.0.0",
-    "simulationVersion": "valoprac-replay-simulation-14",
-    "rules": "arsenal-v14",
+    "simulationVersion": "valoprac-replay-simulation-15",
+    "rules": "air-control-v15",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
     "validation": "/physics-materials-validation.json"
   },
