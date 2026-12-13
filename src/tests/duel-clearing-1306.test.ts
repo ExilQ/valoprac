@@ -6,7 +6,7 @@ import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
 import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
-import {FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,usesClearingPeek,usesLineHold,
+import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,usesClearingPeek,usesLineHold,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
 
 // 13.09 (field-agent-8). A duel bot only ever peeked its own held angle. A player who stood a
@@ -33,21 +33,21 @@ function duel(map:string,skill:string,geometry:CharacterGeometryVersion,offset:n
 }
 const CASES=[['duel','expert'],['duel-close','beginner']] as const;
 describe('duel bots clear the side a silent player stands on (field-agent-8)',()=>{
- it('is the current version; field-agent-7 replays keep the single-angle peek',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-8');expect(FIELD_GEOMETRY_VERSIONS).toContain(LINE_HOLD_FIELD_GEOMETRY);
-  expect(usesClearingPeek(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesClearingPeek(LINE_HOLD_FIELD_GEOMETRY)).toBe(false);
-  expect(usesLineHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);
+ it('is versioned; field-agent-7 replays keep the single-angle peek',()=>{
+  expect(CLEARING_FIELD_GEOMETRY).toBe('field-agent-8');expect(FIELD_GEOMETRY_VERSIONS).toContain(LINE_HOLD_FIELD_GEOMETRY);
+  expect(usesClearingPeek(CLEARING_FIELD_GEOMETRY)&&usesClearingPeek(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesClearingPeek(LINE_HOLD_FIELD_GEOMETRY)).toBe(false);
+  expect(usesLineHold(CLEARING_FIELD_GEOMETRY)&&usesLineHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);
  });
  it('a player off the held angle is found again and again',()=>{
   for(const [map,skill] of CASES)for(const offset of [0,.6]){
-   const old=duel(map,skill,LINE_HOLD_FIELD_GEOMETRY,offset),now=duel(map,skill,FIELD_CHARACTER_GEOMETRY,offset),k=`${map} ${skill} ${offset}`;
+   const old=duel(map,skill,LINE_HOLD_FIELD_GEOMETRY,offset),now=duel(map,skill,CLEARING_FIELD_GEOMETRY,offset),k=`${map} ${skill} ${offset}`;
    expect(old.rounds,k).toBeLessThanOrEqual(2);expect(old.gap,k).toBeGreaterThan(70);
    expect(now.rounds,k).toBeGreaterThanOrEqual(4);expect(now.gap,k).toBeLessThan(60);
   }
  },120000);
  it('a player on the held angle meets the bot as often as before',()=>{
   for(const [map,skill] of CASES){
-   const old=duel(map,skill,LINE_HOLD_FIELD_GEOMETRY,-1.6),now=duel(map,skill,FIELD_CHARACTER_GEOMETRY,-1.6);
+   const old=duel(map,skill,LINE_HOLD_FIELD_GEOMETRY,-1.6),now=duel(map,skill,CLEARING_FIELD_GEOMETRY,-1.6);
    expect(now.rounds,`${map} ${skill}`).toBeGreaterThanOrEqual(old.rounds-2);expect(now.gap,`${map} ${skill}`).toBeLessThan(20);
   }
  },120000);

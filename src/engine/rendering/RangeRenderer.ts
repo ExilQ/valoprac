@@ -13,7 +13,7 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
-import {heldWeaponPose} from '../targets/weaponHold';
+import {heldWeaponPose,holdTilt} from '../targets/weaponHold';
 import {tacticalArchitecture,updateTacticalArchitecture} from './TacticalArchitecture';
 import {PEEK_ZONES,zoneForScenario} from '../tactical/complex';
 import {characterPartGeometry} from './CharacterGeometry';
@@ -30,6 +30,7 @@ import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} fr
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
+import type {Target} from '../targets/Target';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -52,8 +53,8 @@ import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
-import {cycleAction,drawPose,drawStyle} from '../../config/draw';
-import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
+import {cycleAction,drawPose,drawStyle,triggerPress} from '../../config/draw';
+import { createKnifeView, KNIFE_SWING_SECONDS, knifeInspectPhase, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
@@ -128,6 +129,8 @@ export class RangeRenderer {
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
+  /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
+  private knifeInspectStart:number|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
   private gunSlide=0;private observer:ResizeObserver;private mounted=true;
   private viewport={ width:0, height:0, ratio:0, composer:null as EffectComposer|null };
@@ -536,7 +539,7 @@ export class RangeRenderer {
     this.groundContacts=new GroundContacts(count,g=>this.geometries.add(g),m=>this.materials.add(m),t=>this.textures.add(t));this.scene.add(this.groundContacts.rings,this.groundContacts.shadows);
   }
   private buildDefenderWeapons(){
-    if(!this.simulation.defenders)return;
+    if(!this.simulation.defenders&&!this.simulation.versus)return;
     const material=this.materialLibrary.material('painted-metal',{tint:0xffffff,vertexColors:true});this.materials.add(material);
     for(const id of WEAPON_ORDER){const geometry=defenderWeaponGeometry(id);
       writeWorldScaleUV(geometry,VISUAL_MATERIALS['painted-metal'].metersPerTile);
@@ -550,27 +553,16 @@ export class RangeRenderer {
   }
   private defenderWeaponPoses=new Map<string,Float32Array>();private defenderWeaponsMoved=false;
   private updateDefenderWeapons(alpha:number){
-    const ai=this.simulation.defenders;if(!ai)return;
+    const ai=this.simulation.defenders,versus=this.simulation.versus;if(!ai&&!versus)return;
     for(const [id,batch] of this.defenderWeapons){
       let equipped=0;
-      for(const t of this.simulation.targets){const memory=ai.memories[t.id];
+      // 13.10: in a 1:1 match target 0 is the other player, holding the gun it has out.
+      const shown=versus?.held,other=this.simulation.targets[0];
+      if(versus){if(shown&&other&&shown.weapon===id&&other.enabled&&other.active)this.placeHeldWeapon(batch,id,equipped++,other,shown.pose,shown.pitch,0,alpha);}
+      else for(const t of this.simulation.targets){const memory=ai!.memories[t.id];
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
-        const slot=equipped++;
-        const pose=(memory as {pose?:number}).pose??.35;
         const [pitch,yaw]=defenderAim(memory);
-        if(usesWeaponHold(t.characterGeometry)){
-          // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
-          heldWeaponPose(id,pose,pitch,yaw,this.heldPose);this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
-        }else{
-          this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
-          this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
-          this.heldPose.scale.setScalar(1);
-          this.heldPose.updateMatrix();
-          this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
-        }
-        this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
-        this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
-        batch.setMatrixAt(slot,this.heldMatrix);
+        this.placeHeldWeapon(batch,id,equipped++,t,(memory as {pose?:number}).pose??.35,pitch,yaw,alpha);
       }
       // Upload only when a held weapon moved: an unchanged pose needs no buffer write or shadow pass.
       const array=batch.instanceMatrix.array as Float32Array,previous=this.defenderWeaponPoses.get(id),length=equipped*16;
@@ -578,6 +570,22 @@ export class RangeRenderer {
       if(changed){this.defenderWeaponPoses.set(id,array.slice(0,length));batch.instanceMatrix.needsUpdate=true;this.defenderWeaponsMoved=true;}
       batch.count=equipped;batch.visible=equipped>0;batch.castShadow=this.settings.shadowQuality!=='off';
     }
+  }
+  /** Writes instance `slot` of `batch`: the gun `t` holds at `pose`, aimed at `pitch` and `yaw`. */
+  private placeHeldWeapon(batch:THREE.InstancedMesh,id:WeaponId,slot:number,t:Target,pose:number,pitch:number,yaw:number,alpha:number){
+    if(usesWeaponHold(t.characterGeometry)){
+      // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
+      heldWeaponPose(id,pose,pitch,yaw,this.heldPose,holdTilt(t));this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
+    }else{
+      this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
+      this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
+      this.heldPose.scale.setScalar(1);
+      this.heldPose.updateMatrix();
+      this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+    }
+    this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
+    this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
+    batch.setMatrixAt(slot,this.heldMatrix);
   }
   private buildArsenalVisual(id:WeaponId){
     if(!isArsenal(id)||this.visuals[id])return;
@@ -608,8 +616,14 @@ export class RangeRenderer {
     if(typeof window!=='undefined')window.addEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
   }
   refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(this.knife&&this.knife.skin!==skin)this.knife.setSkin(skin);}
-  /** Start the viewmodel swing; wall contact throws a few sparks. */
-  addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;
+  /** 13.10: start the knife inspection. Ignored unless the knife is out and ready
+   * (not drawing or swinging) and no inspection is running. Cosmetic only. */
+  inspectKnife(){const s=this.simulation;
+    if(!this.knife||s.weaponId!=='knife'||s.weapon.equipUntil>s.time||this.meleeSwing&&s.time-this.meleeSwing.start<KNIFE_SWING_SECONDS[this.meleeSwing.kind])return false;
+    if(knifeInspectPhase(this.knifeInspectStart,s.time)!==null)return false;
+    this.knifeInspectStart=s.time;this.needsDraw=true;return true;}
+  /** Start the viewmodel swing; wall contact throws a few sparks. An attack cancels the inspection. */
+  addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;this.knifeInspectStart=null;
     // Slashes in quick succession run the three-swing combo; a stab or a pause restarts it.
     this.meleeSwing=this.lastMelee={kind:e.kind,start:e.timestamp,combo:nextKnifeCombo(this.lastMelee,e.kind,e.timestamp)};
     if(e.hit==='wall'&&e.impact&&this.settings.effectsQuality!=='low'){for(let i=0;i<3;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
@@ -644,6 +658,7 @@ export class RangeRenderer {
     this.shadowDirty=this.shadowForce=true;
     this.meleeSwing=null;
     this.lastMelee=null;
+    this.knifeInspectStart=null;
     this.previousViewYaw=this.simulation.viewYaw;
     this.previousViewPitch=this.simulation.viewPitch;
     this.adsBlend=0;
@@ -1137,6 +1152,7 @@ export class RangeRenderer {
         const draw=drawPose(drawStyle(id),1-equip);
         v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
         v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
+        v.animateTrigger?.(triggerPress(s.time-w.lastShot,w.profile.fireRate,w.profile.fireMode==='auto'));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
         v.muzzle.scale.setScalar(1-this.adsBlend*.5);
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
@@ -1146,7 +1162,11 @@ export class RangeRenderer {
         this.knife.root.visible=knife;
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;
         if(phase>=1)this.meleeSwing=null;
-        this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
+        const attack=swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null;
+        // 13.10: the inspection runs on simulation time (pausing freezes it); a draw or a swing ends it.
+        const inspect=attack||equip>0?null:knifeInspectPhase(this.knifeInspectStart,s.time);
+        if(inspect===null)this.knifeInspectStart=null;
+        this.knife.animate(s.time,m.speed,attack,equip,inspect??undefined);}else this.knifeInspectStart=null;}
       this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&isScopedArsenal(s.weaponId)&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
         this.previousViewPitch=s.viewPitch;
     }

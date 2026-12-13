@@ -14,5 +14,6 @@
     "not_found_handling": "none",
     "run_worker_first": true
   },
+  // The real-time 1:1 relay runs on Railway (server/versus-relay), not on a Durable Object.
   "observability": { "enabled": true }
 }

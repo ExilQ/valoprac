@@ -12,6 +12,8 @@ export interface WeaponVisual {
   animateBolt?:(phase:number)=>void;
   /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
   animateAction?:(amount:number)=>void;
+  /** 13.10: trigger press 0..1 (1 at the back of its travel); the index pad follows the blade. */
+  animateTrigger?:(amount:number)=>void;
   dispose?:()=>void;
 }
 // Independently authored, meter-scale weapon artwork. No downloaded game assets.
@@ -190,6 +192,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
       for(const part of list){parent.remove(part);part.geometry.dispose();}
     }
   }
-  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},dispose(){arms.dispose();
+  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
+    animateTrigger:arms.animateTrigger,dispose(){arms.dispose();
     if(!surfaceLibrary)surfaces.dispose();}};
 }

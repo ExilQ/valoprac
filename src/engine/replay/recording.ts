@@ -68,9 +68,10 @@ export class ReplayRecorder {
      if(s.lifeGeneration!==before.life)this.mark('respawn','같은 맵 재시도');
      if(s.movement.jumpSerial>before.jumps)this.mark('jump','점프');
      if(s.movement.landingSerial>before.landings)this.mark('landing','착지');
-     if((s.exercise?.cueSerial??0)>before.cue)this.mark('cue','회피 신호');
-     if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent;
-       this.mark('turn',cue?.success?'회피 성공':'회피 미완료',Math.min(s.time,cue?.completionTime??cue?.deadline??s.time));}
+     // 13.10: a held cue (behind the player) is marked as held or turned toward.
+     if((s.exercise?.cueSerial??0)>before.cue)this.mark('cue',s.exercise?.currentCue?.hold?'뒤쪽 신호':'회피 신호');
+     if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent,held=cue?.hold;
+       this.mark('turn',held?cue.success?'버티기 성공':'돌아봄':cue?.success?'회피 성공':'회피 미완료',Math.min(s.time,cue?.completionTime??cue?.deadline??s.time));}
      if(name==='step'&&s.ticks!==before.tick){this.drainHashes(HASH_CHARS_PER_STEP);if(s.ticks>0&&s.ticks%120===0)this.checkpoint();}
     }
     if(outer&&!this.failure&&!this.stopped){if(name==='switchWeapon')this.mark('weapon','무기 변경');
@@ -130,7 +131,10 @@ export class ReplayRecorder {
      events.push({time,kind,label});}};
    for(const shot of s.shots)add('shot',shot.timestamp,shot.hit==='head'?'헤드샷 사격':'사격');for(const kill of s.kills)add('kill',kill.timestamp,'표적 제거');
    if(s.exposure.death)add('death',s.exposure.death.time,'플레이어 사망');
-   for(const cue of s.exercise?.snapshot().flash?.events??[]){add('cue',cue.cueTime,'회피 신호');add('turn',Math.min(s.time,cue.completionTime??cue.deadline),cue.success?'회피 성공':'회피 미완료');}
+   for(const cue of s.exercise?.snapshot().flash?.events??[]){
+    // 13.10: a held cue (behind the player) is marked as held or turned toward.
+    if(cue.hold){add('cue',cue.cueTime,'뒤쪽 신호');add('turn',Math.min(s.time,cue.completionTime??cue.deadline),cue.success?'버티기 성공':'돌아봄');continue;}
+    add('cue',cue.cueTime,'회피 신호');add('turn',Math.min(s.time,cue.completionTime??cue.deadline),cue.success?'회피 성공':'회피 미완료');}
    if(events.length>20_000){this.fail('리플레이 이벤트 한도에 도달했습니다.');return null;}
    events.sort((a,b)=>a.time-b.time);
    commands.push([11,s.running,s.completed]);const final=replayOutcome(s);checkpoints.push({command:commands.length,tick:s.ticks,checksum:final.checksum});

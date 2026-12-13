@@ -6,6 +6,7 @@
 //   SHA-256 hashes, computed from the served document, under a strict CSP.
 // - Unknown documents get a real 404 page instead of the SPA shell.
 // - Only the homepage and its English entry (/en/) are indexable; the usage API keeps its route.
+// - The real-time 1:1 relay runs on Railway (server/versus-relay), not here.
 // - The GPU admission API is NOT served here: it trusts the
 //   oai-authenticated-user-id header, which only ChatGPT Sites sets and
 //   overwrites. On Cloudflare any client could send it and mint grants.

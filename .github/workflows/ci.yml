@@ -28,5 +28,7 @@ jobs:
         run: pnpm test --reporter=dot
       - name: Broker and hosting tests
         run: pnpm test:broker && pnpm test:hosting
+      - name: 1:1 relay server tests (Railway)
+        run: npm ci --prefix server/versus-relay && npm test --prefix server/versus-relay
       - name: Cloudflare build and release metadata
         run: pnpm run build:cloudflare && node scripts/validate-release.mjs
