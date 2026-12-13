@@ -2,6 +2,7 @@ import {arsenalAds,arsenalHip} from './ArsenalView';
 import type {ArsenalId} from '../../config/arsenal';
 import type {WeaponId} from '../types';
 import {drawPose,drawStyle} from '../../config/draw';
+import {ORIGINAL_SIGHT_LINE} from './WeaponView';
 // A dedicated viewmodel camera keeps weapon projection stable during optical ADS.
 export const VIEWMODEL_HFOV=72;
 /** Vertical viewmodel FOV in degrees. Screens wider than 16:9 keep the 16:9
@@ -9,6 +10,9 @@ export const VIEWMODEL_HFOV=72;
  * narrower screens keep the 72-degree horizontal view as before. */
 export const viewmodelVerticalFov=(aspect:number)=>2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/Math.min(aspect,16/9))*180/Math.PI;
 export const VIEWMODEL_ADS={x:0,y:-.16,z:-.80};
+/** 13.11: each original rifle's real-height iron sights put its own sight line on the camera axis
+ * (the old tall sight frames shared one height). */
+export const ORIGINAL_ADS={rifleA:{x:0,y:-ORIGINAL_SIGHT_LINE.rifleA,z:-.80},rifleB:{x:0,y:-ORIGINAL_SIGHT_LINE.rifleB,z:-.80}} as const;
 /** Knife arm placement (fist centre at rest) in the viewmodel camera. */
 export const KNIFE_VIEW_ROOT={x:.17,y:-.15,z:-.46} as const;
 /** Hip framing (12.46): weapon in the lower-right third with both hands on
@@ -46,7 +50,7 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
  }
  const own=id in VIEWMODEL_HIP,h=own?VIEWMODEL_HIP[id as keyof typeof VIEWMODEL_HIP]:arsenalHip(id as ArsenalId);
  // Arsenal weapons centre their own sight line (low iron sights, ring optics).
- const a=own?VIEWMODEL_ADS:arsenalAds(id as ArsenalId);
+ const a=own?(ORIGINAL_ADS[id as keyof typeof ORIGINAL_ADS]??VIEWMODEL_ADS):arsenalAds(id as ArsenalId);
  // Weapon swap: an original draw motion timed to the weapon's equip time.
  const d=drawPose(drawStyle(id),1-equip);
  out.position.set(h.x*(1-b)-swayX*.55*(1-b)+d.x,h.y+(a.y-h.y)*b-swayY*.55*(1-b)+bob+d.y,h.z+(a.z-h.z)*b+kick*(id==='sheriff'?.068:.023)+d.z);
@@ -60,4 +64,16 @@ export const RELOAD_MAGAZINE_DROP=.18;
 export function magazineRest(magazine:{position:{y:number};userData:Record<string,unknown>}):number{
  if(typeof magazine.userData.restY!=='number')magazine.userData.restY=magazine.position.y;
  return magazine.userData.restY as number;
+}
+type MagazineGroup={position:{x:number;y:number;z:number};rotation:{x:number};userData:Record<string,unknown>};
+/** 13.11: places a magazine for a reload frame: `drop` metres below its seat, tilted `tilt` rad
+ * about its front lip (front-top corner, local [y, z]) and shifted `along` metres along the bore. */
+export function poseMagazine(magazine:MagazineGroup,drop:number,tilt:number,along:number,lip:readonly [number,number]){
+ const restY=magazineRest(magazine);
+ if(typeof magazine.userData.restZ!=='number'){magazine.userData.restZ=magazine.position.z;magazine.userData.restTilt=magazine.rotation.x;}
+ const restZ=magazine.userData.restZ as number,restTilt=magazine.userData.restTilt as number,c=Math.cos(tilt),s=Math.sin(tilt),[ly,lz]=lip;
+ // Keep the lip where it sits at rest: position = rest + lip - R(tilt) * lip.
+ magazine.rotation.x=restTilt+tilt;
+ magazine.position.y=restY-drop+ly-(ly*c-lz*s);
+ magazine.position.z=restZ+along+lz-(ly*s+lz*c);
 }

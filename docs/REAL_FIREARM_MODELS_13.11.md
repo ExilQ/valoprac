@@ -1,0 +1,102 @@
+# 13.11 Real-firearm models, reload detail, recoil and muzzle effects
+
+The first-person guns are original procedural models. This pass moves them toward real
+firearm proportions and part layout and makes the reload, recoil and muzzle effects follow
+how real guns behave. No model copies any game's model or skin, and no part carries a
+manufacturer's logo or trademark. Each gun is a generic member of a real *type*.
+
+## Reference types
+
+| In-game | Real type it follows | Muzzle device (effect) |
+|---|---|---|
+| rifleA | AKM-pattern 7.62x39 rifle | slant compensator (`slant`) |
+| rifleB | AR-15/M4-pattern carbine, suppressed | suppressor (`suppressor`) |
+| sheriff | 6.5" .44 N-frame double-action revolver | crown, cylinder-gap jets (`revolver`) |
+| operator | bolt-action magnum precision rifle (AWM class) | brake (`brake`) |
+| classic | polymer striker 9 mm pistol (G17 class) | crown |
+| shorty | sawn-off side-by-side shotgun | crown |
+| frenzy | select-fire 9 mm machine pistol (G18 class) | crown |
+| ghost | suppressed .45 pistol (USP class) | suppressor |
+| bandit | compensated 1911 | top-ported compensator (`comp`) |
+| stinger | compact 9 mm SMG (MP5K class) | flash hider |
+| spectre | integrally suppressed SMG (MP5SD class) | suppressor |
+| bucky | pump-action 12 gauge (870 class) | choke |
+| judge | magazine-fed automatic 12 gauge (Saiga/AA-12 class) | brake |
+| bulldog | M4-class carbine | flash hider |
+| guardian | 7.62 semi-auto DMR (SR-25 class) | brake |
+| warden | Vz 58/SKS-class 7.62x39 rifle | compensator |
+| marshal | bolt-action hunting rifle (700 class) | brake |
+| outlaw | side-by-side double rifle | crown |
+| ares | RPK-class light machine gun | flash hider |
+| odin | general-purpose machine gun (M60/PKM class) | brake |
+
+## Model changes
+
+- **rifleA (AKM pattern):** stamped receiver with trunnion rivets and a ribbed dust cover,
+  rear sight block with a tangent leaf at the front of the receiver, upper handguard over the
+  gas tube, palm-swell lower handguard, angled gas block, front sight tower with protective
+  ears, cleaning rod, bayonet lug, slant compensator, fixed stock with drop, and a curved
+  30-round magazine. The support hand holds the side of the handguard with the fingertips
+  below the gas tube cover, as on the real rifle.
+- **rifleB (AR pattern):** flat-top upper with ejection port, dust cover, forward assist and
+  charging handle; lower with magazine well, bolt catch and A2 grip; free-float handguard with
+  M-LOK slots; buffer tube and castle nut; straight STANAG magazine; flip-up ghost-ring rear
+  sight and a winged post front sight; suppressor on a mount.
+- **sheriff (N-frame revolver):** the cylinder was about twice its real share of the gun
+  (86 mm across); it is now in proportion to the frame and barrel, with flutes between chambers, brass rims and primers, a ratchet, a half-lug
+  ejector shroud, a ramp front sight, an adjustable rear sight and a ribbed 6.5" barrel.
+- Sights on the two original rifles are real low iron sights, shown at the hip as well as in
+  ADS. Their posts sit just under the sight line so nothing covers the centred target.
+
+## Reload detail (`reloadMotion.ts`)
+
+- **AK-pattern magazines rock** (rifleA, warden): the empty one is rocked forward off its rear
+  catch about the front lug and tumbles as it falls; the fresh one comes up tilted, hooks the
+  front lug, and rocks back until the catch clicks (a smaller push, a little twist).
+- **Straight magazines** go in straight, then get a short tug test.
+- After seating, a rifle's **bolt slams home** (a sharp forward jolt) and a pistol's **slide
+  snaps forward**.
+- All of it is still a pure function of time since the reload started.
+
+## Recoil (`ViewmodelRecoil.ts`)
+
+Each class has its own springs. A rifle's stock keeps the bore in line with the shoulder:
+fast push, little flip. A handgun's bore sits high over the wrist: the muzzle flips later and
+further (a magnum more so). Shotguns and magnum rifles shove the shoulder slowly; belt-fed guns
+are held down by their weight. Automatics buzz with each bolt-carrier cycle. Springs run in
+fixed substeps, so the motion is the same at 30 and 240 frames per second.
+
+## Muzzle effects (`MuzzleEffects.ts`)
+
+A real muzzle flash has a white primary flash and a reddish intermediate disc at the muzzle,
+then a secondary flash (a yellow-orange fireball where propellant gases mix with air) a few
+milliseconds later, with some glowing powder sparks. The device shapes it:
+
+- a pronged **flash hider** breaks it into narrow jets and mostly suppresses the secondary flash;
+- a **slant compensator** throws it up and to the right; a **brake** throws it sideways; a
+  **top-ported compensator** throws it upward;
+- a shotgun **choke** gives a wide cone with many sparks;
+- a **suppressor** leaves only a faint glow, with a brighter first-round flash when cold;
+- a **revolver** also flashes from the cylinder gap.
+
+Sustained fire stores barrel heat (each shot adds heat by cartridge class; it cools
+exponentially). After about a magazine of rapid fire smoke wisps rise from the muzzle; after
+roughly 150 rounds a bare barrel end glows dull red (a suppressor much sooner). This follows
+the rapid-fire overheating limits given for carbine barrels in the operator's manual cited
+below. Everything runs on time since the shot, the first frame after a shot always shows the
+flash, aiming down sights tones it down, and the "low" effects setting turns it off. It is one
+mesh and one draw per gun.
+
+## Sources
+
+- Glock G17 Gen5 specification page (us.glock.com): pistol length, height, barrel length.
+- Wikipedia, "AKM": dimensions, slant compensator, stamped receiver, magazine.
+- Wikipedia, "M4 carbine": dimensions and AR-pattern layout.
+- Wikipedia, "M1911 pistol": dimensions.
+- Wikipedia, "Muzzle flash": primary, intermediate and secondary flash; effect of flash hiders
+  and suppressors.
+- The Firearm Blog, Smith & Wesson Model 29 review (2024-05-10): N-frame proportions.
+- weaponsystems.net, MP5 entry: SMG dimensions.
+- Remington 870 article (Wikipedia mirror): shotgun dimensions.
+- TM 9-1005-319-10, M16/M4 operator's manual: sustained and rapid-fire round limits before
+  barrel overheating (140, 150 and 180 rounds).

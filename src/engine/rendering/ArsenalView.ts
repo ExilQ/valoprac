@@ -5,6 +5,7 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {createArms,SUPPORT_THUMB_LIE,type GripSpec,type HandAction} from './ViewmodelArms';
 import type {WeaponVisual} from './WeaponView';
+import {createMuzzleEffect,type MuzzleCaliber,type MuzzleEffectSpec} from './MuzzleEffects';
 
 /**
  * First-person models for the arsenal (13.01). Every layout
@@ -85,6 +86,20 @@ const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>
    stock:'solid',magazine:{kind:'belt',length:.12,width:.07},sight:'ring',action:'belt',carry:true,bipod:true,grip:.09},palette:{metal:0x535b5d,polymer:0x3b4541,dark:0x1b201e,accent:0xd6bb68}},
 };
 
+/** 13.11: which flash each arsenal gun makes: its device, its cartridge class and the part that heats. */
+const SHOTGUNS=new Set<ArsenalId>(['shorty','bucky','judge']);
+const SUPPRESSED_LONG=new Set<ArsenalId>(['spectre']);
+function arsenalMuzzleSpec(id:ArsenalId,layout:LongLayout|PistolLayout):MuzzleEffectSpec{
+ const caliber:MuzzleCaliber=SHOTGUNS.has(id)?'shotgun':layout.type==='pistol'?'pistol':id==='outlaw'?'magnum':'rifle';
+ if(layout.type==='pistol'){
+  if(layout.action==='break')return {device:'crown',caliber,hotRadius:.015,hotLength:.05};
+  if(layout.suppressor)return {device:'suppressor',caliber,hotRadius:.0165,hotLength:layout.suppressor};
+  return {device:layout.comp?'comp':'crown',caliber,hotRadius:.0075,hotLength:.02};
+ }
+ if(SUPPRESSED_LONG.has(id)&&layout.shroud)return {device:'suppressor',caliber,hotRadius:layout.shroud.r,hotLength:layout.shroud.from-layout.shroud.to};
+ const r=layout.barrel.r;
+ return {device:layout.muzzle,caliber,hotRadius:r*(layout.muzzle==='brake'?1.6:1.5),hotLength:layout.muzzle==='crown'?.06:.05};
+}
 const RAIL_HEIGHT=.009;
 const longTop=(l:LongLayout)=>l.receiver[2]+(l.action==='belt'?.008:0);
 /** Height of the sight line above the bore origin (metres, weapon space). */
@@ -187,7 +202,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   // Brake: flat-sided block with two side ports and a front baffle.
   block(r*3.2,y-r*1.25,y+r*1.25,z-.052,z,metal,root,.003,x);for(const p of [.014,.032])box(r*3.4,r*1.5,.009,x,y,z-p,dark);box(r*3.3,r*2.6,.003,x,y,z-.05,edge);return z-.052;
  };
- let muzzleZ=-.4,muzzleY=.03;
+ let muzzleZ=-.4,muzzleY=.03,muzzleX=0;
  if(layout.type==='pistol'){
   const [front,back,height,width]=layout.slide,g=layout.grip,top=.056,bottom=top-height,drop=layout.magazineDrop??0;
   if(layout.action==='break'){
@@ -205,7 +220,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    tube(.007,.016,.024,by-.022,edge,root,0,10).rotation.set(0,0,Math.PI/2);
    box(.01,.005,.03,0,top+.002,back-.012,accent);
    if(layout.hammer)for(const x of [-.012,.012])profile([[back-.006,top-.012],[back+.006,top-.004],[back+.012,top+.006],[back+.005,top+.008],[back-.004,top-.002]],.006,dark,root,x);
-   muzzleZ=front;muzzleY=by;
+   muzzleZ=front;muzzleY=by;muzzleX=.0125;
   }else{
    // Slide with chamfered top, cocking serrations, ejection port and sights.
    block(width,bottom,top,front,back,metal,action,.006).name='receiver';travel=[0,0,.024];
@@ -288,7 +303,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    else{for(let z=s.from-.02;z>s.to+.01;z-=.024)tube(s.r+.0008,z,z-.004,by,dark,root,0,20);}
    tube(s.r*1.04,s.to+.008,s.to,by,edge,root,0,20);muzzleZ=Math.min(muzzleZ,s.to);
   }
-  if(layout.barrel.double){let z=muzzleZ;for(const x of [-.014,.014])z=device(layout.muzzle,layout.barrel.r,by,muzzleZ,x);muzzleZ=z;}
+  if(layout.barrel.double){let z=muzzleZ;for(const x of [-.014,.014])z=device(layout.muzzle,layout.barrel.r,by,muzzleZ,x);muzzleZ=z;muzzleX=.014;}
   else muzzleZ=device(layout.muzzle,layout.barrel.r,by,muzzleZ);
   // Shotgun rib and tube magazine.
   if(layout.action==='pump'){block(.008,by+layout.barrel.r-.002,by+layout.barrel.r+.004,layout.barrel.end+.012,rf,dark,root,.002);const ty=(ft+fbt)/2;tube(.0125,rf,layout.barrel.end+.04,ty,metal);
@@ -397,8 +412,9 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   }
  }
  const arms=createArms(root,'rifleA',geometry,material,surfaces,arsenalGrips(id),handAction,layout.type==='pistol');
- const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));
- const muzzle=mesh(new T.ConeGeometry(.02,.08,6),flash);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,muzzleY,muzzleZ-.04);muzzle.visible=false;
+ // 13.11: flash, smoke and heat glow shaped by the real muzzle device (see MuzzleEffects).
+ const effectSpec=arsenalMuzzleSpec(id,layout),effect=createMuzzleEffect(effectSpec,geometry,material),muzzle=effect.mesh;
+ root.add(muzzle);muzzle.position.set(muzzleX,muzzleY,muzzleZ);
  // Batch static detail per material (keeps draw calls in the WeaponView budget).
  for(const parent of [root,sights,magazine,action]){
   const groups=new Map<T.MeshStandardMaterial,T.Mesh[]>();
@@ -407,7 +423,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   for(const [surface,list] of groups){if(list.length<2)continue;const merged=mergeStaticArchitecture(list,'local');if(!merged)continue;const batch=new T.Mesh(geometry(merged),surface);
     batch.name='batched static detail';parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
  }
- return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateAction(amount){const a=Math.max(0,Math.min(1,amount));
+ return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
+  animateAction(amount){const a=Math.max(0,Math.min(1,amount));
   arms.animateAction(a);
    action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
 }

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type {WeaponSurfaceFinish} from '../../config/weaponFinishes';
 import type {WeaponVisual} from './WeaponView';
+import {createMuzzleEffect} from './MuzzleEffects';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
@@ -85,11 +86,9 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  for(const x of [-.0262,.0262])for(const z of [-.105,.073]){const pin=mesh(new T.CylinderGeometry(.0025,.0025,.0016,8),edge);pin.rotation.z=Math.PI/2;pin.position.set(x,-.01,z);}
  for(const z of [-.39,-.34,-.29])for(const x of [-.022,.022]){const slot=mesh(new T.BoxGeometry(.002,.009,.024),rubber);slot.position.set(x,-.002,z);}
  const arms=armsFactory(root,'operator',geometry,material,surfaces);
- const muzzle=mesh(new T.ConeGeometry(.025,.12,6),material(new T.MeshBasicMaterial({color:0xffd1a3,transparent:true,opacity:.7,depthWrite:false})));
- muzzle.rotation.x=-Math.PI/2;
- muzzle.position.set(0,.009,-.9);
- muzzle.visible=false;
- muzzle.name='muzzle flash';
+ // 13.11: magnum-rifle flash through the muzzle brake, thrown out sideways (see MuzzleEffects).
+ const effect=createMuzzleEffect({device:'brake',caliber:'magnum',hotRadius:.016,hotLength:.05},geometry,material),muzzle=effect.mesh;
+ root.add(muzzle);muzzle.position.set(0,.009,-.855);
  // Keep the optic, detachable magazine and cycling bolt articulated. Every
  // other unlabelled detail can share one local-space submission per material.
  for(const parent of [root,sights,magazine,bolt]){
@@ -110,7 +109,7 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
     part.geometry.dispose();}}
  }
  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
- return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate:(...args)=>arms.animate(...args),animateBolt:(phase)=>{const p=T.MathUtils.clamp(phase,0,1),pull=smooth(.17,.42,p)*(1-smooth(.58,.85,p)),lift=smooth(.04,.17,p)*(1-smooth(.85,.98,p));
+ return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate:(...args)=>arms.animate(...args),animateBolt:(phase)=>{const p=T.MathUtils.clamp(phase,0,1),pull=smooth(.17,.42,p)*(1-smooth(.58,.85,p)),lift=smooth(.04,.17,p)*(1-smooth(.85,.98,p));
    bolt.position.z=pull*.075;
    bolt.rotation.z=lift*.6;
    arms.animateBolt?.(p);},dispose:()=>{arms.dispose();

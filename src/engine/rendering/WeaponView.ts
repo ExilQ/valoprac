@@ -6,8 +6,14 @@ import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
+import {createMuzzleEffect,type MuzzleEffect,type MuzzleEffectSpec} from './MuzzleEffects';
+/** 13.11: height of each original rifle's sight line above the weapon origin (see viewmodel ADS). */
+export const ORIGINAL_SIGHT_LINE={rifleA:.096,rifleB:.104} as const;
+const PHANTOM_SIGHT=ORIGINAL_SIGHT_LINE.rifleB;
 export interface WeaponVisual {
   root:T.Group;sights:T.Group;magazine:T.Group;cylinder:T.Group;hammer:T.Group;muzzle:T.Mesh;accent:T.MeshStandardMaterial;
+  /** 13.11: flash, smoke and heat glow on `muzzle` (see MuzzleEffects). */
+  muzzleEffect?:MuzzleEffect;
   animate?:(time:number,speed:number,reload:number,kick:number,ads:number)=>void;
   animateBolt?:(phase:number)=>void;
   /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
@@ -60,120 +66,150 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     const trigger=profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,dark);trigger.name='curved trigger';
   };
   if(sheriff){
-    // Open revolver frame, individual barrel, six-chamber fluted cylinder and swept grip.
-    profile([[-.084,.053],[.075,.053],[.091,.024],[.061,-.051],[.016,-.057],[-.026,-.035],[-.073,-.025]],.052,steel,root,0,.002,[[[-.035,-.036],[.065,-.036],[.065,.041],[-.035,.041]]]).name="receiver";
-    profile([[-.282,.047],[-.068,.047],[-.068,.015],[-.272,.014]],.038,steel);
-    tube(.018,.208,0,.031,-.183,dark,root,8).name="barrel";tube(.021,.009,0,.031,-.29,edge,root,8);tube(.012,.011,0,.031,-.296,dark);
-    profile([[-.282,.014],[-.075,.014],[-.075,-.004],[-.245,-.004],[-.274,.002]],.027,steel);
-    plate(.027,.007,.225,0,.054,-.173,dark);plate(.006,.012,.016,0,.062,-.265,dark);
-    // 13.09: the rear sight ears stand on a base on the frame (they floated 4.5 mm above it).
-    plate(.038,.0055,.022,0,.0555,.061,dark);for(const x of [-.017,.017])plate(.004,.009,.022,x,.062,.061,dark);
-    cylinder.position.set(0,-.002,.018);
-    // Radially scalloped longitudinal cylinder wall; chambers and extractor appear on rear face.
-    const vertices:number[]=[],indices:number[]=[],n=60,half=.043;
-    for(const z of [-half,half])for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=.043-.0035*Math.pow(Math.max(0,Math.cos(a*6)),4);vertices.push(Math.sin(a)*r,Math.cos(a)*r,z);}
-    for(let i=0;i<n;i++){const j=(i+1)%n;
-      indices.push(i,j,n+i,j,n+j,n+i);}
+    // 13.11: large-frame double-action revolver in the proportions of a 6.5-inch .44 Magnum
+    // (overall 12 in, cylinder 1.69 in across and 1.75 in long). The cylinder was twice
+    // the real diameter; it now fills a tight frame window, with the top chamber on the
+    // bore, flutes between the chambers, a half-lug ejector shroud, a top rib and a ramp front sight.
+    profile([[-.084,.053],[.075,.053],[.091,.024],[.061,-.051],[.016,-.057],[-.026,-.035],[-.073,-.025]],.05,steel,root,0,.002,[[[-.0155,-.0185],[.0515,-.0185],[.0515,.0425],[-.0155,.0425]]]).name="receiver";
+    // Barrel shank and forcing cone in the frame's front, barrel, rib and ejector shroud.
+    tube(.0145,.222,0,.031,-.195,dark,root,16).name="barrel";
+    tube(.0155,.006,0,.031,-.303,edge,root,16);tube(.0065,.004,0,.031,-.306,dark,root,10);
+    plate(.012,.0075,.222,0,.0495,-.195,steel);
+    profile([[-.084,.0175],[-.205,.0175],[-.205,.008],[-.195,.0],[-.084,.0]],.017,steel);
+    tube(.0042,.008,0,.012,-.208,edge,root,10);
+    // Ramp front sight on the rib and an adjustable rear sight blade at the back of the top strap.
+    profile([[-.27,.053],[-.302,.053],[-.302,.066],[-.294,.067]],.0045,steel);
+    plate(.022,.0045,.024,0,.0552,.061,dark);plate(.02,.006,.007,0,.0605,.07,dark);
+    for(const x of [-.0068,.0068])plate(.0065,.0045,.007,x,.0605,.07,dark);
+    cylinder.position.set(0,.012,.018);
+    // Six flutes between the chambers (not over them), chamfered ends.
+    const vertices:number[]=[],indices:number[]=[],n=72,half=.0315,R=.0305;
+    const rings:[number,number,boolean][]=[[-half,R-.0016,false],[-half+.003,R,false],[-half+.008,R,true],[half-.016,R,true],[half-.009,R,false],[half-.003,R,false],[half,R-.0016,false]];
+    for(const [z,r0,fluted] of rings)for(let i=0;i<n;i++){const a=i/n*Math.PI*2,flute=fluted?.0042*Math.pow(Math.max(0,-Math.cos(a*6)),6):0;
+      const r=r0-flute;vertices.push(Math.sin(a)*r,Math.cos(a)*r,z);}
+    for(let ring=0;ring<rings.length-1;ring++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring*n,b=(ring+1)*n;indices.push(a+i,a+j,b+i,a+j,b+j,b+i);}
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     g.setIndex(indices);
     g.computeVertexNormals();
-    mesh(g,mat('steel',0x53646c,.32),cylinder);
-    tube(.04,.003,0,0,.044,edge,cylinder,24);
-    tube(.013,.006,0,0,.047,dark,cylinder,12);
-    for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.027,y=Math.cos(a)*.027;tube(.008,.004,x,y,.047,dark,cylinder,12);tube(.006,.004,x,y,.049,brass,cylinder,12);}
-    profile([[.049,-.033],[.083,-.027],[.108,-.084],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.048,polymer);
-    for(const x of [-.025,.025])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
-    plate(.05,.009,.061,0,-.171,.093,steel);triggerGuard(-.022,-.069,.0035);
+    mesh(g,mat('steel',finish?.steel??0x53646c,.32),cylinder);
+    tube(R-.0016,.002,0,0,half,edge,cylinder,30);tube(R-.0016,.002,0,0,-half,edge,cylinder,30);
+    tube(.0085,.004,0,0,half+.002,dark,cylinder,12);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.019,y=Math.cos(a)*.019;tube(.0072,.002,x,y,-half-.0005,dark,cylinder,12);
+      tube(.0084,.0026,x,y,half+.0013,brass,cylinder,12);tube(.0032,.0012,x,y,half+.0029,edge,cylinder,10);}
+    profile([[.049,-.033],[.083,-.027],[.108,-.084],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.046,polymer);
+    for(const x of [-.024,.024])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
+    plate(.048,.009,.061,0,-.171,.093,steel);triggerGuard(-.022,-.069,.0035);
     profile([[.064,.055],[.083,.058],[.099,.078],[.111,.076],[.093,.05],[.073,.039]],.014,dark,hammer);
-    for(const x of [-.027,.027]){fastener(x,.028,.06);fastener(x,-.119,.078);}
+    for(const x of [-.026,.026]){fastener(x,.028,.064);fastener(x,-.119,.078);}
     // Cylinder release latch on the left of the frame, under the thumb.
-    plate(.004,.011,.018,-.0275,.031,.062,edge);
+    plate(.004,.011,.018,-.0265,.031,.062,edge);
   }else if(phantom){
-    // Compact monolithic receiver and tapered ventilated shroud, unlike the Vandal's split construction.
-    profile([[-.184,.043],[.104,.043],[.151,.019],[.147,-.042],[.07,-.051],[-.108,-.039],[-.184,-.015]],.063,steel).name="receiver";
-    profile([[-.383,.029],[-.185,.042],[-.173,-.015],[-.358,-.02],[-.384,-.006]],.056,polymer);
-    tube(.014,.07,0,.014,-.406,steel).name="barrel";
-    tube(.027,.174,0,.014,-.505,dark,root,24).name="suppressor";
-    tube(.029,.012,0,.014,-.421,steel,root,24);
-    tube(.024,.008,0,.014,-.596,edge,root,24);
-    tube(.015,.009,0,.014,-.601,dark);
-    for(const z of [-.566,-.546,-.448])tube(.0274,.003,0,.014,z,steel,root,24);
-    plate(.036,.013,.18,0,-.003,.223,dark);
-    profile([[.175,.018],[.314,.013],[.329,-.091],[.304,-.1],[.27,-.06],[.191,-.052]],.051,polymer).name="stock";
-    // 12.63 stock detail (see the Vandal branch): a short angled cheek pad and a
-    // single long lightening slot per side keep the Phantom's stock distinct.
-    plate(.036,.008,.096,0,.0205,.262,rubber).name='cheek riser';
-    for(const x of [-.0267,.0267])profile([[.2,.0],[.29,-.004],[.303,-.06],[.284,-.07],[.262,-.04],[.205,-.034]],.0024,dark,root,x,.0008);
-    plate(.055,.112,.018,0,-.038,.331,rubber);
+    // 13.11: suppressed AR-15-pattern carbine. Flat-top upper with a continuous Picatinny
+    // rail, forward assist and ejection port on the right, flared magwell lower, free-float
+    // handguard with M-LOK slots, buffer tube and collapsible stock, slim can on a mount.
+    profile([[-.142,.044],[.08,.044],[.08,.006],[.096,.004],[.096,-.032],[.086,-.052],[.006,-.052],[-.002,-.062],[-.08,-.062],[-.086,-.04],[-.108,-.016],[-.142,-.006]],.05,steel).name="receiver";
+    // Upper/lower parting line and pivot pin on the visible side.
+    plate(.0506,.0016,.21,0,.0042,-.03,dark);fastener(-.0253,-.006,-.1,.0035);fastener(-.0253,-.004,.062,.0035);
+    profile([[-.142,.04],[-.394,.04],[-.396,.03],[-.396,-.012],[-.384,-.024],[-.152,-.024],[-.142,-.012]],.054,polymer);
+    for(const x of [-.0272,.0272])for(let z=-.37;z<-.17;z+=.034)plate(.0022,.008,.022,x,.006,z,dark);
+    // Top rail over the upper and the rear of the handguard, and a short front section for the
+    // front sight; the handguard top under the support hand stays smooth.
+    plate(.022,.006,.316,0,.047,-.078,dark);plate(.022,.006,.05,0,.047,-.371,dark);
+    for(let z=-.229;z<.076;z+=.0105)plate(.0222,.0024,.0052,0,.0506,z,steel);
+    for(let z=-.39;z<-.35;z+=.0105)plate(.0222,.0024,.0052,0,.0506,z,steel);
+    tube(.0105,.27,0,.014,-.27,steel).name="barrel";
+    tube(.016,.016,0,.014,-.414,steel,root,20);
+    tube(.0195,.19,0,.014,-.516,dark,root,24).name="suppressor";
+    for(const z of [-.43,-.6])tube(.0201,.006,0,.014,z,steel,root,24);
+    tube(.0175,.004,0,.014,-.6125,edge,root,24);tube(.006,.003,0,.014,-.615,dark,root,10);
+    // Buffer tube, castle nut and collapsible stock.
+    tube(.0145,.21,0,.014,.2,steel,root,16);tube(.0175,.008,0,.014,.1,edge,root,8);
+    profile([[.165,.033],[.31,.033],[.318,.024],[.322,-.086],[.306,-.096],[.286,-.05],[.214,-.018],[.165,-.006]],.044,polymer).name="stock";
+    plate(.034,.0065,.1,0,.0325,.255,rubber).name='cheek riser';
+    for(const x of [-.0222,.0222])profile([[.2,.012],[.29,.012],[.302,-.06],[.286,-.068],[.268,-.04],[.205,-.012]],.0024,dark,root,x,.0008);
+    plate(.048,.124,.016,0,-.031,.33,rubber);
+    // Charging handle, forward assist, ejection port, brass deflector, bolt catch, selector, release.
+    plate(.044,.008,.013,0,.038,.0875,dark);
+    tube(.0055,.03,.0285,.026,.058,steel,root,10);
+    plate(.002,.018,.062,.0252,.022,-.02,dark);plate(.008,.012,.016,.028,.03,.05,steel);
+    plate(.003,.016,.012,-.0255,-.012,-.006,edge);
+    plate(.004,.008,.028,-.0265,.006,.068,edge);fastener(-.0265,.006,.054,.005);
+    fastener(.0262,-.024,-.012,.0055);
     profile([[.071,-.042],[.119,-.045],[.151,-.146],[.128,-.158],[.089,-.145],[.063,-.079]],.043,polymer);
-    magazine.position.set(0,-.06,-.01);profile([[-.053,.019],[.018,.015],[.02,-.134],[.007,-.155],[-.047,-.151],[-.055,-.112]],.039,dark,magazine);plate(.044,.012,.072,0,-.15,-.017,steel,magazine);
-    for(const x of [-.030,.030]){profile([[-.158,.031],[.072,.031],[.1,.017],[.092,-.014],[-.141,-.017]],.003,polymer,root,x,.0006);
-      for(let z=-.344;z<-.215;z+=.026)plate(.003,.012,.013,x,.007,z,dark);
-      plate(.003,.012,.06,x,.015,-.05,dark);
-      fastener(x,.006,.063);}
+    // 30-round STANAG-type magazine, slight forward curve at the bottom.
+    magazine.position.set(0,-.06,-.01);
+    profile([[-.071,.019],[-.004,.019],[-.004,-.062],[-.01,-.118],[-.019,-.164],[-.089,-.166],[-.084,-.118],[-.075,-.062]],.026,steel,magazine);
+    plate(.031,.009,.074,0,-.167,-.054,dark,magazine);
+    for(const x of [-.0132,.0132])plate(.0016,.09,.004,x,-.065,-.046,dark,magazine);
     triggerGuard(.033,-.069,.003);
   }else{
-    // Long automatic rifle: faceted upper, separate gas tube, slender barrel and swept magazine.
-    profile([[-.148,.042],[.107,.042],[.129,.018],[.118,-.047],[.058,-.056],[-.112,-.046],[-.157,-.021]],.064,steel).name="receiver";
-    profile([[-.347,.027],[-.161,.034],[-.149,-.021],[-.316,-.025],[-.348,-.008]],.048,polymer);
-    tube(.012,.243,0,.005,-.448,steel).name="barrel";tube(.007,.151,0,.029,-.388,dark);tube(.017,.042,0,.005,-.566,dark);tube(.011,.007,0,.005,-.591,edge);
-    tube(.018,.015,0,.005,-.337,steel);plate(.012,.027,.019,0,.027,-.46,steel);
-    profile([[.125,.025],[.272,.018],[.322,-.006],[.319,-.104],[.296,-.105],[.248,-.056],[.138,-.056]],.049,polymer).name="stock";
-    // The negative-space underside makes the stock read as a designed skeletal form.
-    profile([[.167,-.041],[.264,-.042],[.289,-.088],[.306,-.087],[.282,-.024],[.167,-.02]],.028,dark);
-    // 12.63: the stock is the nearest part to the eye at the hip, so it gets the
-    // most surface detail: a rubber cheek riser on top and recessed side panels
-    // break up what read as one flat slab in the lower-right corner.
-    plate(.034,.009,.118,0,.0255,.205,rubber).name='cheek riser';
-    for(const x of [-.0262,.0262])profile([[.152,.01],[.255,.006],[.296,-.012],[.296,-.082],[.274,-.083],[.24,-.047],[.158,-.045]],.0026,dark,root,x,.0008);
-    plate(.051,.005,.006,0,-.004,.149,edge);
-    plate(.054,.11,.019,0,-.044,.327,rubber);
+    // 13.11: AKM-pattern rifle. Stamped receiver with riveted trunnions and a ribbed dust
+    // cover, rear sight block at the front of the receiver, upper handguard over the gas tube,
+    // palm-swell lower handguard, angled gas block, front sight base with protective ears,
+    // cleaning rod, bayonet lug, slant compensator and a curved 30-round magazine.
+    profile([[-.152,.03],[-.142,.038],[.09,.038],[.104,.034],[.114,.022],[.118,-.006],[.116,-.05],[.032,-.05],[.024,-.036],[-.11,-.036],[-.142,-.03],[-.152,-.016]],.046,steel).name="receiver";
+    profile([[-.112,.036],[.09,.036],[.102,.041],[.098,.0495],[.084,.0525],[-.112,.0525]],.04,steel);
+    for(const x of [-.0105,.0105])plate(.005,.0018,.17,x,.0528,-.02,edge);
+    plate(.012,.006,.012,0,.044,.104,edge);
+    profile([[-.172,.026],[-.108,.026],[-.108,.04],[-.12,.056],[-.172,.056]],.032,dark);
+    profile([[-.172,.025],[-.334,.025],[-.336,.034],[-.326,.04],[-.18,.04],[-.172,.038]],.046,polymer);
+    for(const x of [-.0226,.0226])for(const z of [-.2,-.235])plate(.0012,.005,.014,x,.033,z,dark);
+    profile([[-.162,.026],[-.338,.026],[-.344,.012],[-.338,-.018],[-.31,-.025],[-.2,-.025],[-.17,-.021],[-.162,-.008]],.048,polymer);
+    for(const x of [-.0236,.0236])for(const y of [-.01,.006])plate(.0012,.004,.14,x,y,-.262,dark);
+    plate(.05,.072,.012,0,.0075,-.35,steel);
+    tube(.0075,.04,0,.03,-.374,dark,root,12);
+    profile([[-.39,.046],[-.42,.046],[-.42,.024],[-.412,-.008],[-.39,-.008]],.03,steel);
+    tube(.0115,.43,0,.005,-.37,steel).name="barrel";
+    tube(.003,.2,0,-.011,-.47,edge,root,8);
+    profile([[-.528,.02],[-.572,.02],[-.572,-.01],[-.562,-.02],[-.538,-.02],[-.528,-.008]],.026,steel);
+    profile([[-.538,.02],[-.562,.02],[-.558,.042],[-.542,.042]],.036,steel);
+    plate(.012,.008,.02,0,-.023,-.55,steel);
+    profile([[-.572,.0155],[-.598,.0155],[-.612,-.0055],[-.572,-.0055]],.021,dark);
+    // Fixed stock with drop at the heel and a steel buttplate.
+    profile([[.118,.026],[.2,.017],[.33,-.004],[.33,-.112],[.31,-.112],[.2,-.07],[.122,-.05]],.044,polymer).name="stock";
+    plate(.048,.11,.008,0,-.058,.334,steel);
+    plate(.046,.0016,.2,0,-.03,.225,dark);
     profile([[.067,-.046],[.112,-.047],[.144,-.147],[.119,-.16],[.081,-.15],[.055,-.08]],.042,polymer);
+    // Charging handle on the carrier and the long selector lever, both on the right.
+    plate(.012,.01,.014,.028,.024,-.09,edge);plate(.003,.008,.11,.0245,.018,.02,edge);
+    plate(.002,.016,.07,.0232,.022,-.04,dark);
+    for(const [y,z] of [[-.02,-.135],[-.02,-.12],[.0,-.135],[-.01,.1],[.012,.1],[-.03,.04],[-.03,.062]])fastener(-.0232,y,z,.0028);
+    plate(.012,.016,.006,0,-.058,.017,edge);
     magazine.position.set(0,-.06,-.01);
-    profile([[-.064,.02],[.009,.015],[.018,-.064],[.043,-.139],[.027,-.162],[-.034,-.157],[-.055,-.093]],.041,dark,magazine);
-    profile([[-.037,-.149],[.028,-.153],[.037,-.143],[.039,-.159],[.023,-.174],[-.038,-.168]],.045,steel,magazine);
-    for(const x of [-.034,.034]){profile([[-.131,.026],[.084,.026],[.096,.008],[.076,-.024],[-.128,-.024]],.003,dark,root,x,.0005);
-      plate(.002,.013,.08,x,.002,-.02,steel);
-      for(let z=-.307;z<-.19;z+=.027)plate(.003,.015,.014,x*.75,.01,z,dark);
-      fastener(x,.012,.081);
-      fastener(x,-.022,-.11);}
+    profile([[-.058,.024],[.012,.024],[.012,.0],[-.004,-.06],[-.03,-.12],[-.066,-.176],[-.076,-.19],[-.144,-.172],[-.138,-.158],[-.1,-.104],[-.074,-.046],[-.064,0]],.026,dark,magazine);
+    for(const x of [-.0132,.0132])profile([[-.05,-.02],[-.018,-.02],[-.04,-.1],[-.07,-.15],[-.11,-.15],[-.08,-.1]],.0016,steel,magazine,x,.0004);
+    profile([[-.076,-.186],[-.144,-.168],[-.148,-.176],[-.08,-.196]],.03,steel,magazine);
     triggerGuard(.028,-.069,.003);
   }
-  if(!sheriff){
-    // 12.46 controls on the visible (left) side and a rear charging handle, so
-    // the hip view reads as a working rifle: selector, magazine release,
-    // T-handle, a hand stop ahead of the support hand and a slotted muzzle.
-    plate(.004,.009,.032,-.0345,-.011,.07,edge);fastener(-.0345,-.011,.084,.0045);
-    // 13.09: on the narrower rifleB receiver the release sits on its side (it stood 1.5 mm off it).
-    fastener(phantom?-.0322:-.034,-.031,-.035,.0062);
-    plate(.052,.008,.012,0,.05,.121,edge);plate(.012,.007,.034,0,.049,.1,dark);
-    plate(.03,.02,.009,0,-.032,phantom?-.336:-.316,polymer);
-    if(!phantom)for(let i=0;i<3;i++)plate(.022,.004,.005,0,.023,-.552-i*.011,rubber);
-    plate(.026,.009,.34,0,.048,-.087,dark);
-    for(let z=-.225;z<.075;z+=.022)plate(.031,.003,.008,0,.055,z,steel);
-    // Open, narrow sight posts align with the real crosshair; no housing crosses the aim ray.
-    // 13.06 (M29): rifleB's front frame sits 15 mm further forward so its base clears the support index finger.
-    const front=phantom?-.345:-.33;
-    for(const z of [front,.092])for(const x of [-.035,.035])plate(.0038,.025,.009,x,.1435,z,dark,sights);
-    // 12.63: each post now stands on a leg down to the rail / receiver (they
-    // floated 8 cm above it). Legs stay at x = ±35 mm, clear of the aim line.
-    // 13.06 (M29): the legs reach the blades (they stopped 21 mm short, so the blades floated).
-    for(const z of [front,.092])for(const x of [-.035,.035])plate(.0042,.085,.008,x,.0885,z,dark,sights);
-    // Each frame stands on a base clamped to the body: the legs sit outside the narrow
-    // handguard (top 31 mm, rifleB 36 mm) and on the receiver edge, so without it they hung in the air.
-    // With its 3.2 mm bevel each base sinks about 0.3 mm into the surface below it.
-    plate(.078,phantom?.0071:.0123,.012,0,phantom?.04245:.03985,front,dark,sights).name='sight base';
-    plate(.078,.001,.012,0,.0486,.092,dark,sights).name='sight base';
-    for(const x of [-.035,.035])plate(.004,.003,.009,x,.157,front,edge,sights);
-    plate(.066,.003,.009,0,.112,front,dark,sights);plate(.066,.003,.009,0,.112,.092,dark,sights);
+  // 13.11: sights are placed by their beveled outlines (a plate's bevel adds up to 3.2 mm
+  // above its nominal top). The ADS ray grid reaches 0.024 rad off centre plus the kick pitch,
+  // so the front post tip sits about 1.6 degrees under the sight line, the shooter's
+  // centre hold, and nothing crosses the centred target.
+  if(phantom){
+    // Flip-up ghost-ring rear on the rail and a winged post front sight on the front rail section.
+    plate(.058,.005,.02,0,.057,.06,dark,sights).name='sight base';
+    for(const x of [-.0285,.0285])plate(.005,.0418,.008,x,.0831,.06,dark,sights);
+    const ring=mesh(new T.TorusGeometry(.0285,.0025,8,28),dark,sights);ring.position.set(0,PHANTOM_SIGHT,.06);
+    plate(.042,.005,.018,0,.057,-.37,dark,sights).name='sight base';
+    plate(.0034,.0092,.004,0,.0668,-.37,dark,sights);
+    for(const x of [-.017,.017])plate(.006,.0318,.01,x,.0781,-.37,dark,sights);
+  }else if(!sheriff){
+    // Rear tangent leaf (U notch between tall ears) on the sight block; front post between protective ears.
+    plate(.0106,.0116,.006,0,.0638,-.135,dark,sights);
+    for(const x of [-.0125,.0125])plate(.011,.028,.006,x,.072,-.135,dark,sights);
+    plate(.024,.004,.008,0,.06,-.1225,edge,sights);
+    plate(.0035,.012,.004,0,.052,-.55,dark,sights);
+    for(const x of [-.0145,.0145])plate(.005,.035,.012,x,.0635,-.55,dark,sights);
+    plate(.014,.002,.008,0,.0475,-.55,edge,sights);
   }
   const arms=createArms(root,id as 'rifleA'|'rifleB'|'sheriff',geometry,material,surfaces);
-  const flash=material(new T.MeshBasicMaterial({color:0xffddb1,transparent:true,opacity:.68,depthWrite:false}));
-  const muzzle=mesh(new T.ConeGeometry(.019,sheriff?.065:.085,6),flash);
-  muzzle.rotation.x=-Math.PI/2;
-  muzzle.position.set(0,sheriff?.031:phantom?.014:.005,sheriff?-.326:phantom?-.637:-.624);
-  muzzle.visible=false;
+  // 13.11: revolver flash with cylinder-gap jets, the suppressor's faint glow, the AK slant
+  // compensator's flash thrown up and to the right. Placed at the front of each muzzle.
+  const effectSpec:MuzzleEffectSpec=sheriff?{device:'revolver',caliber:'magnum',hotRadius:.0145,hotLength:.06,cylinderGap:.2925}
+    :phantom?{device:'suppressor',caliber:'rifle',hotRadius:.0195,hotLength:.19}:{device:'slant',caliber:'rifle',hotRadius:.0115,hotLength:.06};
+  const effect=createMuzzleEffect(effectSpec,geometry,material),muzzle=effect.mesh;root.add(muzzle);
+  muzzle.position.set(0,sheriff?.031:phantom?.014:.005,sheriff?-.306:phantom?-.615:-.612);
   // Batch static details within their existing articulated parent. Local-space
   // transforms keep magazines, sights, cylinder and hammer independently animated.
   // Named major forms stay inspectable; skinned arms and muzzle stay separate.
@@ -190,6 +226,6 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
       for(const part of list){parent.remove(part);part.geometry.dispose();}
     }
   }
-  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},dispose(){arms.dispose();
+  return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},dispose(){arms.dispose();
     if(!surfaceLibrary)surfaces.dispose();}};
 }

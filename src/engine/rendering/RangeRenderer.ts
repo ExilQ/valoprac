@@ -26,7 +26,7 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {magazineRest,poseViewmodel,viewmodelVerticalFov} from './viewmodel';
+import {poseMagazine,poseViewmodel,viewmodelVerticalFov} from './viewmodel';
 import {reloadFrame,reloadRounds} from './reloadMotion';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
@@ -39,6 +39,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
+import {MUZZLE_HEAT_WEIGHT,MuzzleHeat} from './MuzzleEffects';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -71,6 +72,15 @@ export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gp
 export const SHADOW_PROXY_LAYER=7;
 /** 12.39: the sun's shadow map is redrawn only when a caster moved, at most this often. */
 export const SHADOW_REFRESH_HZ=60;
+/** 13.11: a magazine's front lip (front-top corner, in its own [y, z]): what an AK magazine rocks
+ * about. Measured once from its parts at rest and kept on the group. */
+function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
+  const kept=magazine.userData.lip as [number,number]|undefined;if(kept)return kept;
+  const box=new THREE.Box3(),part=new THREE.Box3();
+  for(const child of magazine.children)if(child instanceof THREE.Mesh){child.geometry.computeBoundingBox();child.updateMatrix();
+    box.union(part.copy(child.geometry.boundingBox!).applyMatrix4(child.matrix));}
+  const lip:[number,number]=box.isEmpty()?[0,0]:[box.max.y,box.min.z];magazine.userData.lip=lip;return lip;
+}
 export class RangeRenderer {
   private localizedSigns:(()=>void)[]=[];
   private unsubscribeLocale:(()=>void)|undefined;
@@ -110,6 +120,8 @@ export class RangeRenderer {
   /** 12.53 VALORANT-style travelling tracers (one instanced draw call). */
   private readonly tracerField=new TracerField();private readonly tracerOrigin=new THREE.Vector3();
   /** 12.53 spray recoil animation of the first-person weapon. */
+  /** 13.11: barrel heat per gun and the last shot whose flash has been drawn. */
+  private readonly muzzleHeat=new MuzzleHeat();private readonly flashDrawn=new Map<string,number>();
   private readonly viewRecoil=new ViewmodelRecoil();private weapon=new THREE.Group();
   private effectNormal=new THREE.Vector3();private effectForward=new THREE.Vector3(0,0,1);
   private debrisGeometries={} as Record<keyof typeof SURFACE_PARTICLE_PROFILES,THREE.BufferGeometry>;
@@ -1134,18 +1146,25 @@ export class RangeRenderer {
         // 13.06: the magazine drops from where its model seats it; a fixed
         // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
         // and pistol baseplates 6 cm below the grip.
-        v.magazine.position.y=magazineRest(v.magazine)-rf.magazine;v.magazine.visible=rf.magazineShown;
+        poseMagazine(v.magazine,rf.magazine,rf.magazineTilt,rf.magazineZ,magazineLip(v.magazine));v.magazine.visible=rf.magazineShown;
         v.cylinder.position.x=-rf.cylinder*0.09;
         v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+rf.spin;
         v.hammer.rotation.x=-this.gunSlide*0.45;
-        v.sights.visible=id==='operator'||this.adsBlend>.1;
+        // 13.11: the original rifles carry real low iron sights, shown at the hip too.
+        v.sights.visible=id==='operator'||id==='rifleA'||id==='rifleB'||this.adsBlend>.1;
         const draw=drawPose(drawStyle(id),1-equip);
         v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
         v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
-        v.muzzle.scale.setScalar(1-this.adsBlend*.5);
-        v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
-        v.muzzle.rotation.z=w.magazineShot*1.7;
+        // 13.11: flash phases, smoke and heat glow run on the time since the shot (any frame rate);
+        // the first frame after a shot always shows the flash, and a cold suppressor flashes brighter.
+        const effect=v.muzzleEffect;
+        if(effect){const heat=this.muzzleHeat.update(id,s.time,w.lastShot,w.magazineShot,MUZZLE_HEAT_WEIGHT[effect.spec.caliber]),age=s.time-w.lastShot,
+          firstFrame=this.flashDrawn.get(id)!==w.lastShot&&age<.25;this.flashDrawn.set(id,w.lastShot);
+          effect.update({age,firstFrame,ads:this.adsBlend,time:s.time,heat:heat.heat,coldShot:heat.restBefore>1.5,seed:(w.magazineShot*.618034)%1,
+            enabled:this.settings.effectsQuality!=='low'});
+          if(v.muzzle.visible)this.invalidate();}
+        else v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
         v.animate?.(s.time,m.speed,rf.support,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';
         this.knife.root.visible=knife;
