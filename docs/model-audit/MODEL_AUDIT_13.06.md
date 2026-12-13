@@ -812,3 +812,22 @@ hand closed at rest).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
+
+## M42 — Karambit model, knife hand and attack motion (13.11)
+- Checked: CPU renders of the karambit, the six knife hands and every slash and stab at 2 ms steps; tip speed over
+  each attack; hand depth and gap against each handle.
+- Found: the karambit was a straight tube with a 130 mm blade; the palm read as a flat paddle and the thumb as a peg;
+  attacks jumped to the wind-up on the press frame and the blade stopped on the crosshair (smoothstep keys).
+- Fixed: crescent karambit (KarambitGeometry.ts) with a concave honed edge, guard, finger grooves and pins; rounder
+  20/28-sided hand lofts, a bowed thumb and per-vertex fitting of the fingers; attacks start from rest and run on
+  monotone cubic keys, fastest around contact; karambit rip slashes and puncture-and-rip stab. Hand fitting rays now
+  test 1 mm z slabs of the handle (0.4 s to build the knife view, was 1.3 s).
+- Result: contact speed is at least a quarter of the peak (it was 0); peak 8-12 m/s, as a real slash (Li 2024).
+- Test: knife-karambit-motion-1311. Sources: docs/KNIFE_MOTION_13.11.md.
+
+## Open (after M42)
+- Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.

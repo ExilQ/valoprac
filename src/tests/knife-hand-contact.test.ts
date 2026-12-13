@@ -49,7 +49,7 @@ describe('13.06 knife hand contact',()=>{
   const turn=path.slice(1).reduce((s,p,i)=>{const a=Math.atan2(p.y,p.x)-Math.atan2(path[i].y,path[i].x);return s+Math.atan2(Math.sin(a),Math.cos(a));},0);
   expect(-turn).toBeGreaterThan(200*Math.PI/180);expect(-turn).toBeLessThan(260*Math.PI/180);
   // The tube ends in a dome, not a cut: the last ring is far smaller than the finger.
-  const p=finger.geometry.attributes.position as T.BufferAttribute,n=12,last=p.count-n,centre=new T.Vector3();
+  const p=finger.geometry.attributes.position as T.BufferAttribute,n=finger.userData.segments as number,last=p.count-n,centre=new T.Vector3();
   for(let j=0;j<n;j++)centre.add(new T.Vector3().fromBufferAttribute(p,last+j));centre.multiplyScalar(1/n);
   expect(new T.Vector3().fromBufferAttribute(p,last).distanceTo(centre)).toBeLessThan(.0015);
  });

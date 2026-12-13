@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import * as T from 'three';
-import {createKnifeView,KNIFE_CONTACT_PHASE,KNIFE_GRIPS,KNIFE_GRIP_POSES,KNIFE_SWING_SECONDS,nextKnifeCombo,type KnifeAttackPose} from '../engine/rendering/KnifeView';
+import {createKnifeView,KNIFE_CONTACT_PHASE,KNIFE_GRIPS,KNIFE_GRIP_POSES,KNIFE_SWING_SECONDS,KNIFE_WINDUP_PHASE,nextKnifeCombo,type KnifeAttackPose} from '../engine/rendering/KnifeView';
 import {VIEWMODEL_HFOV,poseViewmodel} from '../engine/rendering/viewmodel';
 import {KNIFE_ATTACKS} from '../config/weapons';
 import type {KnifeSkinId} from '../engine/types';
@@ -45,11 +45,13 @@ describe('12.33 aiming the knife',()=>{
   expect(KNIFE_SWING_SECONDS.slash).toBeLessThanOrEqual(KNIFE_ATTACKS.slash.recovery);expect(KNIFE_SWING_SECONDS.stab).toBeLessThanOrEqual(KNIFE_ATTACKS.stab.recovery);
  });
  it('sweeps every slash from right to left through the crosshair, in three directions',()=>{
+  // 13.11: phase 0 is the rest pose (no jump on the press); the swing is measured from its wind-up.
+  const W=KNIFE_WINDUP_PHASE.slash;
   for(const skin of SKINS)for(const combo of [0,1,2]){
-   const before=tip(skin,{kind:'slash',phase:0,combo}),after=tip(skin,{kind:'slash',phase:.3,combo});
+   const before=tip(skin,{kind:'slash',phase:W,combo}),after=tip(skin,{kind:'slash',phase:.3,combo});
    expect(before.x,`${skin} ${combo}`).toBeGreaterThan(.15);expect(after.x,`${skin} ${combo}`).toBeLessThan(-.15);
   }
-  const slope=(skin:KnifeSkinId,combo:number)=>{const a=tip(skin,{kind:'slash',phase:0,combo}),b=tip(skin,{kind:'slash',phase:.3,combo});return (b.y-a.y)/(a.x-b.x);};
+  const slope=(skin:KnifeSkinId,combo:number)=>{const a=tip(skin,{kind:'slash',phase:W,combo}),b=tip(skin,{kind:'slash',phase:.3,combo});return (b.y-a.y)/(a.x-b.x);};
   // Forward grips: down-left, rising, flat. Reverse grips: flat, down-left, rising.
   expect(slope('field',0)).toBeLessThan(-.5);expect(slope('field',1)).toBeGreaterThan(.5);expect(Math.abs(slope('field',2))).toBeLessThan(.25);
   expect(Math.abs(slope('kunai',0))).toBeLessThan(.25);expect(slope('kunai',1)).toBeLessThan(-.5);expect(slope('kunai',2)).toBeGreaterThan(.5);
