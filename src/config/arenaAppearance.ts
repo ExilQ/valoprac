@@ -1,6 +1,7 @@
 import {MAP_COURSES} from './mapCourses';
 import {SURFACES} from './surfaces';
 import type { VisualMaterialId } from './materials';
+import {hexToOklch,loadArenaTone,oklchToHex,toneColor,type ArenaTone} from './arenaTone';
 
 export interface ArenaPalette {
  wall:number;
@@ -48,8 +49,50 @@ for(const course of MAP_COURSES){
  const floorFamily=SURFACES[course.floor].visualMaterialId;
  maps[course.id]={...base,wall,skirt,coverPanel:skirt,accent,wallFamily:SURFACES[course.wall].visualMaterialId,floorFamily:floorFamily==='steel'||floorFamily==='brushed-metal'?'painted-metal':floorFamily};
 }
-export function arenaPalette(map:string,theme?:BayTheme) {
+function vividPalette(map:string,theme?:BayTheme) {
  return theme&&map==='complex'?BAY_APPEARANCE[theme]:Object.hasOwn(maps,map)?maps[map]:utility;
+}
+
+/**
+ * 13.11 comfort tone: OKLab lightness band and chroma cap per palette role.
+ * Before, walls sat at L .82–.95 next to a dark, saturated lower band and
+ * cover (L .35–.55), so every corridor carried hard light/dark stripes right
+ * where targets stand, and warm maps used near-orange walls behind the bots'
+ * orange trim. Walls now stay light (the bots read by value against them),
+ * the band and cover sit closer to the wall, and no surface is louder than
+ * the target trim or the enemy highlight. Bands are guarded by
+ * arena-comfort-1311.test.ts.
+ */
+type ColorRole=Exclude<keyof ArenaPalette,'wallFamily'|'floorFamily'>;
+export const COMFORT_BANDS:Readonly<Record<ColorRole,{lightness:readonly [number,number];chroma:number}>>={
+ wall:{lightness:[.78,.85],chroma:.035},
+ floor:{lightness:[.68,.75],chroma:.03},
+ cover:{lightness:[.62,.68],chroma:.04},
+ coverPanel:{lightness:[.68,.74],chroma:.045},
+ skirt:{lightness:[.64,.7],chroma:.045},
+ trim:{lightness:[.44,.5],chroma:.03},
+ accent:{lightness:[.7,.76],chroma:.09},
+};
+const ROLES=Object.keys(COMFORT_BANDS) as ColorRole[];
+const allPalettes=()=>[...Object.values(maps),...Object.values(BAY_APPEARANCE)];
+let sources:Record<ColorRole,[number,number]>|null=null;
+/** Lightness each role spans across every map, so the band keeps map-to-map order. */
+function sourceRanges(){
+ if(!sources){sources={} as Record<ColorRole,[number,number]>;
+  for(const role of ROLES){const values=allPalettes().map(palette=>hexToOklch(palette[role]).l);sources[role]=[Math.min(...values),Math.max(...values)];}}
+ return sources;
+}
+const comfortCache=new WeakMap<ArenaPalette,ArenaPalette>();
+export function comfortPalette(palette:ArenaPalette):ArenaPalette {
+ let toned=comfortCache.get(palette);
+ if(!toned){const range=sourceRanges();toned={...palette};
+  for(const role of ROLES)toned[role]=toneColor(palette[role],range[role],COMFORT_BANDS[role].lightness,COMFORT_BANDS[role].chroma);
+  comfortCache.set(palette,toned);}
+ return toned;
+}
+export function arenaPalette(map:string,theme?:BayTheme,tone:ArenaTone=loadArenaTone()) {
+ const palette=vividPalette(map,theme);
+ return tone==='comfort'?comfortPalette(palette):palette;
 }
 
 /**
@@ -103,8 +146,26 @@ export const LIGHT_MOODS:Readonly<Record<string,Partial<ArenaLight>>>={
  // Italian plaza: warm stone bounce.
  ascent:{zenith:0x4a8ad0,horizon:0xe3ddd0,ground:0x8e8072},
 };
-export function arenaLight(map:string):ArenaLight {
+export function arenaLight(map:string,tone:ArenaTone=loadArenaTone()):ArenaLight {
  const style=MAP_COURSES.find(course=>course.id===map)?.style;
  const warm=['long','site','tower'].includes(map)||style==='courtyard'||style==='urban';
- return {...(warm?BASE_LIGHT.warm:BASE_LIGHT.cool),...(Object.hasOwn(LIGHT_MOODS,map)?LIGHT_MOODS[map]:{})};
+ const light={...(warm?BASE_LIGHT.warm:BASE_LIGHT.cool),...(Object.hasOwn(LIGHT_MOODS,map)?LIGHT_MOODS[map]:{})};
+ return tone==='comfort'?comfortLight(light):light;
+}
+/**
+ * 13.11 comfort sky and key light: a less saturated zenith, a horizon (also the
+ * fog and clear colour) below paper white, and a slightly softer sun with more
+ * sky fill, so cast shadows draw lower-contrast diagonals across the walls.
+ * Total light on a sunlit wall stays within a few percent; the sun disc and
+ * the sun's direction are unchanged.
+ */
+export const COMFORT_LIGHT={skyChroma:.65,horizonLightness:.86,sunScale:.94,minSun:3.1,ambientScale:1.2} as const;
+export function comfortLight(light:ArenaLight):ArenaLight {
+ const zenith=hexToOklch(light.zenith),horizon=hexToOklch(light.horizon),{skyChroma}=COMFORT_LIGHT;
+ return {...light,
+  zenith:oklchToHex({...zenith,c:zenith.c*skyChroma}),
+  horizon:oklchToHex({l:Math.min(horizon.l,COMFORT_LIGHT.horizonLightness),c:horizon.c*skyChroma,h:horizon.h}),
+  // 12.57 guard rail: the sun never drops below 3.1, so form stays readable.
+  sunIntensity:Math.max(COMFORT_LIGHT.minSun,light.sunIntensity*COMFORT_LIGHT.sunScale),ambientIntensity:light.ambientIntensity*COMFORT_LIGHT.ambientScale,
+ };
 }
