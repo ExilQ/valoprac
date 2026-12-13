@@ -24,6 +24,8 @@ At full running takeoff, the solver retains its existing continuous heading resp
 
 The fitted gain is 0.12 per second of running speed at maximum alignment. It approximates the public ratio under three synthetic left-right camera sweeps. Their world-space diagonal intent centers at 5°, 8°, and 10° to either side of the route, with 16°, 18°, and 20° sweeps. The public route has no input recording, so these schedules are explicit assumptions. A fast, unscoped running takeoff can reach a modeled ceiling of 1.10 times weapon run speed. Walking, crouching, ADS, slow starts, and drops do not qualify for the added acceleration. Tightly chained jumps preserve existing momentum within the speed cap.
 
+Under `air-control-v15` the air solver follows Unreal's falling movement and keeps speed through a turn (docs/movement/AIR_CONTROL_V15.md). The same sweeps then refit the gain to 0.27, for a mean pace of 1.0672. Recordings under `arsenal-v14` and earlier keep 0.12.
+
 ## Reproduction
 
 `pnpm exec vitest run src/tests/bunny-hop-calibration.test.ts` runs the real Movement integration on a flat route, compares 12.18 with 12.19, and prints apex, flight time, peak speed, and normalized travel pace. Rendering cadence, collision, input buffering, and replay compatibility remain covered by the existing automated suite.

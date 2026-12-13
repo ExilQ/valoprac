@@ -5,7 +5,7 @@ import {ReplayPlayer} from '../engine/replay/playback';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {FIXED_DT as dt} from '../engine/simulation/FixedClock';
 import {Simulation} from '../engine/simulation/Simulation';
-import {CURRENT_SIMULATION_RULES,AIR_STEERING_SIMULATION_RULES,MATERIALS_SIMULATION_RULES,type SimulationRulesId} from '../engine/simulation/rules';
+import {CURRENT_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,AIR_STEERING_SIMULATION_RULES,MATERIALS_SIMULATION_RULES,type SimulationRulesId} from '../engine/simulation/rules';
 import {emptyInput,type InputState} from '../engine/types';
 
 function flight(rules:SimulationRulesId, side:number, turnDegrees:number){
@@ -44,25 +44,24 @@ describe('VALORANT air steering',()=>{
   expect(neutral.heading).toBe(0);
  });
  it('rebuilds a chain of alternating hops and round-trips playback under both rule versions',async()=>{
-  for(const rules of [MATERIALS_SIMULATION_RULES,AIR_STEERING_SIMULATION_RULES,CURRENT_SIMULATION_RULES]){
+  for(const rules of [MATERIALS_SIMULATION_RULES,AIR_STEERING_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES]){
    const simulation=new Simulation('free','rifleA',{...DEFAULT_SETTINGS,targetCount:1}, {},rules);
    const recorder=new ReplayRecorder(simulation);
    simulation.running=true;
    for(let i=0;i<35;i++)simulation.step(dt,{...emptyInput(),forward:1});
    const heading=()=>Math.atan2(simulation.movement.velocity.x,-simulation.movement.velocity.z);
    for(const side of [1,-1,1]){
-    const takeoffHeading=heading();
+    let last=heading(),turn=0;
     simulation.step(dt,{...emptyInput(),jump:true,jumpPresses:1});
     expect(simulation.movement.grounded).toBe(false);
     for(let n=0;n<100&&!simulation.movement.grounded;n++){
      simulation.look(side*28,0);
      simulation.step(dt,{...emptyInput(),strafe:side,movementYaw:simulation.yaw});
+     // Unwrapped: air-control-v15 can follow the camera past 180 degrees.
+     const now=heading(),delta=now-last;turn+=Math.atan2(Math.sin(delta),Math.cos(delta));last=now;
     }
     expect(simulation.movement.grounded).toBe(true);
-    if(rules===CURRENT_SIMULATION_RULES){
-     const turn=heading()-takeoffHeading;
-     expect(side*Math.atan2(Math.sin(turn),Math.cos(turn))).toBeGreaterThan(Math.PI/6);
-    }
+    if(rules===CURRENT_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES)expect(side*turn).toBeGreaterThan(Math.PI/6);
    }
    const hops=simulation.movement.hopSnapshot();
    expect(hops.jumps).toBe(3);expect(hops.chainedJumps).toBe(2);
