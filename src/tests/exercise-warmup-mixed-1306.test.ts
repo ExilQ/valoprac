@@ -5,6 +5,8 @@ import {emptyInput} from '../engine/types';
 import {DEFAULT_WARMUP_OPTIONS,validateExerciseOptions,type WarmupOptions} from '../training/exercises/types';
 import {exerciseBestKey} from '../training/exercises/personalBest';
 import {simulationChecksum} from '../engine/replay/integrity';
+import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {CLEARING_FIELD_GEOMETRY} from '../engine/targets/characterProfile';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {ReplayPlayer} from '../engine/replay/playback';
 import {MOTION_LABELS,exerciseOptions} from '../ui/ExerciseTraining';
@@ -27,7 +29,9 @@ function kinds(exercise:WarmupOptions,seed:number,fire=false){
   else if(on){on=false;out.push(kind());}}
  return{kinds:out,simulation:s};
 }
-const run=(exercise:WarmupOptions)=>{const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise});s.running=true;
+// Pinned on the field-agent-8 body (the checksum records the body version; exercises do not use the duel push).
+const run=(exercise:WarmupOptions)=>{const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise},CURRENT_SIMULATION_RULES,CLEARING_FIELD_GEOMETRY);
+ s.running=true;
  for(let k=0;k<7200;k++)s.step(DT,{...emptyInput(),fire:k%30<2});return simulationChecksum(s);};
 describe('13.09 warm-up mixed crossings',()=>{
  it('validates the motion and lists it in the setup',()=>{
@@ -49,12 +53,11 @@ describe('13.09 warm-up mixed crossings',()=>{
   const {kinds:k}=kinds({...DEFAULT_WARMUP_OPTIONS,motion:'mixed'},9,true);expect(k.length).toBeGreaterThan(10);
  });
  it('the other motions keep their checksums and the mix has its own personal best',()=>{
-  // Taken on the code before the mixed motion (60 s, firing every quarter second). 13.10: retaken for the
-  // field-agent-9 body version, which the checksum names, and again for its footwork (the legs, which can be hit, step differently).
-  expect(run(DEFAULT_WARMUP_OPTIONS)).toBe('9b3b761097c33dd0');
-  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'stop'})).toBe('ec64d5a72df8f959');
-  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'reverse'})).toBe('dbacb2216b9e56d7');
-  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'chain'})).toBe('9c67e0bca13858ba');
+  // Taken on the code before the mixed motion (60 s, firing every quarter second), on the field-agent-8 body (run).
+  expect(run(DEFAULT_WARMUP_OPTIONS)).toBe('6562f656a462ca3c');
+  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'stop'})).toBe('81cc0648e502873e');
+  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'reverse'})).toBe('7a8fd39194b7a49f');
+  expect(run({...DEFAULT_WARMUP_OPTIONS,motion:'chain'})).toBe('c86e60b00b5ea78a');
   const key=(exercise:WarmupOptions)=>exerciseBestKey({weapon:'rifleA',settings:DEFAULT_SETTINGS,sessionOptions:{exercise}});
   for(const motion of ['stop','reverse','chain'] as const)
    expect(key({...DEFAULT_WARMUP_OPTIONS,motion:'mixed'})).not.toBe(key({...DEFAULT_WARMUP_OPTIONS,motion}));

@@ -8,7 +8,7 @@ import {parsePeerMessage} from '../versus/protocol';
 
 // 13.10: enemies (training bots and the 1v1 opponent) used to skate. Planted feet slid at 77% of a
 // strafe's speed and 85% of a diagonal's, a crouched side step sank into the floor, turning on the spot
-// spun both feet in place and a jumping opponent ran in the air. field-agent-9 rebuilds the footwork.
+// spun both feet in place and a jumping opponent ran in the air. field-agent-10 rebuilds the footwork.
 const dt=1/128;
 const soles=(t:Target)=>[t.leftKnee,t.rightKnee].map(k=>new Vector3(0,-GAIT.shin,0).applyMatrix4(k.matrixWorld));
 function make(geometry:CharacterGeometryVersion){const t=new Target(0,'stationary',new SeededRandom(1),geometry);t.lookYaw=0;t.spawn(0,0,0);return t;}
@@ -33,7 +33,7 @@ function spin(angle:number,geometry:CharacterGeometryVersion=FIELD_CHARACTER_GEO
   return {slide,lift,twist:Math.abs((t.legYaw??0)-t.bodyYaw)};
 }
 
-describe('enemy footwork (field-agent-9)',()=>{
+describe('enemy footwork (field-agent-10)',()=>{
   it('keeps planted feet planted in every direction, standing and crouched',()=>{
     for(const [vx,vz,crouch] of [[0,5.4,0],[0,-5.4,0],[5.4,0,0],[2.6,0,0],[3.8,3.8,0],[1.8,1.8,0],[0,1.9,1],[1.9,0,1],[1.3,1.3,1],[0,1.9,.5]]){
       const {ratio,low}=skate(vx,vz,crouch);

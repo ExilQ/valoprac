@@ -60,10 +60,10 @@ export class Target {
    * and where it wants to face (the player, or a bot's aim). The body turns
    * at most BODY_TURN_RATE. Omitted from the replay checksum like the gait. */
   bodyYaw=0;lookYaw:number|null=null;
-  /** 13.10 (field-agent-9): where the hips face (radians, world) and whether a standing body is
+  /** 13.10 (field-agent-10): where the hips face (radians, world) and whether a standing body is
    * stepping round to its shoulders (and how far into that step, eased in and out). Set only for that body; omitted from the checksum like the gait. */
   declare legYaw?:number;declare legTurning?:boolean;declare legMarch?:number;declare legSpin?:number;declare legLeft?:number;
-  /** field-agent-9: off the ground (a 1v1 opponent's jump) and how far the legs have tucked (0-1). */
+  /** field-agent-10: off the ground (a 1v1 opponent's jump) and how far the legs have tucked (0-1). */
   declare airborne?:boolean;declare legAir?:number;
   constructor(public id:number,public behavior:Behavior,public rng:SeededRandom,readonly characterGeometry:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY){
     const tailored=usesTailoredRig(characterGeometry);
@@ -199,7 +199,7 @@ export class Target {
     const g=gaitPose(this.gaitPhase,vx,vz,this.crouch,stance,march,twist,spin);
     if(usesBodyFacing(this.characterGeometry))this.root.rotation.y=this.bodyYaw;
     this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
-    // field-agent-9: the stance already lowers the hips by the crouch and sits them back, and the
+    // field-agent-10: the stance already lowers the hips by the crouch and sits them back, and the
     // hips turn `twist` from the shoulders about the body's centre.
     if(stance){this.upper.position.z=g.upperShift;const c=Math.cos(twist),s=Math.sin(twist);
       for(const hip of [this.leftHip,this.rightHip]){const x=hip===this.leftHip?-FOOTWORK.hipX:FOOTWORK.hipX;
@@ -219,7 +219,7 @@ export class Target {
     if(finalize)this.root.updateMatrixWorld(true);
   }
   /**
-   * field-agent-9 hips. Moving, they turn toward a diagonal (travelTwist). Standing, they stay where
+   * field-agent-10 hips. Moving, they turn toward a diagonal (travelTwist). Standing, they stay where
    * they are while the shoulders turn up to FOOTWORK.idleTwist, then step round to face them a whole
    * step at a time (a turn of 2 turnStep x half a cycle starts and ends with both feet under the hips,
    * so no foot slides). Returns the hips' turn from the shoulders, how much the legs step in place

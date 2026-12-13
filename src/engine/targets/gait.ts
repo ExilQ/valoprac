@@ -31,7 +31,7 @@ export const GAIT={
 const LEG=GAIT.thigh+GAIT.shin;
 
 /**
- * 13.10 (field-agent-9) crouch stance at full crouch. The hips sink `drop` and sit
+ * 13.10 (field-agent-10) crouch stance at full crouch. The hips sink `drop` and sit
  * `back` behind the feet, the torso leans `lean` forward about the hip line
  * (`pivot` above the ground in the upper body's frame), the feet stand `stagger`
  * apart front to back and `wide` further out, crouched steps are `stride`
@@ -40,7 +40,7 @@ const LEG=GAIT.thigh+GAIT.shin;
 export const CROUCH_STANCE={drop:.4,back:.14,lean:.26,pivot:.82,stagger:.05,wide:.035,stride:.3,lift:.55,arms:.7} as const;
 
 /**
- * 13.10 (field-agent-9) footwork. Measured on the older gait, the planted foot slid along
+ * 13.10 (field-agent-10) footwork. Measured on the older gait, the planted foot slid along
  * the floor at 77% of the body's speed strafing and 85% on diagonals (12% running forward),
  * because a sideways foot could only reach 0.1 m either side of its hip; and a body turning
  * on the spot spun its feet on the floor. Now:
@@ -61,7 +61,7 @@ export const FOOTWORK={runDuty:.34,strafeCycle:1.3,shuffleOut:.38,shuffleIn:.07,
   hipX:.13*.86} as const;
 /** Share of the cycle a foot is planted at `speed` (half at a walk, `runDuty` at a full run). */
 export function footDuty(speed:number){return .5-(.5-FOOTWORK.runDuty)*simPow(Math.min(1,Math.max(0,speed)/GAIT.runSpeed),1.5);}
-/** field-agent-9 cycle length (m): as gaitCycle with quicker sideways steps, and shorter crouched steps. */
+/** field-agent-10 cycle length (m): as gaitCycle with quicker sideways steps, and shorter crouched steps. */
 export function footworkCycle(speed:number,lateral=0,crouch=0){
   const full=GAIT.runCycle+(FOOTWORK.strafeCycle-GAIT.runCycle)*lateral*lateral;
   return (GAIT.minCycle+(full-GAIT.minCycle)*simPow(Math.min(1,Math.max(0,speed)/GAIT.runSpeed),.8))*(1-CROUCH_STANCE.stride*crouchStance(crouch));
@@ -108,7 +108,7 @@ function plant(along:number,height:number,ux:number,uz:number,ahead=0,out=0,reac
   // side-stepping foot may glide a little instead. `ahead` and `out` move the
   // foot forward of and out from under its hip (crouch stance, side shuffle).
   const lateral=clamp(along*ux,-reach,reach)+out,sagittal=along*uz+ahead;
-  // field-agent-9 (`exact`) tilts the leg so the sole lands `lateral` out at any hip height; the older
+  // field-agent-10 (`exact`) tilts the leg so the sole lands `lateral` out at any hip height; the older
   // angle is right only with the leg nearly straight, so a crouched foot fell short sideways.
   const z=exact?Math.atan2(lateral,height):Math.asin(clamp(lateral/LEG,-.9,.9));
   const h=height/Math.cos(z),d=Math.min(LEG-1e-6,Math.hypot(sagittal,h));
@@ -127,7 +127,7 @@ function leg(p:number,stride:number,height:number,ux:number,uz:number,amount:num
 }
 
 /**
- * `stance` (field-agent-9) makes the crouch part of the leg solve: the hips sink
+ * `stance` (field-agent-10) makes the crouch part of the leg solve: the hips sink
  * and the planted foot still lands on the ground, standing or crouch-walking.
  * Without it (up to field-agent-8) fixed hip and knee angles are added on top.
  */
@@ -157,7 +157,7 @@ export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=f
 }
 
 /**
- * One field-agent-9 leg at cycle fraction `p`: planted for `duty`, then the foot travels to its next
+ * One field-agent-10 leg at cycle fraction `p`: planted for `duty`, then the foot travels to its next
  * landing along a lifted arc, solved for position (so it never dips into the floor).
  */
 function footworkLeg(p:number,stride:number,height:number,ux:number,uz:number,lift:number,ahead:number,out:number,duty:number,reach:number,
@@ -169,7 +169,7 @@ function footworkLeg(p:number,stride:number,height:number,ux:number,uz:number,li
   return plant(stride*k,height-lift*arc,ux,uz,ahead-x*sa,x*ca-hipX,reach,true);
 }
 /**
- * field-agent-9 legs in the air (a jump or a drop): the leading foot tucks up and ahead and the
+ * field-agent-10 legs in the air (a jump or a drop): the leading foot tucks up and ahead and the
  * other trails a little lower, so an airborne body no longer runs on the spot. Heights are below
  * the hips (`hipY` above the soles when standing).
  */

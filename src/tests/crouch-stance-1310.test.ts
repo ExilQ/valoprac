@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import * as T from 'three';
 import {Target} from '../engine/targets/Target';
 import {SeededRandom} from '../engine/simulation/random';
-import {CLEARING_PEEK_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,usesCrouchStance,usesClearingPeek,usesWeaponHold,
+import {CLEARING_PEEK_FIELD_GEOMETRY,CLEARING_PUSH_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,usesCrouchStance,usesClearingPeek,usesWeaponHold,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
 import {CROUCH_STANCE,crouchStance,gaitPose} from '../engine/targets/gait';
 import {heldWeaponPose,holdTilt,poseWeaponHold} from '../engine/targets/weaponHold';
@@ -13,7 +13,7 @@ import type {Role} from '../versus/protocol';
 import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS} from '../config/settings';
 
-// 13.10 (field-agent-9): the crouch was crude. Up to field-agent-8 it added fixed hip and knee angles to the gait
+// 13.10 (field-agent-10): the crouch was crude. Up to field-agent-8 it added fixed hip and knee angles to the gait
 // and lowered the torso 0.43 m but the hips only 0.2 m. Measured on the rig: a crouched body standing still had
 // both feet 5 cm under the floor, crouch-walking it never put a foot down (7-8 cm up), and the belt sank 23 cm
 // below the hip joints, into the thighs. The crouch is now part of the leg solve (gait.ts crouch stance).
@@ -33,10 +33,10 @@ function walk(geometry:CharacterGeometryVersion,crouch:number,vx:number,vz:numbe
  return {lowest,highest,beltGap:belt-t.parts[2].size.y/2-hip,head};
 }
 
-describe('13.10 crouch stance (field-agent-9)',()=>{
+describe('13.10 crouch stance (field-agent-10)',()=>{
  it('is the current body version and keeps field-agent-8 replays on the old crouch',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-9');expect(FIELD_GEOMETRY_VERSIONS).toContain(CLEARING_PEEK_FIELD_GEOMETRY);
-  expect(usesCrouchStance(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesCrouchStance(CLEARING_PEEK_FIELD_GEOMETRY)).toBe(false);
+  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-10');expect(FIELD_GEOMETRY_VERSIONS).toContain(CLEARING_PEEK_FIELD_GEOMETRY);
+  expect(usesCrouchStance(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesCrouchStance(CLEARING_PUSH_FIELD_GEOMETRY)).toBe(false);expect(usesCrouchStance(CLEARING_PEEK_FIELD_GEOMETRY)).toBe(false);
   // Everything field-agent-8 does still applies.
   expect(usesClearingPeek(FIELD_CHARACTER_GEOMETRY)&&usesWeaponHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);
  });
@@ -59,7 +59,7 @@ describe('13.10 crouch stance (field-agent-9)',()=>{
  });
 
  it('starts from the upright stance and eases into and out of the crouch',()=>{
-  // The upright pose is field-agent-9's own footwork (enemy-footwork-1310); the crouch starts from it without a jump.
+  // The upright pose is field-agent-10's own footwork (enemy-footwork-1310); the crouch starts from it without a jump.
   for(const [vx,vz] of [[0,0],[5.4,0],[0,-3],[2,2]])for(const phase of [0,1,2.5,4])
    {const a=gaitPose(phase,vx,vz,1e-4,true),b=gaitPose(phase,vx,vz,0,true);
     for(const key of Object.keys(b) as (keyof typeof b)[])expect(Math.abs(a[key]-b[key]),key).toBeLessThan(1e-3);}

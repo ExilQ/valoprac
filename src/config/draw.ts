@@ -63,3 +63,13 @@ const CYCLE:Partial<Record<WeaponId,readonly [start:number,end:number]>>={bucky:
 export const cycleAction=(id:WeaponId,sinceShot:number)=>{const c=CYCLE[id];return c?bump(c[0],c[1],sinceShot):0;};
 /** Seconds after a shot at which the cycle's sound cues play (back, forward). */
 export const cycleCue=(id:WeaponId):readonly [number,number]|null=>{const c=CYCLE[id];return c?[c[0]+.03,(c[0]+c[1])/2+.04]:null;};
+
+/** 13.10 (M47): how long (s) a single shot holds the trigger back, and how long it takes to come forward. An
+ * automatic weapon holds it until the next round is due (at most TRIGGER_HOLD_AUTO), so a spray keeps it back. */
+export const TRIGGER_HOLD=.06,TRIGGER_RELEASE=.08,TRIGGER_HOLD_AUTO=.25;
+/** Trigger press 0..1 against the time since the shot (1 at the back of its travel). */
+export const triggerPress=(sinceShot:number,fireRate:number,automatic:boolean)=>{
+ if(sinceShot<0)return 0;
+ const hold=automatic?Math.max(TRIGGER_HOLD,Math.min(TRIGGER_HOLD_AUTO,1.15/fireRate)):TRIGGER_HOLD;
+ if(sinceShot<=hold)return 1;
+ const t=Math.min(1,(sinceShot-hold)/TRIGGER_RELEASE);return 1-t*t*(3-2*t);};

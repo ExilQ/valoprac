@@ -1,4 +1,18 @@
 {
+  "13.10": {
+    "title": "Mid-range duels and flash reads",
+    "description": "A pillar duel hall at mid range, duel bots that come looking for a hidden player, new flash-task directions and a warm-up feint, and a firing hand that presses the trigger and stays on the grip.",
+    "changes": [
+      "A new pillar duel hall sets fights at about 14 m, between the original arena and the close room.",
+      "A duel bot that cannot find a silent player moves its hold forward one step at a time and keeps moving, so hiding behind your own wall no longer stalls a round.",
+      "The flash task adds a full mix of front, side, overhead and low cues that stay true to their direction from any view pitch.",
+      "A new front-or-behind flash setting: turn away from cues in front, and hold your angle on cues behind you.",
+      "The warm-up target can feint: it turns back first, then stops.",
+      "The trigger finger now presses the trigger on every shot, and the firing hand no longer lifts off the grip under recoil.",
+      "The Classic, Shorty and Ghost grips are longer, so the little finger rests on the grip.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
+    ]
+  },
   "13.09": {
     "title": "Duel awareness and warm-up variety",
     "description": "Duel bots that hold and clear angles like a player, three new warm-up motions, and a measured pass that attaches every floating gun and knife part.",

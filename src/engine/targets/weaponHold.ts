@@ -54,7 +54,7 @@ export function heldWeaponPose(weapon:WeaponId,pose:number,pitch:number,yaw:numb
  return out;
 }
 
-/** How far the gun pitches back in the upper body's frame (heldWeaponPose `tilt`). From field-agent-9 a
+/** How far the gun pitches back in the upper body's frame (heldWeaponPose `tilt`). From field-agent-10 a
  * crouched torso leans forward (gait.ts crouch stance); the gun makes up for it, so an aimed gun still points
  * where the body aims and a lowered one does not tip toward the floor. */
 export function holdTilt(t:Pick<Target,'crouch'|'characterGeometry'>){

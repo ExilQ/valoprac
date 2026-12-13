@@ -677,7 +677,6 @@ hand closed at rest).
   re-measure the Stinger's after M35.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 
 ## M36 — third-person hold while crouched (no defect in play)
 - **Checked:** the defender's held gun against its own body parts (3-ray parity, every second gun vertex) and
@@ -702,7 +701,6 @@ hand closed at rest).
   re-measure the Stinger's after M35.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: arsenal guns share the rifle hold (holdFor maps every non-sheriff, non-operator weapon to it).
 
 ## M37 — which guns third-person defenders hold, and the support fist round the gun (no defect)
@@ -729,7 +727,6 @@ hand closed at rest).
   re-measure the Stinger's after M35.
 - Reload: Spectre fore-end residual about 1 %; Stinger 1.9 % at the start of the reload.
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
 
 ## M38 — Stinger and Spectre support contacts after M35, and their reload (no defect in play)
@@ -754,7 +751,6 @@ hand closed at rest).
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
 
 ## M39 — floating parts on the first-person guns and knives
@@ -806,9 +802,151 @@ hand closed at rest).
 - Result: guard test pins it. Lengthening the stock by 5 cm (butt 21 mm into the chest) fails it.
 - Test: defender-gun-body-1306.
 
-## Open (after M41)
+## M42 — Viewmodels against the 3 cm near plane (guard)
+- Checked: the game's viewmodel camera clips at 3 cm (RangeRenderer's weaponCamera) while the probe page draws from
+  1 cm, so a part that came closer would be cut open in play but whole in probe renders. All 20 guns with their
+  gloves (skinned vertices included) were posed at the hip, in ADS, on a shot, through the reload, the draw and the
+  pump, bolt or knob action, and all six knife skins through the draw and every slash and stab phase, at 16:9 and
+  4:3; triangles crossing the near plane on screen were counted and the nearest on-screen point measured. Live play
+  (Xvfb, headed Chromium) captured the Judge, Guardian and knife draws frame by frame.
+- Found: no defect. No triangle crosses the near plane on screen; the nearest on-screen point is 270 mm away (Judge
+  and Guardian early in the draw), 320 mm for the knife (karambit draw); the live frames show no cut edges.
+- Fixed: nothing.
+- Result: guard test with a 100 mm floor; the Sheriff pulled to 4 cm from the eye fails it.
+- Test: viewmodel-near-plane-1306.
+
+## M43 — Firing fingers against the grip's length
+- Checked: on all 20 guns, the share of each firing finger's outer segment (middle, ring, little) within 4 mm of the
+  gun, and the nearest part; the firing-hand bone heights against the gun's lowest point on the five pistols; close
+  renders from the front, below and the firing side, before and after; live play (Xvfb, headed Chromium) with the
+  Classic, Ghost and Shorty at rest and mid-reload.
+- Found: the firing hand is the same on every pistol, with the little finger about 3 cm down the grip (centre line
+  at y -0.131 to -0.137). The Classic, Shorty and Ghost grips ended at -0.126 (baseplate), so the little finger curled
+  round empty air under the grip: 0.7-1 % of its outer segment touched the gun, against 11-18 % on every other gun.
+  The Bandit (18 mm magazine drop) and Frenzy (85 mm) were long enough.
+- Fixed: the three short grips take the Bandit's 18 mm magazine drop, so the grip and baseplate reach -0.144. The hand
+  does not move; the curl now finds the grip, and the little finger rests 1.2 mm off it (13 % of the segment within
+  4 mm). Arsenal guns are not in the Unreal export (unchanged).
+- Result: every firing finger on every gun has 10-18 % of its outer segment on the gun. In play the longer grip and
+  the hand show together at rest and through the reload, with no gap under the little finger.
+- Test: viewmodel-little-finger-grip-1306 (fails on the old code for the Classic, Shorty and Ghost).
+
+## M44 — Knife fingers against the handle's length (guard, no defect)
+- Checked: after M43, the same measure on the knife: for each of the six skins, the share of each finger's surface
+  within 4 mm of the knife and the part it rests on, plus the finger centres along the handle; close renders of the
+  field, obsidian, kunai and karambit hands; the field knife at rest and mid-slash in live play (Xvfb, headed Chromium).
+- Found: no defect. Every finger rests on its handle with 16-23 % of its surface within 4 mm (karambit index finger,
+  through the ring, 11 %), all on the handle part. None hangs past the pommel or onto the guard. In play the hand sits
+  mostly below the screen.
+- Also looked at: the open "trigger and index do not move on a shot". Both are built into the static batch and the
+  skinned glove, and the trigger sits below the screen at the hip on every gun checked, so a press animation is a
+  large change for a motion the player rarely sees. Left open.
+- Test: knife-finger-handle-1306 (guard): every finger over 8 % (karambit index 6 %); it checks itself by sliding the
+  field hand 4 cm toward the pommel, which drops a finger under the floor.
+
+## M45 — Fingers against each other (guard, no defect)
+- Checked: on all 20 guns at rest, each glove's fingers rebuilt as tubes from their 12-vertex rings. For each pair
+  of neighbouring fingers, the thumb against the index and middle finger, and on two-handed pistols every support
+  finger against every firing finger: the deepest overlap of one tube with the other. Live play (Xvfb, headed Chromium)
+  with the Classic, Ghost and Spectre in first person.
+- Found: no defect.
+  - Neighbouring fingers overlap 0.6-2.4 mm along their whole length (knuckles 19.8 mm apart, tubes about 21 mm
+    across), so they read as closed fingers with no gap.
+  - The firing index on the trigger sits 10-22 mm apart from the middle finger, as intended.
+  - Thumbs stay at least 11 mm clear of their own index and middle finger.
+  - Support fingers press at most 3.1 mm into the firing hand (sheriff little finger; 1.7-2.7 mm elsewhere). That is
+    under a third of a finger's radius and reads as contact in the renders and in play.
+- Fixed: nothing.
+- Test: viewmodel-finger-spacing-1306 (guard).
+  - Neighbours must overlap 0.3-3 mm, thumbs must stay 5 mm clear, and support fingers on pistols must touch without
+    going in more than 4 mm.
+  - Self-check: knuckle spacing of 26 mm (splayed fingers, 4.2 mm gap) fails it; 14 mm (fingers sunk 4.1 mm into each
+    other) fails it too.
+
+## M46 — Wrist bend (guard, no defect)
+- Checked: each glove's wrist bend, between the forearm (elbow to wrist bone) and the hand (wrist to the middle
+  knuckles), split into flexion or extension and deviation toward the thumb or little finger.
+  - Poses: all 20 guns at rest and through the reload, plus the operator bolt and the pump and lever actions
+    (bucky, judge, marshal, outlaw) at seven phases.
+  - Close-up renders of the most bent poses: operator mid-bolt, sheriff end of reload, rifleA mid-reload.
+  - No separate live run: these poses were seen in play in M7, M19 and M43.
+- Found: no defect.
+  - Every wrist bends 27° or less in all. Flexion or extension is at most 25°, ulnar deviation at most 25° (operator
+    firing hand at the bolt knob) and radial deviation at most 10°.
+  - At rest the firing hand sits 4-13° bent with 4-11° ulnar deviation, as on a real pistol grip.
+  - The pump support hands keep their rest bend through the stroke (the arm moves with the fore-end).
+  - A human wrist reaches about 70-80° of flexion and extension, 30-35° ulnar and 20° radial deviation.
+- Fixed: nothing.
+- Test: viewmodel-wrist-range-1306 (guard).
+  - Every pose must stay under 45° of flexion, 30° ulnar and 18° radial deviation.
+  - Self-check: a reload wrist turned 1.2 rad (69°) instead of 0.32 rad fails it on the rifleB support hand.
+
+## M47 — Trigger press on a shot
+- Checked: the trigger blade and the index finger on every shot, on all 20 guns (geometry at rest and at full press:
+  blade travel at the pad, the pad's clearance to the blade, the deepest index-finger point inside the gun); close
+  renders from the side (rifleA, Classic, Sheriff, Operator); live play (Xvfb, headed Chromium): a Vandal burst and
+  a Ghost shot.
+- Found: nothing moved. The blade and the finger stood still through every shot and every spray.
+- Fixed:
+  - The blade turns back on its top pin, 4 mm at the pad's contact point (3.0-4.6 mm across the guns).
+  - The index pad follows it. The finger bends at its middle joint, and both links keep their length. The joint gives
+    way outward and down the grip. A bend in the finger's own plane pushed the middle joint up to 3 mm into the
+    receiver (rifleA).
+  - The pad bends with the middle link; turning it with the blade swung the link's blended rings 7 mm into the
+    Sheriff's frame.
+  - A single shot holds the trigger 60 ms and lets it forward over 80 ms, inside the fastest semi-automatic interval
+    (Classic, 148 ms). An automatic gun holds it until the next round is due (at most 250 ms), so a spray keeps it
+    back. A finger working a bolt or a pump lets go of it.
+- Result:
+  - The pad's clearance to the blade changes by at most 0.6 mm.
+  - The deepest index-finger point inside the gun is 2.0 mm pressed (Guardian, 1.5 mm at rest). No gun goes more
+    than 1.1 mm deeper than at rest.
+  - Renders: the blade tips back under the pad and the middle joint bows out.
+  - Live: no errors. In the first-person framing the trigger sits behind the hand, so the press mostly shows in close
+    and side views.
+- Test: viewmodel-trigger-press-1306 (the press curve and the renderer's call; blade travel, the pad on the blade,
+  depth in the gun and the return to rest on all 20 guns; the Marshal's bolt lets go of the trigger). The probe page
+  takes `trig=0..1`.
+
+## M48 — The firing hand against the gun on a shot's kick
+- Checked: every glove vertex at rest and at full kick (the value set on each shot, decaying at 22/s) on all 20 guns;
+  the index pad against the trigger blade; the deepest finger point inside the gun at both; the Sheriff's hammer
+  turning with the kick; side renders of the Stinger and the Sheriff before and after; live play (Xvfb, headed
+  Chromium): a Vandal spray and a Sheriff shot.
+- Found: the firing wrist flexed 2° against the gun on every shot (kick × 0.035 rad), on top of the whole viewmodel's
+  own kick. The gun did not turn with the hand, so the hand slid on it:
+  - The index pad moved 5.1-6.3 mm down and 2.4-3.9 mm toward the muzzle, against the trigger press (M47). The
+    before renders show it off the blade: on the Stinger's guard bar, and behind the Sheriff's blade.
+  - Fingers went deeper into the gun: Stinger and Bucky 0.6 to 2.8 mm (24 vertices), Operator 0.4 to 2.3 mm, Sheriff
+    thumb 0.7 to 2.5 mm, Spectre 0 to 1.6 mm. Other hands lifted off their grips.
+  - The hammer adds nothing: the Sheriff's thumb stays at 0.7 mm with it turned.
+- Fixed: no wrist flex on a shot. The hands hold the gun; the viewmodel's kick and recoil still move gun and hands
+  together. The bolt pull's wrist turn is unchanged.
+- Result: every glove vertex stays where it rests at full kick on all 20 guns, with and without the trigger pressed.
+  The renders show the pad on the blade at the kick. Live: the spray and the shot kick as before, without errors.
+- Test: viewmodel-kick-grip-1306 (both gloves on all 20 guns at full kick, with and without the trigger pressed; it
+  fails on the old code at 6.4 mm on rifleA).
+
+## M49 — The sight picture when aiming down the sights (guard, no defect)
+- Checked:
+  - which guns aim in play (ADS zoom over 1: the two rifles, Stinger, Spectre, Bulldog, Guardian, Warden, Ares,
+    Odin; the Marshal, Outlaw and Operator draw a scope, and the pistols, shotguns and Judge do not aim);
+  - on all 20 guns at the ADS pose, every sight part's place in the viewmodel camera (rear aperture or ring,
+    front post and dot) and rays from the eye along the axis and 4, 8 and 15 mrad around it;
+  - ADS renders of every gun on the probe page, and live ADS (Xvfb, headed Chromium) with the Vandal, Guardian,
+    Spectre, Bulldog, Stinger and Odin in the range.
+- Found:
+  - iron sights: the rear aperture is centred on the axis and the centre ray stops on the front dot (0.2 mm
+    over the axis); rings and the pistols' notch are centred, and the pistols' post top sits 0.2 mm under the
+    notch top; the rifles' front blade top is 0.8 mm under the axis;
+  - nothing but the sights comes within 4 mrad of the crosshair on any gun that aims; live, the crosshair sits on
+    the front post, dot or ring centre on all six.
+- Fixed: nothing.
+- Test: ads-sight-picture-1306 (guard; lowering the iron sight line by 6 mm fails it on the Stinger).
+
+## Open (after M49)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
-- Trigger and index do not move on a shot (a press would need the trigger blade to travel with the pad).
-- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well.
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
