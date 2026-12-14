@@ -4,7 +4,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
-import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,usesClearingPeek,usesLineHold,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
@@ -53,7 +53,8 @@ describe('duel bots clear the side a silent player stands on (field-agent-8)',()
  },120000);
  it('field-agent-7 duel state and checksum are unchanged',()=>{
   const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'duel',botMovement:'closeRush',targetCount:1,eliminationRule:'damage',exposureEnabled:true});
-  const sim=new Simulation('free','rifleA',settings,{},CURRENT_SIMULATION_RULES,LINE_HOLD_FIELD_GEOMETRY);sim.running=true;
+  // Pinned under arsenal-v14: the checksum records the rules label (air-control-v15 changes only air movement).
+  const sim=new Simulation('free','rifleA',settings,{},ARSENAL_SIMULATION_RULES,LINE_HOLD_FIELD_GEOMETRY);sim.running=true;
   for(let i=0;i<120*15;i++)sim.step(1/120,emptyInput());
   expect(simulationChecksum(sim)).toBe(PINNED_FIELD_AGENT_7);
  });

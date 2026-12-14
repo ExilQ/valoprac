@@ -5,10 +5,10 @@ import {CS2_PHYSICS,MOVEMENT,MOVEMENT_PHYSICS_VERSION,AIR_STEERING_MOVEMENT_PHYS
 import type {InputState,Vec3,WeaponId} from '../types';
 import {ENVIRONMENT,type Obstacle} from '../collision/environment';
 import {CollisionController} from './CollisionController';
-import {CURRENT_SIMULATION_RULES,usesBunnyHopCalibration,usesTrainingRules,usesAudioRules,usesConsistencyRules,usesRecoveryAcceleration,usesReferenceRules,usesBrakingRules,type SimulationRulesId} from '../simulation/rules';
+import {CURRENT_SIMULATION_RULES,usesBunnyHopCalibration,usesTrainingRules,usesAudioRules,usesConsistencyRules,usesRecoveryAcceleration,usesReferenceRules,usesBrakingRules,usesAirControlRules,type SimulationRulesId} from '../simulation/rules';
 import {TRAINING_RULES} from '../simulation/trainingRules';
 import {JumpController} from './JumpController';
-import {wishMovement,solveGroundMovement,solveAirMovement,steerTacticalAir,limitContactSpeed,landingRetention} from './MovementSolvers';
+import {wishMovement,solveGroundMovement,solveAirMovement,steerTacticalAir,steerUnrealAir,limitContactSpeed,landingRetention} from './MovementSolvers';
 
 export interface HopEvent {kind:'jump'|'chain'|'land'|'missed';time:number;speed:number;inputTimingMs:number|null;groundContactSeconds:number;position:Vec3;}
 export interface HopSnapshot {jumps:number;
@@ -228,7 +228,8 @@ export class Movement {
    if(p.airModel==='tactical'&&(this.rules==='air-steering-v4'||usesBunnyHopCalibration(this.rules))){
     const run=this.hopRunningSpeed(takeoff),diagonal=run>0&&!input.walk&&!input.crouch&&!this.weaponContext?.ads
      ?Math.sign(side)*Math.max(0,Math.min(forward,Math.abs(side))):0;
-    steerTacticalAir(this.velocity,wish,p,dt,this.airAcceleration,takeoff.speedCap,diagonal,run,usesConsistencyRules(this.rules)?this.capScale(takeoff.weaponRunSpeed):1);
+    const steer=usesAirControlRules(this.rules)?steerUnrealAir:steerTacticalAir;
+    steer(this.velocity,wish,p,dt,this.airAcceleration,takeoff.speedCap,diagonal,run,usesConsistencyRules(this.rules)?this.capScale(takeoff.weaponRunSpeed):1);
    }else solveAirMovement(this.velocity,wish,p,dt,this.airAcceleration,takeoff.speedCap);
   }
   const beforeVertical=this.velocity.y;

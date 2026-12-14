@@ -1,7 +1,9 @@
 // Cloudflare Workers entry: serves the static Vite build through the ASSETS
 // binding with the same response policy as the packaged response worker
-// (worker/index.js). `run_worker_first` is on in wrangler.jsonc, so the
-// `_headers` file is NOT applied by Cloudflare: every header is set here.
+// (worker/index.js). `run_worker_first` sends every request except the hashed
+// bundles under /assets/ here, and Cloudflare does NOT apply `_headers` to a
+// Worker response: every header is set here. /assets/* is served without the
+// Worker (free static requests) and takes its headers from public/_headers.
 // - Inline scripts (theme bootstrap, guide scripts) are authorised by their
 //   SHA-256 hashes, computed from the served document, under a strict CSP.
 // - Unknown documents get a real 404 page instead of the SPA shell.

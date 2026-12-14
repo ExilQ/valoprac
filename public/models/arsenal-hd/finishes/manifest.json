@@ -1,0 +1,145 @@
+{
+ "version": 1,
+ "sizes": [
+  2048,
+  1024
+ ],
+ "finishes": {
+  "blued": {
+   "albedoMean": [
+    0.7696,
+    0.7778,
+    0.7868
+   ],
+   "roughnessMean": 0.7997
+  },
+  "parkerized": {
+   "albedoMean": [
+    0.7859,
+    0.7859,
+    0.7859
+   ],
+   "roughnessMean": 0.7996
+  },
+  "nitride": {
+   "albedoMean": [
+    0.767,
+    0.7757,
+    0.786
+   ],
+   "roughnessMean": 0.7995
+  },
+  "anodized": {
+   "albedoMean": [
+    0.7832,
+    0.7832,
+    0.7832
+   ],
+   "roughnessMean": 0.8
+  },
+  "oxide": {
+   "albedoMean": [
+    0.7754,
+    0.781,
+    0.7867
+   ],
+   "roughnessMean": 0.797
+  },
+  "bright": {
+   "albedoMean": [
+    0.7821,
+    0.7821,
+    0.7821
+   ],
+   "roughnessMean": 0.7899
+  },
+  "stainless": {
+   "albedoMean": [
+    0.7827,
+    0.7827,
+    0.7827
+   ],
+   "roughnessMean": 0.7897
+  },
+  "caseHardened": {
+   "albedoMean": [
+    0.8001,
+    0.7999,
+    0.7996
+   ],
+   "roughnessMean": 0.7885
+  },
+  "brass": {
+   "albedoMean": [
+    0.7936,
+    0.7971,
+    0.7936
+   ],
+   "roughnessMean": 0.7899
+  },
+  "cerakoteFde": {
+   "albedoMean": [
+    0.7785,
+    0.7785,
+    0.7785
+   ],
+   "roughnessMean": 0.8
+  },
+  "cerakoteOdg": {
+   "albedoMean": [
+    0.7783,
+    0.7783,
+    0.7783
+   ],
+   "roughnessMean": 0.8
+  },
+  "polymer": {
+   "albedoMean": [
+    0.7793,
+    0.7793,
+    0.7793
+   ],
+   "roughnessMean": 0.7781
+  },
+  "polymerFde": {
+   "albedoMean": [
+    0.7774,
+    0.7774,
+    0.7774
+   ],
+   "roughnessMean": 0.7781
+  },
+  "polymerOdg": {
+   "albedoMean": [
+    0.7793,
+    0.7793,
+    0.7793
+   ],
+   "roughnessMean": 0.7781
+  },
+  "walnut": {
+   "albedoMean": [
+    0.7119,
+    0.7062,
+    0.6919
+   ],
+   "roughnessMean": 0.8559
+  },
+  "birch": {
+   "albedoMean": [
+    0.727,
+    0.7214,
+    0.7009
+   ],
+   "roughnessMean": 0.8654
+  },
+  "rubber": {
+   "albedoMean": [
+    0.7903,
+    0.7903,
+    0.7903
+   ],
+   "roughnessMean": 0.8
+  }
+ }
+}

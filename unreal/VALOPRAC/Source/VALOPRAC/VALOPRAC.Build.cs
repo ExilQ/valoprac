@@ -6,5 +6,6 @@ public class VALOPRAC : ModuleRules {
   PublicDependencyModuleNames.AddRange(new[]{"Core","CoreUObject","Engine","InputCore","Json","JsonUtilities","PixelStreaming2","ProceduralMeshComponent"});
   PublicIncludePaths.Add(Path.Combine(ModuleDirectory,"Core"));
   RuntimeDependencies.Add("$(ProjectDir)/Content/Data/...",StagedFileType.UFS);
+  RuntimeDependencies.Add("$(ProjectDir)/Content/Weapons/...",StagedFileType.UFS);
  }
 }

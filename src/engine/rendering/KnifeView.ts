@@ -1,8 +1,9 @@
 import * as T from 'three';
-import {FINGER_RADIAL_SEGMENTS,FINGERTIP_DOME,GLOVE_TINT,SLEEVE_TINT,ringFrames} from './ViewmodelArms';
+import {FINGERTIP_DOME,GLOVE_TINT,SLEEVE_TINT,ringFrames} from './ViewmodelArms';
 import type {KnifeSkinId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
+import {KARAMBIT,karambitBladeGeometry,karambitBladeOutline,karambitHandleOutline} from './KarambitGeometry';
 import {KNIFE_VIEW_ROOT,VIEWMODEL_HFOV} from './viewmodel';
 const KNIFE_TAN_HALF_FOV=Math.tan(VIEWMODEL_HFOV*Math.PI/360);
 
@@ -40,6 +41,9 @@ export const KNIFE_SWING_SECONDS={slash:.34,stab:.46} as const;
  * the blade reaches the crosshair almost at once (41 ms slash, 74 ms stab);
  * any wind-up happens before the press is visible, never before the hit. */
 export const KNIFE_CONTACT_PHASE={slash:.12,stab:.16} as const;
+/** 13.11: phase of the wind-up (wrist cocked, fist chambered). Attacks start from the rest pose and pass
+ * through it on the way to contact: before, the fist jumped to the wind-up on the press frame. */
+export const KNIFE_WINDUP_PHASE={slash:.05,stab:.07} as const;
 /** Slashes within this many seconds continue the three-swing combo. */
 export const KNIFE_COMBO_WINDOW=.85;
 /** Combo step of a new knife attack: consecutive slashes cycle 0-1-2; a stab
@@ -50,12 +54,13 @@ export function nextKnifeCombo(previous:{kind:'slash'|'stab';start:number;combo:
 }
 
 type Point=[number,number];
-interface BladeShape {outline:Point[];edges:Point[][];thickness:number;}
+interface BladeShape {outline:Point[];edges:Point[][];thickness:number;/** Point (z, y) when it is not the outline's forward-most point (hooked blades). */tip?:Point;}
 
 const BLADES:Record<KnifeSkinId,BladeShape>={
   field:{thickness:.0042,outline:[[0,-.012],[-.1,-.0145],[-.146,-.0085],[-.172,.0045],[-.141,.0145],[-.09,.0162],[0,.0162]],edges:[[[0,-.012],[-.1,-.0145],[-.146,-.0085],[-.172,.0045]]]},
   tanto:{thickness:.0048,outline:[[0,-.012],[-.13,-.0122],[-.148,-.0062],[-.18,.0115],[-.171,.0158],[0,.0158]],edges:[[[0,-.012],[-.13,-.0122]],[[-.13,-.0122],[-.148,-.0062],[-.18,.0115]]]},
-  karambit:{thickness:.0045,outline:[[0,.012],[-.048,.0085],[-.088,-.0105],[-.111,-.043],[-.108,-.071],[-.093,-.04],[-.068,-.0185],[-.032,-.0098],[0,-.0098]],edges:[[[-.108,-.071],[-.093,-.04],[-.068,-.0185],[-.032,-.0098]]]},
+  // 13.11: swept crescent blade (KarambitGeometry); the outline is used for its point and silhouette only.
+  karambit:{thickness:KARAMBIT.bladeThickness,outline:karambitBladeOutline(),edges:[],tip:KARAMBIT.tip},
   kunai:{thickness:.0042,outline:[[0,-.006],[-.04,-.0165],[-.101,-.0102],[-.152,0],[-.101,.0102],[-.04,.0165],[0,.006]],edges:[[[-.04,-.0165],[-.101,-.0102],[-.152,0]],[[-.152,0],[-.101,.0102],[-.04,.0165]]]},
   aether:{thickness:.0036,outline:[],edges:[]},
   obsidian:{thickness:.005,outline:[[0,-.012],[-.048,-.0172],[-.074,-.0098],[-.108,-.0185],[-.148,-.0062],[-.192,.0062],[-.151,.0168],[-.1,.0192],[-.048,.0172],[0,.0162]],edges:[[[0,-.012],[-.048,-.0172],[-.074,-.0098],[-.108,-.0185],[-.148,-.0062],[-.192,.0062]]]},
@@ -115,6 +120,13 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     const b=Math.min(bevel,depth*.3),g=new T.ExtrudeGeometry(s,{depth:Math.max(.0004,depth-b*2),bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:1,curveSegments:6,steps:1});
     g.translate(0,0,-(depth-b*2)/2);g.rotateY(Math.PI/2);return mesh(g,m,parent);
   };
+  /** Like extrude, with rounded (three-step) bevels for handle scales. */
+  const extrudeRound=(points:Point[],depth:number,m:T.Material,parent:T.Object3D,bevel:number)=>{
+    const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
+    const b=Math.min(bevel,depth*.45),g=new T.ExtrudeGeometry(s,{depth:Math.max(.0004,depth-b*2),bevelEnabled:true,
+      bevelSize:b*.8,bevelOffset:-b*.8,bevelThickness:b,bevelSegments:2,curveSegments:8,steps:1});
+    g.translate(0,0,-(depth-b*2)/2);g.rotateY(Math.PI/2);return mesh(g,m,parent);
+  };
   // A bright honed bevel along each cutting edge, inset from the outline.
   const edgeStrip=(points:Point[],depth:number,m:T.Material,parent:T.Object3D)=>{
     const strip:Point[]=[...points,...points.slice().reverse().map(([z,y]):Point=>[z,y-Math.sign(y)*.0032])];
@@ -150,11 +162,21 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     tube(.0122,.0112,.01,.118,steelGun,g);
   });
   make('karambit',g=>{
-    blade('karambit',steelGun,g);
-    // 13.09: the handle and liners start at the blade's root (they began 2.9 mm behind it; the kunai's 3 mm).
-    tube(.0105,.0112,.09,0,g10,g);
-    box(.0236,.004,.088,0,.0098,.045,liner,g);box(.0236,.004,.088,0,-.0098,.045,liner,g);
-    const finger=ring(.019,.0048,.107,steelGun,g);finger.rotation.y=Math.PI/2;finger.position.y=-.002;
+    // 13.11: a crescent knife instead of a straight tube with box liners: swept claw blade with a
+    // flat grind and honed concave edge, contoured scales over a steel tang, pins, jimped thumb ramp.
+    const {body,edge}=karambitBladeGeometry();mesh(body,steelGun,g);mesh(edge,honed,g);
+    const scale=KARAMBIT.handleThickness,outline=karambitHandleOutline(28,.09,.008);
+    // Steel tang: the full outline, thinner than the scales, running on into the ring.
+    extrudeRound(karambitHandleOutline(28,.095),.0058,steelDark,g,.0012);
+    // Orange liners between tang and scales show as a thin stripe round the grip.
+    extrudeRound(karambitHandleOutline(28,.0905,.0085),.0112,liner,g,.0016);
+    extrudeRound(outline.map(([z,y]):Point=>[z,y*.96]),scale,g10,g,.0042);
+    for(const [z,y] of [[.044,.0012],[.079,.0008]] as const)for(const side of [1,-1]){const pin=mesh(new T.CylinderGeometry(.0024,.0024,.0012,12),steelSatin,g);
+      pin.rotation.z=Math.PI/2;pin.position.set(side*(scale/2-.00025),y,z);}
+    // Jimping across the thumb ramp: five shallow teeth on the spine just behind the blade.
+    for(let i=0;i<5;i++){const z=KARAMBIT.root-.0015+i*.0042,y=outline.reduce((best,[pz,py])=>Math.abs(pz-z)<Math.abs(best[0]-z)?[pz,py]:best,outline[0])[1];
+      box(.0052,.0016,.0016,0,y*.96+.0003,z,steelDark,g);}
+    const r=KARAMBIT.ring,finger=ring(r.radius,r.tube,r.z,steelGun,g);finger.rotation.y=Math.PI/2;finger.position.y=r.y;finger.scale.set(1,1,.82);
   });
   make('kunai',g=>{
     blade('kunai',steelGun,g);
@@ -198,19 +220,23 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
    * handle went up to 7.7 mm through the curled fingers, palm and thumb. */
   const SPIN_FINGER_OPEN=.85;
   const SPIN_CLEAR:Partial<Record<KnifeGrip,{knife:T.Vector3;thumb:T.Vector3}>>={
-    ring:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.03,0,0)},reverse:{knife:new T.Vector3(.01,0,0),thumb:new T.Vector3(-.015,0,0)}};
+    ring:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.03,0,0)},reverse:{knife:new T.Vector3(.014,0,0),thumb:new T.Vector3(-.024,0,0)}};
   const handBySkin=new Map<KnifeSkinId,T.Group>();
   /** Per skin: the fingers that open during a draw spin (mesh, knuckle) and the thumb with its rest position. */
   const spinHands=new Map<KnifeSkinId,{fingers:T.Mesh[];thumb:T.Mesh;thumbRest:T.Vector3}>();
-  const capsule=(r:number,from:T.Vector3,to:T.Vector3,parent:T.Object3D)=>{
-    const d=to.clone().sub(from),o=mesh(new T.CapsuleGeometry(r,Math.max(.001,d.length()),5,FINGER_RADIAL_SEGMENTS),glove,parent);
-    o.position.copy(from).addScaledVector(d,.5);
-    o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
-    return o;};
+  /** 13.11: ring segments of the glove lofts. At 12 the 82 mm palm showed flat facets and the fingers
+   * read as polygons in close views; 20 (palm 28) is round at viewmodel distance. */
+  const HAND_RADIAL_SEGMENTS=20,PALM_RADIAL_SEGMENTS=28;
+  /** Catmull-Rom resampling of knot values (t ascending) at `count` evenly spaced t, for smooth loft profiles. */
+  const resample=(knots:number[][],count:number)=>{const t0=knots[0][0],t1=knots[knots.length-1][0],out:number[][]=[];
+    for(let i=0;i<count;i++){const t=t0+(t1-t0)*i/(count-1);let k=0;while(k<knots.length-2&&knots[k+1][0]<t)k++;
+      const a=knots[Math.max(0,k-1)],b=knots[k],c=knots[k+1],d=knots[Math.min(knots.length-1,k+2)],u=(t-b[0])/(c[0]-b[0]);
+      out.push(b.map((_,j)=>j===0?t:.5*(2*b[j]+(-a[j]+c[j])*u+(2*a[j]-5*b[j]+4*c[j]-d[j])*u*u+(-a[j]+3*b[j]-3*c[j]+d[j])*u*u*u)));}
+    return out;};
   // Tube through `points` with elliptical rings ([across w, across u] radii,
   // `u` across `flat` if given) and an optional domed tip.
-  const loftGeometry=(points:T.Vector3[],radii:[number,number][],dome:boolean,flat?:T.Vector3)=>{
-    const pts=points.map(p=>p.clone()),rad=radii.map(r=>[...r] as [number,number]),n=FINGER_RADIAL_SEGMENTS,last=pts.length-1;
+  const loftGeometry=(points:T.Vector3[],radii:[number,number][],dome:boolean,flat?:T.Vector3,n=HAND_RADIAL_SEGMENTS)=>{
+    const pts=points.map(p=>p.clone()),rad=radii.map(r=>[...r] as [number,number]),last=pts.length-1;
     const dir=pts[last].clone().sub(pts[last-1]).normalize(),[ra,rb]=rad[last];
     if(dome)for(const phi of FINGERTIP_DOME){pts.push(pts[last].clone().addScaledVector(dir,Math.sin(phi)*Math.max(ra,rb)*.9));rad.push([ra*Math.cos(phi),rb*Math.cos(phi)]);}
     const frames=ringFrames(pts,flat),position:number[]=[],normal:number[]=[],index:number[]=[];
@@ -224,8 +250,8 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     if(!dome){const e=(pts.length-1)*n;for(let j=1;j<n-1;j++)index.push(e,e+j+1,e+j);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));
     g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setIndex(index);return g;};
-  const loft=(points:T.Vector3[],radii:[number,number][],parent:T.Object3D,dome:boolean,flat?:T.Vector3)=>{
-    const o=mesh(loftGeometry(points,radii,dome,flat),glove,parent);o.userData.path=points.map(p=>p.clone());return o;};
+  const loft=(points:T.Vector3[],radii:[number,number][],parent:T.Object3D,dome:boolean,flat?:T.Vector3,n=HAND_RADIAL_SEGMENTS)=>{
+    const o=mesh(loftGeometry(points,radii,dome,flat,n),glove,parent);o.userData.path=points.map(p=>p.clone());o.userData.segments=n;return o;};
   /** 13.06: the same finger with every joint straightened by `k` (0..1): each segment keeps its
    * length and turns only (1 - k) of its curl, so the finger opens away from the handle. */
   const uncurl=(points:T.Vector3[],k:number)=>{const out=[points[0].clone()];let first=0,previous=0;
@@ -246,27 +272,48 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   /** Knuckle and fingertip angles about the handle (radians, +x = 0, +y = π/2). */
   const KNUCKLE=.45,MAX_WRAP=4.5,CLEARANCE=.0006;
   const WRIST_H=new T.Vector3(.008,.05,.05);
-  const caster=new T.Raycaster(),rayFrom=new T.Vector3(),rayDir=new T.Vector3(),REACH=.06;
+  const caster=new T.Ray(),rayFrom=new T.Vector3(),rayDir=new T.Vector3(),hitPoint=new T.Vector3(),REACH=.06,SLAB=.001;
   for(const [id,design] of skins){
     const pose=KNIFE_GRIP_POSES[KNIFE_GRIPS[id]],group=new T.Group();group.name=`knife hand ${id}`;hand.add(group);handBySkin.set(id,group);
     mount.position.set(...pose.mount.p);mount.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),pose.mount.flip?Math.PI:0);root.updateMatrixWorld(true);
     // Rays are cast from both faces: thin parts are open extrusions or rings.
     const sides=new Map<T.Material,T.Side>();
     design.traverse(o=>{if(o instanceof T.Mesh)for(const m of ([] as T.Material[]).concat(o.material)){sides.set(m,m.side);m.side=T.DoubleSide;}});
+    /** Rays start this far out, so no surface they find lies farther from the axis. */
+    const outer=REACH;
+    // 13.11: every ray lies in a plane of constant z, so only triangles spanning that z can be hit. The
+    // triangles are sorted into 1 mm slabs once per design; the karambit's rounded scales made the
+    // plain raycast against whole meshes take over a second per design.
+    const slabs=new Map<number,T.Triangle[]>();
+    design.updateMatrixWorld(true);design.traverse(o=>{if(!(o instanceof T.Mesh))return;const p=o.geometry.attributes.position as T.BufferAttribute,ix=o.geometry.index,count=ix?ix.count:p.count;
+      for(let t=0;t<count;t+=3){const tri=new T.Triangle(...[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(p,ix?ix.getX(t+k):t+k).applyMatrix4(o.matrixWorld)) as [T.Vector3,T.Vector3,T.Vector3]);
+        const lo=Math.floor(Math.min(tri.a.z,tri.b.z,tri.c.z)/SLAB),hi=Math.floor(Math.max(tri.a.z,tri.b.z,tri.c.z)/SLAB);
+        for(let k=lo;k<=hi;k++){let list=slabs.get(k);if(!list)slabs.set(k,list=[]);list.push(tri);}}});
     /** Outermost handle surface at angle `a` within `half` of z (distance from the axis). */
     const surface=(a:number,z:number,half:number)=>{let best=0;
-      for(const dz of [-1,-.5,0,.5,1]){rayFrom.set(Math.cos(a)*REACH,Math.sin(a)*REACH,z+dz*half);rayDir.set(-Math.cos(a),-Math.sin(a),0);
-        caster.set(rayFrom,rayDir);caster.far=REACH;const hit=caster.intersectObject(design,true)[0];if(hit)best=Math.max(best,REACH-hit.distance);}
+      for(const dz of half?[-1,-.5,0,.5,1]:[0]){const zz=z+dz*half;rayFrom.set(Math.cos(a)*REACH,Math.sin(a)*REACH,zz);rayDir.set(-Math.cos(a),-Math.sin(a),0);
+        caster.set(rayFrom,rayDir);let near=REACH;
+        for(const tri of slabs.get(Math.floor(zz/SLAB))??[])if(caster.intersectTriangle(tri.a,tri.b,tri.c,false,hitPoint)){const d=hitPoint.distanceTo(rayFrom);if(d<near)near=d;}
+        if(near<REACH)best=Math.max(best,REACH-near);}
       return best;};
     /** Move a rounded part straight out from the axis until none of its vertices is inside the handle. */
     // 13.07 (M31): a part built in place (position at the origin, as the lofted palm) has no direction of its own,
     // so it moves out along the axis-to-vertex direction of its deepest vertex; before, it was never moved.
     const settle=(o:T.Mesh)=>{for(let k=0;k<6;k++){o.updateMatrixWorld(true);const p=o.geometry.attributes.position,v=new T.Vector3(),out=new T.Vector3();let push=0;
       for(let i=0;i<p.count;i++){v.fromBufferAttribute(p as T.BufferAttribute,i).applyMatrix4(o.matrixWorld);
-        const need=surface(Math.atan2(v.y,v.x),v.z,0)+CLEARANCE-Math.hypot(v.x,v.y);if(need>push){push=need;out.set(v.x,v.y,0);}}
+        const rho=Math.hypot(v.x,v.y);if(rho>outer)continue;const need=surface(Math.atan2(v.y,v.x),v.z,0)+CLEARANCE-rho;if(need>push){push=need;out.set(v.x,v.y,0);}}
       if(push<=1e-5)return o;if(Math.hypot(o.position.x,o.position.y)>1e-6)out.set(o.position.x,o.position.y,0);
       o.position.addScaledVector(out.normalize(),push+.0002);}
       return o;};
+    /** 13.11: press any finger vertex that sits inside the handle back out to the surface. The rounder
+     * 20-sided fingers have vertices between the sampled angles, which met pommel flares and wraps. */
+    const conform=(o:T.Mesh)=>{o.updateMatrixWorld(true);
+      const p=o.geometry.attributes.position as T.BufferAttribute,path=o.userData.path as T.Vector3[],n=o.userData.segments as number,inverse=o.matrixWorld.clone().invert(),v=new T.Vector3();
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const c=path[Math.min(path.length-1,Math.floor(i/n))],rho=Math.hypot(v.x,v.y);
+        // Only the side of the finger that faces the handle can reach into it.
+        if(rho>Math.min(outer,Math.hypot(c.x,c.y)))continue;const need=surface(Math.atan2(v.y,v.x),v.z,0)+CLEARANCE*.5-rho;
+        if(need>0&&rho>1e-6){v.x*=1+need/rho;v.y*=1+need/rho;v.applyMatrix4(inverse);p.setXYZ(i,v.x,v.y,v.z);}}
+      p.needsUpdate=true;return o;};
     const ring=pose.fingers==='ring',zs=ring?RING_FINGER_Z:FINGER_Z,knuckles:T.Vector3[]=[],opening:T.Mesh[]=[];
     zs.forEach((z,f)=>{const through=ring&&f===0,r0=FINGER_RADIUS[f]*(through?THROUGH_RING_SCALE:1),points:T.Vector3[]=[],radii:number[]=[];
       let a=KNUCKLE,walked=0,previous:T.Vector3|null=null;
@@ -275,8 +322,8 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
         // Through the karambit ring there is no handle, so that finger curls tight.
         const r=r0*(1-.16*t),rest=through?.0076:Math.max(.0075,...[-.3,-.2,-.1,0,.1,.2,.3].map(da=>surface(a+da,z,r0)))+r+CLEARANCE,rho=rest+.007*(1-ease);
         const p=new T.Vector3(Math.cos(a)*rho,Math.sin(a)*rho,z);if(previous)walked+=p.distanceTo(previous);
-        points.push(p);radii.push(r*(1+.05*Math.exp(-(((t-.52)/.06)**2))+.04*Math.exp(-(((t-.8)/.05)**2))));previous=p;a-=.09;}
-      knuckles.push(points[0]);const ringRadii=radii.map(r=>[r,r] as [number,number]),o=loft(points,ringRadii,group,true);o.name=`knife finger ${f}`;
+        points.push(p);radii.push(r*(1+.03*Math.exp(-(((t-.5)/.1)**2))+.022*Math.exp(-(((t-.78)/.08)**2))));previous=p;a-=.09;}
+      knuckles.push(points[0]);const ringRadii=radii.map(r=>[r,r] as [number,number]),o=loft(points,ringRadii,group,true);if(!through)conform(o);o.name=`knife finger ${f}`;
       // Opening stages (a third, two thirds, all of it): blending between neighbours keeps the
       // finger off the handle, where one straight blend from closed to open cut through it.
       if(!through){const stages=[1,2,3].map(j=>loftGeometry(uncurl(points,SPIN_FINGER_OPEN*j/3),ringRadii,true));
@@ -290,12 +337,18 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     const along=wristEnd.clone().sub(knuckle),length=along.length();along.normalize();
     const across=new T.Vector3(0,0,1).addScaledVector(along,-along.z).normalize();
     // Broad at the knuckles, narrowing to the wrist; the knuckle end is rounded over.
-    const PALM:[number,number,number][]=[[-.17,.008,.021],[-.1,.0135,.034],[0,.017,.039],[.3,.018,.041],[.6,.018,.037],[.85,.017,.03],[1.05,.0155,.025]];
-    settle(loft(PALM.map(([t])=>knuckle.clone().addScaledVector(along,t*length)),PALM.map(([,a,b])=>[a,b] as [number,number]),group,false,across)).name='knife palm';
-    // Thumb: over the index finger (forward), on the spine (saber), or capping the pommel.
+    // 13.11: the profile is resampled smoothly (16 rings, 28 sides) instead of 7 rings of 12 sides, which
+    // read as a flat paddle with a corner at the back of the hand.
+    const PALM=resample([[-.2,.004,.012],[-.17,.008,.021],[-.1,.0135,.034],[0,.017,.039],[.3,.018,.041],[.6,.018,.037],[.85,.017,.03],[1.05,.0155,.025]],16);
+    settle(loft(PALM.map(([t])=>knuckle.clone().addScaledVector(along,t*length)),PALM.map(([,a,b])=>[a,b] as [number,number]),group,false,across,PALM_RADIAL_SEGMENTS)).name='knife palm';
+    // Thumb: over the index finger (forward), on the spine (saber), or capping the pommel. 13.11: a tapered,
+    // bowed loft with a pad at the tip (it was a straight capsule that stood off the fist like a peg).
     const [from,to]=pose.thumb==='wrap'?[new T.Vector3(-.012,.03,.05),new T.Vector3(-.016,-.002,.022)]:pose.thumb==='spine'?[new T.Vector3(-.006,.03,.05),new T.Vector3(0,.016,.004)]
       :[new T.Vector3(-.012,.032,.045),new T.Vector3(-.006,.008,-.012)];
-    const thumb=settle(capsule(.0102,from,to,group));thumb.name='knife thumb';
+    const mid=from.clone().lerp(to,.5),bow=new T.Vector3(mid.x,mid.y,0).normalize().multiplyScalar(.005),thumbPath:T.Vector3[]=[],thumbRadii:[number,number][]=[];
+    for(let i=0;i<=10;i++){const t=i/10,p=from.clone().multiplyScalar((1-t)**2).addScaledVector(mid.clone().add(bow),2*t*(1-t)).addScaledVector(to,t*t);
+      const r=.0118-.0028*t+.0006*Math.exp(-(((t-.62)/.1)**2));thumbPath.push(p);thumbRadii.push([r,r*.92]);}
+    const thumb=settle(loft(thumbPath,thumbRadii,group,true));thumb.name='knife thumb';
     spinHands.set(id,{fingers:opening,thumb,thumbRest:thumb.position.clone()});
     for(const [m,side] of sides)m.side=side;
   }
@@ -303,17 +356,18 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // The cuff and forearm live in camera space (children of root): each frame
   // they run from the wrist to an elbow anchor below and right of the screen,
   // so the arm stays attached however the fist turns during a swing.
-  const cuff=mesh(new T.CylinderGeometry(.033,.019,.034,FINGER_RADIAL_SEGMENTS),glove,root);
+  const cuff=mesh(new T.CylinderGeometry(.033,.019,.034,HAND_RADIAL_SEGMENTS),glove,root);
   // 13.06: the sleeve narrows to the wrist and starts inside the flared glove cuff;
   // it was widest at the wrist and its end showed as a disc around the cuff.
-  const forearm=mesh(new T.CylinderGeometry(.037,.028,1,FINGER_RADIAL_SEGMENTS),sleeve,root);
+  const forearm=mesh(new T.CylinderGeometry(.037,.028,1,HAND_RADIAL_SEGMENTS),sleeve,root);
   /** Most the fist turns away from the forearm line during a swing (radians). */
   const MAX_WRIST_BEND=.4;
   const armRest=new T.Vector3(),armHand=new T.Vector3();
   const SLEEVE_START=.02,wristCam=new T.Vector3(),elbowRest=new T.Vector3(),elbowCam=new T.Vector3(),armDir=new T.Vector3(),fistRest=new T.Vector3(),UP=new T.Vector3(0,1,0);
 
   /** Blade tip in knife-local space for each design. */
-  const TIPS:Record<KnifeSkinId,T.Vector3>=Object.fromEntries((Object.keys(BLADES) as KnifeSkinId[]).map(id=>{const o=BLADES[id].outline;
+  const TIPS:Record<KnifeSkinId,T.Vector3>=Object.fromEntries((Object.keys(BLADES) as KnifeSkinId[]).map(id=>{const o=BLADES[id].outline,own=BLADES[id].tip;
+    if(own)return[id,new T.Vector3(0,own[1],own[0])];
     if(!o.length)return[id,new T.Vector3(0,.0035,-.188)];
     let tip=o[0];
     for(const p of o)if(p[0]<tip[0])tip=p;
@@ -325,28 +379,50 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
    * Euler YXZ) applied on top of the rest grip. Fist positions are solved from
    * the tip target, so contact keys put the tip exactly on the line of sight. */
   type Key={t:number;at?:[number,number,number];d?:[number,number,number];r:[number,number,number]};
-  const C=KNIFE_CONTACT_PHASE,REST_KEY:Key={t:1,d:[0,0,0],r:[0,0,0]};
+  const C=KNIFE_CONTACT_PHASE,W=KNIFE_WINDUP_PHASE,REST_KEY:Key={t:1,d:[0,0,0],r:[0,0,0]};
+  // 13.11 (docs/KNIFE_MOTION_13.11.md): every key set starts at the rest pose (added in attackPose),
+  // cocks the wrist by W, whips through contact at C and follows through past it; the keys are joined by a
+  // monotone cubic, so the blade is fastest around contact (it stopped dead on the crosshair before).
   const slashForward:Key[][]=[
-    // 1: forehand, high right to low left across the crosshair.
-    [{t:0,at:[.55,.25,.01],r:[.12,-.2,-.55]},{t:C.slash,at:[0,0,-.03],r:[.05,.32,.42]},{t:.3,at:[-.48,-.38,-.02],r:[-.05,.5,.95]},{t:.62,at:[-.15,-.22,0],r:[0,.2,.4]},REST_KEY],
+    // 1: forehand, high right to low left across the crosshair; the wrist snaps from extended to flexed.
+    [{t:W.slash,at:[.36,.06,.01],r:[.08,-.16,-.38]},{t:C.slash,at:[0,0,-.03],r:[.05,.32,.42]},{t:.3,at:[-.5,-.45,-.02],r:[-.06,.55,1]},{t:.62,at:[-.16,-.24,0],r:[0,.2,.4]},REST_KEY],
     // 2: rising backhand cut, low right to high left, edge turned up.
-    [{t:0,at:[.35,-.45,.01],r:[.3,-.2,-.6]},{t:C.slash,at:[0,0,-.03],r:[0,.25,.15]},{t:.3,at:[-.42,.26,-.02],r:[-.15,.4,.45]},{t:.62,at:[-.1,.04,0],r:[-.05,.15,.15]},REST_KEY],
+    [{t:W.slash,at:[.34,-.24,.01],r:[.2,-.16,-.4]},{t:C.slash,at:[0,0,-.03],r:[0,.25,.15]},{t:.3,at:[-.44,.3,-.02],r:[-.16,.45,.5]},{t:.62,at:[-.1,.04,0],r:[-.05,.15,.15]},REST_KEY],
     // 3: flat horizontal cut, right to left at eye height.
-    [{t:0,at:[.6,.02,0],r:[0,-.45,-.15]},{t:C.slash,at:[0,0,-.05],r:[.02,.35,.9]},{t:.3,at:[-.5,-.05,-.03],r:[0,.7,.9]},{t:.62,at:[-.15,-.06,0],r:[0,.3,.4]},REST_KEY],
+    [{t:W.slash,at:[.4,-.04,0],r:[0,-.3,-.1]},{t:C.slash,at:[0,0,-.05],r:[.02,.35,.9]},{t:.3,at:[-.52,-.06,-.03],r:[0,.75,.95]},{t:.62,at:[-.15,-.06,0],r:[0,.3,.4]},REST_KEY],
   ];
-  // Thrust: the point travels along the line of sight to the crosshair.
-  const stabForward:Key[]=[{t:0,d:[.01,-.01,.03],r:[-.05,.05,0]},{t:C.stab,at:[0,0,-.12],r:[-.25,.3,.35]},{t:.34,at:[0,0,-.11],r:[-.24,.3,.35]},{t:.68,d:[.02,-.03,.02],r:[-.08,.1,.1]},REST_KEY];
+  // Thrust: chambered at the hip side, the point runs along the line of sight, the forearm pronates as it
+  // goes in, presses a little deeper and is drawn straight back out before the arm returns.
+  const stabForward:Key[]=[{t:W.stab,d:[.012,-.012,.04],r:[-.04,-.06,-.12]},{t:C.stab,at:[0,0,-.12],r:[-.25,.3,.35]},{t:.26,at:[0,0,-.165],r:[-.25,.3,.5]},
+    {t:.56,d:[.02,-.025,.035],r:[-.08,.1,.12]},REST_KEY];
+  // Kunai (reverse grip): hooks with the point trailing below the fist.
   const slashReverse:Key[][]=[
     // 1: horizontal hook, the blade trailing below the fist, right to left.
-    [{t:0,at:[.45,-.05,.01],r:[0,-.35,-.25]},{t:C.slash,at:[0,0,-.02],r:[0,.35,.15]},{t:.3,at:[-.45,-.1,-.02],r:[0,.6,.3]},{t:.62,at:[-.15,-.2,0],r:[0,.25,.12]},REST_KEY],
+    [{t:W.slash,at:[.3,-.3,.01],r:[0,-.25,-.16]},{t:C.slash,at:[0,0,-.02],r:[0,.35,.15]},{t:.3,at:[-.47,-.32,-.02],r:[0,.62,.32]},{t:.62,at:[-.15,-.2,0],r:[0,.25,.12]},REST_KEY],
     // 2: diagonal downward hook, high right to low left.
-    [{t:0,at:[.4,.3,.02],r:[.3,-.3,-.4]},{t:C.slash,at:[0,0,-.03],r:[.15,.3,.2]},{t:.3,at:[-.4,-.42,-.02],r:[-.1,.5,.45]},{t:.62,at:[-.1,-.32,0],r:[0,.2,.15]},REST_KEY],
-    // 3: rising hook, the claw/point travelling up through the crosshair.
-    [{t:0,at:[.3,-.5,.01],r:[-.35,-.2,-.1]},{t:C.slash,at:[0,0,-.03],r:[-.1,.25,.3]},{t:.3,at:[-.4,.24,-.02],r:[.2,.45,.5]},{t:.62,at:[-.1,-.1,0],r:[.05,.18,.18]},REST_KEY],
+    [{t:W.slash,at:[.26,-.2,.02],r:[.16,-.2,-.24]},{t:C.slash,at:[0,0,-.03],r:[.15,.3,.2]},{t:.3,at:[-.42,-.6,-.02],r:[-.1,.52,.47]},{t:.62,at:[-.1,-.32,0],r:[0,.2,.15]},REST_KEY],
+    // 3: rising hook, the point travelling up through the crosshair.
+    [{t:W.slash,at:[.26,-.48,.01],r:[-.22,-.14,-.08]},{t:C.slash,at:[0,0,-.03],r:[-.1,.25,.3]},{t:.3,at:[-.42,.1,-.02],r:[.2,.47,.52]},{t:.62,at:[-.1,-.1,0],r:[.05,.18,.18]},REST_KEY],
   ];
-  // Overhand drive: the fist rises and drives the point down onto the crosshair.
-  const stabReverse:Key[]=[{t:0,d:[0,.06,.04],r:[.35,0,-.1]},{t:C.stab,at:[0,0,-.13],r:[-.35,.35,.2]},{t:.34,at:[0,0,-.12],r:[-.38,.35,.2]},{t:.68,d:[.02,-.02,.02],r:[-.1,.1,.05]},REST_KEY];
-  const ATTACKS:Record<KnifeGrip,{slash:Key[][];stab:Key[]}>={forward:{slash:slashForward,stab:stabForward},saber:{slash:slashForward,stab:stabForward},reverse:{slash:slashReverse,stab:stabReverse},ring:{slash:slashReverse,stab:stabReverse}};
+  // Overhand (ice-pick) drive: the fist rises and drives the point down onto the crosshair, then pulls out.
+  const stabReverse:Key[]=[{t:W.stab,d:[0,.035,.03],r:[.22,0,-.06]},{t:C.stab,at:[0,0,-.13],r:[-.35,.35,.2]},{t:.32,at:[0,0,-.145],r:[-.4,.36,.2]},{t:.62,d:[.02,-.02,.02],r:[-.1,.1,.05]},REST_KEY];
+  // Karambit (ring grip, blade curving forward under the little finger): the concave edge cuts by being
+  // drawn, so each slash hooks through the target and rips back toward the body (the follow-through comes
+  // in by 2-3 cm) instead of sweeping past it.
+  const slashRing:Key[][]=[
+    // 1: horizontal ripping hook, right to left.
+    [{t:W.slash,at:[.34,-.14,.01],r:[0,-.26,-.18]},{t:C.slash,at:[0,0,-.03],r:[0,.35,.18]},{t:.3,at:[-.44,-.2,.03],r:[.06,.72,.42]},{t:.62,at:[-.14,-.22,.02],r:[0,.28,.15]},REST_KEY],
+    // 2: downward diagonal hook, high right to low left, the claw pulled down through the line.
+    [{t:W.slash,at:[.32,-.02,.02],r:[.18,-.2,-.26]},{t:C.slash,at:[0,0,-.03],r:[.15,.3,.22]},{t:.3,at:[-.38,-.5,.025],r:[-.16,.55,.55]},{t:.62,at:[-.1,-.32,.015],r:[0,.22,.18]},REST_KEY],
+    // 3: rising hook, low right to high left, the edge turned up into the cut.
+    [{t:W.slash,at:[.3,-.4,.01],r:[-.24,-.16,-.08]},{t:C.slash,at:[0,0,-.03],r:[-.1,.25,.3]},{t:.3,at:[-.4,.2,.02],r:[.24,.5,.56]},{t:.62,at:[-.1,-.1,.01],r:[.05,.18,.18]},REST_KEY],
+  ];
+  // Karambit puncture and rip: a short punch puts the point in on the crosshair, then the fist pulls down
+  // and back so the concave edge rips out (the "puncture, then plow" of a short curved blade).
+  const stabRing:Key[]=[{t:W.stab,d:[.006,-.006,.05],r:[-.06,-.04,-.08]},{t:C.stab,at:[0,0,-.12],r:[-.25,.3,.25]},{t:.3,at:[-.06,-.26,-.01],r:[.22,.42,.32]},
+    {t:.56,d:[.015,-.035,.02],r:[.06,.12,.08]},REST_KEY];
+  const ATTACKS:Record<KnifeGrip,{slash:Key[][];stab:Key[]}>={forward:{slash:slashForward,stab:stabForward},saber:{slash:slashForward,stab:stabForward},
+    reverse:{slash:slashReverse,stab:stabReverse},ring:{slash:slashRing,stab:stabRing}};
 
   let current:KnifeSkinId=initial,grip:KnifeGrip=KNIFE_GRIPS[initial];
   const tipLocal=new T.Vector3(),scratch=new T.Vector3(),qa=new T.Quaternion(),qb=new T.Quaternion(),ea=new T.Euler(0,0,0,'YXZ');
@@ -374,7 +450,23 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     }else d.set(k.d![0]+restAt.x,k.d![1]+restAt.y,k.d![2]+restAt.z);
   };
   const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
-  const da=new T.Vector3(),db=new T.Vector3();
+  /** 13.11: pose at phase p of an attack. The rest pose is prepended at phase 0 and each channel (fist
+   * offset, wrist Euler) runs through the keys on a monotone cubic Hermite (Fritsch-Carlson tangents):
+   * no jump on the press, no overshoot past a key, zero speed only where a channel turns back (wind-up,
+   * end of the follow-through) and full speed through contact. At key phases the pose is the key's own,
+   * so contact keys still put the tip exactly on the crosshair. */
+  const REST_START:Key={t:0,d:[0,0,0],r:[0,0,0]},kd=new T.Vector3();
+  const attackPose=(keys:Key[],p:number,q:T.Quaternion,d:T.Vector3)=>{
+    const all=[REST_START,...keys],n=all.length,v=all.map(k=>{keyPose(k,qb,kd);return [kd.x,kd.y,kd.z,...k.r];});
+    let i=0;while(i<n-2&&p>all[i+1].t)i++;
+    const h=all[i+1].t-all[i].t,s=T.MathUtils.clamp((p-all[i].t)/h,0,1),s2=s*s,s3=s2*s,out=[0,0,0,0,0,0];
+    const tangent=(j:number,c:number)=>{if(j===0||j===n-1)return 0;
+      const a=(v[j][c]-v[j-1][c])/(all[j].t-all[j-1].t),b=(v[j+1][c]-v[j][c])/(all[j+1].t-all[j].t);if(a*b<=0)return 0;
+      const ha=all[j].t-all[j-1].t,hb=all[j+1].t-all[j].t,m=(a*hb+b*ha)/(ha+hb);return Math.sign(m)*Math.min(Math.abs(m),3*Math.abs(a),3*Math.abs(b));};
+    for(let c=0;c<6;c++)out[c]=(2*s3-3*s2+1)*v[i][c]+(s3-2*s2+s)*h*tangent(i,c)+(-2*s3+3*s2)*v[i+1][c]+(s3-s2)*h*tangent(i+1,c);
+    d.set(out[0],out[1],out[2]);q.setFromEuler(ea.set(out[3],out[4],out[5],'YXZ')).multiply(rest);
+  };
+  const da=new T.Vector3();
 
   const visual:KnifeVisual={
     root,
@@ -391,13 +483,12 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       let q=qa.copy(rest);da.copy(restAt);
       if(attack){
         const set=ATTACKS[grip],keys=attack.kind==='stab'?set.stab:set.slash[((attack.combo??0)%3+3)%3],p=T.MathUtils.clamp(attack.phase,0,1);
-        let i=0;while(i<keys.length-2&&p>keys[i+1].t)i++;
-        const a=keys[i],b=keys[i+1],u=smooth(a.t,b.t,p);
-        keyPose(a,qa,da);keyPose(b,qb,db);q=qa.slerp(qb,u);da.lerp(db,u);
+        attackPose(keys,p,qa,da);q=qa;
       }
       // Running pumps the arm with the stride (one footstep per 1.6 m), and
-      // breathing keeps a small idle motion. Damped during attacks.
-      const calm=attack?smooth(.6,1,attack.phase):1,stride=time*Math.PI*Math.max(1.2,speed/1.6),run=Math.min(1,speed/6.75);
+      // breathing keeps a small idle motion. Damped during attacks (13.11: faded out over the first 8% of
+      // the attack, so the press frame is still the rest pose).
+      const calm=attack?1-smooth(0,.08,attack.phase)*(1-smooth(.6,1,attack.phase)):1,stride=time*Math.PI*Math.max(1.2,speed/1.6),run=Math.min(1,speed/6.75);
       da.x+=(Math.sin(stride*.5)*.009*run)*calm;da.y+=(Math.sin(time*1.6)*.0025+Math.abs(Math.sin(stride*.5))*-.018*run)*calm;
       // Draw: the arm rises from below the screen while the wrist settles; the
       // ring grip spins the karambit once round the index finger and the

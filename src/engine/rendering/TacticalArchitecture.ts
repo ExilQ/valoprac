@@ -30,8 +30,8 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   return m(value);
  };
  const style=arenaPalette(map),course=courseFor(map);
- const materials=Object.fromEntries(Object.entries(BAY_APPEARANCE).map(([key,zone])=>{
-  const colors=map==='complex'?zone:style;
+ const materials=Object.fromEntries(Object.keys(BAY_APPEARANCE).map(key=>{
+  const colors=map==='complex'?arenaPalette('complex',key as Theme):style;
   return [key,surface(colors.wallFamily,colors.coverPanel)];
  })) as Record<Theme,T.Material>;
  const metal=surface('painted-metal',style.trim),shadow=surface('composite',style.cover,.92),warm=surface('wood',style.accent),glass=surface('glass',0x7d9daa,.28),light=m(new T.MeshBasicMaterial({color:style.accent}));

@@ -42,8 +42,12 @@ for(const id of GUNS){
   let part='body';for(let p=obj.parent;p&&p!==view.root;p=p.parent){if(p===view.magazine)part='magazine';if(p===view.cylinder)part='cylinder';if(p===view.hammer)part='hammer';}
   const g=obj.geometry,positions=[],normals=[],uvs=[],position=g.getAttribute('position'),normal=g.getAttribute('normal'),uv=g.getAttribute('uv');const v=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(obj.matrixWorld);
   for(let i=0;i<position.count;i++){v.fromBufferAttribute(position,i).applyMatrix4(obj.matrixWorld);positions.push(...v.toArray().map(x=>+x.toFixed(6)));v.fromBufferAttribute(normal,i).applyMatrix3(nm).normalize();normals.push(...v.toArray().map(x=>+x.toFixed(5)));uvs.push(uv?.getX(i)??0,uv?.getY(i)??0);}
+  // Colours pass through Math.pow (sRGB to linear), whose last bit can differ between Node
+  // versions, so they are rounded like the positions to keep the export identical everywhere.
+  const fixed=c=>c.map(x=>+x.toFixed(6));
   // Unlit parts (sight glass, reticle) have no PBR terms: export them as self-lit.
-  const m=obj.material,lit=!!m.emissive;meshes.push({part,positions,normals,uvs,indices:g.index?Array.from(g.index.array):Array.from({length:position.count},(_,i)=>i),color:m.color.toArray(),roughness:lit?m.roughness:1,metallic:lit?m.metalness:0,emissive:lit?m.emissive.toArray():m.color.toArray()});
+  const m=obj.material,lit=!!m.emissive;meshes.push({part,positions,normals,uvs,indices:g.index?Array.from(g.index.array):Array.from({length:position.count},(_,i)=>i),color:fixed(m.color.toArray()),roughness:lit?m.roughness:1,metallic:lit?m.metalness:0,
+   emissive:fixed(lit?m.emissive.toArray():m.color.toArray())});
  });models.weapons[id]=meshes;geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
 emit(`${dir}/weapon-meshes.json`,JSON.stringify(models)+'\n');

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {createArsenalView} from '../engine/rendering/ArsenalView';
 import {createWeaponView} from '../engine/rendering/WeaponView';
-import {magazineRest,RELOAD_MAGAZINE_DROP} from '../engine/rendering/viewmodel';
+import {poseMagazine,RELOAD_MAGAZINE_DROP} from '../engine/rendering/viewmodel';
 import {ARSENAL_IDS} from '../config/arsenal';
 import type {WeaponId} from '../engine/types';
 
@@ -37,16 +37,17 @@ function gap(root:T.Object3D,magazine:T.Object3D){
 describe('13.06 magazines stay seated in play',()=>{
  it('the renderer drops the magazine from its built height',()=>{
   const source=readFileSync('src/engine/rendering/RangeRenderer.ts','utf8');
-  expect(source).toContain('v.magazine.position.y=magazineRest(v.magazine)-reloadPose*RELOAD_MAGAZINE_DROP');
+  // 13.11: through poseMagazine, which also rocks an AK magazine about its front lip.
+  expect(source).toContain('poseMagazine(v.magazine,rf.magazine,rf.magazineTilt,rf.magazineZ,');
   expect(source).not.toMatch(/magazine\.position\.y=-0\.06/);
  });
  for(const id of GUNS)it(`${id}: magazine touches the gun at rest and drops on reload`,()=>{
-  const v=build(id);const rest=v.magazine.position.y;
-  // The renderer's per-frame update, at rest and twice (the rest height must not drift).
-  for(let i=0;i<2;i++)v.magazine.position.y=magazineRest(v.magazine)-0*RELOAD_MAGAZINE_DROP;
-  expect(v.magazine.position.y).toBe(rest);
+  const v=build(id);const rest=v.magazine.position.y,restZ=v.magazine.position.z,lip=[.02,-.05] as const;
+  // The renderer's per-frame update, at rest and twice (the rest pose must not drift).
+  for(let i=0;i<2;i++)poseMagazine(v.magazine,0,0,0,lip);
+  expect(v.magazine.position.y).toBeCloseTo(rest,12);expect(v.magazine.position.z).toBeCloseTo(restZ,12);
   expect(gap(v.root,v.magazine),`${id} magazine gap`).toBeLessThan(.0025);
-  v.magazine.position.y=magazineRest(v.magazine)-1*RELOAD_MAGAZINE_DROP;
+  poseMagazine(v.magazine,RELOAD_MAGAZINE_DROP,0,0,lip);
   expect(v.magazine.position.y).toBeCloseTo(rest-RELOAD_MAGAZINE_DROP,6);
  });
 });

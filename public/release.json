@@ -412,7 +412,7 @@
     "optionalLanguage": null,
     "replay": {
       "schema": 1,
-      "simulationVersion": "valoprac-replay-simulation-14",
+      "simulationVersion": "valoprac-replay-simulation-15",
       "strictVersionCompatibility": true,
       "videoRecording": false,
       "localOnly": true,
@@ -476,6 +476,11 @@
           "gameVersion": "12.0.0",
           "simulationVersion": "valoprac-replay-simulation-13",
           "rules": "contact-v13"
+        },
+        {
+          "gameVersion": "12.0.0",
+          "simulationVersion": "valoprac-replay-simulation-14",
+          "rules": "arsenal-v14"
         }
       ],
       "materialPhysicsVersion": "physical-surfaces-1.0.0"
@@ -527,8 +532,8 @@
   },
   "physicsMaterials": {
     "validation": "/physics-materials-validation.json",
-    "simulationRules": "arsenal-v14",
-    "simulationVersion": "valoprac-replay-simulation-14",
+    "simulationRules": "air-control-v15",
+    "simulationVersion": "valoprac-replay-simulation-15",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
     "visualFamilies": 15,
     "physicalSurfaces": 22,

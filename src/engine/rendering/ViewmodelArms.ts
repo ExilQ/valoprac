@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {WeaponId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS} from '../../config/materials';
+import {RELOAD_FETCH_DROP} from './reloadMotion';
 
 /** 13.06: a support thumb that lies along the fore-end. It turns from turn[0] to `to` (degrees)
  * while moving `forward` metres toward the muzzle, then runs straight along the part. `front` (along the
@@ -102,7 +103,7 @@ export const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>
   {center:[0,-.1,.104],axis:[0,-.963,.268],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,drop:.005,wrap:[58,232],wrist:[.044,-.15,.172],elbow:[.11,-.36,.42],trigger:[.009,-.066,.024],
    thumb:{along:-.05,
     turn:[-35,-150]}},
-  {center:[0,.003,-.262],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.031,wrap:[52,205],wrist:[-.03,-.072,-.19],elbow:[-.34,-.3,.14],thumb:{along:-.03,turn:[-28,-118],lie:SUPPORT_THUMB_LIE}},
+  {center:[0,.003,-.262],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.031,wrap:[52,156],wrist:[-.03,-.072,-.19],elbow:[-.34,-.3,.14],thumb:{along:-.03,turn:[-28,-118],lie:SUPPORT_THUMB_LIE}},
  ],
  rifleB:[
   {center:[0,-.1,.108],axis:[0,-.958,.287],side:[.72,.18,.67],toward:[0,0,-1],radius:.027,wrap:[58,232],wrist:[.044,-.15,.178],elbow:[.11,-.36,.42],trigger:[.009,-.066,.029],thumb:{along:-.05,
@@ -154,12 +155,16 @@ const RELOAD_FINGER_OPEN=2.5;
 /** 13.06: a pistol's support hand drops straight off the grip during a reload
  * (metres at mid-reload); the rifle slide back put it into the pistol grip. */
 const SIDEARM_RELOAD_DROP=.09;
+/** 13.11: and moves this far (metres) in under the grip, where it brings the fresh magazine up from. */
+const SIDEARM_RELOAD_IN=.07;
 export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaces:SurfaceMaterialLibrary,
   grips?:[GripSpec,GripSpec],action?:HandAction,sidearm=false){
  const sheriff=kind==='sheriff';
  let actionAmount=0;
  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3;grip:T.Vector3;curl:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
  let boltPhase=0;
+ // 13.11: the gun's pose relative to the shoulders (an inspect turn); the hands follow it and the forearms swing to reach.
+ let hold:T.Matrix4|null=null;const holdTurn=new T.Quaternion(),holdPoint=new T.Vector3();
  // Tan synthetic-leather gloves read against dark steel and polymer; the
  // dark teal sleeve separates the arm from the hands (value contrast, not hue only).
  const sleeve=material(surfaces.material('fabric',{tint:SLEEVE_TINT})),glove=material(surfaces.material('rubber',{tint:GLOVE_TINT,roughness:.82}));
@@ -462,15 +467,18 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    r.root.position.copy(r.rest);r.root.quaternion.identity();
    r.wrist.position.copy(r.wristRest);
    r.wrist.rotation.set(0,0,0);
-   if(i===1&&sidearm&&!sheriff)r.root.position.y-=reload*SIDEARM_RELOAD_DROP;
-   else if(i===1){r.root.position.y+=reload*(sheriff?.055:-.065);
-   r.root.position.z+=reload*(sheriff?-.045:.12);
-   r.root.position.x-=reload*(sheriff?.04:0);
-   r.wrist.rotation.x=reload*(sheriff?-.15:.32);}else{
+   // 13.11: reload 0..1 takes the support hand to the well, 1..2 down out of frame to fetch (reloadMotion.ts).
+   const reach=Math.min(1,reload),fetch=Math.max(0,reload-1);
+   if(i===1&&sidearm&&!sheriff){r.root.position.y-=reach*SIDEARM_RELOAD_DROP+fetch*RELOAD_FETCH_DROP;
+    r.root.position.x+=reach*SIDEARM_RELOAD_IN;}
+   else if(i===1){r.root.position.y+=reach*(sheriff?.055:-.065)-fetch*RELOAD_FETCH_DROP;
+   r.root.position.z+=reach*(sheriff?-.045:.12);
+   r.root.position.x-=reach*(sheriff?.04:0);
+   r.wrist.rotation.x=reach*(sheriff?-.15:.32);}else{
    // The dominant hand leaves the pistol grip, follows the mechanical handle
    // rearward, then returns before the next round is available. Shoulder/elbow
    // roots stay fixed; the modest wrist excursion remains within arm reach.
-   const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-reload),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
+   const grip=smooth(.015,.17,boltPhase)*(1-smooth(.85,1,boltPhase))*(1-Math.min(1,reload)),pull=smooth(.17,.42,boltPhase)*(1-smooth(.58,.85,boltPhase));
    r.wrist.position.x+=.046*grip;r.wrist.position.y+=.055*grip;r.wrist.position.z+=(-.01+.075*pull)*grip;r.wrist.rotation.x=-kick*.035-.17*grip;r.wrist.rotation.z=-.24*grip;
   }
   let open=0,fist=0;
@@ -484,6 +492,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     r.wrist.position.addScaledVector(new T.Vector3(...action.at).add(stroke).add(new T.Vector3(...(action.clear??[0,0,0]))).sub(r.grip),reach);
     r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sqrt(Math.sin(Math.PI*reach));fist=reach;}
   }
+  if(hold){r.wrist.position.copy(holdPoint.copy(r.root.position).add(r.wrist.position).applyMatrix4(hold)).sub(r.root.position);
+   r.wrist.quaternion.premultiply(holdTurn);}
   // 13.07: a moved wrist carries the forearm with it (FOREARM_PIVOT); the wrist keeps its world turn.
   if(r.wrist.position.distanceToSquared(r.wristRest)>1e-10){
    const length=r.wristRest.length(),rest=forearmDirection.copy(r.wristRest).divideScalar(length);
@@ -495,5 +505,6 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    // Fingers (and the thumb, the other way) open off the grip while the hand travels.
    // On the knob the trigger finger closes into the fist with the others.
    if(open>0||fist>0)r.finger[j].quaternion.setFromAxisAngle(r.curl,(j===4?-1:1)*FINGER_OPEN*open+(j===0?INDEX_CLOSE*fist:0));}}},
-  animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);}};
+  animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);},
+  hold(m:T.Matrix4|null){hold=m;if(m)holdTurn.setFromRotationMatrix(m);}};
 }
