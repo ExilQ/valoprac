@@ -1,4 +1,22 @@
 {
+  "13.11": {
+    "title": "Live 1v1, real-firearm guns and rebuilt courses",
+    "description": "Real-time 1v1 matches and friend challenges, VALORANT-style air control, detailed guns with real finishes, recoil, flash and heat, realistic reloads and knife attacks, a rebuilt enemy body and rebuilt tactical courses.",
+    "changes": [
+      "Real-time 1v1 (beta): make a room, send the code or invite link, and fight a friend in a duel arena. The first to win 5 rounds wins. The match server now checks every incoming shot.",
+      "Challenge a friend with a link to your score: they play the same map, targets, bots and time, with their own settings.",
+      "Air movement follows VALORANT: strafing in the air steers you the way it does in the game.",
+      "All 20 guns have new detailed models with real finishes (bluing, phosphate, anodizing, polymer, oiled wood), recoil by gun class, a muzzle flash and barrel heat. The Vandal and Phantom use eXiL's FORM STUDY rifles.",
+      "Press F to inspect your gun and Y to inspect your knife.",
+      "Reloads fetch a fresh magazine; revolvers swing out and break actions tip down, and each reload takes its real length.",
+      "A new karambit with knife attacks based on real slash and stab motion, and a smoother knife hand.",
+      "Enemy bodies are rebuilt: a sculpted body, planted feet, stepped turns, a real crouch and a folding death motion.",
+      "Tactical courses are rebuilt with richer buildings and cover, with baked surface textures on High and Ultra.",
+      "The arena background is calmer, with less glare.",
+      "An English entry page is at /en/.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
+    ]
+  },
   "13.10": {
     "title": "Mid-range duels and flash reads",
     "description": "A pillar duel hall at mid range, duel bots that come looking for a hidden player, new flash-task directions and a warm-up feint, and a firing hand that presses the trigger and stays on the grip.",
