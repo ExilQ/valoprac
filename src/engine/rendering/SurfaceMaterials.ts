@@ -77,8 +77,16 @@ export class SurfaceMaterialLibrary {
   setQuality(quality:Quality){
     if(this.disposed||this.quality===quality)return;
     const old=[...this.textures.values()];this.textures.clear();this.quality=quality;
-    // Baked sets the new quality no longer picks free their budget before rebinding.
-    const keep=new Set([...this.materials.values()].flatMap(e=>this.bakedCandidates(e).map(c=>c.base)));
+    // Baked sets the new quality no longer picks free their budget before rebinding. A set it still
+    // picks is kept only while the kept sets fit the new budget (in material order); the rest free
+    // their maps and those materials fall back to procedural maps until a set fits again.
+    const keep=new Set<string>();let kept=0;
+    for(const entry of this.materials.values())for(const c of this.bakedCandidates(entry)){
+      const r=this.bakedSets.get(c.base);if(!r)continue;
+      if(keep.has(c.base))break;
+      if(r.failed){keep.add(c.base);break;}
+      if(kept+r.bytes<=this.bakedLimit(c.size)){keep.add(c.base);kept+=r.bytes;break;}
+    }
     for(const [key,record] of this.bakedSets)if(!keep.has(key)){this.bakedSets.delete(key);if(record.maps)old.push(record.maps);}
     for(const entry of this.materials.values())this.bind(entry);
     for(const maps of old)this.disposeTextures(maps);
@@ -94,15 +102,22 @@ export class SurfaceMaterialLibrary {
     const best=this.baked&&pickBakedSet(this.baked.manifest,entry.id,entry.pattern,this.quality);if(!best)return [];
     return this.baked!.manifest.sets.filter(s=>s.family===best.family&&s.pattern===best.pattern&&s.size<=best.size).sort((a,b)=>b.size-a.size);
   }
-  /** A set that is already chosen, or the largest one that still fits the budget (2048 falls back to 1024). */
+  /** Budget a set of this size may fill: 2048px sets stop at a share so later families still get 1024px. */
+  private bakedLimit(size:number){const budget=BAKED_SURFACE_GPU_BUDGET[this.quality];return size>1024?budget*BAKED_LARGE_SET_SHARE:budget;}
+  /** The largest loaded set, or the largest one that still fits the budget (2048 falls back to 1024).
+   * A set kept from a lower quality stays bound while a larger one that now fits loads in its place. */
   private bakedMaps(entry:CachedMaterial):TextureSet|null {
-    const candidates=this.bakedCandidates(entry),chosen=candidates.find(c=>this.bakedSets.has(c.base));
-    if(chosen)return this.bakedSets.get(chosen.base)!.maps??null;
-    const reserved=[...this.bakedSets.values()].reduce((n,r)=>n+(r.failed?0:r.bytes),0);
-    const budget=BAKED_SURFACE_GPU_BUDGET[this.quality],limit=(size:number)=>size>1024?budget*BAKED_LARGE_SET_SHARE:budget;
-    const set=candidates.find(c=>reserved+bakedSetGpuBytes(c.size)<=limit(c.size));if(!set)return null;
+    const candidates=this.bakedCandidates(entry),records=candidates.map(c=>this.bakedSets.get(c.base));
+    const shown=records.find(r=>r?.maps)?.maps??null,top=records.findIndex(r=>!!r);
+    if(top===0)return shown;
+    const current=top>0?records[top]!:null;
+    // Wait while the chosen set loads; a failed set stays settled so it is not retried every rebind.
+    if(current&&(!current.maps||current.failed))return shown;
+    const reserved=[...this.bakedSets.values()].reduce((n,r)=>n+(r.failed?0:r.bytes),0)-(current?.bytes??0);
+    const set=candidates.slice(0,current?top:undefined).find(c=>reserved+bakedSetGpuBytes(c.size)<=this.bakedLimit(c.size));
+    if(!set)return shown;
     const created:BakedRecord={set,bytes:bakedSetGpuBytes(set.size)};this.bakedSets.set(set.base,created);void this.loadBaked(created);
-    return null;
+    return shown;
   }
   private async loadBaked(record:BakedRecord){
     const b=this.baked!,{set}=record,url=(name:string)=>`${b.root}${name}?v=${b.manifest.bytes}`;
@@ -120,6 +135,10 @@ export class SurfaceMaterialLibrary {
     }
     record.maps={base,normal,roughness,bytes:record.bytes};
     for(const entry of this.materials.values())if(this.bakedCandidates(entry).includes(set))this.bind(entry);
+    // A smaller set of the same family that this one replaced is freed once nothing shows it.
+    const bound=new Set([...this.materials.values()].map(e=>e.value.map));
+    for(const [key,r] of this.bakedSets)if(r!==record&&r.maps&&r.set.family===set.family&&r.set.pattern===set.pattern&&r.set.size<set.size&&!bound.has(r.maps.base)){
+      this.bakedSets.delete(key);this.disposeTextures(r.maps);}
   }
   private bind(entry:CachedMaterial){
     const scalar=this.scalarLow&&this.quality==='low'&&!entry.pattern;

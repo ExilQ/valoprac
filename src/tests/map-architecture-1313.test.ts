@@ -108,4 +108,32 @@ describe('13.13 baked surface maps',()=>{
     expect(lib.stats().bakedTextureBytes).toBeGreaterThan(BAKED_SURFACE_GPU_BUDGET.ultra/2);
     lib.dispose();
   });
+  it('keeps only the sets that fit the lower budget when quality drops',async()=>{
+    const loaded:T.Texture[]=[];
+    const load=async()=>{const t=new T.Texture();loaded.push(t);return t;};
+    const lib=new SurfaceMaterialLibrary({quality:'ultra'});
+    for(const id of VISUAL_MATERIAL_IDS)lib.material(id);
+    lib.useBakedSurfaces(manifest,load);await new Promise(r=>setTimeout(r,0));
+    let disposed=0;for(const t of loaded)t.addEventListener('dispose',()=>disposed++);
+    lib.setQuality('high');await new Promise(r=>setTimeout(r,0));
+    expect(lib.stats().bakedTextureSets).toBeGreaterThan(0);
+    expect(lib.stats().bakedTextureBytes).toBeLessThanOrEqual(BAKED_SURFACE_GPU_BUDGET.high);
+    expect(disposed).toBeGreaterThan(0);
+    lib.dispose();
+  });
+  it('moves a set kept from High up to 2048 on Ultra and frees the 1024 set once it loads',async()=>{
+    const loaded:T.Texture[]=[];
+    const load=async()=>{const t=new T.Texture();loaded.push(t);return t;};
+    const lib=new SurfaceMaterialLibrary({quality:'high'}),brick=lib.material('brick');
+    lib.useBakedSurfaces(manifest,load);await new Promise(r=>setTimeout(r,0));
+    expect(brick.map?.name).toMatch(/^VALOPRAC baked brick base 1024/);
+    const small=[...loaded];let disposed=0;for(const t of small)t.addEventListener('dispose',()=>disposed++);
+    lib.setQuality('ultra');
+    expect(brick.map?.name).toMatch(/^VALOPRAC baked brick base 1024/);
+    await new Promise(r=>setTimeout(r,0));
+    expect(brick.map?.name).toMatch(/^VALOPRAC baked brick base 2048/);
+    expect(disposed).toBe(small.length);
+    expect(lib.stats().bakedTextureSets).toBe(1);
+    lib.dispose();
+  });
 });
