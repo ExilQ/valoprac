@@ -1,0 +1,390 @@
+{
+ "version": 1,
+ "sets": [
+  {
+   "family": "painted-concrete",
+   "pattern": null,
+   "size": 2048,
+   "base": "painted-concrete-2048-base.webp",
+   "normal": "painted-concrete-2048-normal.webp",
+   "rough": "painted-concrete-2048-rough.webp"
+  },
+  {
+   "family": "painted-concrete",
+   "pattern": null,
+   "size": 1024,
+   "base": "painted-concrete-1024-base.webp",
+   "normal": "painted-concrete-1024-normal.webp",
+   "rough": "painted-concrete-1024-rough.webp"
+  },
+  {
+   "family": "raw-concrete",
+   "pattern": null,
+   "size": 2048,
+   "base": "raw-concrete-2048-base.webp",
+   "normal": "raw-concrete-2048-normal.webp",
+   "rough": "raw-concrete-2048-rough.webp"
+  },
+  {
+   "family": "raw-concrete",
+   "pattern": null,
+   "size": 1024,
+   "base": "raw-concrete-1024-base.webp",
+   "normal": "raw-concrete-1024-normal.webp",
+   "rough": "raw-concrete-1024-rough.webp"
+  },
+  {
+   "family": "plaster",
+   "pattern": null,
+   "size": 2048,
+   "base": "plaster-2048-base.webp",
+   "normal": "plaster-2048-normal.webp",
+   "rough": "plaster-2048-rough.webp"
+  },
+  {
+   "family": "plaster",
+   "pattern": null,
+   "size": 1024,
+   "base": "plaster-1024-base.webp",
+   "normal": "plaster-1024-normal.webp",
+   "rough": "plaster-1024-rough.webp"
+  },
+  {
+   "family": "stone",
+   "pattern": null,
+   "size": 2048,
+   "base": "stone-2048-base.webp",
+   "normal": "stone-2048-normal.webp",
+   "rough": "stone-2048-rough.webp"
+  },
+  {
+   "family": "stone",
+   "pattern": null,
+   "size": 1024,
+   "base": "stone-1024-base.webp",
+   "normal": "stone-1024-normal.webp",
+   "rough": "stone-1024-rough.webp"
+  },
+  {
+   "family": "brick",
+   "pattern": null,
+   "size": 2048,
+   "base": "brick-2048-base.webp",
+   "normal": "brick-2048-normal.webp",
+   "rough": "brick-2048-rough.webp"
+  },
+  {
+   "family": "brick",
+   "pattern": null,
+   "size": 1024,
+   "base": "brick-1024-base.webp",
+   "normal": "brick-1024-normal.webp",
+   "rough": "brick-1024-rough.webp"
+  },
+  {
+   "family": "painted-metal",
+   "pattern": null,
+   "size": 2048,
+   "base": "painted-metal-2048-base.webp",
+   "normal": "painted-metal-2048-normal.webp",
+   "rough": "painted-metal-2048-rough.webp"
+  },
+  {
+   "family": "painted-metal",
+   "pattern": null,
+   "size": 1024,
+   "base": "painted-metal-1024-base.webp",
+   "normal": "painted-metal-1024-normal.webp",
+   "rough": "painted-metal-1024-rough.webp"
+  },
+  {
+   "family": "brushed-metal",
+   "pattern": null,
+   "size": 2048,
+   "base": "brushed-metal-2048-base.webp",
+   "normal": "brushed-metal-2048-normal.webp",
+   "rough": "brushed-metal-2048-rough.webp"
+  },
+  {
+   "family": "brushed-metal",
+   "pattern": null,
+   "size": 1024,
+   "base": "brushed-metal-1024-base.webp",
+   "normal": "brushed-metal-1024-normal.webp",
+   "rough": "brushed-metal-1024-rough.webp"
+  },
+  {
+   "family": "steel",
+   "pattern": null,
+   "size": 2048,
+   "base": "steel-2048-base.webp",
+   "normal": "steel-2048-normal.webp",
+   "rough": "steel-2048-rough.webp"
+  },
+  {
+   "family": "steel",
+   "pattern": null,
+   "size": 1024,
+   "base": "steel-1024-base.webp",
+   "normal": "steel-1024-normal.webp",
+   "rough": "steel-1024-rough.webp"
+  },
+  {
+   "family": "aluminum",
+   "pattern": null,
+   "size": 2048,
+   "base": "aluminum-2048-base.webp",
+   "normal": "aluminum-2048-normal.webp",
+   "rough": "aluminum-2048-rough.webp"
+  },
+  {
+   "family": "aluminum",
+   "pattern": null,
+   "size": 1024,
+   "base": "aluminum-1024-base.webp",
+   "normal": "aluminum-1024-normal.webp",
+   "rough": "aluminum-1024-rough.webp"
+  },
+  {
+   "family": "wood",
+   "pattern": null,
+   "size": 2048,
+   "base": "wood-2048-base.webp",
+   "normal": "wood-2048-normal.webp",
+   "rough": "wood-2048-rough.webp"
+  },
+  {
+   "family": "wood",
+   "pattern": null,
+   "size": 1024,
+   "base": "wood-1024-base.webp",
+   "normal": "wood-1024-normal.webp",
+   "rough": "wood-1024-rough.webp"
+  },
+  {
+   "family": "rubber",
+   "pattern": null,
+   "size": 2048,
+   "base": "rubber-2048-base.webp",
+   "normal": "rubber-2048-normal.webp",
+   "rough": "rubber-2048-rough.webp"
+  },
+  {
+   "family": "rubber",
+   "pattern": null,
+   "size": 1024,
+   "base": "rubber-1024-base.webp",
+   "normal": "rubber-1024-normal.webp",
+   "rough": "rubber-1024-rough.webp"
+  },
+  {
+   "family": "glass",
+   "pattern": null,
+   "size": 2048,
+   "base": "glass-2048-base.webp",
+   "normal": "glass-2048-normal.webp",
+   "rough": "glass-2048-rough.webp"
+  },
+  {
+   "family": "glass",
+   "pattern": null,
+   "size": 1024,
+   "base": "glass-1024-base.webp",
+   "normal": "glass-1024-normal.webp",
+   "rough": "glass-1024-rough.webp"
+  },
+  {
+   "family": "plastic",
+   "pattern": null,
+   "size": 2048,
+   "base": "plastic-2048-base.webp",
+   "normal": "plastic-2048-normal.webp",
+   "rough": "plastic-2048-rough.webp"
+  },
+  {
+   "family": "plastic",
+   "pattern": null,
+   "size": 1024,
+   "base": "plastic-1024-base.webp",
+   "normal": "plastic-1024-normal.webp",
+   "rough": "plastic-1024-rough.webp"
+  },
+  {
+   "family": "fabric",
+   "pattern": null,
+   "size": 2048,
+   "base": "fabric-2048-base.webp",
+   "normal": "fabric-2048-normal.webp",
+   "rough": "fabric-2048-rough.webp"
+  },
+  {
+   "family": "fabric",
+   "pattern": null,
+   "size": 1024,
+   "base": "fabric-1024-base.webp",
+   "normal": "fabric-1024-normal.webp",
+   "rough": "fabric-1024-rough.webp"
+  },
+  {
+   "family": "composite",
+   "pattern": null,
+   "size": 2048,
+   "base": "composite-2048-base.webp",
+   "normal": "composite-2048-normal.webp",
+   "rough": "composite-2048-rough.webp"
+  },
+  {
+   "family": "composite",
+   "pattern": null,
+   "size": 1024,
+   "base": "composite-1024-base.webp",
+   "normal": "composite-1024-normal.webp",
+   "rough": "composite-1024-rough.webp"
+  },
+  {
+   "family": "painted-concrete",
+   "pattern": "squares",
+   "size": 1024,
+   "base": "painted-concrete-squares-1024-base.webp",
+   "normal": "painted-concrete-squares-1024-normal.webp",
+   "rough": "painted-concrete-squares-1024-rough.webp"
+  },
+  {
+   "family": "painted-concrete",
+   "pattern": "industrial-grid",
+   "size": 1024,
+   "base": "painted-concrete-industrial-grid-1024-base.webp",
+   "normal": "painted-concrete-industrial-grid-1024-normal.webp",
+   "rough": "painted-concrete-industrial-grid-1024-rough.webp"
+  },
+  {
+   "family": "painted-concrete",
+   "pattern": "industrial",
+   "size": 1024,
+   "base": "painted-concrete-industrial-1024-base.webp",
+   "normal": "painted-concrete-industrial-1024-normal.webp",
+   "rough": "painted-concrete-industrial-1024-rough.webp"
+  },
+  {
+   "family": "raw-concrete",
+   "pattern": "squares",
+   "size": 1024,
+   "base": "raw-concrete-squares-1024-base.webp",
+   "normal": "raw-concrete-squares-1024-normal.webp",
+   "rough": "raw-concrete-squares-1024-rough.webp"
+  },
+  {
+   "family": "raw-concrete",
+   "pattern": "industrial-grid",
+   "size": 1024,
+   "base": "raw-concrete-industrial-grid-1024-base.webp",
+   "normal": "raw-concrete-industrial-grid-1024-normal.webp",
+   "rough": "raw-concrete-industrial-grid-1024-rough.webp"
+  },
+  {
+   "family": "raw-concrete",
+   "pattern": "industrial",
+   "size": 1024,
+   "base": "raw-concrete-industrial-1024-base.webp",
+   "normal": "raw-concrete-industrial-1024-normal.webp",
+   "rough": "raw-concrete-industrial-1024-rough.webp"
+  },
+  {
+   "family": "plaster",
+   "pattern": "squares",
+   "size": 1024,
+   "base": "plaster-squares-1024-base.webp",
+   "normal": "plaster-squares-1024-normal.webp",
+   "rough": "plaster-squares-1024-rough.webp"
+  },
+  {
+   "family": "plaster",
+   "pattern": "industrial-grid",
+   "size": 1024,
+   "base": "plaster-industrial-grid-1024-base.webp",
+   "normal": "plaster-industrial-grid-1024-normal.webp",
+   "rough": "plaster-industrial-grid-1024-rough.webp"
+  },
+  {
+   "family": "plaster",
+   "pattern": "industrial",
+   "size": 1024,
+   "base": "plaster-industrial-1024-base.webp",
+   "normal": "plaster-industrial-1024-normal.webp",
+   "rough": "plaster-industrial-1024-rough.webp"
+  },
+  {
+   "family": "stone",
+   "pattern": "squares",
+   "size": 1024,
+   "base": "stone-squares-1024-base.webp",
+   "normal": "stone-squares-1024-normal.webp",
+   "rough": "stone-squares-1024-rough.webp"
+  },
+  {
+   "family": "stone",
+   "pattern": "industrial-grid",
+   "size": 1024,
+   "base": "stone-industrial-grid-1024-base.webp",
+   "normal": "stone-industrial-grid-1024-normal.webp",
+   "rough": "stone-industrial-grid-1024-rough.webp"
+  },
+  {
+   "family": "stone",
+   "pattern": "industrial",
+   "size": 1024,
+   "base": "stone-industrial-1024-base.webp",
+   "normal": "stone-industrial-1024-normal.webp",
+   "rough": "stone-industrial-1024-rough.webp"
+  },
+  {
+   "family": "brick",
+   "pattern": "squares",
+   "size": 1024,
+   "base": "brick-squares-1024-base.webp",
+   "normal": "brick-squares-1024-normal.webp",
+   "rough": "brick-squares-1024-rough.webp"
+  },
+  {
+   "family": "brick",
+   "pattern": "industrial-grid",
+   "size": 1024,
+   "base": "brick-industrial-grid-1024-base.webp",
+   "normal": "brick-industrial-grid-1024-normal.webp",
+   "rough": "brick-industrial-grid-1024-rough.webp"
+  },
+  {
+   "family": "brick",
+   "pattern": "industrial",
+   "size": 1024,
+   "base": "brick-industrial-1024-base.webp",
+   "normal": "brick-industrial-1024-normal.webp",
+   "rough": "brick-industrial-1024-rough.webp"
+  },
+  {
+   "family": "painted-metal",
+   "pattern": "squares",
+   "size": 1024,
+   "base": "painted-metal-squares-1024-base.webp",
+   "normal": "painted-metal-squares-1024-normal.webp",
+   "rough": "painted-metal-squares-1024-rough.webp"
+  },
+  {
+   "family": "painted-metal",
+   "pattern": "industrial-grid",
+   "size": 1024,
+   "base": "painted-metal-industrial-grid-1024-base.webp",
+   "normal": "painted-metal-industrial-grid-1024-normal.webp",
+   "rough": "painted-metal-industrial-grid-1024-rough.webp"
+  },
+  {
+   "family": "painted-metal",
+   "pattern": "industrial",
+   "size": 1024,
+   "base": "painted-metal-industrial-1024-base.webp",
+   "normal": "painted-metal-industrial-1024-normal.webp",
+   "rough": "painted-metal-industrial-1024-rough.webp"
+  }
+ ],
+ "bytes": 59113070
+}
