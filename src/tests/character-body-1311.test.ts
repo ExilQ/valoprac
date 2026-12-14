@@ -1,0 +1,163 @@
+import {describe,expect,it} from 'vitest';
+import {createHash} from 'node:crypto';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {gunzipSync,gzipSync} from 'node:zlib';
+import {Matrix4,Vector3,type BufferGeometry} from 'three';
+import {Target} from '../engine/targets/Target';
+import {SeededRandom} from '../engine/simulation/random';
+import {poseWeaponHold} from '../engine/targets/weaponHold';
+import {characterPartSourceGeometry} from '../engine/rendering/CharacterGeometry';
+import {decodeBodyAsset,readBodyHeader} from '../engine/rendering/body/bodyAsset';
+import {BAKE,bakeBody,encodeBody} from '../engine/rendering/body/bodyBake';
+import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from '../engine/rendering/body/bodyRig';
+import {fieldRestParts} from '../engine/rendering/body/CharacterBodies';
+import {crumpleBody} from '../engine/rendering/body/bodyDeath';
+import {deathFall} from '../engine/rendering/deathPose';
+
+/**
+ * 13.11 sculpted body: the shipped asset matches its generator, is well formed, follows the hit
+ * surface (the parts bullets test) at rest and in motion, and keeps its feet on the ground.
+ * `BODY_BAKE=1 pnpm exec vitest run src/tests/character-body-1311.test.ts` rebuilds the asset.
+ */
+const ASSET='public/models/field-agent-body.bin';
+const SOURCES=['sdf.ts','bodySculpt.ts','surfaceNets.ts','decimate.ts','bodyBake.ts','bodyRig.ts','meshCodec.ts'].map(f=>`src/engine/rendering/body/${f}`);
+const sourceHash=()=>{const h=createHash('sha256');for(const f of SOURCES)h.update(readFileSync(f,'utf8').replace(/\r\n/g,'\n'));return h.digest('hex').slice(0,24);};
+
+describe('13.11 sculpted body asset',()=>{
+  // Registered only when baking: a skipped test would break the release summary (all passed, none skipped).
+  if(process.env.BODY_BAKE)it('bakes the asset',()=>{
+    const lods=bakeBody();mkdirSync('public/models',{recursive:true});
+    writeFileSync(ASSET,gzipSync(encodeBody(lods,sourceHash()),{level:9,mtime:0} as never));
+  },1_800_000);
+  it('ships the asset its generator makes (rebake with BODY_BAKE=1 after changing the sculpt or the rig)',()=>{
+    expect(existsSync(ASSET)).toBe(true);
+    expect(readBodyHeader(gunzipSync(readFileSync(ASSET))).header.sourceHash).toBe(sourceHash());
+  });
+  it('stays small enough for the release Worker (its compressed budget is nearly used up)',()=>{
+    expect(readFileSync(ASSET).byteLength).toBeLessThan(220*1024);
+  });
+});
+
+const asset=existsSync(ASSET)?decodeBodyAsset(new Uint8Array(gunzipSync(readFileSync(ASSET)))):null;
+const restParts=fieldRestParts(()=>new Target(0,'stationary',new SeededRandom(0)));
+const inverse=restBodyRig(restParts).map(m=>m.clone().invert());
+
+/** Skinned world positions of a level for a posed target (what the vertex shader computes). */
+function skin(geometry:BufferGeometry,t:Target,limp=0){
+  const bones=Array.from({length:BODY_BONE_COUNT},()=>new Matrix4());
+  poseBodyRig({parts:t.parts.map(p=>p.node.matrixWorld),ground:t.position.y,scale:t.scale,air:t.legAir??0,limp},bones);
+  const m=bones.map((b,i)=>b.clone().multiply(inverse[i]));
+  const P=geometry.getAttribute('position'),I=geometry.getAttribute('skinIndex'),W=geometry.getAttribute('skinWeight');
+  const out=new Float32Array(P.count*3),v=new Vector3(),o=new Vector3();
+  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);let x=0,y=0,z=0;
+    for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(!w)continue;o.copy(v).applyMatrix4(m[I.getComponent(i,k)]);x+=o.x*w;y+=o.y*w;z+=o.z*w;}
+    out[i*3]=x;out[i*3+1]=y;out[i*3+2]=z;}
+  return out;
+}
+/** The hit surface's triangles in world space. */
+function hitTriangles(t:Target){
+  const tris:number[]=[],v=new Vector3();
+  t.parts.forEach((p,j)=>{const m=new Matrix4().copy(p.node.matrixWorld).scale(p.size),g=characterPartSourceGeometry(j),P=g.getAttribute('position'),idx=g.index!;
+    for(let i=0;i<idx.count;i++){v.fromBufferAttribute(P,idx.getX(i)).applyMatrix4(m);tris.push(v.x,v.y,v.z);}});
+  return new Float32Array(tris);
+}
+const sub=(a:number[],b:number[])=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a:number[],b:number[])=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+/** Distance from a point to a triangle (Ericson, Real-Time Collision Detection 5.1.5). */
+function pointTriangle(p:number[],a:number[],b:number[],c:number[]){
+  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);let q:number[];
+  if(d1<=0&&d2<=0)q=a;else{
+    const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);
+    if(d3>=0&&d4<=d3)q=b;else{
+      const vc=d1*d4-d3*d2;
+      if(vc<=0&&d1>=0&&d3<=0){const v=d1/(d1-d3);q=[a[0]+ab[0]*v,a[1]+ab[1]*v,a[2]+ab[2]*v];}else{
+        const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);
+        if(d6>=0&&d5<=d6)q=c;else{
+          const vb=d5*d2-d1*d6;
+          if(vb<=0&&d2>=0&&d6<=0){const w=d2/(d2-d6);q=[a[0]+ac[0]*w,a[1]+ac[1]*w,a[2]+ac[2]*w];}else{
+            const va=d3*d6-d5*d4;
+            if(va<=0&&d4-d3>=0&&d5-d6>=0){const w=(d4-d3)/((d4-d3)+(d5-d6));q=[b[0]+(c[0]-b[0])*w,b[1]+(c[1]-b[1])*w,b[2]+(c[2]-b[2])*w];}else{
+              const den=1/(va+vb+vc),v=vb*den,w=vc*den;q=[a[0]+ab[0]*v+ac[0]*w,a[1]+ab[1]*v+ac[1]*w,a[2]+ab[2]*v+ac[2]*w];}}}}}}
+  return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+}
+/** 95th percentile and worst distance from every `step`-th visual vertex to the hit surface. */
+function deviation(points:Float32Array,tris:Float32Array,step=13){
+  const d:number[]=[];
+  for(let i=0;i<points.length/3;i+=step){const p=[points[i*3],points[i*3+1],points[i*3+2]];let best=Infinity;
+    for(let t=0;t<tris.length;t+=9){
+      // Cheap reject: farther than the best so far from the triangle's first corner by more than its size.
+      const dx=p[0]-tris[t],dy=p[1]-tris[t+1],dz=p[2]-tris[t+2];if(dx*dx+dy*dy+dz*dz>(best+.25)*(best+.25))continue;
+      best=Math.min(best,pointTriangle(p,[tris[t],tris[t+1],tris[t+2]],[tris[t+3],tris[t+4],tris[t+5]],[tris[t+6],tris[t+7],tris[t+8]]));}
+    d.push(best);}
+  d.sort((a,b)=>a-b);return {p95:d[Math.floor(d.length*.95)],max:d[d.length-1]};
+}
+function posed(name:'rest'|'aim'|'crouch'|'run'|'strafe'){
+  const t=new Target(0,'stationary',new SeededRandom(2));t.spawn(0,0,0);t.lookYaw=0;
+  const [vx,vz,crouch,hold]={rest:[0,0,0,false],aim:[0,0,0,true],crouch:[0,0,1,true],run:[0,5.4,0,true],strafe:[4,0,0,true]}[name] as [number,number,number,boolean];
+  for(let time=0;time<=1.1;time+=1/64){t.velocity.set(vx,0,vz);t.crouch=crouch;t.position.set(0,0,0);t.updatePose(time,false);
+    if(hold)poseWeaponHold(t,'rifleA',1-.45*Math.min(1,Math.hypot(vx,vz)/5.4),0,0);t.root.updateMatrixWorld(true);}
+  return t;
+}
+
+describe.skipIf(!asset)('13.11 sculpted body',()=>{
+  it('has three levels within their triangle budgets, with normalised skin weights',()=>{
+    const lods=asset!.lods;expect(lods).toHaveLength(3);
+    const budget=BAKE.lods;
+    lods.forEach((g,i)=>{
+      expect(g.index!.count/3).toBeLessThanOrEqual(budget[i]);
+      const I=g.getAttribute('skinIndex'),W=g.getAttribute('skinWeight');
+      for(let v=0;v<I.count;v++){let sum=0;for(let k=0;k<4;k++){expect(I.getComponent(v,k)).toBeLessThan(BODY_BONE_COUNT);sum+=(W.array as Uint8Array)[v*4+k];}
+        expect(sum).toBe(255);}
+    });
+  });
+  it('is watertight: no open edge (surface nets may let two sheets touch along an edge, never leave a hole)',()=>{
+    for(const g of asset!.lods){
+      const edges=new Map<number,number>(),idx=g.index!,n=g.getAttribute('position').count;
+      for(let t=0;t<idx.count;t+=3)for(let k=0;k<3;k++){const a=idx.getX(t+k),b=idx.getX(t+(k+1)%3),key=Math.min(a,b)*n+Math.max(a,b);edges.set(key,(edges.get(key)??0)+1);}
+      const counts=[...edges.values()];
+      expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(40);
+    }
+  });
+  it('fits the hit surface: 95% of the body within 3 cm at rest and moving, 5 cm at worst standing (12 cm moving: the feet stay level)',()=>{
+    for(const name of ['rest','aim','crouch','run','strafe'] as const){
+      const t=posed(name),{p95,max}=deviation(skin(asset!.lods[2],t),hitTriangles(t),3);
+      expect(p95,name).toBeLessThan(.03);expect(max,name).toBeLessThan(name==='rest'||name==='aim'?.05:.12);
+    }
+  });
+  it('keeps the soles on the ground through a walk and a crouch, level while planted',()=>{
+    const t=new Target(0,'stationary',new SeededRandom(3));t.spawn(0,0,0);t.lookYaw=0;
+    let lowest=Infinity,planted=0,level=0;
+    for(let time=0;time<=2;time+=1/30){
+      t.velocity.set(0,0,time<1?2.5:0);t.crouch=time<1?0:1;t.position.set(0,0,0);t.updatePose(time);
+      const p=skin(asset!.lods[2],t);
+      for(const side of [-1,1]){
+        let low=Infinity,heel=Infinity,toe=Infinity;
+        for(let i=0;i<p.length;i+=3){if(p[i+1]>.12||Math.sign(p[i])!==side)continue;low=Math.min(low,p[i+1]);
+          if(p[i+2]<-.03+p[i+2]*0&&p[i+1]<.04)heel=Math.min(heel,p[i+1]);if(p[i+2]>.08&&p[i+1]<.04)toe=Math.min(toe,p[i+1]);}
+        lowest=Math.min(lowest,low);
+        if(low<.01&&Number.isFinite(heel)&&Number.isFinite(toe)){planted++;if(Math.abs(heel-toe)<.025)level++;}
+      }
+    }
+    expect(lowest).toBeGreaterThan(-.02);
+    expect(level/planted).toBeGreaterThan(.8);
+  });
+  it('folds the legs when dying: knees down on the floor, joints joined, the upper body where deathFall puts it',()=>{
+    for(const yaw of [0,Math.PI/2,Math.PI]){
+      const t=new Target(0,'stationary',new SeededRandom(4));t.spawn(2,0,1);t.lookYaw=yaw;
+      for(let time=0;time<=1;time+=1/32){t.updatePose(time,false);poseWeaponHold(t,'rifleA',1,0,0);t.root.updateMatrixWorld(true);}
+      for(const age of [0,.1,.22,.4,.6,.9]){
+        const legs=new Matrix4(),upper=new Matrix4();deathFall(age,2,0,1,{x:2,z:11},1,legs,upper);
+        const parts=t.parts.map(p=>p.node.matrixWorld.clone());crumpleBody(parts,age,upper,0,1);
+        const at=(j:number,x:number,y:number,z:number)=>new Vector3(x,y,z).applyMatrix4(parts[j]);
+        for(const [thigh,shin] of [[7,8],[9,10]]){
+          expect(at(thigh,0,-.185,0).distanceTo(at(shin,0,.21,-.01)),`knee ${age}`).toBeLessThan(1e-4);
+          expect(at(shin,0,.21,-.01).y,`knee height ${age}`).toBeGreaterThan(.03);
+          expect(at(shin,0,-.11,-.01).y,`ankle height ${age}`).toBeGreaterThan(.03);
+        }
+        // The head and chest fall exactly as before; the hips stay joined to the pelvis.
+        expect(at(0,0,0,0).distanceTo(new Vector3().setFromMatrixPosition(t.parts[0].node.matrixWorld).applyMatrix4(upper))).toBeLessThan(1e-6);
+        const hip=new Vector3(-.1118,.79,0).applyAxisAngle(new Vector3(0,1,0),yaw).add(new Vector3(2,0,1));
+        expect(at(7,0,.185,0).y).toBeCloseTo(new Vector3().copy(hip).applyMatrix4(legs).y,2);
+      }
+    }
+  });
+});

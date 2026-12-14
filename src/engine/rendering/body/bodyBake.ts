@@ -1,0 +1,136 @@
+import {Color,Matrix4} from 'three';
+import {createBodySculpt,sample,BODY_FINISHES} from './bodySculpt';
+import {surfaceNets} from './surfaceNets';
+import {decimate} from './decimate';
+import {encodeMesh} from './meshCodec';
+import {BONE,BODY_BONE_COUNT} from './bodyRig';
+import {BODY_ASSET_MAGIC,BODY_ASSET_VERSION,type BodyAssetHeader} from './bodyAsset';
+import type {Vec3} from './sdf';
+
+/**
+ * 13.11 offline bake of the sculpted body: polygonize the sculpt finely, simplify it into levels of
+ * detail, skin every vertex, and pack it into public/models/field-agent-body.bin. Runs in the tests
+ * (see character-body-1311.test.ts, BODY_BAKE=1 rebuilds the file); nothing here ships to the browser.
+ */
+/** Levels of detail (triangles). The release ships inside a response Worker whose compressed size is
+ * capped (scripts/build-response-worker.mjs) and nearly used up, so the file must stay near 200 KB. */
+export const BAKE={cell:.0034,lods:[45000,15000,5000]} as const;
+
+export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
+  /** For each vertex, its index in the level before (every level is cut down from the one before it). */
+  kept:Uint32Array;}
+
+/** Soft share of each limb region at a point (regions' distances, softmin over ~1 cm). */
+function regionShares(regions:Float64Array,out:Float64Array){
+  let best=Infinity;for(const d of regions)best=Math.min(best,d);
+  let sum=0;for(let r=0;r<6;r++){const w=Number.isFinite(regions[r])?Math.exp(-(regions[r]-best)/.009):0;out[r]=w<.03?0:w;sum+=out[r];}
+  for(let r=0;r<6;r++)out[r]/=sum;
+}
+const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+
+/**
+ * Bone weights of a rest-pose point for one region. Hinges blend through a half-turn helper over
+ * `width` either side of the joint, so a bent knee or elbow keeps its volume.
+ */
+function regionWeights(region:number,x:number,y:number,z:number,add:(bone:number,w:number)=>void){
+  const hinge=(e:number,width:number,parent:number,helper:number,child:number,w:number)=>{
+    const t=smooth(-width,width,e);const mid=1-Math.abs(t*2-1);
+    add(parent,w*(1-t)*(1-mid*.8));add(helper,w*mid*.8);add(child,w*t*(1-mid*.8));
+  };
+  const side=x<0?0:1;
+  if(region===0){add(BONE.head,1);return;}
+  if(region===1){
+    const up=smooth(.86,.98,y),shoulder=smooth(.17,.25,Math.abs(x))*smooth(1.25,1.37,y)*.55;
+    const hip=smooth(.86,.74,y)*smooth(.035,.11,Math.abs(x))*.55;
+    add(y>1.02?BONE.chest:BONE.abdomen,up*(1-shoulder));add(side?BONE.shoulderRight:BONE.shoulderLeft,up*shoulder);
+    add(BONE.pelvis,(1-up)*(1-hip));add(side?BONE.hipRight:BONE.hipLeft,(1-up)*hip);
+    return;
+  }
+  if(region===2||region===3){
+    const s=region===2?-1:1,bend=region===2?-.38:-.53,c=Math.cos(bend),n=Math.sin(bend);
+    const py=y-.96,pz=z-.025,ly=c*py+n*pz;
+    // Above the elbow `py` is positive, past it the forearm's own -Y grows: the bisector splits them.
+    const e=(-ly-py)*.5;
+    const upper=region===2?BONE.upperArmLeft:BONE.upperArmRight,fore=region===2?BONE.forearmLeft:BONE.forearmRight;
+    const top=smooth(1.24,1.36,y)*smooth(.33,.24,x*s)*.6;
+    hinge(e,.055,upper,region===2?BONE.elbowLeft:BONE.elbowRight,fore,1-top);
+    add(region===2?BONE.shoulderLeft:BONE.shoulderRight,top);
+    return;
+  }
+  const left=region===4,thigh=left?BONE.thighLeft:BONE.thighRight,shin=left?BONE.shinLeft:BONE.shinRight;
+  const hip=smooth(.7,.8,y)*.55,foot=smooth(.19,.1,y)+(z>.05&&y<.13?smooth(.05,.09,z):0);
+  const f=Math.min(1,foot);
+  hinge(.42-y,.06,thigh,left?BONE.kneeLeft:BONE.kneeRight,shin,(1-hip)*(1-f));
+  add(left?BONE.hipLeft:BONE.hipRight,hip*(1-f));add(left?BONE.footLeft:BONE.footRight,f);
+}
+
+/** Polygonize, simplify and skin. `rest` is not needed: weights are laid out in the field rig's rest pose. */
+export function bakeBody(options:{cell?:number;lods?:readonly number[]}={}):BakedLod[] {
+  const sculpt=createBodySculpt(),cell=options.cell??BAKE.cell;
+  const net=surfaceNets((x,y,z,band)=>sculpt.evaluate(x,y,z,band),sculpt.bounds.min,sculpt.bounds.max,cell);
+  const count=net.positions.length/3,finish=new Uint8Array(count),importance=new Float32Array(count);
+  const bones=new Uint8Array(count*4),weights=new Uint8Array(count*4),share=new Float64Array(6),acc=new Float64Array(BODY_BONE_COUNT);
+  for(let i=0;i<count;i++){
+    const x=net.positions[i*3],y=net.positions[i*3+1],z=net.positions[i*3+2];
+    sculpt.evaluate(x,y,z);finish[i]=sample.finish;
+    // The face keeps the most detail, the hands and boots next.
+    importance[i]=y>1.56&&z>.03?14:y>1.45?4:y<.2||(y<1.0&&Math.abs(x)>.22)?2.5:1;
+    regionShares(sample.regions,share);acc.fill(0);
+    for(let r=0;r<6;r++)if(share[r]>0)regionWeights(r,x,y,z,(b,w)=>{acc[b]+=w*share[r];});
+    writeInfluences(acc,bones,weights,i);
+  }
+  const lods:BakedLod[]=[];let source={positions:net.positions,normals:net.normals,finish,bones,weights,importance,indices:net.indices};
+  for(const target of options.lods??BAKE.lods){
+    const {indices,kept}=decimate({positions:source.positions,indices:source.indices,finish:source.finish,importance:source.importance},target);
+    const pick=<T extends Float32Array|Uint8Array>(from:T,width:number,make:(n:number)=>T)=>{
+      const out=make(kept.length*width);for(let i=0;i<kept.length;i++)for(let k=0;k<width;k++)out[i*width+k]=from[kept[i]*width+k];return out;};
+    const next={positions:pick(source.positions,3,n=>new Float32Array(n)),normals:pick(source.normals,3,n=>new Float32Array(n)),
+      finish:pick(source.finish,1,n=>new Uint8Array(n)),bones:pick(source.bones,4,n=>new Uint8Array(n)),weights:pick(source.weights,4,n=>new Uint8Array(n)),
+      importance:pick(source.importance,1,n=>new Float32Array(n)),indices};
+    lods.push({positions:next.positions,normals:next.normals,finish:next.finish,bones:next.bones,weights:next.weights,indices,kept});
+    source=next;
+  }
+  return lods;
+}
+
+/** Four strongest influences, as bytes that sum to exactly 255. */
+function writeInfluences(acc:Float64Array,bones:Uint8Array,weights:Uint8Array,i:number){
+  const order=[...acc.keys()].sort((a,b)=>acc[b]-acc[a]).slice(0,4);
+  let sum=0;for(const b of order)sum+=acc[b];
+  let used=0;
+  for(let k=0;k<4;k++){
+    const b=order[k],w=k<3?Math.round(acc[b]/sum*255):255-used;
+    bones[i*4+k]=b;weights[i*4+k]=Math.max(0,w);used+=Math.max(0,w);
+  }
+  if(used!==255)weights[i*4]+=255-used;
+}
+
+/** Linear colour bytes of each finish, as the part geometry writes them (BotAppearance reads these). */
+export function finishBytes(){
+  return BODY_FINISHES.map(f=>{const c=new Color(f.color);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),
+    Math.round(f.roughness*255),Math.round(f.metalness*255)];});
+}
+
+/** Position step (m): a quarter millimetre. */
+const STEP=1/4000;
+/** Packs the levels: each level's triangles and positions through meshCodec (positions in STEP units), its finish and skin bytes in the same vertex order. */
+export function encodeBody(lods:readonly BakedLod[],sourceHash:string):Uint8Array {
+  const chunks:Uint8Array[]=[];let offset=0;const push=(bytes:Uint8Array)=>{chunks.push(bytes);const at=offset;offset+=bytes.byteLength;return at;};
+  const header:BodyAssetHeader={magic:BODY_ASSET_MAGIC,version:BODY_ASSET_VERSION,sourceHash,boneCount:BODY_BONE_COUNT,finishes:finishBytes(),step:STEP,lods:[]};
+  for(const lod of lods){
+    const n=lod.positions.length/3,q=new Int32Array(n*3);
+    for(let i=0;i<n*3;i++)q[i]=Math.round((lod.positions[i]-(i%3===1?.93:0))/STEP);
+    const mesh=encodeMesh(lod.indices,q),m=mesh.vertices,finish=new Uint8Array(m),bones=new Uint8Array(m*4),weights=new Uint8Array(m*4);
+    mesh.order.forEach((v,i)=>{finish[i]=lod.finish[v];for(let k=0;k<4;k++){bones[i*4+k]=lod.bones[v*4+k];weights[i*4+k]=lod.weights[v*4+k];}});
+    header.lods.push({vertices:m,triangles:lod.indices.length/3,edges:push(mesh.edges),codes:push(mesh.codes),positions:push(mesh.positions),
+      finish:push(finish),bones:push(bones),weights:push(weights)});
+  }
+  const json=new TextEncoder().encode(JSON.stringify(header)),out=new Uint8Array(8+json.byteLength+offset);
+  const view=new DataView(out.buffer);view.setUint32(0,0x31425056,true);view.setUint32(4,json.byteLength,true);
+  out.set(json,8);let at=8+json.byteLength;for(const c of chunks){out.set(c,at);at+=c.byteLength;}
+  return out;
+}
+
+/** Bounds of the sculpt (for tests). */
+export function sculptBounds():{min:Vec3;max:Vec3}{return createBodySculpt().bounds;}
+export const restPartMatrices=(parts:readonly {node:{matrixWorld:Matrix4}}[])=>parts.map(p=>p.node.matrixWorld.clone());

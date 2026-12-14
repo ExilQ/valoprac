@@ -20,7 +20,12 @@ import {characterPartGeometry} from './CharacterGeometry';
 import {applyBotAppearance} from './BotAppearance';
 import {createEnemyRim,setEnemyRim,useCharacterFinishes,useEnemyRim,type EnemyHighlight} from './CharacterMaterial';
 import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHighlight';
-import {LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
+import {CharacterBodies,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
+import {crumpleBody} from './body/bodyDeath';
+import {loadBodyAsset} from './body/bodyAsset';
+import {Target as RestTarget,type Target} from '../targets/Target';
+import {SeededRandom} from '../simulation/random';
 import {defenderAim} from '../tactical/DefenderAI';
 import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
@@ -30,7 +35,6 @@ import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} fr
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
-import type {Target} from '../targets/Target';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -100,6 +104,8 @@ export class RangeRenderer {
   private characterBatches:CharacterBatches|null=null;
   private targetBatches:CharacterBatchObject[]=[];
   private targetMeshes:THREE.Mesh[][]=[];
+  /** 13.11 sculpted bodies (null until the asset arrives, and for older character versions). */
+  private bodies:CharacterBodies|null=null;private readonly bodyGroup=new THREE.Group();private bodyBuild=0;private bodyParts:THREE.Matrix4[][]=[];
   private targetMatrices:THREE.Matrix4[][]=[];
   private renderedTargetPositions:THREE.Vector3[]=[];
   private groundContacts!:GroundContacts;
@@ -536,7 +542,22 @@ export class RangeRenderer {
       const meshes=geometries.map((geometry,j)=>{const mesh=new THREE.Mesh(geometry,perPart[j]);mesh.matrixAutoUpdate=false;return mesh;});
       this.targetMeshes.push(meshes);this.targetMatrices.push(meshes.map(mesh=>mesh.matrix));this.renderedTargetPositions.push(new THREE.Vector3());
     }
+    this.buildBodies(version,count,byFamily);
     this.groundContacts=new GroundContacts(count,g=>this.geometries.add(g),m=>this.materials.add(m),t=>this.textures.add(t));this.scene.add(this.groundContacts.rings,this.groundContacts.shadows);
+  }
+  /** 13.11: the sculpted, skinned bodies replace the part meshes once their asset has loaded. */
+  private buildBodies(version:string,count:number,byFamily:Map<VisualMaterialId,THREE.MeshStandardMaterial>){
+    this.bodyGroup.name='sculpted characters';this.scene.add(this.bodyGroup);
+    this.bodyParts=Array.from({length:count},()=>Array.from({length:11},()=>new THREE.Matrix4()));
+    if(version!==FIELD_CHARACTER_GEOMETRY||count===0||typeof fetch==='undefined')return;
+    const build=++this.bodyBuild,head=byFamily.get('composite'),outfit=byFamily.get('fabric');if(!head||!outfit)return;
+    void sculptedBodyAsset(()=>loadBodyAsset()).then(asset=>{
+      if(!asset||build!==this.bodyBuild||!this.characterBatches)return;
+      const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(applyBotAppearance(g,this.settings.botAppearance),VISUAL_MATERIALS.fabric.metersPerTile);return g;};
+      const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
+      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest);
+      this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
+    });
   }
   private buildDefenderWeapons(){
     if(!this.simulation.defenders&&!this.simulation.versus)return;
@@ -1074,17 +1095,27 @@ export class RangeRenderer {
       // dead bot has no hitboxes. `death` runs 0→1 over DEATH_VISUAL_SECONDS.
       const dead=!t.active,age=s.time-t.deadAt,death=THREE.MathUtils.clamp(age/DEATH_VISUAL_SECONDS,0,1);
       if(dead)deathFall(age,t.position.x+dx,t.position.y,t.position.z+dz,s.movement.position,t.scale,this.deathBody,this.deathUpper);
+      const sculpted=this.bodies!==null&&this.settings.graphicsPreset!=='minimum',shown=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;
       for(let j=0;j<t.parts.length;j++){
         const p=t.parts[j],mesh=this.targetMeshes[i][j];
-        mesh.visible=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;
+        mesh.visible=shown&&!sculpted;
         mesh.castShadow=this.settings.shadowQuality!=='off';
         mesh.matrix.copy(p.node.matrixWorld);
         mesh.matrix.elements[12]+=dx;mesh.matrix.elements[14]+=dz;
+        // The sculpted body folds its own legs (crumpleBody) from the pose it died in.
+        if(dead&&sculpted)this.bodyParts[i]?.[j]?.copy(mesh.matrix);
         if(dead)mesh.matrix.premultiply(p.zone==='leg'?this.deathBody:this.deathUpper);
+        if(!(dead&&sculpted))this.bodyParts[i]?.[j]?.copy(mesh.matrix);
         mesh.matrix.scale(p.size);
         if(!mesh.visible)mesh.matrix.scale(this.size.setScalar(0));this.characterBatches!.setPartMatrix(i,j,mesh.matrix,mesh.visible);
       }
       this.renderedTargetPositions[i].set(t.position.x+dx,t.position.y,t.position.z+dz);
+      if(this.bodies){
+        if(dead&&sculpted&&this.bodyParts[i])crumpleBody(this.bodyParts[i],age,this.deathUpper,t.position.y,t.scale);
+        const detail=sculpted?this.settings.graphicsPreset:'minimum',distance=this.camera.position.distanceTo(this.renderedTargetPositions[i]);
+        this.bodies.update(i,this.bodyParts[i],{ground:t.position.y,scale:t.scale,air:t.legAir??0,limp:dead?1:0},shown&&sculpted,distance,detail,
+          this.settings.shadowQuality!=='off');
+      }
     }
     if(this.settings.graphicsPreset!=='minimum')this.groundContacts.update(s.targets,alpha,this.camera);
     this.updateDefenderWeapons(alpha);
@@ -1235,6 +1266,7 @@ export class RangeRenderer {
     this.groundContacts.dispose();
     this.characterBatches?.dispose();
     this.characterBatches=null;
+    this.bodyBuild++;this.bodies?.dispose();this.bodies=null;
     this.decalBatch?.dispose();
     this.decalBatch=null;
     for(const batch of this.defenderWeapons.values())batch.dispose();

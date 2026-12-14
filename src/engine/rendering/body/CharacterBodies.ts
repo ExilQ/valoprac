@@ -1,0 +1,87 @@
+import * as THREE from 'three';
+import type {BodyAsset} from './bodyAsset';
+import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
+
+/**
+ * 13.11 sculpted bodies on screen: one skinned mesh per level of detail per target, sharing a skeleton
+ * whose bones are written straight from the animated hit parts (bodyRig.ts). Visual only: nothing here
+ * is read by hits, replays or the simulation. The part meshes stay the fallback (Minimum preset, before
+ * the asset arrives, older character versions).
+ */
+export interface BodyMaterials {head:THREE.Material;outfit:THREE.Material;}
+export type BodyDetail='minimum'|'low'|'medium'|'high'|'ultra';
+/** Camera distance (m) up to which each level is used, per graphics preset. */
+const LOD_RANGES:Record<BodyDetail,readonly [number,number]>={minimum:[0,0],low:[0,9],medium:[6,18],high:[10,26],ultra:[14,34]};
+
+interface Body {skeleton:THREE.Skeleton;meshes:THREE.SkinnedMesh[];bones:THREE.Bone[];sphere:THREE.Sphere;}
+
+export class CharacterBodies {
+  readonly group=new THREE.Group();
+  private readonly bodies:Body[]=[];
+  private readonly rig=Array.from({length:BODY_BONE_COUNT},()=>new THREE.Matrix4());
+  private readonly geometries:THREE.BufferGeometry[];
+  constructor(asset:BodyAsset,count:number,materials:BodyMaterials,prepare:(geometry:THREE.BufferGeometry)=>THREE.BufferGeometry,restParts:readonly THREE.Matrix4[]){
+    this.group.name='sculpted characters';
+    this.geometries=asset.lods.map(lod=>prepare(splitHead(lod)));
+    const inverses=restBodyRig(restParts).map(m=>m.clone().invert());
+    for(let i=0;i<count;i++){
+      const bones=Array.from({length:BODY_BONE_COUNT},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
+      const skeleton=new THREE.Skeleton(bones,inverses.map(m=>m.clone()));
+      const sphere=new THREE.Sphere(new THREE.Vector3(),1.25);
+      const meshes=this.geometries.map((geometry,lod)=>{
+        const mesh=new THREE.SkinnedMesh(geometry,[materials.head,materials.outfit]);
+        mesh.name=`sculpted character ${i} lod ${lod}`;
+        mesh.bindMode=THREE.DetachedBindMode;mesh.bind(skeleton,new THREE.Matrix4());
+        mesh.matrixAutoUpdate=false;mesh.visible=false;
+        // Culling uses this sphere, moved with the target each frame, not the bind-pose bounds.
+        mesh.boundingSphere=sphere;
+        this.group.add(mesh);return mesh;
+      });
+      this.bodies.push({skeleton,meshes,bones,sphere});
+    }
+  }
+  /**
+   * Poses target `index` from its 11 part matrices (unscaled, death fall applied) and picks a level
+   * of detail by camera distance; `visible` false hides it.
+   */
+  update(index:number,parts:readonly THREE.Matrix4[],state:{ground:number;scale:number;air:number;limp:number},visible:boolean,distance:number,
+    detail:BodyDetail,shadows:boolean){
+    const body=this.bodies[index];if(!body)return;
+    const ranges=LOD_RANGES[detail],lod=distance<ranges[0]?0:distance<ranges[1]?1:2;
+    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=shadows;mesh.receiveShadow=true;});
+    if(!visible)return;
+    poseBodyRig({parts,ground:state.ground,scale:state.scale,air:state.air,limp:state.limp},this.rig);
+    for(let b=0;b<BODY_BONE_COUNT;b++)body.bones[b].matrixWorld.copy(this.rig[b]);
+    body.sphere.center.setFromMatrixPosition(this.rig[11]);body.sphere.radius=1.25*state.scale;
+  }
+  hideAll(){for(const body of this.bodies)for(const mesh of body.meshes)mesh.visible=false;}
+  /** Triangles drawn per level (for stats and tests). */
+  get triangles(){return this.geometries.map(g=>(g.index?.count??0)/3);}
+  dispose(){
+    for(const body of this.bodies)body.skeleton.dispose();
+    for(const geometry of this.geometries)geometry.dispose();
+    this.group.removeFromParent();this.group.clear();this.bodies.length=0;
+  }
+}
+
+/** Orders triangles so the head finishes come first (group 0, head material) and the outfit after (group 1). */
+export function splitHead(source:THREE.BufferGeometry){
+  const geometry=source.clone(),index=geometry.index!,isHead=source.userData.headVertex as Uint8Array,head:number[]=[],outfit:number[]=[];
+  for(let t=0;t<index.count;t+=3){
+    const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
+    (isHead[a]+isHead[b]+isHead[c]>=2?head:outfit).push(a,b,c);
+  }
+  const merged=head.concat(outfit),small=geometry.getAttribute('position').count<65536;
+  geometry.setIndex(small?new THREE.Uint16BufferAttribute(merged,1):new THREE.Uint32BufferAttribute(merged,1));
+  geometry.clearGroups();geometry.addGroup(0,head.length,0);geometry.addGroup(head.length,outfit.length,1);
+  return geometry;
+}
+
+/** The field agent's part matrices in its built pose (before any gait): the body's bind pose. */
+export function fieldRestParts(make:()=>{root:THREE.Object3D;parts:readonly {node:THREE.Object3D}[]}){
+  const t=make();t.root.position.set(0,0,0);t.root.scale.setScalar(1);t.root.updateMatrixWorld(true);
+  return t.parts.map(p=>p.node.matrixWorld.clone());
+}
+let pending:Promise<BodyAsset|null>|null=null;
+/** The asset, fetched once per page. */
+export function sculptedBodyAsset(load:()=>Promise<BodyAsset|null>){return pending??=load();}
