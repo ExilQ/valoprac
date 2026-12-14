@@ -6,6 +6,7 @@ import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {GUN_FINISHES,type GunFinishId} from '../../config/gunFinishes';
 import {gunMaterial,partGeometry} from './GunFinishMaterials';
+import {bevelSegments,curveSegments,cylinderGeometry,filletOutline,filletRadius,tagGunPart,torusGeometry,tubeGeometry} from './GunDetail';
 import type {EdgeWear} from './GunWear';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
@@ -55,7 +56,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   const accent=mat('painted-metal',phantom?0x6e8c90:0xa79570,.49,.6);accent.emissive.set(0x000000);
   const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
     if(family)writeWorldScaleUV(g,m.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile);
-    const o=new T.Mesh(geometry(partGeometry(g)),m);
+    const o=tagGunPart(new T.Mesh(geometry(partGeometry(g)),m));
     o.castShadow=false;
     o.receiveShadow=false;
     parent.add(o);
@@ -64,21 +65,22 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   // the key and rim lights as thin highlights, which is most of what makes a
   // hard-surface prop read as machined rather than cut from card.
   const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0,bevel=.0032,holes:[number,number][][]=[])=>{
-    const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
-    for(const loop of holes){const hole=new T.Path();loop.forEach(([z,y],i)=>i?hole.lineTo(-z,y):hole.moveTo(-z,y));hole.closePath();s.holes.push(hole);}
-    const b=Math.min(bevel,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:b>.0012?2:1,curveSegments:2,steps:1});
+    const r=filletRadius(m),s=new T.Shape();filletOutline(points,r).forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
+    for(const loop of holes){const hole=new T.Path();filletOutline(loop,r).forEach(([z,y],i)=>i?hole.lineTo(-z,y):hole.moveTo(-z,y));hole.closePath();s.holes.push(hole);}
+    const b=Math.min(bevel,width*.18);
+    const g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:bevelSegments(b>.0012?2:1),curveSegments:curveSegments(2),steps:1});
     g.translate(0,0,-(width-b*2)/2);g.rotateY(Math.PI/2);const o=mesh(g,m,parent);o.position.x=offset;return o;
   };
   const plate=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=profile([[z-d/2,y-h/2],[z+d/2,y-h/2],[z+d/2,y+h/2],[z-d/2,y+h/2]],w,m,parent,x);
     return o;};
-  const tube=(r:number,l:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root,n=16)=>{const o=mesh(new T.CylinderGeometry(r,r,l,n,1),m,parent);
+  const tube=(r:number,l:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root,n=16)=>{const o=mesh(cylinderGeometry(r,r,l,n,1),m,parent);
     o.rotation.x=Math.PI/2;
     o.position.set(x,y,z);
     return o;};
-  const fastener=(x:number,y:number,z:number,r=.003)=>{const o=mesh(new T.CylinderGeometry(r,r,.002,8),dark);o.rotation.z=Math.PI/2;o.position.set(x,y,z);};
+  const fastener=(x:number,y:number,z:number,r=.003)=>{const o=mesh(cylinderGeometry(r,r,.002,8),dark);o.rotation.z=Math.PI/2;o.position.set(x,y,z);};
   const triggerGuard=(z:number,y:number,width:number)=>{
     const curve=new T.CatmullRomCurve3([new T.Vector3(0,y+.017,z+.027),new T.Vector3(0,y-.016,z+.015),new T.Vector3(0,y-.021,z-.029),new T.Vector3(0,y+.009,z-.042)]);
-    mesh(new T.TubeGeometry(curve,10,width,6,false),steel);
+    mesh(tubeGeometry(curve,10,width,6,false),steel);
     const trigger=profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,dark);trigger.name='curved trigger';
   };
   if(sheriff){
@@ -206,7 +208,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     // Flip-up ghost-ring rear on the rail and a winged post front sight on the front rail section.
     plate(.058,.005,.02,0,.057,.06,dark,sights).name='sight base';
     for(const x of [-.0285,.0285])plate(.005,.0418,.008,x,.0831,.06,dark,sights);
-    const ring=mesh(new T.TorusGeometry(.0285,.0025,8,28),dark,sights);ring.position.set(0,PHANTOM_SIGHT,.06);
+    const ring=mesh(torusGeometry(.0285,.0025,8,28),dark,sights);ring.position.set(0,PHANTOM_SIGHT,.06);
     plate(.042,.005,.018,0,.057,-.37,dark,sights).name='sight base';
     plate(.0034,.0092,.004,0,.0668,-.37,dark,sights);
     for(const x of [-.017,.017])plate(.006,.0318,.01,x,.0781,-.37,dark,sights);
@@ -238,7 +240,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     for(const [surface,list] of groups){
       if(list.length<2)continue;
       const merged=mergeStaticArchitecture(list,'local');if(!merged)continue;
-      const batch=new T.Mesh(geometry(merged),surface);batch.name='batched static detail';parent.add(batch);
+      const batch=tagGunPart(new T.Mesh(geometry(merged),surface));batch.name='batched static detail';parent.add(batch);
       for(const part of list){parent.remove(part);part.geometry.dispose();}
     }
   }

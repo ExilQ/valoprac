@@ -9,6 +9,8 @@ const checks=[];async function visit(dir){for(const item of readdirSync(dir,{wit
 await visit('dist-client');
 // 13.11: the FORM STUDY rifle GLBs stay out of the response worker (see build-response-worker.mjs).
 assert.equal((await req('/models/form-study/Ash.glb')).status,404);
+// 13.12: so do the HD gun models and their finish textures.
+assert.equal((await req('/models/arsenal-hd/manifest.json')).status,404);
 for(const path of ['/not-a-real-page','/not-a-real-page/','/not-a-real-page.html']){const missing=await req(path,{accept:'text/html'});assert.equal(missing.status,404);assert.doesNotMatch(await missing.text(),/id="root"/);assert.match(missing.headers.get('cache-control'),/no-transform/);}assert.equal((await req('/assets/missing.js',{accept:'text/html'})).status,404);assert.equal((await req('/_headers')).status,404);
 for(const route of ['training','settings','statistics','results','weapons','unreal','aim','guide','footsteps','tactical-guide','aim-methodology','migration'])for(const path of [`/${route}`,`/${route}/`]){const response=await req(path,{accept:'text/html'});assert.equal(response.status,200,path);assert.match(response.headers.get('cache-control'),/no-transform/,path);assert.match(response.headers.get('x-robots-tag'),/noindex/,path);}
 for(const path of ['/review','/review/']){

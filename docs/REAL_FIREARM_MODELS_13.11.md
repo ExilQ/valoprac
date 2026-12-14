@@ -165,3 +165,31 @@ walnut; Ares phosphated with birch; Operator phosphated with an olive painted st
 New small parts: frame and receiver pins, takedown pins, magazine releases, extractors, rear sight
 dots, wood grip screws, sling swivels, barrel bands on wood fore-ends, a gas tube, rivets on the
 machine guns, coated scope lenses, and darker checkered inlays on wood stocks in place of black plates.
+
+## 13.12 HD models for every other gun
+
+eXiL's FORM STUDY Vandal and Phantom are large model files (Ash.glb is 6.6 MB). The other 18 guns
+(16 arsenal guns, Sheriff and Operator) now get large model files too, in `public/models/arsenal-hd`:
+about 200 MB of models and 130 MB of finish textures.
+
+- Detail (`GunDetail.ts`): the builders take a second level of detail, used only by the export.
+  Boxes get rounded edges, side outlines get filleted corners, extrusions get four-step bevels and
+  round parts get 48 or more sides with softened rims. The game level is unchanged.
+- Export (`HdGunExport.ts`, `pnpm run models:hd`): each part gets creased normals, every edge is split
+  to 3.5 mm or less (thin fan slivers stop at 28 mm), UVs are projected per face with U along the gun
+  so brushing and grain follow the barrel, and ambient occlusion from the whole gun at rest is baked
+  into each vertex (0.5 mm voxels, 48 rays, 3 cm reach). One GLB per gun, one node per part; a gun over
+  22 MiB is split across files because Cloudflare serves files up to 25 MiB.
+- Finish textures (`scripts/hd-guns/finish_textures.py`): every finish has tileable 2048 and 1024 px
+  colour, normal and roughness maps: mottled, polished bluing; crystalline parkerizing; milling marks
+  on nitride; brushed stainless, brass and bright steel; colour-case swirls; Cerakote orange peel;
+  polymer stipple; walnut and birch grain with open pores; fine rubber texture.
+- In game (`HdGunModels.ts`): the gun is still built procedurally, then each part's geometry and
+  material are swapped in place, so groups, reloads, bolt and pump motion, arm grips and muzzle
+  effects work as before. The HD material keeps the finish's average colour and roughness, its clear
+  coat and its worn edges, and darkens crevices with the baked occlusion. Texture quality picks the
+  maps: Low keeps the procedural guns, Medium uses 1024 px maps, High and Ultra 2048 px maps. The
+  Sheriff, Operator and an equipped arsenal gun load at start (during shader preparation); other
+  arsenal guns load on their first equip and swap in when ready. A model that does not match the
+  gun's current build (a stale export) is refused, and the procedural gun stays.
+- The models stay out of the response worker and the Unreal package (the whole `models` folder).

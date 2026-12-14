@@ -54,6 +54,7 @@ import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
 import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type FormStudyId} from './FormStudyModels';
+import {HdGunLibrary} from './HdGunModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
 import {cycleAction,drawPose,drawStyle} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
@@ -601,7 +602,7 @@ export class RangeRenderer {
   private buildArsenalVisual(id:WeaponId){
     if(!isArsenal(id)||this.visuals[id])return;
     const visual=createArsenalView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
-    visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);
+    visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);void this.loadHdGun(id);
     visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
     if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
   }
@@ -635,9 +636,23 @@ export class RangeRenderer {
   private formStudyLoad:Promise<void>|null=null;private formStudyClosed=false;private readonly studyPose={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
   private startFormStudyLoad(){
     if(typeof window==='undefined'||typeof document==='undefined'||typeof fetch!=='function')return;
-    const finishes=loadWeaponFinishes(),ids=FORM_STUDY_IDS.filter(id=>{const finish=finishes[id];return !finish||finish==='original';});
-    if(!ids.length)return;const base=import.meta.env?.BASE_URL??'/';
-    this.formStudyLoad=Promise.all(ids.map(id=>loadFormStudy(id,base).then(template=>{if(template&&this.mounted&&!this.formStudyClosed)this.useFormStudy(id);}))).then(()=>{});
+    const finishes=loadWeaponFinishes(),original=(id:string)=>{const finish=finishes[id as FormStudyId];return !finish||finish==='original';};
+    const ids=FORM_STUDY_IDS.filter(original),base=import.meta.env?.BASE_URL??'/';
+    this.hdGuns=new HdGunLibrary(base,this.settings.textureQuality,this.renderer.capabilities.getMaxAnisotropy(),async data=>{
+      const {GLTFLoader}=await import('three/examples/jsm/loaders/GLTFLoader.js');return new GLTFLoader().parseAsync(data,'');});
+    // 13.12: the other guns' HD models; the sidearm, the Operator and an equipped arsenal gun load now.
+    const hd=['sheriff','operator'].filter(original).concat(isArsenal(this.simulation.weaponId)?[this.simulation.weaponId]:[]);
+    const study=ids.map(id=>loadFormStudy(id,base).then(template=>{if(template&&this.mounted&&!this.formStudyClosed)this.useFormStudy(id);}));
+    this.formStudyLoad=Promise.all([...study,...hd.map(id=>this.loadHdGun(id))]).then(()=>{});
+  }
+  /** 13.12: HD models also arrive after preparation (an arsenal gun loads on its first equip); they swap in when ready. */
+  private hdGuns:HdGunLibrary|null=null;
+  private loadHdGun(id:string){return this.hdGuns?.load(id).then(template=>{if(template&&this.mounted)this.useHdGun(id);})??Promise.resolve();}
+  private useHdGun(id:string){
+    const visual=this.visuals[id as WeaponId],old=visual&&this.hdGuns?.upgrade(id,visual);if(!old)return;
+    for(const g of old)if(this.geometries.delete(g))g.dispose();
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
+    this.materialRevision++;this.invalidate();
   }
   private useFormStudy(id:FormStudyId){
     const old=this.visuals[id];if(!old)return;
@@ -909,7 +924,7 @@ export class RangeRenderer {
     const shaderKey=[settings.graphicsPreset,settings.shadowQuality,settings.textureQuality,settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,
       settings.renderScale].join(':');
     if(shaderKey!==this.shaderKey){this.shaderKey=shaderKey;this.materialRevision++;}
-    this.settings={...settings};this.materialLibrary.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
+    this.settings={...settings};this.materialLibrary.setQuality(settings.textureQuality);this.hdGuns?.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
     this.syncPixelRatio();
     const shadows=settings.shadowQuality!=='off';this.renderer.shadowMap.enabled=shadows;this.sun.castShadow=shadows;
     // Built only once shadows are on: the low preset keeps no extra geometry.
@@ -1287,7 +1302,7 @@ export class RangeRenderer {
     this.sun.shadow.map?.dispose();
     for(const g of this.geometries)g.dispose();
     for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();
-    this.materialLibrary.dispose();
+    this.materialLibrary.dispose();this.hdGuns?.dispose();
     for(const t of this.textures)t.dispose();
     const skeletons=new Set<THREE.Skeleton>();
     this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});

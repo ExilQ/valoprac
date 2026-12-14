@@ -3,6 +3,7 @@ import type {ArsenalId} from '../../config/arsenal';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import type {GunFinishId} from '../../config/gunFinishes';
 import {gunMaterial,partGeometry} from './GunFinishMaterials';
+import {bevelSegments,boxGeometry,curveSegments,cylinderGeometry,filletOutline,filletRadius,isHdDetail,sphereGeometry,tagGunPart,torusGeometry,tubeGeometry} from './GunDetail';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {createArms,SUPPORT_THUMB_LIE,type GripSpec,type HandAction} from './ViewmodelArms';
@@ -176,36 +177,41 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
  const glass=material(surfaces.material('glass',{tint:0x1a2b3a,roughness:.04,metalness:.3})) as T.MeshStandardMaterial;
  const accent=material(surfaces.material('painted-metal',{tint:palette.accent,roughness:.5,metalness:.1})) as T.MeshStandardMaterial;accent.emissive.set(0x000000);
  const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;if(family)writeWorldScaleUV(g,
-   m.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile);const o=new T.Mesh(geometry(partGeometry(g)),m);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;};
+   m.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile);
+  const o=tagGunPart(new T.Mesh(geometry(partGeometry(g)),m));o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;};
  /** Side outline (z,y) extruded across the width, with a small edge bevel. */
  const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0)=>{
-  const s=new T.Shape();points.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
-  const b=Math.min(.002,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:1,curveSegments:2,steps:1});
+  const s=new T.Shape();filletOutline(points,filletRadius(m)).forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
+  const b=Math.min(.002,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:bevelSegments(1),curveSegments:curveSegments(2),steps:1});
   g.translate(0,0,-(width-b*2)/2);g.rotateY(Math.PI/2);const o=mesh(g,m,parent);o.position.x=offset;return o;
  };
  /** Cross-section (x,y) extruded along the bore between two z planes. */
  const prism=(section:[number,number][],front:number,back:number,m:T.Material,parent:T.Group=root,x=0)=>{
-  const s=new T.Shape();section.forEach(([sx,sy],i)=>i?s.lineTo(sx,sy):s.moveTo(sx,sy));s.closePath();
-  const g=new T.ExtrudeGeometry(s,{depth:Math.abs(back-front),bevelEnabled:false,curveSegments:2,steps:1});g.translate(0,0,Math.min(front,back));const o=mesh(g,m,parent);o.position.x=x;return o;
+  // 13.12: in HD the section's corners are filleted and the ends get a small rounded bevel inside the same length.
+  const hd=isHdDetail(),thin=Math.min(Math.max(...section.map(p=>p[0]))-Math.min(...section.map(p=>p[0])),Math.max(...section.map(p=>p[1]))-Math.min(...section.map(p=>p[1])));
+  const e=hd?Math.min(.0005,Math.abs(back-front)*.2,thin*.2):0;
+  const s=new T.Shape();filletOutline(section,filletRadius(m)*.6).forEach(([sx,sy],i)=>i?s.lineTo(sx,sy):s.moveTo(sx,sy));s.closePath();
+  const g=new T.ExtrudeGeometry(s,{depth:Math.abs(back-front)-e*2,bevelEnabled:hd,bevelSize:e,bevelOffset:-e,bevelThickness:e,bevelSegments:bevelSegments(1),curveSegments:curveSegments(2),steps:1});
+  g.translate(0,0,Math.min(front,back)+e);const o=mesh(g,m,parent);o.position.x=x;return o;
  };
  /** Chamfered block: top edges cut by `c`, bottom edges by half of it. */
  const block=(w:number,bottom:number,top:number,front:number,back:number,m:T.Material,parent:T.Group=root,c=.005,x=0)=>{
   const k=Math.min(c,w*.4,(top-bottom)*.4),kb=k*.5;
   return prism([[-w/2,bottom+kb],[-w/2+kb,bottom],[w/2-kb,bottom],[w/2,bottom+kb],[w/2,top-k],[w/2-k,top],[-w/2+k,top],[-w/2,top-k]],front,back,m,parent,x);
  };
- const box=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=mesh(new T.BoxGeometry(w,h,d),m,parent);o.position.set(x,y,z);return o;};
+ const box=(w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=mesh(boxGeometry(w,h,d),m,parent);o.position.set(x,y,z);return o;};
  /** Round part along the bore; `rBack` may differ from `rFront` for bells and cones. */
- const tube=(r:number,from:number,to:number,y:number,m:T.Material,parent:T.Group=root,x=0,n=16,rFront=r)=>{const back=Math.max(from,to),front=Math.min(from,to);const o=mesh(new T.CylinderGeometry(r,
+ const tube=(r:number,from:number,to:number,y:number,m:T.Material,parent:T.Group=root,x=0,n=16,rFront=r)=>{const back=Math.max(from,to),front=Math.min(from,to);const o=mesh(cylinderGeometry(r,
    rFront,back-front,n,1),m,parent);o.rotation.x=Math.PI/2;o.position.set(x,y,(from+to)/2);return o;};
- const ring=(r:number,thick:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=mesh(new T.TorusGeometry(r,thick,6,20),m,parent);o.position.set(x,y,z);return o;};
+ const ring=(r:number,thick:number,x:number,y:number,z:number,m:T.Material,parent:T.Group=root)=>{const o=mesh(torusGeometry(r,thick,6,20),m,parent);o.position.set(x,y,z);return o;};
  /** 13.11: a pin, screw or rivet head across the gun (along x). */
- const pin=(r:number,len:number,x:number,y:number,z:number,m:T.Material=pinMat,parent:T.Group=root)=>{const o=mesh(new T.CylinderGeometry(r,r,len,10,1),m,parent);o.rotation.z=Math.PI/2;
+ const pin=(r:number,len:number,x:number,y:number,z:number,m:T.Material=pinMat,parent:T.Group=root)=>{const o=mesh(cylinderGeometry(r,r,len,10,1),m,parent);o.rotation.z=Math.PI/2;
    o.position.set(x,y,z);return o;};
  const wood=(f:GunFinishId|undefined)=>f==='walnut'||f==='birch';
  // On wood furniture the grip and cheek panels are a darker checkered inlay of the same wood, not black plates.
  const inlay=wood(palette.frame)?material(gunMaterial(surfaces,palette.frame,palette.frame==='walnut'?0x3a2214:0x4a2412)) as T.MeshStandardMaterial:dark;
  const guard=(z:number,y:number)=>{const c=new T.CatmullRomCurve3([new T.Vector3(0,y+.017,z+.027),new T.Vector3(0,y-.016,z+.015),new T.Vector3(0,y-.021,z-.029),new T.Vector3(0,y+.009,z-.042)]);
-   mesh(new T.TubeGeometry(c,10,.0032,6,false),metal);profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,dark).name='curved trigger';};
+   mesh(tubeGeometry(c,10,.0032,6,false),metal);profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,dark).name='curved trigger';};
  /** Muzzle device on the bore at (y, z); returns the new muzzle z. */
  const device=(kind:Muzzle,r:number,y:number,z:number,x=0)=>{
   if(kind==='crown'){tube(r*1.22,z,z-.01,y,edge,root,x,14);return z-.01;}
@@ -333,7 +339,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   if(layout.action==='bolt'){
    tube(.014,rb-.012,rb+.012,mid+.008,metal,root,0,16);
    const handle=tube(.0042,0,.04,0,edge,action);handle.rotation.set(0,0,Math.PI/2-.45);handle.position.set(rw/2+.017,mid+.002,rb-.052);
-   const knob=mesh(new T.SphereGeometry(.0095,12,8),dark,action);knob.position.set(rw/2+.034,mid-.01,rb-.052);travel=[0,.008,.055];
+   const knob=mesh(sphereGeometry(.0095,12,8),dark,action);knob.position.set(rw/2+.034,mid-.01,rb-.052);travel=[0,.008,.055];
    handAction={hand:0,travel,at:[rw/2+.034,mid-.01,rb-.052],clear:[.02,0,0]};
    block(rw*.9,rbt-.008,rbt+.002,g-.14,g-.06,dark,root,.003);
   }else if(layout.action==='break'){
@@ -364,12 +370,12 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    for(const z of [rf+.012,rb-.07]){block(.022,railTop-.002,sightY-.01,z-.009,z+.009,dark,sights,.003);ring(.0158,.0026,0,sightY,z,dark,sights);}
    tube(.0145,front,back,sightY,metal,sights,0,24);
    tube(.0145,front,front-.04,sightY,metal,sights,0,24,.024);tube(.025,front-.04,front-.075,sightY,dark,sights,0,24);ring(.023,.002,0,sightY,front-.075,edge,sights);
-   for(const [r,z] of [[.0228,front-.072],[.0188,back+.043]]){const lens=mesh(new T.CylinderGeometry(r,r,.0015,24),glass,sights);lens.rotation.x=Math.PI/2;lens.position.set(0,sightY,z);}
+   for(const [r,z] of [[.0228,front-.072],[.0188,back+.043]]){const lens=mesh(cylinderGeometry(r,r,.0015,24),glass,sights);lens.rotation.x=Math.PI/2;lens.position.set(0,sightY,z);}
    tube(.0195,back+.025,back,sightY,metal,sights,0,20,.0145);tube(.0205,back+.025,back+.045,sightY,rubber,sights,0,20);
-   const tz=(rf+rb)/2-.03;const elev=mesh(new T.CylinderGeometry(.0092,.0092,.018,14),dark,sights);elev.position.set(0,sightY+.022,tz);
-   const cap=mesh(new T.CylinderGeometry(.0096,.0096,.004,14),accent,sights);cap.position.set(0,sightY+.031,tz);
-   const wind=mesh(new T.CylinderGeometry(.0092,.0092,.018,14),dark,sights);wind.rotation.z=Math.PI/2;wind.position.set(.022,sightY,tz);
-   const park=mesh(new T.CylinderGeometry(.0078,.0078,.014,12),dark,sights);park.rotation.z=Math.PI/2;park.position.set(-.02,sightY,tz);
+   const tz=(rf+rb)/2-.03;const elev=mesh(cylinderGeometry(.0092,.0092,.018,14),dark,sights);elev.position.set(0,sightY+.022,tz);
+   const cap=mesh(cylinderGeometry(.0096,.0096,.004,14),accent,sights);cap.position.set(0,sightY+.031,tz);
+   const wind=mesh(cylinderGeometry(.0092,.0092,.018,14),dark,sights);wind.rotation.z=Math.PI/2;wind.position.set(.022,sightY,tz);
+   const park=mesh(cylinderGeometry(.0078,.0078,.014,12),dark,sights);park.rotation.z=Math.PI/2;park.position.set(-.02,sightY,tz);
   }
   if(layout.carry&&layout.shroud){const s=layout.shroud,ty=by+s.r;for(const z of [s.from-.03,s.from-.13])block(.01,ty-.004,ty+.03,z-.005,z+.005,dark,root,.002);tube(.0075,s.from-.024,s.from-.136,
     ty+.034,polymer,root,0,12);}
@@ -414,8 +420,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   for(const z of [rf+.018,rb-.02])pin(.0028,rw+.0016,0,mid-.006,z,edge);
   if(id==='ares'||id==='odin')for(const z of [rf+.03,rf+.06,rb-.05])for(const s of [-1,1])pin(.0024,.0014,s*(rw/2+.0004),mid+.012,z);
   if(st==='solid'){const z1=rb+.07,y1=Math.min(rbt-.01,butt+.03),z2=rb+.146,y2=butt-.004,z=rb+.122,y=y1+(y2-y1)*(z-z1)/(z2-z1);
-   block(.008,y-.006,y+.006,z-.009,z+.009,pinMat,root,.002);const loop=mesh(new T.TorusGeometry(.0065,.0013,6,16),pinMat);loop.rotation.y=Math.PI/2;loop.position.set(0,y-.011,z);}
-  if(!layout.bipod&&layout.handguard!=='pump'){block(.008,fbt-.006,fbt+.002,ff+.022,ff+.038,pinMat,root,.002);const loop=mesh(new T.TorusGeometry(.0065,.0013,6,16),pinMat);
+   block(.008,y-.006,y+.006,z-.009,z+.009,pinMat,root,.002);const loop=mesh(torusGeometry(.0065,.0013,6,16),pinMat);loop.rotation.y=Math.PI/2;loop.position.set(0,y-.011,z);}
+  if(!layout.bipod&&layout.handguard!=='pump'){block(.008,fbt-.006,fbt+.002,ff+.022,ff+.038,pinMat,root,.002);const loop=mesh(torusGeometry(.0065,.0013,6,16),pinMat);
    loop.rotation.y=Math.PI/2;loop.position.set(0,fbt-.011,ff+.03);}
   if(layout.handguard==='wood'&&wood(palette.frame))for(const z of [ff+.018,fb-.03])block(fw+.003,fbt-.0015,ft+.0015,z-.004,z+.004,metal,root,.002);
   if(layout.action==='gas'&&!layout.shroud)tube(.0028,ff-.024,ff+.04,by+.017,metal);
@@ -430,10 +436,10 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    box(.003,.008,.008,(mg.width+.012)/2+.0012,rbt-.006,mz+.03,pinMat);box(.0022,.004,.03,-(mg.width/2+.0032),-L-.005,c,accent,magazine);
   }else if(mg.kind==='drum'){
    magazine.position.set(0,rbt-.01,mz);const R=mg.length*.55;
-   const d=mesh(new T.CylinderGeometry(R,R,mg.width,28),dark,magazine);d.rotation.z=Math.PI/2;d.position.y=-mg.length*.5;
-   for(const s of [-1,1]){const rim=mesh(new T.TorusGeometry(R*.96,.0022,6,28),edge,magazine);rim.rotation.y=Math.PI/2;rim.position.set(s*mg.width/2,-mg.length*.5,0);}
+   const d=mesh(cylinderGeometry(R,R,mg.width,28),dark,magazine);d.rotation.z=Math.PI/2;d.position.y=-mg.length*.5;
+   for(const s of [-1,1]){const rim=mesh(torusGeometry(R*.96,.0022,6,28),edge,magazine);rim.rotation.y=Math.PI/2;rim.position.set(s*mg.width/2,-mg.length*.5,0);}
    block(.03,-.02,.012,-.022,.022,dark,magazine,.003);
-   const key=mesh(new T.CylinderGeometry(.009,.009,.008,12),accent,magazine);key.rotation.z=Math.PI/2;key.position.set(-mg.width/2-.004,-mg.length*.5,0);
+   const key=mesh(cylinderGeometry(.009,.009,.008,12),accent,magazine);key.rotation.z=Math.PI/2;key.position.set(-mg.width/2-.004,-mg.length*.5,0);
    box(.002,.006,.02,-mg.width/2-.009,-mg.length*.5,0,accent,magazine);
   }else if(mg.kind==='belt'){
    magazine.position.set(0,rbt,mz);const W=mg.width,L=mg.length;
@@ -454,7 +460,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   for(const child of parent.children){if(!(child instanceof T.Mesh)||child instanceof T.SkinnedMesh||child.name||!(child.material instanceof T.MeshStandardMaterial))continue;
     const list=groups.get(child.material)??[];list.push(child);groups.set(child.material,list);}
   for(const [surface,list] of groups){if(list.length<2)continue;const merged=mergeStaticArchitecture(list,'local');if(!merged)continue;const batch=new T.Mesh(geometry(merged),surface);
-    batch.name='batched static detail';parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
+    batch.name='batched static detail';tagGunPart(batch);parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
  }
  return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
   animateAction(amount){const a=Math.max(0,Math.min(1,amount));

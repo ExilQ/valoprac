@@ -1,0 +1,158 @@
+{
+ "guns": {
+  "sheriff": {
+   "files": [
+    "sheriff.glb"
+   ],
+   "bytes": 8409056,
+   "parts": 13,
+   "triangles": 143094
+  },
+  "operator": {
+   "files": [
+    "operator.glb"
+   ],
+   "bytes": 12713468,
+   "parts": 16,
+   "triangles": 253654
+  },
+  "classic": {
+   "files": [
+    "classic.glb"
+   ],
+   "bytes": 6285876,
+   "parts": 12,
+   "triangles": 87448
+  },
+  "shorty": {
+   "files": [
+    "shorty.glb"
+   ],
+   "bytes": 7309440,
+   "parts": 12,
+   "triangles": 124716
+  },
+  "frenzy": {
+   "files": [
+    "frenzy.glb"
+   ],
+   "bytes": 7191452,
+   "parts": 13,
+   "triangles": 102120
+  },
+  "ghost": {
+   "files": [
+    "ghost.glb"
+   ],
+   "bytes": 8465544,
+   "parts": 12,
+   "triangles": 119374
+  },
+  "bandit": {
+   "files": [
+    "bandit.glb"
+   ],
+   "bytes": 8372180,
+   "parts": 11,
+   "triangles": 119406
+  },
+  "stinger": {
+   "files": [
+    "stinger.glb"
+   ],
+   "bytes": 15634480,
+   "parts": 16,
+   "triangles": 225666
+  },
+  "spectre": {
+   "files": [
+    "spectre.glb"
+   ],
+   "bytes": 17544808,
+   "parts": 18,
+   "triangles": 280592
+  },
+  "bucky": {
+   "files": [
+    "bucky.glb"
+   ],
+   "bytes": 15728992,
+   "parts": 16,
+   "triangles": 276366
+  },
+  "judge": {
+   "files": [
+    "judge.glb"
+   ],
+   "bytes": 21316972,
+   "parts": 16,
+   "triangles": 340058
+  },
+  "bulldog": {
+   "files": [
+    "bulldog.glb"
+   ],
+   "bytes": 21297980,
+   "parts": 18,
+   "triangles": 340944
+  },
+  "guardian": {
+   "files": [
+    "guardian.glb",
+    "guardian-2.glb"
+   ],
+   "bytes": 24214040,
+   "parts": 17,
+   "triangles": 377412
+  },
+  "warden": {
+   "files": [
+    "warden.glb"
+   ],
+   "bytes": 17933104,
+   "parts": 19,
+   "triangles": 315406
+  },
+  "marshal": {
+   "files": [
+    "marshal.glb"
+   ],
+   "bytes": 18650328,
+   "parts": 18,
+   "triangles": 325646
+  },
+  "outlaw": {
+   "files": [
+    "outlaw.glb"
+   ],
+   "bytes": 22116784,
+   "parts": 20,
+   "triangles": 406200
+  },
+  "ares": {
+   "files": [
+    "ares.glb",
+    "ares-2.glb"
+   ],
+   "bytes": 25993924,
+   "parts": 18,
+   "triangles": 414176
+  },
+  "odin": {
+   "files": [
+    "odin.glb",
+    "odin-2.glb"
+   ],
+   "bytes": 31945084,
+   "parts": 18,
+   "triangles": 532114
+  }
+ },
+ "version": 1,
+ "maxEdge": 0.0035,
+ "occlusion": {
+  "voxel": 0.0005,
+  "reach": 0.03,
+  "rays": 48
+ }
+}
