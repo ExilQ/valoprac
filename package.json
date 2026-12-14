@@ -15,6 +15,7 @@
     "test:core": "node scripts/test-unreal-core.mjs",
     "export:unreal": "node scripts/export-unreal-data.mjs",
     "export:unreal:maps": "node scripts/export-unreal-maps.mjs",
+    "export:unreal:character": "node scripts/export-unreal-character.mjs",
     "package:unreal": "node scripts/package-unreal.mjs",
     "verify:migration": "node scripts/verify-migration.mjs",
     "test:hosting": "node --test worker/*.test.mjs",
