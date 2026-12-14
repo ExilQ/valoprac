@@ -830,8 +830,8 @@
       "textureCountChange": 0
     }
   },
-  "release": "13.0.9",
-  "patchLabel": "13.09",
+  "release": "13.0.10",
+  "patchLabel": "13.10",
   "tests": {
     "application": 2373,
     "broker": 29,

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "release": "13.0.9",
-  "patchLabel": "13.09",
+  "release": "13.0.10",
+  "patchLabel": "13.10",
   "algorithm": "aim-2.0.0",
   "generatedAt": "2026-12-14T08:49:06.443Z",
   "tests": {
