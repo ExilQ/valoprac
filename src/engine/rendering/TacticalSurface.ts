@@ -11,19 +11,24 @@ export function paletteAt(map:string,x:number,z:number) {
  return arenaPalette(map,theme);
 }
 
+/** 13.12 kit cover and props take the colour of what they are made of; the kit draws their trim. */
+const KIT_TINTS:Partial<Record<string,number>>={thickWood:0xb08a5c,thinWood:0xa88d64,thinMetal:0x6f8a8f,thickMetal:0x4f6d5c,composite:0x5d6b72,
+ concrete:0xaaa79e,fabric:0x9c8f6a,stone:0xc4b597,steel:0x8a979c,brushedMetal:0xb2bcc0};
 export function tacticalSurfaceStyle(obstacle:Obstacle,map:string){
  const id=surfaceForObstacle(obstacle);
  const {min,max}=obstacle.box,x=(min.x+max.x)/2,z=(min.z+max.z)/2;
  const palette=paletteAt(map,x,z);
  const solid=obstacle.kind==='cover';
  const visibleWall=!solid&&!obstacle.material&&id==='plasteredConcrete';
- const tint=obstacle.material?PENETRATION_MATERIALS[obstacle.material].color:id==='glass'?0x9fcaca:obstacle.ramp?palette.skirt:solid?palette.cover:palette.wall;
+ const kit=obstacle.art&&(obstacle.art.type==='cover'||obstacle.art.type==='prop'||obstacle.art.type==='bridge')?KIT_TINTS[id]??(id==='paintedMetal'?palette.coverPanel:undefined):undefined;
+ const tint=kit??(obstacle.material?PENETRATION_MATERIALS[obstacle.material].color:id==='glass'?0x9fcaca:obstacle.ramp?palette.skirt:solid?palette.cover:palette.wall);
  const family=visibleWall?palette.wallFamily:SURFACES[id].visualMaterialId;
  return {family,tint,glass:id==='glass',palette};
 }
 
 export function tacticalBands(obstacle:Obstacle,map:string):BoxFinish[]|undefined {
  if(obstacle.ramp||obstacle.material)return undefined;
+ if(obstacle.art&&obstacle.art.type!=='mass'&&obstacle.art.type!=='pier'&&obstacle.art.type!=='corner')return undefined;
  const {min,max}=obstacle.box,height=max.y-min.y;
  const {tint,glass,palette}=tacticalSurfaceStyle(obstacle,map);
  if(glass)return undefined;

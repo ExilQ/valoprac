@@ -4,7 +4,7 @@ import type {SurfaceId} from '../../config/surfaces';
 import type {Obstacle} from '../collision/environment';
 import type {Vec3} from '../types';
 import type {AngleSector,TacticalLevel} from './levels';
-import {buildArchitecture,LEGACY_MAP_GEOMETRY,type MapGeometryVersion} from './courseArchitecture';
+import {archHash,buildArchitecture,type Side,LEGACY_MAP_GEOMETRY,type MapGeometryVersion} from './courseArchitecture';
 
 /** Target positions: A-G and I-R on the ground, a-g and i-o on the deck height. */
 export const SECTOR=/^[A-GI-Ra-gi-o]$/;
@@ -24,8 +24,10 @@ export function buildCourse(spec:MapCourse & {id:CourseId},geometry:MapGeometryV
  };
  const northwest=point(0), southeast=point(tiles.length-1);
  const left=northwest.x-cell/2,top=northwest.z-cell/2,right=southeast.x+cell/2,bottom=southeast.z+cell/2;
- for(const z of [top-.35,bottom+.35])add(0,z,width*cell+1.4,.7,6,'wall',spec.wall);
- for(const x of [left-.35,right+.35])add(x,(top+bottom)/2,.7,depth*cell,6,'wall',spec.wall);
+ // The perimeter is the same in both geometries; architecture-2 only tags it for the renderer kit.
+ const fence=(o:Obstacle,face:Side,salt:number)=>{if(architecture)o.art={type:'mass',faces:[face],seed:archHash(spec.id,900+salt)};};
+ for(const [k,z] of [top-.35,bottom+.35].entries())fence(add(0,z,width*cell+1.4,.7,6,'wall',spec.wall),k?'zn':'zp',k);
+ for(const [k,x] of [left-.35,right+.35].entries())fence(add(x,(top+bottom)/2,.7,depth*cell,6,'wall',spec.wall),k?'xn':'xp',2+k);
  const destinations:number[]=[];
  for(let i=0;i<tiles.length;i++)if(SECTOR.test(tiles[i]))destinations.push(i);
  const start=tiles.indexOf('S'),route=[point(start)],routeCells=new Set([start]);

@@ -1,3 +1,4 @@
+import {kitShapesObstacle} from './CourseKit';
 import {ViewmodelMotion} from './viewmodelMotion';
 import {deathFall,DEATH_VISUAL_SECONDS} from './deathPose';
 import {cameraAspect,fovAspect} from '../../config/aspect';
@@ -710,7 +711,8 @@ export class RangeRenderer {
     this.materials.add(light);
     const b=this.simulation.level?.bounds??[-24,-24,48,48];this.box(b[2],.15,b[3],b[0]+b[2]/2,-.075,b[1]+b[3]/2,floor);
     for(const obstacle of this.simulation.obstacles){
-      if(!obstacle.ramp){this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
+      // 13.12: shaped kit props (drums, tanks, pipes, urns) are drawn by the course kit.
+      if(!obstacle.ramp){if(!kitShapesObstacle(obstacle))this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
       const material=this.tacticalSurface(obstacle),geometry=tacticalRampGeometry(obstacle);
       writeWorldScaleUV(geometry,VISUAL_MATERIALS[material.userData.visualMaterialId as VisualMaterialId].metersPerTile);
       const mesh=new THREE.Mesh(geometry,material);
