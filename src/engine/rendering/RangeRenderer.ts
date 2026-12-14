@@ -11,6 +11,7 @@ import {floorImpactSurface,floorImpactSurfaceAt} from '../collision/floorImpact'
 import {SURFACES,SURFACE_PARTICLE_PROFILES,type SurfaceId} from '../../config/surfaces';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
+import {fetchBakedSurfaceManifest} from './BakedSurfaces';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
@@ -161,6 +162,10 @@ export class RangeRenderer {
     this.capabilities=detectGraphicsCapabilities(this.renderer.getContext());
     settings={...settings,...automaticGraphicsPatch(settings,this.capabilities.recommendLow,this.capabilities.kind)};this.settings=settings;
     this.materialLibrary=new SurfaceMaterialLibrary({quality:settings.textureQuality,anisotropy:this.renderer.capabilities.getMaxAnisotropy(),scalarLow:this.capabilities.kind==='software'});
+    // 13.13: baked 1024/2048px surface maps for High and Ultra replace the procedural ones as they load.
+    if(typeof window!=='undefined'&&this.capabilities.kind!=='software')void fetchBakedSurfaceManifest().then(manifest=>{
+      if(manifest&&!this.materialLibrary.stats().disposed)this.materialLibrary.useBakedSurfaces(manifest);
+    });
     const light=arenaLight(simulation.practiceMap);
     // The painted sky is built on first use (after the sun is placed), never on Minimum.
     this.scene.background=this.flatSky;

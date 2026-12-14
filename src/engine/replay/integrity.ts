@@ -150,7 +150,8 @@ export function replayOutcome(s:Simulation):ReplayOutcome{return{checksum:simula
  * Legacy playback still executes the real engine with explicit retained rules. */
 const LEGACY_COMPATIBILITY=Object.freeze({gameVersion:'10.0.0',simulationVersion:LEGACY_REPLAY_SIMULATION_VERSION,movementVersion:'dual-movement-1.1.0',projectionVersion:'horizontal-angular-division-1',calibrationFingerprint:'b9c4ab53c0512d05'});
 export function replayCompatibility(rules:SimulationRulesId=CURRENT_SIMULATION_RULES,
- characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,mapId?:string,math:MathMode='native',mapGeometry:MapGeometryVersion=LEGACY_MAP_GEOMETRY){
+ characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,
+  mapId?:string,math:MathMode='native',mapGeometry:MapGeometryVersion=LEGACY_MAP_GEOMETRY){
  if(rules===LEGACY_SIMULATION_RULES)return{...LEGACY_COMPATIBILITY};
  const surfaces=Object.entries(SURFACES).map(([id,s])=>({id,collisionFriction:s.collisionFriction,penetrationResistance:s.penetrationResistance,penetrationRetention:s.penetrationRetention,opaque:!!s.opaque,blocksSight:s.blocksSight,footstepSoundProfile:s.footstepSoundProfile}));
  const maps=['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang'].map(id=>({id,obstacles:obstaclesFor(id).map(o=>({min:o.box.min.toArray(),max:o.box.max.toArray(),kind:o.kind,ramp:o.ramp,material:o.material,surfaceId:o.surfaceId,groundSurfaceId:o.groundSurfaceId}))}));

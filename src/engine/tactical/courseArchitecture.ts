@@ -36,7 +36,6 @@ export interface CourseArchitecture {
  sites:{label:string;x:number;y:number;z:number}[];
 }
 
-type Grid={rows:readonly string[];width:number;depth:number;cell:number;tiles:string};
 const OPEN=(t:string|undefined)=>t!==undefined&&t!=='#'&&t!=='*';
 const SECTOR=/^[A-GI-Ra-gi-o]$/;
 
@@ -114,7 +113,6 @@ interface ArchSpec {id:string;rows:readonly string[];cell:number;height:number;s
  * renderer kit needs. The base (perimeter, decks, ramps) is added by the caller. */
 export function buildArchitecture(spec:ArchSpec,obstacles:Obstacle[],routeCells:ReadonlySet<number>):CourseArchitecture{
  const {rows,cell}=spec,width=rows[0].length,depth=rows.length,tiles=rows.join('');
- const g:Grid={rows,width,depth,cell,tiles};
  const at=(c:number,r:number)=>c<0||r<0||c>=width||r>=depth?undefined:tiles[r*width+c];
  const cx=(c:number)=>(c-(width-1)/2)*cell,cz=(r:number)=>5+(r-depth+1)*cell;
  const wallColor=spec.palette[0],coverColor=spec.palette[1];
@@ -260,6 +258,5 @@ export function buildArchitecture(spec:ArchSpec,obstacles:Obstacle[],routeCells:
  }
  const sites:CourseArchitecture['sites']=[];
  for(let i=0;i<tiles.length;i++)if(/^[A-G]$/.test(tiles[i]))sites.push({label:tiles[i],x:cx(i%width),y:0,z:cz(Math.floor(i/width))});
- void g;
  return {version:'architecture-2',style:spec.style,cell,alcoves,sites};
 }
