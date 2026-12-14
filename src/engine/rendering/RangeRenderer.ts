@@ -1,3 +1,4 @@
+import {kitShapesObstacle} from './CourseKit';
 import {ViewmodelMotion} from './viewmodelMotion';
 import {deathFall,DEATH_VISUAL_SECONDS} from './deathPose';
 import {cameraAspect,fovAspect} from '../../config/aspect';
@@ -10,6 +11,7 @@ import {floorImpactSurface,floorImpactSurfaceAt} from '../collision/floorImpact'
 import {SURFACES,SURFACE_PARTICLE_PROFILES,type SurfaceId} from '../../config/surfaces';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
+import {fetchBakedSurfaceManifest} from './BakedSurfaces';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
@@ -160,6 +162,10 @@ export class RangeRenderer {
     this.capabilities=detectGraphicsCapabilities(this.renderer.getContext());
     settings={...settings,...automaticGraphicsPatch(settings,this.capabilities.recommendLow,this.capabilities.kind)};this.settings=settings;
     this.materialLibrary=new SurfaceMaterialLibrary({quality:settings.textureQuality,anisotropy:this.renderer.capabilities.getMaxAnisotropy(),scalarLow:this.capabilities.kind==='software'});
+    // 13.13: baked 1024/2048px surface maps for High and Ultra replace the procedural ones as they load.
+    if(typeof window!=='undefined'&&this.capabilities.kind!=='software')void fetchBakedSurfaceManifest().then(manifest=>{
+      if(manifest&&!this.materialLibrary.stats().disposed)this.materialLibrary.useBakedSurfaces(manifest);
+    });
     const light=arenaLight(simulation.practiceMap);
     // The painted sky is built on first use (after the sun is placed), never on Minimum.
     this.scene.background=this.flatSky;
@@ -710,7 +716,8 @@ export class RangeRenderer {
     this.materials.add(light);
     const b=this.simulation.level?.bounds??[-24,-24,48,48];this.box(b[2],.15,b[3],b[0]+b[2]/2,-.075,b[1]+b[3]/2,floor);
     for(const obstacle of this.simulation.obstacles){
-      if(!obstacle.ramp){this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
+      // 13.12: shaped kit props (drums, tanks, pipes, urns) are drawn by the course kit.
+      if(!obstacle.ramp){if(!kitShapesObstacle(obstacle))this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
       const material=this.tacticalSurface(obstacle),geometry=tacticalRampGeometry(obstacle);
       writeWorldScaleUV(geometry,VISUAL_MATERIALS[material.userData.visualMaterialId as VisualMaterialId].metersPerTile);
       const mesh=new THREE.Mesh(geometry,material);

@@ -9,7 +9,9 @@ export interface Obstacle {box:Box3;
   material?:SurfaceMaterial;
   surfaceId?:SurfaceId;
   groundSurfaceId?:SurfaceId;
-  ramp?:{axis:'x'|'z';low:number;high:number;ascending:1|-1}}
+  ramp?:{axis:'x'|'z';low:number;high:number;ascending:1|-1};
+  /** 13.12 renderer kit hint (map architecture); collision and ballistics ignore it. */
+  art?:import('../tactical/courseArchitecture').ArtPiece}
 export function surfaceHeight(o:Obstacle,x:number,z:number){if(!o.ramp)return o.box.max.y;
   const r=o.ramp,v=r.axis==='x'?x:z,min=o.box.min[r.axis],max=o.box.max[r.axis];
   const t=Math.max(0,Math.min(1,(v-min)/(max-min)));

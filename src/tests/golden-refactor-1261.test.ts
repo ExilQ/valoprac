@@ -39,10 +39,11 @@ const CASES:[string,Mode,Partial<Settings>,string,string][]=[
  * only in the rules label and the idle state of the 16 arsenal guns.
  * 13.06: the pins stay on field-agent-5, the body these checksums were taken
  * with; field-agent-6 (two-handed defender hold) moves the arm hit boxes.
+ * 13.13: and on grid-1 course collision; architecture-2 rebuilds the tactical courses.
  */
 describe('12.61 refactors keep the simulation bit-identical',()=>{
   for(const [label,mode,patch,expectedV13,expectedV14] of CASES)for(const [rules,expected] of [['contact-v13',expectedV13],['arsenal-v14',expectedV14]] as const)it(`${label} (${rules})`,()=>{
-    const sim=new Simulation(mode,'rifleA',sanitizeSettings({...DEFAULT_SETTINGS,...patch} as Settings),{},rules,FACING_FIELD_GEOMETRY,'portable-1');
+    const sim=new Simulation(mode,'rifleA',sanitizeSettings({...DEFAULT_SETTINGS,...patch} as Settings),{},rules,FACING_FIELD_GEOMETRY,'portable-1','grid-1');
     sim.running=true;const input=emptyInput();const push=label.endsWith('push');
     for(let i=0;i<120*25;i++){
       input.strafe=push?0:(i>>6)%2?1:-1;input.forward=push?1:(i>>8)%4===0?1:0;

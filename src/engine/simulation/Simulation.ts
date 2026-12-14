@@ -35,6 +35,7 @@ import {footstepProfile} from '../../config/footsteps';
 import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
 import {obstaclesFor} from '../tactical/map';
+import {CURRENT_MAP_GEOMETRY,LEGACY_MAP_GEOMETRY,type MapGeometryVersion} from '../tactical/courseArchitecture';
 import { Ray, Vector3, MathUtils } from 'three';
 import type {AltFire} from '../../config/arsenal';
 import type {ReferenceSpread} from '../../config/valorantReference';
@@ -110,7 +111,9 @@ class SimulationCore {
   constructor(public mode:Mode,public weaponId:WeaponId,public settings:Settings,options:SimulationOptions={},readonly rules:SimulationRulesId=CURRENT_SIMULATION_RULES,
     readonly characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,
     /** 12.61: new sessions (current rules) run on portable math; historical rule sets and replays recorded before keep 'native'. */
-    readonly math:MathMode=defaultMathFor(rules)){
+    readonly math:MathMode=defaultMathFor(rules),
+    /** 13.12: tactical course collision. Replays without the header field play back as grid-1. */
+    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
@@ -120,7 +123,7 @@ class SimulationCore {
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
     this.practiceMap=mode==='free'?settings.practiceMap:'range';
     this.settings.practiceMap=this.practiceMap;
-    this.obstacles=obstaclesFor(this.practiceMap);
+    this.obstacles=obstaclesFor(this.practiceMap,this.mapGeometry);
     this.movement.obstacles=this.obstacles;
     this.movement.configurePhysics(this.settings,0);
     this.physicsTransitions.push({time:0,profile:this.movement.profile.id,preset:this.movement.profile.preset});
@@ -138,7 +141,7 @@ class SimulationCore {
       this.onLanding?.(e);};
     if(this.practiceMap==='tactical'){this.movement.position.set(-7,0,13);this.movement.previous.copy(this.movement.position);}
 
-    this.level=levelFor(this.practiceMap);
+    this.level=levelFor(this.practiceMap,this.mapGeometry);
     this.exposureLabels=this.level?.angles.map(a=>a.label)??[];
     if(this.level){this.yaw=this.level.entryYaw??0;
       this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
