@@ -7,6 +7,7 @@ import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {createMuzzleEffect,type MuzzleEffect,type MuzzleEffectSpec} from './MuzzleEffects';
+import {createFormStudyVisual,formStudyTemplate} from './FormStudyModels';
 /** 13.11: height of each original rifle's sight line above the weapon origin (see viewmodel ADS). */
 export const ORIGINAL_SIGHT_LINE={rifleA:.096,rifleB:.104} as const;
 const PHANTOM_SIGHT=ORIGINAL_SIGHT_LINE.rifleB;
@@ -24,6 +25,9 @@ export interface WeaponVisual {
 // Receivers, stocks, magazines and grips use their own side-profile topology, not scaled cubes.
 export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaceLibrary?:SurfaceMaterialLibrary,finish?:WeaponSurfaceFinish):WeaponVisual {
   if(id==='operator')return createOperatorVisual(geometry,material,createArms,surfaceLibrary,finish);
+  // 13.11: once eXiL's FORM STUDY rifles are loaded, the Vandal and Phantom in their original finish use them.
+  const study=finish?null:formStudyTemplate(id);
+  if(study)return createFormStudyVisual(study,geometry,material,surfaceLibrary);
   const surfaces=surfaceLibrary??new SurfaceMaterialLibrary();
   const root=new T.Group(),sights=new T.Group(),magazine=new T.Group(),cylinder=new T.Group(),hammer=new T.Group();
   root.name=`VALOPRAC ${id} original viewmodel`;

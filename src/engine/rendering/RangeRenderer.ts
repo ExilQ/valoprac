@@ -53,6 +53,7 @@ import {DynamicResolution,DYNAMIC_RESOLUTION} from './DynamicResolution';
 import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type CharacterBatchObject} from './CharacterBatches';
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
+import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type FormStudyId} from './FormStudyModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
 import {cycleAction,drawPose,drawStyle} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
@@ -72,6 +73,8 @@ export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gp
 export const SHADOW_PROXY_LAYER=7;
 /** 12.39: the sun's shadow map is redrawn only when a caster moved, at most this often. */
 export const SHADOW_REFRESH_HZ=60;
+/** 13.11: how long the first shader preparation waits for eXiL's FORM STUDY rifle files. */
+export const FORM_STUDY_WAIT_MS=8000;
 /** 13.11: a magazine's front lip (front-top corner, in its own [y, z]): what an AK magazine rocks
  * about. Measured once from its parts at rest and kept on the group. */
 function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
@@ -197,7 +200,7 @@ export class RangeRenderer {
     sun.shadow.radius=2;
     const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
-    this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();
+    this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.startFormStudyLoad();this.buildImpacts();this.buildShells();
     // Targets, bots, decals and shells stay out of the High/Ultra reflection capture
     // (static architecture merged later by batchStaticArchitecture stays in).
     this.captureDynamic=this.scene.children.filter(child=>!beforeDynamic.has(child));
@@ -237,6 +240,9 @@ export class RangeRenderer {
     this.preparationPromise=this.prepareLatest().finally(()=>{this.preparationPromise=null;});return this.preparationPromise;
   }
   private async prepareLatest():Promise<ShaderPreparationReport>{
+    if(this.formStudyLoad&&!this.formStudyClosed){let timer:ReturnType<typeof setTimeout>|undefined;
+      await Promise.race([this.formStudyLoad,new Promise<void>(resolve=>{timer=setTimeout(resolve,FORM_STUDY_WAIT_MS);})]);clearTimeout(timer);}
+    this.formStudyClosed=true;
     while(this.mounted&&this.preparedRevision!==this.materialRevision){
       const revision=this.materialRevision,start=performance.now(),parallel=this.renderer.extensions.has('KHR_parallel_shader_compile');
       this.preparationRevision=revision;this.preparationStarted=start;this.preparationPhase='compiling';this.completedPrograms=null;
@@ -619,6 +625,25 @@ export class RangeRenderer {
     this.knife=createKnifeView(g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary,loadKnifeSkin());
     this.knife.root.visible=this.simulation.weaponId==='knife';this.weapon.add(this.knife.root);
     if(typeof window!=='undefined')window.addEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
+  }
+  /** 13.11: eXiL's FORM STUDY rifles load in the background. They replace the built-in Vandal and
+   * Phantom only if they arrive before shader preparation (which waits up to FORM_STUDY_WAIT_MS for them),
+   * so a slow download never swaps a model, or compiles a shader, in the middle of play. */
+  private formStudyLoad:Promise<void>|null=null;private formStudyClosed=false;private readonly studyPose={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
+  private startFormStudyLoad(){
+    if(typeof window==='undefined'||typeof document==='undefined'||typeof fetch!=='function')return;
+    const finishes=loadWeaponFinishes(),ids=FORM_STUDY_IDS.filter(id=>{const finish=finishes[id];return !finish||finish==='original';});
+    if(!ids.length)return;const base=import.meta.env?.BASE_URL??'/';
+    this.formStudyLoad=Promise.all(ids.map(id=>loadFormStudy(id,base).then(template=>{if(template&&this.mounted&&!this.formStudyClosed)this.useFormStudy(id);}))).then(()=>{});
+  }
+  private useFormStudy(id:FormStudyId){
+    const old=this.visuals[id];if(!old)return;
+    const visual=createWeaponView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
+    visual.root.visible=old.root.visible;this.weapon.remove(old.root);this.weapon.add(visual.root);this.visuals[id]=visual;
+    old.dispose?.();old.root.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh&&this.geometries.delete(mesh.geometry))mesh.geometry.dispose();});
+    visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
+    this.materialRevision++;this.invalidate();
   }
   refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(this.knife&&this.knife.skin!==skin)this.knife.setSkin(skin);}
   /** Start the viewmodel swing; wall contact throws a few sparks. */
@@ -1143,6 +1168,10 @@ export class RangeRenderer {
       for(const id of this.builtWeapons){const v=this.visuals[id];
         v.root.visible=id===s.weaponId;
         if(id!==s.weaponId)continue;
+        // 13.11: eXiL's Equip clip raises a FORM STUDY rifle at its authored speed (the draw motion of poseViewmodel is off for it).
+        const study=formStudyTemplate(id),equipClip=study?.clips.get('Equip');
+        if(equipClip&&equip>0){sampleFormStudyClip(equipClip,(1-equip)*w.profile.equipTime,this.studyPose);v.root.position.copy(this.studyPose.position);v.root.quaternion.copy(this.studyPose.quaternion);}
+        else if(study){v.root.position.set(0,0,0);v.root.quaternion.identity();}
         // 13.06: the magazine drops from where its model seats it; a fixed
         // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
         // and pistol baseplates 6 cm below the grip.

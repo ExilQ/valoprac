@@ -100,3 +100,34 @@ mesh and one draw per gun.
 - Remington 870 article (Wikipedia mirror): shotgun dimensions.
 - TM 9-1005-319-10, M16/M4 operator's manual: sustained and rapid-fire round limits before
   barrel overheating (140, 150 and 180 rounds).
+
+## FORM STUDY rifles (eXiL's own models)
+
+eXiL modelled two rifles and their motions in FORM STUDY and shared the mobile GLBs:
+**Ash** (AK-pattern, walnut furniture) and **Slate** (M16-pattern, carry handle, birdcage
+hider). They ship unmodified in `public/models/form-study/` and replace the procedural
+rifleA (Ash) and rifleB (Slate) in their original finish. Skins keep the procedural model.
+
+How they are fitted (`src/engine/rendering/FormStudyModels.ts`):
+
+- **Frame.** The GLBs face +X with the right side on −Z, so the mapping into the game frame
+  is a reflection. Winding and tangents are flipped, and the untextured markings
+  (Ivory/Amber) are reflected back per side so the text reads correctly. The selector
+  (Ash) and forward assist (Slate) end up on the right, as on the real rifles.
+- **Magazine.** The pieces under the magazine well are split into the `magazine` group, so
+  the existing reload motion pulls and seats eXiL's magazine.
+- **Sights.** The rear notch (Ash) or the gap between the rear ears (Slate) and the front
+  post tip are levelled to the screen centre at ADS.
+- **Hands.** The procedural arms grip the pistol grip and handguard; finger placement
+  casts only against the pieces near each hand, which keeps the build under a second.
+- **Motion.** The *Equip* clip is the draw, played at the weapon's own equip time. The
+  other clips (Idle, Walk, Sprint, Lean, Jump/Land, Focus, Impulse, Inspect, Stow) are not
+  wired in: the game already moves the viewmodel with its own springs for those, or has no
+  matching action yet.
+- **Muzzle.** Ash flashes through a slant compensator, Slate through a birdcage hider.
+- **Loading.** The GLBs load in the background; the renderer waits up to 8 s before pointer
+  lock and never swaps models mid-play. If loading fails, the procedural rifles stay.
+
+**Hosting.** The two files add 6.6 MB. Cloudflare serves them as static assets. The ChatGPT
+Sites response worker has a 10 MiB compressed budget that they do not fit, so they are left
+out there (and out of the Unreal source zip) and that build keeps the procedural rifles.
