@@ -3,6 +3,9 @@ import type {WeaponSurfaceFinish} from '../../config/weaponFinishes';
 import type {WeaponVisual} from './WeaponView';
 import {createMuzzleEffect} from './MuzzleEffects';
 import {mergeStaticArchitecture} from './StaticGeometry';
+import {GUN_FINISHES,type GunFinishId} from '../../config/gunFinishes';
+import {gunMaterial,partGeometry} from './GunFinishMaterials';
+import type {EdgeWear} from './GunWear';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,armsFactory:(p:T.Group,s:'operator',g:typeof geometry,m:typeof material,surfaces:SurfaceMaterialLibrary)=>{animate:(...args:number[])=>void;animateBolt?:(phase:number)=>void;dispose:()=>void},surfaceLibrary?:SurfaceMaterialLibrary,finish?:WeaponSurfaceFinish):WeaponVisual{
@@ -11,11 +14,15 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  root.add(sights,magazine,cylinder,hammer,bolt);
  root.name='original VALOPRAC precision bolt rifle';
  bolt.name='articulated bolt assembly';
- const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
- const steel=mat('steel',finish?.steel??0x43545c,finish?.roughness??.32),edge=mat('brushed-metal',finish?.edge??0x869499,.28),polymer=mat('plastic',finish?.polymer??0x30444b,.85),rubber=mat('rubber',finish?.dark??0x1c2c33,.96),glass=mat('glass',0x385d68,.2),accent=mat('painted-metal',0xa59575,.5,.5);
+ const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number,wear?:EdgeWear)=>material(surfaces.material(family,{tint:color,roughness,metalness,wear})) as T.MeshStandardMaterial;
+ // 13.11: a precision rifle in real finishes: phosphated action and barrel, olive painted stock, coated optics.
+ const bare=GUN_FINISHES.blued.wear,gm=(id:GunFinishId)=>material(gunMaterial(surfaces,id)) as T.MeshStandardMaterial;
+ const steel=finish?mat('steel',finish.steel,finish.roughness??.32,undefined,bare):gm('parkerized'),edge=finish?mat('brushed-metal',finish.edge??0x869499,.28):gm('bright'),
+   polymer=finish?mat('plastic',finish.polymer??0x30444b,.85,undefined,GUN_FINISHES.polymer.wear):gm('cerakoteOdg'),rubber=finish?mat('rubber',finish.dark??0x1c2c33,.96):gm('rubber'),
+   glass=mat('glass',0x1a2b3a,.04,.3),accent=mat('painted-metal',0xa59575,.5,.5);
  const mesh=(g:T.BufferGeometry,m:T.Material,p:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
-   if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);
-   const o=new T.Mesh(geometry(g),m);
+   if(family)writeWorldScaleUV(g,m.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile);
+   const o=new T.Mesh(geometry(partGeometry(g)),m);
    p.add(o);
    return o;};
  const profile=(pts:[number,number][],w:number,m:T.Material,p:T.Group=root,holes:[number,number][][]=[])=>{const sh=new T.Shape();
@@ -68,7 +75,7 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
    o.position.set(0,scopeY,z);
    return o;};
  // 13.09: the tube reaches the objective bell (it stopped 10 mm short) and the mounts stand on the receiver.
- tube(.017,.24,0,scopeY,-.045,steel,sights,24);taper(.032,.017,.08,-.205,polymer);tube(.032,.013,0,scopeY,-.251,rubber,sights,24);tube(.028,.004,0,scopeY,-.254,glass,sights,24);
+ tube(.017,.24,0,scopeY,-.045,steel,sights,24);taper(.032,.017,.08,-.205,steel);tube(.032,.013,0,scopeY,-.251,rubber,sights,24);tube(.028,.004,0,scopeY,-.254,glass,sights,24);
  taper(.017,.023,.045,.08,steel);tube(.024,.035,0,scopeY,.12,rubber,sights,24);tube(.02,.004,0,scopeY,.132,glass,sights,24);
  for(const z of [-.12,.035]){tube(.0205,.011,0,scopeY,z,edge,sights,24);const mount=mesh(new T.BoxGeometry(.026,.0365,.021),steel,sights);mount.position.set(0,.05325,z);}
  const turret=mesh(new T.CylinderGeometry(.012,.012,.021,16),rubber,sights);

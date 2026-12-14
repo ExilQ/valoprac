@@ -4,6 +4,9 @@ import {createArms} from './ViewmodelArms';
 import * as T from 'three';
 import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
+import {GUN_FINISHES,type GunFinishId} from '../../config/gunFinishes';
+import {gunMaterial,partGeometry} from './GunFinishMaterials';
+import type {EdgeWear} from './GunWear';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {createMuzzleEffect,type MuzzleEffect,type MuzzleEffectSpec} from './MuzzleEffects';
@@ -39,13 +42,20 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   hammer.name="hammer";
   root.add(sights,magazine,cylinder,hammer);
   const sheriff=id==='sheriff',phantom=id==='rifleB';
-  const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
-  const steel=mat('steel',finish?.steel??(sheriff?0x5d6a70:phantom?0x344549:0x3e484d),finish?.roughness??.34),edge=mat('brushed-metal',finish?.edge??0x8d999b,.31),dark=mat('painted-metal',finish?.dark??0x1c282f,.51),polymer=mat('plastic',finish?.polymer??(phantom?0x2e4148:0x303e44),.83),rubber=mat('rubber',0x19252a,.95),brass=mat('steel',0x9c8863,.46,.82);
+  // 13.11: real finishes. Out of the box the Sheriff is a blued revolver with walnut grips and the rifles
+  // are phosphated or anodized with wood or polymer furniture; a skin keeps its colours and gains worn edges.
+  const bare=GUN_FINISHES.blued.wear;
+  const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number,wear?:EdgeWear)=>material(surfaces.material(family,{tint:color,roughness,metalness,wear})) as T.MeshStandardMaterial;
+  const gm=(id:GunFinishId,tint?:number)=>material(gunMaterial(surfaces,id,tint)) as T.MeshStandardMaterial;
+  const steel=finish?mat('steel',finish.steel,finish.roughness??.34,undefined,bare):gm(sheriff?'blued':phantom?'anodized':'parkerized'),
+    edge=finish?mat('brushed-metal',finish.edge??0x8d999b,.31):gm('bright'),dark=finish?mat('painted-metal',finish.dark??0x1c282f,.51,undefined,{...bare,amount:.45}):gm('oxide'),
+    polymer=finish?mat('plastic',finish.polymer??0x303e44,.83,undefined,GUN_FINISHES.polymer.wear):gm(sheriff?'walnut':phantom?'polymer':'birch'),
+    rubber=!finish&&sheriff?gm('walnut',0x3a2214):gm('rubber'),brass=gm('brass');
   // Kept for existing theme API; no decorative emissive stripes are used.
   const accent=mat('painted-metal',phantom?0x6e8c90:0xa79570,.49,.6);accent.emissive.set(0x000000);
   const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Group=root)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
-    if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile);
-    const o=new T.Mesh(geometry(g),m);
+    if(family)writeWorldScaleUV(g,m.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile);
+    const o=new T.Mesh(geometry(partGeometry(g)),m);
     o.castShadow=false;
     o.receiveShadow=false;
     parent.add(o);
@@ -93,12 +103,12 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     const rings:[number,number,boolean][]=[[-half,R-.0016,false],[-half+.003,R,false],[-half+.008,R,true],[half-.016,R,true],[half-.009,R,false],[half-.003,R,false],[half,R-.0016,false]];
     for(const [z,r0,fluted] of rings)for(let i=0;i<n;i++){const a=i/n*Math.PI*2,flute=fluted?.0042*Math.pow(Math.max(0,-Math.cos(a*6)),6):0;
       const r=r0-flute;vertices.push(Math.sin(a)*r,Math.cos(a)*r,z);}
-    for(let ring=0;ring<rings.length-1;ring++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring*n,b=(ring+1)*n;indices.push(a+i,a+j,b+i,a+j,b+j,b+i);}
+    for(let ring=0;ring<rings.length-1;ring++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring*n,b=(ring+1)*n;indices.push(a+i,b+i,a+j,a+j,b+i,b+j);}
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     g.setIndex(indices);
-    g.computeVertexNormals();
-    mesh(g,mat('steel',finish?.steel??0x53646c,.32),cylinder);
+    g.computeVertexNormals();g.userData.wearFrame='axisZ';
+    mesh(g,finish?mat('steel',finish.steel,.32,undefined,bare):steel,cylinder);
     tube(R-.0016,.002,0,0,half,edge,cylinder,30);tube(R-.0016,.002,0,0,-half,edge,cylinder,30);
     tube(.0085,.004,0,0,half+.002,dark,cylinder,12);
     for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.019,y=Math.cos(a)*.019;tube(.0072,.002,x,y,-half-.0005,dark,cylinder,12);

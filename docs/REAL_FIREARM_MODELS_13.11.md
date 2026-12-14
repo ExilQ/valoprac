@@ -138,3 +138,30 @@ every file in one script and this repository holds it to a 10 MiB compressed bud
 GLBs are left out there (and out of the Unreal source zip) and that build keeps the
 procedural rifles. The owner asked for these models on GitHub and Cloudflare only, not
 ChatGPT Sites, so quality is not traded down for that budget.
+
+## Real finishes, light and worn edges
+
+Every procedural gun now wears a finish taken from real firearms (`src/config/gunFinishes.ts`):
+hot-salt bluing, manganese phosphate (parkerizing), slide nitride, hard-anodized aluminium,
+black-oxide small parts, machined bright steel, stainless, colour case hardening, brass,
+Cerakote in FDE and olive, glass-filled polymer in black, FDE and olive, oiled walnut and
+shellacked birch, and rubber. Each has its own colour, roughness and metalness; wood and the
+polished blued steel take a clear coat (`MeshPhysicalMaterial`), so the light shows a soft second
+reflection over the grain. Texture grain is scaled for gun-sized parts.
+
+Worn edges (`src/engine/rendering/GunWear.ts`): every part carries its distance to the faces of its
+own bounding box per vertex (`wearLo`/`wearHi`), which survives moving and batching. The shader uses
+it to find the part's edges and, broken up by noise into chips and rubs, lets the metal or the
+lighter wood under the finish show there: bluing to bright steel, anodizing to grey aluminium,
+Cerakote to bare metal, polymer to a polished sheen.
+
+Per gun (as the real reference): Classic/Frenzy/Ghost nitrided slide on a black polymer frame;
+Shorty blued with walnut; Bandit stainless with walnut grip panels and grip screws; Sheriff blued
+with checkered walnut grips (the cylinder's faces now point outward); Stinger/Spectre/Judge/Odin
+phosphated with black polymer; Bucky blued with walnut stock and pump; Bulldog FDE; Guardian black
+anodized; Warden blued with birch; Marshal phosphated with an olive stock; Outlaw case hardened with
+walnut; Ares phosphated with birch; Operator phosphated with an olive painted stock and a black scope.
+
+New small parts: frame and receiver pins, takedown pins, magazine releases, extractors, rear sight
+dots, wood grip screws, sling swivels, barrel bands on wood fore-ends, a gas tube, rivets on the
+machine guns, coated scope lenses, and darker checkered inlays on wood stocks in place of black plates.
