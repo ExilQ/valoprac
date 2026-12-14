@@ -5,14 +5,14 @@
 #include "AnalyticsCore.h"
 #include "InputCoreTypes.h"
 #include "ValopracPawn.generated.h"
-class UCameraComponent;class UCapsuleComponent;class UPixelStreaming2Input;class ATrainingTarget;class UProceduralMeshComponent;class UAudioComponent;class USoundBase;class FJsonObject;class FJsonValue;
+class UCameraComponent;class UValopracGun;class UCapsuleComponent;class UPixelStreaming2Input;class ATrainingTarget;class UProceduralMeshComponent;class UAudioComponent;class USoundBase;class FJsonObject;class FJsonValue;
 UCLASS()
 class VALOPRAC_API AValopracPawn:public APawn {
  GENERATED_BODY()
 public:
  AValopracPawn();virtual void BeginPlay()override;virtual void Tick(float Delta)override;virtual void SetupPlayerInputComponent(UInputComponent* Input)override;virtual void EndPlay(const EEndPlayReason::Type Reason)override;
  UPROPERTY()TObjectPtr<UCapsuleComponent> Capsule;UPROPERTY()TObjectPtr<UCameraComponent> Camera;UPROPERTY()TObjectPtr<USceneComponent> GunRoot;UPROPERTY()TObjectPtr<UPixelStreaming2Input> Bridge;
- UPROPERTY()TArray<TObjectPtr<ATrainingTarget>> Targets;UPROPERTY()TArray<TObjectPtr<UProceduralMeshComponent>> GunParts;UPROPERTY()TMap<FString,TObjectPtr<USoundBase>> Sounds;
+ UPROPERTY()TArray<TObjectPtr<ATrainingTarget>> Targets;UPROPERTY()TArray<TObjectPtr<UProceduralMeshComponent>> GunParts;UPROPERTY()TObjectPtr<UValopracGun> Gun;UPROPERTY()TMap<FString,TObjectPtr<USoundBase>> Sounds;
  UFUNCTION()void Command(const FString& Descriptor);
 private:
  valoprac::Analytics Analysis;valoprac::Braking Brake;valoprac::Clock Clock;valoprac::Movement Movement;valoprac::Input Input;std::vector<valoprac::Weapon> Weapons;

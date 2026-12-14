@@ -18,12 +18,17 @@ try {
   if ($LASTEXITCODE) { throw 'export-unreal-data failed' }
   node scripts/export-unreal-maps.mjs
   if ($LASTEXITCODE) { throw 'export-unreal-maps failed' }
+  node scripts/export-unreal-weapons.mjs
+  if ($LASTEXITCODE) { throw 'export-unreal-weapons failed' }
   # 2. Editor module (needed by the asset preparation script), then cook + package.
   & (Join-Path $EngineRoot 'Engine\Build\BatchFiles\Build.bat') VALOPRACEditor Win64 Development "$Project" -WaitMutex
   if ($LASTEXITCODE) { throw 'Editor build failed' }
   & (Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') "$Project" -unattended -nullrhi `
     "-ExecutePythonScript=$(Join-Path $Root 'unreal\VALOPRAC\Scripts\prepare_assets.py')" -stdout -FullStdOutLogOutput
   if ($LASTEXITCODE) { throw 'Asset preparation failed' }
+  & (Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') "$Project" -unattended -nullrhi `
+    "-ExecutePythonScript=$(Join-Path $Root 'unreal\VALOPRAC\Scripts\prepare_weapons.py')" -stdout -FullStdOutLogOutput
+  if ($LASTEXITCODE) { throw 'Weapon preparation failed' }
   & (Join-Path $EngineRoot 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$Project" -noP4 `
     -platform=Win64 "-clientconfig=$Config" -build -cook -map=/Game/Maps/Range -stage -pak -archive `
     "-archivedirectory=$Output" -utf8output
