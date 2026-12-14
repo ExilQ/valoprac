@@ -5,6 +5,8 @@
 // them: players check what they receive (src/versus/protocol.ts). Rooms live
 // in memory only and disappear when their last player leaves.
 import {WebSocketServer} from 'ws';
+import {clientAddress,RateWindow,MAX_SOCKETS,CONNECTS_PER_MINUTE} from './limits.js';
+export {clientAddress,MAX_SOCKETS,CONNECTS_PER_MINUTE};
 
 export const ROOM_PATTERN=/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 export const MAX_MESSAGE_LENGTH=1024;
@@ -29,8 +31,9 @@ const LOCAL=/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
  * options.origins: Set of allowed Origin values; options.allowLocal lets
  * localhost pages connect (development).
  */
-export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.env.ALLOW_LOCAL_ORIGINS==='1',now=()=>Date.now()}={}){
- const rooms=new Map(),perAddress=new Map();
+export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.env.ALLOW_LOCAL_ORIGINS==='1',now=()=>Date.now(),maxSockets=MAX_SOCKETS,connectsPerMinute=CONNECTS_PER_MINUTE}={}){
+ const rooms=new Map(),perAddress=new Map(),connects=new RateWindow(connectsPerMinute,{now});
+ let open=0;
  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_MESSAGE_LENGTH*4,perMessageDeflate:false});
  const reject=(socket,status,text)=>{
   const body=Buffer.from(text,'utf8');
@@ -45,15 +48,18 @@ export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.
   if(!origins.has(origin)&&!(allowLocal&&LOCAL.test(origin)))return reject(socket,403,'허용하지 않는 사이트입니다.');
   const room=url.searchParams.get('room')??'';
   if(!ROOM_PATTERN.test(room))return reject(socket,400,'방 코드가 올바르지 않습니다.');
-  const address=clientAddress(request);
+  const address=clientAddress(request.headers,request.socket.remoteAddress);
+  // a bot reconnecting in a loop, or opening sockets from many rooms, is turned away here.
+  if(!connects.allow(address))return reject(socket,429,'연결이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.');
   if((perAddress.get(address)??0)>=MAX_SOCKETS_PER_ADDRESS)return reject(socket,429,'연결이 너무 많습니다.');
+  if(open>=maxSockets)return reject(socket,503,'지금은 연결이 많습니다. 잠시 뒤 다시 시도해 주세요.');
   if(!rooms.has(room)&&rooms.size>=MAX_ROOMS)return reject(socket,503,'지금은 방을 더 열 수 없습니다.');
   wss.handleUpgrade(request,socket,head,ws=>join(ws,room,address));
  });
 
  function join(ws,code,address){
-  perAddress.set(address,(perAddress.get(address)??0)+1);
-  ws.on('close',()=>{const n=(perAddress.get(address)??1)-1;if(n>0)perAddress.set(address,n);else perAddress.delete(address);});
+  perAddress.set(address,(perAddress.get(address)??0)+1);open++;
+  ws.on('close',()=>{open--;const n=(perAddress.get(address)??1)-1;if(n>0)perAddress.set(address,n);else perAddress.delete(address);});
   ws.on('error',()=>{});
   const members=rooms.get(code)??new Set(),others=[...members].filter(m=>m.ws.readyState===1);
   if(others.length>=2){safeSend(ws,JSON.stringify({t:'full'}));ws.close(4001,'full');return;}
@@ -86,13 +92,8 @@ export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.
   }
  },HEARTBEAT_MS);
  heartbeat.unref?.();
- return {rooms,close(){clearInterval(heartbeat);for(const c of wss.clients)c.terminate();wss.close();}};
+ return {rooms,get open(){return open;},close(){clearInterval(heartbeat);for(const c of wss.clients)c.terminate();wss.close();}};
 }
 
-/** The caller's address: Railway's proxy puts it first in X-Forwarded-For. */
-function clientAddress(request){
- const forwarded=String(request.headers['x-forwarded-for']??'').split(',')[0].trim();
- return forwarded||request.socket.remoteAddress||'unknown';
-}
 function safeSend(ws,text){try{if(ws.readyState===1)ws.send(text);}catch{/* the socket is closing */}}
 const STATUS={400:'Bad Request',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',429:'Too Many Requests',503:'Service Unavailable'};
