@@ -2,12 +2,13 @@ import {describe,expect,it} from 'vitest';
 import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync,gzipSync} from 'node:zlib';
-import {Matrix4,Vector3,type BufferGeometry} from 'three';
+import {Euler,Matrix4,Quaternion,ShaderLib,Vector3,type BufferGeometry} from 'three';
 import {Target} from '../engine/targets/Target';
 import {SeededRandom} from '../engine/simulation/random';
 import {poseWeaponHold} from '../engine/targets/weaponHold';
 import {characterPartSourceGeometry} from '../engine/rendering/CharacterGeometry';
 import {decodeBodyAsset,readBodyHeader} from '../engine/rendering/body/bodyAsset';
+import {BODY_DQ_GLSL,patchDualQuaternionSkinning,skinDualQuaternion} from '../engine/rendering/body/bodySkinning';
 import {BAKE,bakeBody,encodeBody} from '../engine/rendering/body/bodyBake';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from '../engine/rendering/body/bodyRig';
 import {fieldRestParts} from '../engine/rendering/body/CharacterBodies';
@@ -42,16 +43,15 @@ const asset=existsSync(ASSET)?decodeBodyAsset(new Uint8Array(gunzipSync(readFile
 const restParts=fieldRestParts(()=>new Target(0,'stationary',new SeededRandom(0)));
 const inverse=restBodyRig(restParts).map(m=>m.clone().invert());
 
-/** Skinned world positions of a level for a posed target (what the vertex shader computes). */
+/** Skinned world positions of a level for a posed target (what the vertex shader computes: dual quaternion skinning). */
 function skin(geometry:BufferGeometry,t:Target,limp=0){
   const bones=Array.from({length:BODY_BONE_COUNT},()=>new Matrix4());
   poseBodyRig({parts:t.parts.map(p=>p.node.matrixWorld),ground:t.position.y,scale:t.scale,air:t.legAir??0,limp},bones);
   const m=bones.map((b,i)=>b.clone().multiply(inverse[i]));
   const P=geometry.getAttribute('position'),I=geometry.getAttribute('skinIndex'),W=geometry.getAttribute('skinWeight');
-  const out=new Float32Array(P.count*3),v=new Vector3(),o=new Vector3();
-  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);let x=0,y=0,z=0;
-    for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(!w)continue;o.copy(v).applyMatrix4(m[I.getComponent(i,k)]);x+=o.x*w;y+=o.y*w;z+=o.z*w;}
-    out[i*3]=x;out[i*3+1]=y;out[i*3+2]=z;}
+  const out=new Float32Array(P.count*3),index=[0,0,0,0],weight=[0,0,0,0],r=[0,0,0];
+  for(let i=0;i<P.count;i++){for(let k=0;k<4;k++){index[k]=I.getComponent(i,k);weight[k]=W.getComponent(i,k);}
+    skinDualQuaternion(m,index,weight,[P.getX(i),P.getY(i),P.getZ(i)],r);out[i*3]=r[0];out[i*3+1]=r[1];out[i*3+2]=r[2];}
   return out;
 }
 /** The hit surface's triangles in world space. */
@@ -120,10 +120,12 @@ describe.skipIf(!asset)('13.11 sculpted body',()=>{
       expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(40);
     }
   },60_000);
-  it('fits the hit surface: 95% of the body within 3 cm at rest and moving, 5 cm at worst standing (12 cm moving: the feet stay level)',()=>{
+  // In a deep crouch the hit parts overlap at the knee while the skinned knee keeps its volume, so that
+  // pose gets 3.5 cm.
+  it('fits the hit surface: 95% of the body within 3 cm at rest and moving (3.5 cm crouched), 5 cm at worst standing (12 cm moving: the feet stay level)',()=>{
     for(const name of ['rest','aim','crouch','run','strafe'] as const){
       const t=posed(name),{p95,max}=deviation(skin(asset!.lods[2],t),hitTriangles(t),3);
-      expect(p95,name).toBeLessThan(.03);expect(max,name).toBeLessThan(name==='rest'||name==='aim'?.05:.12);
+      expect(p95,name).toBeLessThan(name==='crouch'?.035:.03);expect(max,name).toBeLessThan(name==='rest'||name==='aim'?.05:.12);
     }
   },60_000);
   it('keeps the soles on the ground through a walk and a crouch, level while planted',()=>{
@@ -162,5 +164,29 @@ describe.skipIf(!asset)('13.11 sculpted body',()=>{
         expect(at(7,0,.185,0).y).toBeCloseTo(new Vector3().copy(hip).applyMatrix4(legs).y,2);
       }
     }
+  });
+});
+
+describe('13.11 dual quaternion skinning',()=>{
+  const turn=(angle:number,pivot:Vector3)=>new Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z).multiply(new Matrix4().makeRotationX(angle))
+    .multiply(new Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z));
+  it('matches the bone matrix when one bone holds the vertex (with the body scale)',()=>{
+    const m=new Matrix4().compose(new Vector3(.3,-1.2,2),new Quaternion().setFromEuler(new Euler(.4,-1.1,2.3)),new Vector3(1.07,1.07,1.07));
+    const p=new Vector3(.12,.9,-.04),r=skinDualQuaternion([m],[0,0,0,0],[1,0,0,0],[p.x,p.y,p.z],[0,0,0]);
+    expect(new Vector3(...(r as [number,number,number])).distanceTo(p.clone().applyMatrix4(m))).toBeLessThan(1e-9);
+  });
+  it('keeps a 90° knee round where blend skinning pinches it',()=>{
+    // A tube of radius 6 cm around Y, bent 90° at y = 0 and weighted half and half at the crease.
+    const pivot=new Vector3(),bent=turn(-Math.PI/2,pivot),still=new Matrix4(),front=[0,.06*Math.SQRT1_2,.06*Math.SQRT1_2] as const;
+    const dq=skinDualQuaternion([still,bent],[0,1,0,0],[.5,.5,0,0],[0,0,.06],[0,0,0]);
+    const lbs=new Vector3(0,0,.06).applyMatrix4(still).multiplyScalar(.5).add(new Vector3(0,0,.06).applyMatrix4(bent).multiplyScalar(.5));
+    expect(Math.hypot(dq[0],dq[1],dq[2])).toBeCloseTo(.06,6);expect(lbs.length()).toBeLessThan(.045);
+    expect(Math.hypot(dq[0]-front[0],dq[1]-front[1],dq[2]-front[2])).toBeLessThan(1e-9);
+  });
+  it('patches the standard vertex shader in place of blend skinning',()=>{
+    const shader=ShaderLib.physical.vertexShader,patched=patchDualQuaternionSkinning(shader);
+    expect(patched).not.toContain('#include <skinning_vertex>');expect(patched).not.toContain('#include <skinnormal_vertex>');
+    expect(patched).toContain(BODY_DQ_GLSL.functions.trim().split('\n')[1]);
+    for(const chunk of Object.values(BODY_DQ_GLSL))expect(chunk.split('{').length).toBe(chunk.split('}').length);
   });
 });

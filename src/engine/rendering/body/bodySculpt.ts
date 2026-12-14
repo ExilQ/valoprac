@@ -129,7 +129,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
   function torso(x:number,y:number,z:number){
     const ax=Math.abs(x);
     let d=ellipsoid(x,y,z,0,.905,-.006,.168,.11,.112);
-    d=smin(d,ellipsoid(ax,y,z,.074,.845,-.048,.084,.094,.074),.04);
+    d=smin(d,ellipsoid(ax,y,z,.074,.845,-.04,.084,.094,.068),.04);
     d=smin(d,ellipsoid(x,y,z,0,1.06,.004,.158,.15,.104),.06);
     d=smin(d,ellipsoid(x,y,z,0,1.27,-.004,.176,.198,.112),.06);
     d=smin(d,ellipsoid(ax,y,z,.084,1.33,.052,.094,.074,.064),.04);
@@ -181,8 +181,10 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
   }
   function armSurface(i:number,x:number,y:number,z:number){
     const a=arm[i],l=limbs[i],s=a.s,sx=x*s;
-    let d=ellipsoid(sx,y,z,.27,1.335,0,.07,.07,.078);
+    let d=ellipsoid(sx,y,z,.262,1.34,0,.062,.064,.072);
     d=smin(d,roundCone(x,y,z,a.top,a.elbow,.058,.046),.03);
+    // Deltoid: a cap over the shoulder that tapers into the outside of the upper arm.
+    d=smin(d,ellipsoid(sx,y,z,.288,1.29,.002,.06,.098,.07),.035);
     d=smin(d,ellipsoid(sx,y,z,.29,1.17,.024,.048,.1,.045),.03);
     d=smin(d,ellipsoid(sx,y,z,.29,1.19,-.028,.05,.12,.045),.03);
     let finish=y>1.39-(sx-.2)*.1?F.shoulder:F.jacket;
@@ -201,11 +203,17 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
     // Glove: cuff, palm, curled fingers with knuckle guard, thumb.
     const cuff=torusY(lx,ly,lz,cx,-.148,.004,.036,.011);
     let g=roundBox(lx,ly,lz,cx-.002,-.188,.006,.025,.04,.038,.019);
-    g=smin(g,roundBox(lx,ly,lz,cx-.006,-.207,.034,.024,.028,.02,.014),.012);
+    // Four fingers curled round the grip, two segments each, the middle two a little longer.
+    let fingers=Infinity;
+    for(let k=0;k<4;k++){
+      const fx=cx-.004+(k-1.5)*.0122,reach=k===1||k===2?1:.92;
+      const knuckle=V(fx,-.197,.045),middle=V(fx,-.197-.026*reach,.057),tip=V(fx,-.197-.04*reach,.035);
+      const finger=smin(roundCone(lx,ly,lz,knuckle,middle,.0088,.0082),roundCone(lx,ly,lz,middle,tip,.0082,.0072),.004);
+      fingers=fingers===Infinity?finger:smin(fingers,finger,.004);
+    }
+    g=smin(g,fingers,.009);
     g=smin(g,roundCone(lx,ly,lz,V(cx-.024,-.16,.028),V(cx-.02,-.196,.05),.013,.011),.008);
     g=smin(g,cuff,.01);
-    // Finger grooves across the curled fingers.
-    if(lz>.035&&ly<-.19)g+=.0018*smoothstep(.3,1,Math.cos((lx-cx)*150));
     let gf=F.leather;
     if(lz>.048&&ly>-.215&&ly<-.18)gf=F.plate;
     if(ly>-.16&&cuff<.002)gf=F.sole;

@@ -14,7 +14,9 @@ import type {Vec3} from './sdf';
  */
 /** Levels of detail (triangles): a close-up level near the camera, then three for distance. The file is
  * served as a static asset on Cloudflare (25 MiB per file); the ChatGPT Sites response Worker leaves it out. */
-export const BAKE={cell:.0034,lods:[300000,90000,30000,9000]} as const;
+export const BAKE={cell:.0034,lods:[300000,90000,30000,9000],
+  /** Passes of neighbour averaging over the skin weights (about 1.5 cm of blending at this cell size). */
+  weightSmoothing:24} as const;
 
 export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
   /** For each vertex, its index in the level before (every level is cut down from the one before it). */
@@ -26,6 +28,8 @@ function regionShares(regions:Float64Array,out:Float64Array){
   let sum=0;for(let r=0;r<6;r++){const w=Number.isFinite(regions[r])?Math.exp(-(regions[r]-best)/.009):0;out[r]=w<.03?0:w;sum+=out[r];}
   for(let r=0;r<6;r++)out[r]/=sum;
 }
+/** Share of a hinge given to its half-way helper bone (dual quaternion skinning keeps the rest of the volume). */
+const HELPER=.5;
 const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 
 /**
@@ -35,7 +39,7 @@ const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/
 function regionWeights(region:number,x:number,y:number,z:number,add:(bone:number,w:number)=>void){
   const hinge=(e:number,width:number,parent:number,helper:number,child:number,w:number)=>{
     const t=smooth(-width,width,e);const mid=1-Math.abs(t*2-1);
-    add(parent,w*(1-t)*(1-mid*.8));add(helper,w*mid*.8);add(child,w*t*(1-mid*.8));
+    add(parent,w*(1-t)*(1-mid*HELPER));add(helper,w*mid*HELPER);add(child,w*t*(1-mid*HELPER));
   };
   const side=x<0?0:1;
   if(region===0){add(BONE.head,1);return;}
@@ -70,15 +74,19 @@ export function bakeBody(options:{cell?:number;lods?:readonly number[]}={}):Bake
   const net=surfaceNets((x,y,z,band)=>sculpt.evaluate(x,y,z,band),sculpt.bounds.min,sculpt.bounds.max,cell);
   const count=net.positions.length/3,finish=new Uint8Array(count),importance=new Float32Array(count);
   const bones=new Uint8Array(count*4),weights=new Uint8Array(count*4),share=new Float64Array(6),acc=new Float64Array(BODY_BONE_COUNT);
+  const full=new Float32Array(count*BODY_BONE_COUNT),region=new Uint8Array(count);
   for(let i=0;i<count;i++){
     const x=net.positions[i*3],y=net.positions[i*3+1],z=net.positions[i*3+2];
-    sculpt.evaluate(x,y,z);finish[i]=sample.finish;
+    sculpt.evaluate(x,y,z);finish[i]=sample.finish;region[i]=sample.region;
     // The face keeps the most detail, the hands and boots next.
     importance[i]=y>1.56&&z>.03?14:y>1.45?4:y<.2||(y<1.0&&Math.abs(x)>.22)?2.5:1;
     regionShares(sample.regions,share);acc.fill(0);
     for(let r=0;r<6;r++)if(share[r]>0)regionWeights(r,x,y,z,(b,w)=>{acc[b]+=w*share[r];});
-    writeInfluences(acc,bones,weights,i);
+    let sum=0;for(let b=0;b<BODY_BONE_COUNT;b++)sum+=acc[b];
+    for(let b=0;b<BODY_BONE_COUNT;b++)full[i*BODY_BONE_COUNT+b]=acc[b]/sum;
   }
+  smoothWeights(full,net.indices,region,count,BAKE.weightSmoothing);
+  for(let i=0;i<count;i++){for(let b=0;b<BODY_BONE_COUNT;b++)acc[b]=full[i*BODY_BONE_COUNT+b];writeInfluences(acc,bones,weights,i);}
   const lods:BakedLod[]=[];let source={positions:net.positions,normals:net.normals,finish,bones,weights,importance,indices:net.indices};
   for(const target of options.lods??BAKE.lods){
     const {indices,kept}=decimate({positions:source.positions,indices:source.indices,finish:source.finish,importance:source.importance},target);
@@ -91,6 +99,30 @@ export function bakeBody(options:{cell?:number;lods?:readonly number[]}={}):Bake
     source=next;
   }
   return lods;
+}
+
+/**
+ * Averages each vertex's bone weights with its mesh neighbours, `passes` times, so weights change
+ * gradually across the surface: no ridge or dent where one hand-placed region meets the next. The two
+ * legs never share weights (their surfaces touch at the crotch), nor do the two arms.
+ */
+function smoothWeights(full:Float32Array,indices:Uint32Array,region:Uint8Array,count:number,passes:number){
+  const W=BODY_BONE_COUNT,degree=new Uint32Array(count+1);
+  const apart=(a:number,b:number)=>{const ra=region[a],rb=region[b];return (ra===4&&rb===5)||(ra===5&&rb===4)||(ra===2&&rb===3)||(ra===3&&rb===2);};
+  for(let t=0;t<indices.length;t+=3)for(let k=0;k<3;k++)degree[indices[t+k]+1]+=2;
+  for(let i=0;i<count;i++)degree[i+1]+=degree[i];
+  const next=degree.slice(0,count),links=new Uint32Array(degree[count]);
+  for(let t=0;t<indices.length;t+=3)for(let k=0;k<3;k++){const a=indices[t+k],b=indices[t+(k+1)%3];links[next[a]++]=b;links[next[b]++]=a;}
+  let from:Float32Array=full,to:Float32Array=new Float32Array(full.length);
+  for(let pass=0;pass<passes;pass++){
+    for(let i=0;i<count;i++){
+      let n=0;for(let b=0;b<W;b++)to[i*W+b]=0;
+      for(let l=degree[i];l<degree[i+1];l++){const j=links[l];if(apart(i,j))continue;n++;for(let b=0;b<W;b++)to[i*W+b]+=from[j*W+b];}
+      for(let b=0;b<W;b++)to[i*W+b]=n?.5*from[i*W+b]+.5*to[i*W+b]/n:from[i*W+b];
+    }
+    [from,to]=[to,from];
+  }
+  if(from!==full)full.set(from);
 }
 
 /** Four strongest influences, as bytes that sum to exactly 255. */

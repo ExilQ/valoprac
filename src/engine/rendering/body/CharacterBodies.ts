@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {BodyAsset} from './bodyAsset';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
+import {useDualQuaternionSkinning} from './bodySkinning';
 
 /**
  * 13.11 sculpted bodies on screen: one skinned mesh per level of detail per target, sharing a skeleton
@@ -25,6 +26,8 @@ export class CharacterBodies {
     this.group.name='sculpted characters';
     this.geometries=asset.lods.map(lod=>prepare(splitHead(lod)));
     const inverses=restBodyRig(restParts).map(m=>m.clone().invert());
+    // Joints keep their volume when they bend (bodySkinning.ts); the part meshes sharing these materials are not skinned.
+    useDualQuaternionSkinning(materials.head);useDualQuaternionSkinning(materials.outfit);
     for(let i=0;i<count;i++){
       const bones=Array.from({length:BODY_BONE_COUNT},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
       const skeleton=new THREE.Skeleton(bones,inverses.map(m=>m.clone()));
