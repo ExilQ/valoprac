@@ -1,4 +1,5 @@
 import {DamageFeed,splitVitals,type DamageEvent} from './combat/vitals';
+import {loadInspectKey,resolveInspectKey} from '../config/inspectKey';
 import {incomingCue} from './audio/incoming';
 import {floorImpactSurface,floorImpactSurfaceAt} from './collision/floorImpact';
 import {CombatCapture,type CombatAssessmentContext} from '../aim/CombatCapture';
@@ -121,6 +122,8 @@ export class Runtime {
     if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{const id=weaponForSlot(slot,
       this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
+    this.input.onInspect=()=>this.renderer.inspect();
+    this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);
     if(!this.preview){this.aimCapture=new CombatCapture(this.simulation,()=>this.input.rawMode,this.assessment,()=>this.input.rawConfirmation);this.input.observer=this.aimCapture;}
     if(this.simulation.defenders){this.simulation.defenders.onShot=e=>{if(this.simulation.defenders?.memories[e.bot]?.lastShot!==e)return;// 12.56: every enemy shot is heard (distance, cover and air absorption shape it);
       // only impacts near the player stay limited to observed shots.

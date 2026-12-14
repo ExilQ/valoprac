@@ -26,7 +26,8 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} from './viewmodel';
+import {poseMagazine,poseViewmodel,viewmodelVerticalFov} from './viewmodel';
+import {reloadFrame,reloadRounds} from './reloadMotion';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -38,6 +39,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
+import {MUZZLE_HEAT_WEIGHT,MuzzleHeat} from './MuzzleEffects';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -51,6 +53,8 @@ import {DynamicResolution,DYNAMIC_RESOLUTION} from './DynamicResolution';
 import {createCharacterBatches,useMultiDrawCharacters,type CharacterBatches,type CharacterBatchObject} from './CharacterBatches';
 import { loadWeaponFinishes, loadKnifeSkin, KNIFE_SKIN_EVENT, WEAPON_FINISHES } from '../../config/weaponFinishes';
 import { createWeaponView, type WeaponVisual } from './WeaponView';
+import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type FormStudyId} from './FormStudyModels';
+import {HdGunLibrary} from './HdGunModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
 import {cycleAction,drawPose,drawStyle} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
@@ -70,6 +74,17 @@ export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gp
 export const SHADOW_PROXY_LAYER=7;
 /** 12.39: the sun's shadow map is redrawn only when a caster moved, at most this often. */
 export const SHADOW_REFRESH_HZ=60;
+/** 13.11: how long the first shader preparation waits for eXiL's FORM STUDY rifle files. */
+export const FORM_STUDY_WAIT_MS=8000;
+/** 13.11: a magazine's front lip (front-top corner, in its own [y, z]): what an AK magazine rocks
+ * about. Measured once from its parts at rest and kept on the group. */
+function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
+  const kept=magazine.userData.lip as [number,number]|undefined;if(kept)return kept;
+  const box=new THREE.Box3(),part=new THREE.Box3();
+  for(const child of magazine.children)if(child instanceof THREE.Mesh){child.geometry.computeBoundingBox();child.updateMatrix();
+    box.union(part.copy(child.geometry.boundingBox!).applyMatrix4(child.matrix));}
+  const lip:[number,number]=box.isEmpty()?[0,0]:[box.max.y,box.min.z];magazine.userData.lip=lip;return lip;
+}
 export class RangeRenderer {
   private localizedSigns:(()=>void)[]=[];
   private unsubscribeLocale:(()=>void)|undefined;
@@ -109,6 +124,8 @@ export class RangeRenderer {
   /** 12.53 VALORANT-style travelling tracers (one instanced draw call). */
   private readonly tracerField=new TracerField();private readonly tracerOrigin=new THREE.Vector3();
   /** 12.53 spray recoil animation of the first-person weapon. */
+  /** 13.11: barrel heat per gun and the last shot whose flash has been drawn. */
+  private readonly muzzleHeat=new MuzzleHeat();private readonly flashDrawn=new Map<string,number>();
   private readonly viewRecoil=new ViewmodelRecoil();private weapon=new THREE.Group();
   private effectNormal=new THREE.Vector3();private effectForward=new THREE.Vector3(0,0,1);
   private debrisGeometries={} as Record<keyof typeof SURFACE_PARTICLE_PROFILES,THREE.BufferGeometry>;
@@ -184,7 +201,7 @@ export class RangeRenderer {
     sun.shadow.radius=2;
     const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
-    this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.buildImpacts();this.buildShells();
+    this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.startFormStudyLoad();this.buildImpacts();this.buildShells();
     // Targets, bots, decals and shells stay out of the High/Ultra reflection capture
     // (static architecture merged later by batchStaticArchitecture stays in).
     this.captureDynamic=this.scene.children.filter(child=>!beforeDynamic.has(child));
@@ -224,6 +241,9 @@ export class RangeRenderer {
     this.preparationPromise=this.prepareLatest().finally(()=>{this.preparationPromise=null;});return this.preparationPromise;
   }
   private async prepareLatest():Promise<ShaderPreparationReport>{
+    if(this.formStudyLoad&&!this.formStudyClosed){let timer:ReturnType<typeof setTimeout>|undefined;
+      await Promise.race([this.formStudyLoad,new Promise<void>(resolve=>{timer=setTimeout(resolve,FORM_STUDY_WAIT_MS);})]);clearTimeout(timer);}
+    this.formStudyClosed=true;
     while(this.mounted&&this.preparedRevision!==this.materialRevision){
       const revision=this.materialRevision,start=performance.now(),parallel=this.renderer.extensions.has('KHR_parallel_shader_compile');
       this.preparationRevision=revision;this.preparationStarted=start;this.preparationPhase='compiling';this.completedPrograms=null;
@@ -582,7 +602,7 @@ export class RangeRenderer {
   private buildArsenalVisual(id:WeaponId){
     if(!isArsenal(id)||this.visuals[id])return;
     const visual=createArsenalView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
-    visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);
+    visual.root.visible=false;this.visuals[id]=visual;this.weapon.add(visual.root);void this.loadHdGun(id);
     visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
     if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
   }
@@ -606,6 +626,42 @@ export class RangeRenderer {
     this.knife=createKnifeView(g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary,loadKnifeSkin());
     this.knife.root.visible=this.simulation.weaponId==='knife';this.weapon.add(this.knife.root);
     if(typeof window!=='undefined')window.addEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
+  }
+  /** 13.11: eXiL's FORM STUDY rifles load in the background. They replace the built-in Vandal and
+   * Phantom only if they arrive before shader preparation (which waits up to FORM_STUDY_WAIT_MS for them),
+   * so a slow download never swaps a model, or compiles a shader, in the middle of play. */
+  // 13.11: the inspect key plays eXiL's Inspect clip on a FORM STUDY rifle; the other guns have no inspect motion yet.
+  private inspectRequested=false;private inspectStart:number|null=null;private inspectWeapon:string|null=null;
+  inspect(){this.inspectRequested=true;this.invalidate();}
+  private formStudyLoad:Promise<void>|null=null;private formStudyClosed=false;private readonly studyPose={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
+  private startFormStudyLoad(){
+    if(typeof window==='undefined'||typeof document==='undefined'||typeof fetch!=='function')return;
+    const finishes=loadWeaponFinishes(),original=(id:string)=>{const finish=finishes[id as FormStudyId];return !finish||finish==='original';};
+    const ids=FORM_STUDY_IDS.filter(original),base=import.meta.env?.BASE_URL??'/';
+    this.hdGuns=new HdGunLibrary(base,this.settings.textureQuality,this.renderer.capabilities.getMaxAnisotropy(),async data=>{
+      const {GLTFLoader}=await import('three/examples/jsm/loaders/GLTFLoader.js');return new GLTFLoader().parseAsync(data,'');});
+    // 13.12: the other guns' HD models; the sidearm, the Operator and an equipped arsenal gun load now.
+    const hd=['sheriff','operator'].filter(original).concat(isArsenal(this.simulation.weaponId)?[this.simulation.weaponId]:[]);
+    const study=ids.map(id=>loadFormStudy(id,base).then(template=>{if(template&&this.mounted&&!this.formStudyClosed)this.useFormStudy(id);}));
+    this.formStudyLoad=Promise.all([...study,...hd.map(id=>this.loadHdGun(id))]).then(()=>{});
+  }
+  /** 13.12: HD models also arrive after preparation (an arsenal gun loads on its first equip); they swap in when ready. */
+  private hdGuns:HdGunLibrary|null=null;
+  private loadHdGun(id:string){return this.hdGuns?.load(id).then(template=>{if(template&&this.mounted)this.useHdGun(id);})??Promise.resolve();}
+  private useHdGun(id:string){
+    const visual=this.visuals[id as WeaponId],old=visual&&this.hdGuns?.upgrade(id,visual);if(!old)return;
+    for(const g of old)if(this.geometries.delete(g))g.dispose();
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
+    this.materialRevision++;this.invalidate();
+  }
+  private useFormStudy(id:FormStudyId){
+    const old=this.visuals[id];if(!old)return;
+    const visual=createWeaponView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
+    visual.root.visible=old.root.visible;this.weapon.remove(old.root);this.weapon.add(visual.root);this.visuals[id]=visual;
+    old.dispose?.();old.root.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh&&this.geometries.delete(mesh.geometry))mesh.geometry.dispose();});
+    visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
+    this.materialRevision++;this.invalidate();
   }
   refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(this.knife&&this.knife.skin!==skin)this.knife.setSkin(skin);}
   /** Start the viewmodel swing; wall contact throws a few sparks. */
@@ -868,7 +924,7 @@ export class RangeRenderer {
     const shaderKey=[settings.graphicsPreset,settings.shadowQuality,settings.textureQuality,settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,
       settings.renderScale].join(':');
     if(shaderKey!==this.shaderKey){this.shaderKey=shaderKey;this.materialRevision++;}
-    this.settings={...settings};this.materialLibrary.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
+    this.settings={...settings};this.materialLibrary.setQuality(settings.textureQuality);this.hdGuns?.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
     this.syncPixelRatio();
     const shadows=settings.shadowQuality!=='off';this.renderer.shadowMap.enabled=shadows;this.sun.castShadow=shadows;
     // Built only once shadows are on: the low preset keeps no extra geometry.
@@ -1099,11 +1155,15 @@ export class RangeRenderer {
       const swayX=THREE.MathUtils.clamp((s.viewYaw-this.previousViewYaw)*2,-0.04,0.04),swayY=THREE.MathUtils.clamp((s.viewPitch-this.previousViewPitch)*2,-0.04,0.04);
       this.adsBlend=s.previousAdsAmount+(s.adsAmount-s.previousAdsAmount)*alpha;
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
-      const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),
+      // 13.11: the reload runs over its real length (a shotgun topping up one shell is shorter than reloadTime).
+      const w=s.weapon,length=w.reloadingUntil===null?0:w.reloadingUntil-w.reloadStarted,
+        rf=reloadFrame(s.weaponId,s.time-w.reloadStarted,length,reloadRounds(length,w.profile.reloadPerRound)),
         equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
       // 12.59: bob and sway come from ViewmodelMotion (springs, distance-timed steps, landing dip);
       // the base pose keeps only aim, kick, equip and reload.
-      poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,reloadPose,s.time,0,0,0,this.weapon);
+      poseViewmodel(s.weaponId,this.adsBlend,this.gunSlide,equip,rf.cant,s.time,0,0,0,this.weapon);
+      this.weapon.position.x+=rf.x;this.weapon.position.y+=rf.y;this.weapon.position.z+=rf.z;
+      this.weapon.rotation.x+=rf.pitch;this.weapon.rotation.z+=rf.roll;
       const motion=this.viewmodelMotion.update({dt:elapsed,yaw:s.viewYaw,pitch:s.viewPitch,velocity:m.velocity,grounded:m.grounded,crouch:m.crouch,ads:this.adsBlend});
       this.weapon.position.x+=motion.x;
       this.weapon.position.y+=motion.y;
@@ -1126,22 +1186,42 @@ export class RangeRenderer {
       for(const id of this.builtWeapons){const v=this.visuals[id];
         v.root.visible=id===s.weaponId;
         if(id!==s.weaponId)continue;
+        // 13.11: eXiL's Equip clip raises a FORM STUDY rifle at its authored speed (the draw motion of poseViewmodel is off for it).
+        const study=formStudyTemplate(id),equipClip=study?.clips.get('Equip'),inspectClip=study?.clips.get('Inspect');
+        // Firing, aiming, reloading or drawing cuts an inspect short, as in the shooters it comes from.
+        const busy=equip>0||w.reloadingUntil!==null||this.adsBlend>.05||s.time-s.lastShotAt<.05;
+        if(this.inspectRequested){this.inspectRequested=false;if(inspectClip&&!busy){this.inspectStart=s.time;this.inspectWeapon=id;}}
+        const inspectTime=this.inspectStart===null?-1:s.time-this.inspectStart;
+        if(this.inspectStart!==null&&(busy||this.inspectWeapon!==id||!inspectClip||inspectTime>inspectClip.duration))this.inspectStart=null;
+        if(equipClip&&equip>0){sampleFormStudyClip(equipClip,(1-equip)*w.profile.equipTime,this.studyPose);v.root.position.copy(this.studyPose.position);v.root.quaternion.copy(this.studyPose.quaternion);}
+        else if(study){v.root.position.set(0,0,0);v.root.quaternion.identity();}
+        // The inspect turns the gun alone; the hands follow it and the shoulders stay at the screen edge.
+        if(inspectClip&&this.inspectStart!==null){sampleFormStudyClip(inspectClip,inspectTime,this.studyPose);
+          v.inspect?.(this.studyPose.position,this.studyPose.quaternion);this.invalidate();}
+        else if(study)v.inspect?.(null);
         // 13.06: the magazine drops from where its model seats it; a fixed
         // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
         // and pistol baseplates 6 cm below the grip.
-        v.magazine.position.y=magazineRest(v.magazine)-reloadPose*RELOAD_MAGAZINE_DROP;
-        v.cylinder.position.x=-reloadPose*0.09;
-        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+reloadPose*4;
+        poseMagazine(v.magazine,rf.magazine,rf.magazineTilt,rf.magazineZ,magazineLip(v.magazine));v.magazine.visible=rf.magazineShown;
+        v.cylinder.position.x=-rf.cylinder*0.09;
+        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+rf.spin;
         v.hammer.rotation.x=-this.gunSlide*0.45;
-        v.sights.visible=id==='operator'||this.adsBlend>.1;
+        // 13.11: the original rifles carry real low iron sights, shown at the hip too.
+        v.sights.visible=id==='operator'||id==='rifleA'||id==='rifleB'||this.adsBlend>.1;
         const draw=drawPose(drawStyle(id),1-equip);
         v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
         v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
-        v.muzzle.scale.setScalar(1-this.adsBlend*.5);
-        v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
-        v.muzzle.rotation.z=w.magazineShot*1.7;
-        v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
+        // 13.11: flash phases, smoke and heat glow run on the time since the shot (any frame rate);
+        // the first frame after a shot always shows the flash, and a cold suppressor flashes brighter.
+        const effect=v.muzzleEffect;
+        if(effect){const heat=this.muzzleHeat.update(id,s.time,w.lastShot,w.magazineShot,MUZZLE_HEAT_WEIGHT[effect.spec.caliber]),age=s.time-w.lastShot,
+          firstFrame=this.flashDrawn.get(id)!==w.lastShot&&age<.25;this.flashDrawn.set(id,w.lastShot);
+          effect.update({age,firstFrame,ads:this.adsBlend,time:s.time,heat:heat.heat,coldShot:heat.restBefore>1.5,seed:(w.magazineShot*.618034)%1,
+            enabled:this.settings.effectsQuality!=='low'});
+          if(v.muzzle.visible)this.invalidate();}
+        else v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
+        v.animate?.(s.time,m.speed,rf.support,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';
         this.knife.root.visible=knife;
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;
@@ -1222,7 +1302,7 @@ export class RangeRenderer {
     this.sun.shadow.map?.dispose();
     for(const g of this.geometries)g.dispose();
     for(const m of this.materials)if(!m.userData.surfaceMaterialManaged)m.dispose();
-    this.materialLibrary.dispose();
+    this.materialLibrary.dispose();this.hdGuns?.dispose();
     for(const t of this.textures)t.dispose();
     const skeletons=new Set<THREE.Skeleton>();
     this.weaponScene.traverse(node=>{if(node instanceof THREE.SkinnedMesh)skeletons.add(node.skeleton);});

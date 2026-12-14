@@ -3,6 +3,7 @@ import * as T from 'three';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import type {Quality} from '../types';
 import {generateSurfacePixels} from './ProceduralSurfaces';
+import {applyEdgeWear,type EdgeWear} from './GunWear';
 export type {VisualMaterialId} from '../../config/materials';
 
 export {SURFACE_QUALITY} from '../../config/surfaceQuality';
@@ -22,6 +23,11 @@ export interface SurfaceMaterialOptions extends ArenaPatternSpec {
   /** Explicit sheet glass only; architectural coatings and optics stay opaque. */
   transparent?:boolean;
   opacity?:number;
+  /** 13.11: a clear lacquer or polish over the base (oiled wood, polished bluing). */
+  clearcoat?:number;
+  clearcoatRoughness?:number;
+  /** 13.11: worn edges (see GunWear); only geometry carrying wearLo/wearHi shows it. */
+  wear?:EdgeWear;
 }
 interface TextureSet {base:T.DataTexture;roughness:T.DataTexture|null;normal:T.DataTexture|null;bytes:number;}
 interface CachedMaterial {id:VisualMaterialId;value:T.MeshStandardMaterial;normalStrength:number;pattern?:SurfacePatternStyle;}
@@ -46,10 +52,13 @@ export class SurfaceMaterialLibrary {
     const o:SurfaceMaterialOptions=typeof tintOrOptions==='object'&&!(tintOrOptions instanceof T.Color)?tintOrOptions:{tint:tintOrOptions as T.ColorRepresentation};
     const color=new T.Color(o.tint??d.color),emissive=new T.Color(o.emissive??0),roughness=T.MathUtils.clamp(o.roughness??d.roughness,0,1),metalness=T.MathUtils.clamp(o.metalness??d.metalness,0,1),normalStrength=o.normalStrength??d.normalStrength;
     const opacity=T.MathUtils.clamp(o.opacity??1,0,1);
-    const key=JSON.stringify([id,color.getHex(),!!o.vertexColors,roughness,metalness,normalStrength,emissive.getHex(),o.emissiveIntensity??1,!!o.polygonOffset,o.polygonOffsetFactor??0,o.polygonOffsetUnits??0,o.depthWrite??true,!!o.transparent,opacity,o.surfacePattern,o.metersPerTile]);
+    const wear=o.wear&&o.wear.amount>0?o.wear:undefined,coat=T.MathUtils.clamp(o.clearcoat??0,0,1);
+    const key=JSON.stringify([id,color.getHex(),coat,o.clearcoatRoughness,wear,!!o.vertexColors,roughness,metalness,normalStrength,emissive.getHex(),o.emissiveIntensity??1,!!o.polygonOffset,o.polygonOffsetFactor??0,o.polygonOffsetUnits??0,o.depthWrite??true,!!o.transparent,opacity,o.surfacePattern,o.metersPerTile]);
     const cached=this.materials.get(key);if(cached)return cached.value;
     if(this.materials.size>=this.maxVariants)throw new RangeError(`Surface material variant budget (${this.maxVariants}) exceeded`);
-    const value=new T.MeshStandardMaterial({color,roughness,metalness,vertexColors:!!o.vertexColors,emissive,emissiveIntensity:o.emissiveIntensity??1,polygonOffset:!!o.polygonOffset,polygonOffsetFactor:o.polygonOffsetFactor??0,polygonOffsetUnits:o.polygonOffsetUnits??0,depthWrite:o.depthWrite??true,transparent:!!o.transparent,opacity});
+    const params:T.MeshStandardMaterialParameters={color,roughness,metalness,vertexColors:!!o.vertexColors,emissive,emissiveIntensity:o.emissiveIntensity??1,polygonOffset:!!o.polygonOffset,polygonOffsetFactor:o.polygonOffsetFactor??0,polygonOffsetUnits:o.polygonOffsetUnits??0,depthWrite:o.depthWrite??true,transparent:!!o.transparent,opacity};
+    const value=coat>0?new T.MeshPhysicalMaterial({...params,clearcoat:coat,clearcoatRoughness:o.clearcoatRoughness??.25}):new T.MeshStandardMaterial(params);
+    if(wear)applyEdgeWear(value,wear);
     value.name=`VALOPRAC ${id}`;
     value.userData.visualMaterialId=id;
     value.userData.materialFamily=id;
@@ -69,7 +78,7 @@ export class SurfaceMaterialLibrary {
   private bind(entry:CachedMaterial){
     const maps=this.scalarLow&&this.quality==='low'&&!entry.pattern?null:this.textureSet(entry.id,entry.pattern),m=entry.value;
     m.map=maps?.base??null;m.roughnessMap=maps?.roughness??null;m.normalMap=maps?.normal??null;m.normalScale.setScalar(entry.normalStrength);
-    m.userData.materialSignature=JSON.stringify([entry.id,entry.pattern,this.quality,m.roughness,m.metalness,entry.normalStrength,m.vertexColors,m.transparent,m.opacity,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.emissive.getHex(),m.emissiveIntensity,m.side]);
+    m.userData.materialSignature=JSON.stringify([entry.id,entry.pattern,this.quality,m.roughness,m.metalness,entry.normalStrength,m.vertexColors,m.transparent,m.opacity,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.emissive.getHex(),m.emissiveIntensity,m.side,(m as T.MeshPhysicalMaterial).clearcoat??0,m.userData.edgeWear??null]);
     m.needsUpdate=true;
   }
   private textureSet(id:VisualMaterialId,pattern?:SurfacePatternStyle){

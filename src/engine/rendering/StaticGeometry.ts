@@ -40,12 +40,14 @@ export function colorBatchSignature(material:Material):string|null {
 export function mergeStaticArchitecture(meshes:readonly Mesh[],space:'world'|'local'='world',vertexTints=false):BufferGeometry|null {
   if(!meshes.length)return null;
   const copies:BufferGeometry[]=[];
+  // 13.11: gun parts keep their edge-wear frame (see GunWear) when every merged part has one.
+  const wear=meshes.every(m=>m.geometry.getAttribute('wearLo')&&m.geometry.getAttribute('wearHi'))?['wearLo','wearHi']:[];
   try{
     for(const mesh of meshes){
       const source=mesh.geometry;
       const copy=source.index&&!source.getAttribute('normal')?source.toNonIndexed():source.clone();
       copies.push(copy);
-      for(const name of Object.keys(copy.attributes))if(!['position','normal','uv',...(vertexTints?['color']:[])].includes(name))copy.deleteAttribute(name);
+      for(const name of Object.keys(copy.attributes))if(!['position','normal','uv',...wear,...(vertexTints?['color']:[])].includes(name))copy.deleteAttribute(name);
       if(!copy.getAttribute('normal'))copy.computeVertexNormals();
       if(!copy.getAttribute('uv'))copy.setAttribute('uv',new Float32BufferAttribute(new Float32Array(copy.getAttribute('position').count*2),2));
       if(vertexTints){
