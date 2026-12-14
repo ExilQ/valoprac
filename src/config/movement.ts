@@ -32,6 +32,16 @@ export const MOVEMENT_PHYSICS_VERSION='dual-movement-1.4.0';
 /** Provisional gameplay calibration. A play video without input telemetry
  * cannot establish a native game's acceleration or per-tick turn-rate constants. */
 export const VALORANT_AIR_STEERING=Object.freeze({maxTurnRate:3.6});
+/** air-control-v15: Unreal falling movement (CharacterMovementComponent
+ * PhysFalling -> CalcVelocity). Each tick the horizontal velocity moves toward
+ * |v| * inputDirection at lateralFriction per second, so a mid-air input change
+ * turns the motion while keeping its speed and an opposite input reverses it.
+ * Riot does not publish this value: 8/s is Unreal's default friction, kept
+ * because it meets the public observations in docs/movement/AIR_CONTROL_V15.md. */
+/* The faster heading response removes most of the lag between input and motion,
+ * and keeps speed through turns, so the bunny-hop gain is refitted (0.12 -> 0.27) to keep the public 427/400
+ * route pace in docs/combat/BUNNY_HOP_CALIBRATION.md under the same sweeps (mean 1.0672). */
+export const VALORANT_AIR_CONTROL=Object.freeze({lateralFriction:8,diagonalAcceleration:.27});
 /** The updated 240 Hz study reports 2045 and 690.2 game units. See the
  * public calibration note for the conversion, route data and fit assumptions. */
 export const VALORANT_BUNNY_HOP=Object.freeze({
@@ -72,6 +82,8 @@ export const MOVEMENT_CALIBRATION_EVIDENCE={
  F1:{category:'provisional-calibration',source:'VALOPRAC improvement report, 2026-10-29',rule:'min(takeoffSpeed + 0.75, weaponRunSpeed * 1.05)',reverseSteering:{thresholdDegrees:150,multiplier:.5},nativeGameMeasured:false},
  F2:{category:'provisional-calibration',source:'VALOPRAC improvement report, 2026-10-29',targetHeightMeters:1.15,heightToleranceMeters:.02,gravityMetersPerSecondSquared:22,jumpImpulseMetersPerSecond:Math.sqrt(2*22*1.15),ballisticFlightSeconds:2*Math.sqrt(2*22*1.15)/22,nativeGameMeasured:false},
  F9:{category:'provisional-calibration',source:'Retained VALOPRAC profile; reference-game measurement required',walkingRatio:.48,changed:false,nativeGameMeasured:false},
+ F11:{category:'provisional-calibration',source:'Unreal CharacterMovementComponent falling model; public VALORANT play observations',
+  lateralFrictionPerSecond:8,reverseSteeringPenalty:false,bunnyHopGain:.27,routePaceTarget:427/400,nativeGameMeasured:false},
  F10:{category:'provisional-calibration',source:'Retained independent impact-based landing stream; reference-game audio measurement required',changed:false,nativeGameMeasured:false}
 } as const;
 

@@ -24,7 +24,7 @@ import {Footsteps,type FootstepEvent} from '../footsteps/Footsteps';
 import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
-import {CURRENT_SIMULATION_RULES,LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
+import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
@@ -732,7 +732,8 @@ class SimulationCore {
 }
 
 let constructingMath:MathMode|null=null;
-function defaultMathFor(rules:SimulationRulesId):MathMode{return rules===CURRENT_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
+// arsenal-v14 sessions ran portable math (12.61) and keep it under air-control-v15.
+function defaultMathFor(rules:SimulationRulesId):MathMode{return rules===CURRENT_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
 // Every method and getter runs under the instance's math mode; while the
 // constructor (and its field initialisers) runs, the mode being built is used.
 bindMathMode(SimulationCore,instance=>instance.math??constructingMath??CURRENT_MATH_MODE);

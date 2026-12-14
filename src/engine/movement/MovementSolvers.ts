@@ -1,4 +1,4 @@
-import {VALORANT_AIR_STEERING,VALORANT_BUNNY_HOP} from '../../config/movement';
+import {VALORANT_AIR_CONTROL,VALORANT_AIR_STEERING,VALORANT_BUNNY_HOP} from '../../config/movement';
 import type {Vector3} from 'three';
 import type {MovementPhysicsProfile} from '../../config/movement';
 
@@ -94,6 +94,44 @@ export function steerTacticalAir(v:Vector3,w:WishMovement,p:MovementPhysicsProfi
    const turn=Math.sign(angle)*Math.min(limit,Math.abs(angle)),cos=Math.cos(turn),sin=Math.sin(turn);
    v.x=(beforeX*cos-beforeZ*sin)*(next/speed);v.z=(beforeX*sin+beforeZ*cos)*(next/speed);
   }
+ }
+ limitContactSpeed(v,cap);
+ out.set((v.x-beforeX)/dt,0,(v.z-beforeZ)/dt);
+}
+
+/** air-control-v15: VALORANT air control as Unreal's falling CalcVelocity. The
+ * velocity moves toward its own speed along the input direction (a side input
+ * turns it and keeps its speed; an opposite input brakes and then reverses), then the input
+ * accelerates it, clamped to the wished speed or to the current speed when that
+ * is higher. No reverse-input penalty and no per-tick turn-rate limit apply.
+ * The exponential factor keeps the result independent of the step size. */
+export function steerUnrealAir(v:Vector3,w:WishMovement,p:MovementPhysicsProfile,dt:number,out:Vector3,takeoffCap:number|null,diagonalStrafe=0,runSpeed=0,capScale=1){
+ const beforeX=v.x,beforeZ=v.z,speed=Math.hypot(beforeX,beforeZ);
+ const standardCap=Math.min(takeoffCap??Infinity,(p.airSpeedLimit??Infinity)*capScale,(p.hopSpeedCap??Infinity)*capScale);
+ const cap=runSpeed>0?(takeoffCap??standardCap):standardCap;
+ if(w.amount>0){
+  // With a running hop, ordinary input accelerates only to the weapon's run
+  // allowance (as in steerTacticalAir); the diagonal gain alone reaches the cap.
+  const ordinaryLimit=runSpeed>0?Math.min(standardCap,runSpeed*(p.airWeaponRunFactor??1.05)):Infinity;
+  const wishSpeed=Math.min(p.airMaxSpeed*w.amount,w.speed,ordinaryLimit),impulse=p.airAcceleration*w.amount*dt;
+  const dot=speed>1e-9?(beforeX*w.x+beforeZ*w.z)/speed:0,cross=speed>1e-9?(beforeX*w.z-beforeZ*w.x)/speed:0;
+  const turn=1-Math.exp(-VALORANT_AIR_CONTROL.lateralFriction*w.amount*dt);
+  v.x+=(w.x*speed-v.x)*turn;
+  v.z+=(w.z*speed-v.z)*turn;
+  // VALORANT keeps speed through an air turn: when the input does not oppose the
+  // motion, only the direction of that blend is used. An opposing input brakes.
+  const blended=Math.hypot(v.x,v.z);
+  if(dot>=0&&blended>1e-9){v.x*=speed/blended;v.z*=speed/blended;}
+  const turned=Math.hypot(v.x,v.z),limit=Math.max(wishSpeed,turned);
+  v.x+=w.x*impulse;
+  v.z+=w.z*impulse;
+  const accelerated=Math.hypot(v.x,v.z);
+  if(accelerated>limit){v.x*=limit/accelerated;v.z*=limit/accelerated;}
+  // The bunny-hop gain (refitted for this model) still needs a forward
+  // diagonal cut into the takeoff heading; the takeoff cap bounds it below.
+  const gain=runSpeed*VALORANT_AIR_CONTROL.diagonalAcceleration*dt*Math.max(0,2*diagonalStrafe*cross*Math.max(0,dot));
+  const now=Math.hypot(v.x,v.z);
+  if(gain>0&&now>1e-9){const next=now+gain;v.x*=next/now;v.z*=next/now;}
  }
  limitContactSpeed(v,cap);
  out.set((v.x-beforeX)/dt,0,(v.z-beforeZ)/dt);

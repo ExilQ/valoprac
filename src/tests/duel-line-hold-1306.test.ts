@@ -4,7 +4,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
-import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {BOT_MOVEMENT_STYLES,BotMovementController} from '../engine/tactical/botMovementStyles';
 import {SeededRandom} from '../engine/simulation/random';
@@ -50,7 +50,8 @@ describe('duel bots stop on the line where they saw the player (field-agent-7)',
  },60000);
  it('field-agent-6 duel state and checksum are unchanged',()=>{
   const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'duel-close',botMovement:'random',targetCount:1,eliminationRule:'damage',exposureEnabled:true});
-  const sim=new Simulation('free','rifleA',settings,{},CURRENT_SIMULATION_RULES,WEAPON_HOLD_FIELD_GEOMETRY);sim.running=true;
+  // Pinned under arsenal-v14: the checksum records the rules label (air-control-v15 changes only air movement).
+  const sim=new Simulation('free','rifleA',settings,{},ARSENAL_SIMULATION_RULES,WEAPON_HOLD_FIELD_GEOMETRY);sim.running=true;
   for(let i=0;i<120*12;i++){const input=emptyInput();input.strafe=i%240<120?-1:1;sim.step(1/120,input);}
   expect(simulationChecksum(sim)).toBe(PINNED_FIELD_AGENT_6);
  });
