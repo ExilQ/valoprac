@@ -19,7 +19,8 @@ try{
  const {arenaLight}=await load('/src/config/arenaAppearance.ts');
  const round=v=>Math.round(v*1e4)/1e4;
  const box=o=>({min:[round(o.box.min.x),round(o.box.min.y),round(o.box.min.z)],max:[round(o.box.max.x),round(o.box.max.y),round(o.box.max.z)],kind:o.kind,color:o.color??null,surface:surfaceForObstacle(o)});
- const light=id=>{const l=arenaLight(id);return {zenith:l.zenith,horizon:l.horizon,sun:l.sun,ambient:l.ambient,ground:l.ground,sunIntensity:l.sunIntensity??null,ambientIntensity:l.ambientIntensity??null};};
+ // The browser's comfort background tone (13.11) is a display choice; the native client keeps the reference light.
+ const light=id=>{const l=arenaLight(id,'vivid');return {zenith:l.zenith,horizon:l.horizon,sun:l.sun,ambient:l.ambient,ground:l.ground,sunIntensity:l.sunIntensity??null,ambientIntensity:l.ambientIntensity??null};};
  const ids=[...new Set(['range',...LEVEL_IDS,...Object.keys(MECHANICS_LEVELS),...MAP_COURSES.map(c=>c.id),'complex'])];
  const maps={};
  for(const id of ids){

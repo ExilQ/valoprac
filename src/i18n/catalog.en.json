@@ -13132,6 +13132,31 @@
       "en": "Surface patterns are applied to the actual training ground and the 3D material view in the editor."
     },
     {
+      "id": "msg_a41c2dbdf45e",
+      "source": "배경 톤",
+      "en": "Background tone"
+    },
+    {
+      "id": "msg_48f279a3a57f",
+      "source": "편안하게 (기본)",
+      "en": "Comfortable (default)"
+    },
+    {
+      "id": "msg_cb7f74f84401",
+      "source": "선명하게 (이전)",
+      "en": "Vivid (previous)"
+    },
+    {
+      "id": "msg_08ea99380c8b",
+      "source": "편안하게: 벽·하늘의 눈부심과 채도를 낮춰 봇과 조준점이 먼저 보입니다.",
+      "en": "Comfortable: walls and sky are less glaring and less saturated, so bots and the crosshair stand out first."
+    },
+    {
+      "id": "msg_dfd49431c0c4",
+      "source": "이번 접속 동안만 적용됩니다. 브라우저에 저장할 수 없습니다.",
+      "en": "Applies for this visit only. Your browser cannot save it."
+    },
+    {
       "id": "msg_4481b7ebb18e",
       "source": "보관함을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.",
       "en": "Failed to save library. Check your browser storage space."
