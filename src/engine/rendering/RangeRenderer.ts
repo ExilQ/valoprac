@@ -13,14 +13,20 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {Vec3} from '../types';
 import {defenderWeaponGeometry} from './DefenderWeaponGeometry';
-import {heldWeaponPose} from '../targets/weaponHold';
+import {heldWeaponPose,holdTilt} from '../targets/weaponHold';
 import {tacticalArchitecture,updateTacticalArchitecture} from './TacticalArchitecture';
 import {PEEK_ZONES,zoneForScenario} from '../tactical/complex';
 import {characterPartGeometry} from './CharacterGeometry';
 import {applyBotAppearance} from './BotAppearance';
 import {createEnemyRim,setEnemyRim,useCharacterFinishes,useEnemyRim,type EnemyHighlight} from './CharacterMaterial';
 import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHighlight';
-import {LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
+import {CharacterBodies,bodyLevelsInUse,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
+import {crumpleBody} from './body/bodyDeath';
+import {BODY_ASSET_URL,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
+import {loadBodyLevelMaps} from './body/bodyMaps';
+import {Target as RestTarget,type Target} from '../targets/Target';
+import {SeededRandom} from '../simulation/random';
 import {defenderAim} from '../tactical/DefenderAI';
 import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
@@ -57,7 +63,7 @@ import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type 
 import {HdGunLibrary} from './HdGunModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
 import {cycleAction,drawPose,drawStyle} from '../../config/draw';
-import { createKnifeView, KNIFE_SWING_SECONDS, nextKnifeCombo, type KnifeVisual } from './KnifeView';
+import { createKnifeView, KNIFE_SWING_SECONDS, knifeInspectPhase, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
@@ -114,6 +120,8 @@ export class RangeRenderer {
   private characterBatches:CharacterBatches|null=null;
   private targetBatches:CharacterBatchObject[]=[];
   private targetMeshes:THREE.Mesh[][]=[];
+  /** 13.11 sculpted bodies (null until the asset arrives, and for older character versions). */
+  private bodies:CharacterBodies|null=null;private readonly bodyGroup=new THREE.Group();private bodyBuild=0;private bodyParts:THREE.Matrix4[][]=[];
   private targetMatrices:THREE.Matrix4[][]=[];
   private renderedTargetPositions:THREE.Vector3[]=[];
   private groundContacts!:GroundContacts;
@@ -145,6 +153,8 @@ export class RangeRenderer {
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
+  /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
+  private knifeInspectStart:number|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
   private gunSlide=0;private observer:ResizeObserver;private mounted=true;
   private viewport={ width:0, height:0, ratio:0, composer:null as EffectComposer|null };
@@ -553,10 +563,31 @@ export class RangeRenderer {
       const meshes=geometries.map((geometry,j)=>{const mesh=new THREE.Mesh(geometry,perPart[j]);mesh.matrixAutoUpdate=false;return mesh;});
       this.targetMeshes.push(meshes);this.targetMatrices.push(meshes.map(mesh=>mesh.matrix));this.renderedTargetPositions.push(new THREE.Vector3());
     }
+    this.buildBodies(version,count,byFamily);
     this.groundContacts=new GroundContacts(count,g=>this.geometries.add(g),m=>this.materials.add(m),t=>this.textures.add(t));this.scene.add(this.groundContacts.rings,this.groundContacts.shadows);
   }
+  /** 13.11: the sculpted, skinned bodies replace the part meshes once their asset has loaded. */
+  private buildBodies(version:string,count:number,byFamily:Map<VisualMaterialId,THREE.MeshStandardMaterial>){
+    this.bodyGroup.name='sculpted characters';this.scene.add(this.bodyGroup);
+    this.bodyParts=Array.from({length:count},()=>Array.from({length:11},()=>new THREE.Matrix4()));
+    if(version!==FIELD_CHARACTER_GEOMETRY||count===0||typeof fetch==='undefined')return;
+    const build=++this.bodyBuild,head=byFamily.get('composite'),outfit=byFamily.get('fabric');if(!head||!outfit)return;
+    void sculptedBodyAsset(()=>loadBodyAsset()).then(async asset=>{
+      if(!asset||build!==this.bodyBuild||!this.characterBatches)return;
+      // 13.12: the baked maps of the levels this preset draws (the rest keep vertex colours).
+      const appearance=this.settings.botAppearance==='agent'?'agent':'trainingBot',anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      const used=new Set(this.settings.graphicsPreset==='minimum'?[]:bodyLevelsInUse(this.settings.graphicsPreset,asset.lods.length));
+      const maps=await Promise.all(asset.lods.map((lod,i)=>{const files=lod.userData.texture as BodyTextureFiles|undefined;
+        return files&&used.has(i)?loadBodyLevelMaps(files,appearance,BODY_ASSET_URL.replace(/[^/]*$/,''),asset.header.sourceHash,anisotropy):null;}));
+      if(build!==this.bodyBuild||!this.characterBatches){for(const m of maps)if(m){m.albedo.dispose();m.normal.dispose();m.orm.dispose();}return;}
+      const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(applyBotAppearance(g,this.settings.botAppearance),VISUAL_MATERIALS.fabric.metersPerTile);return g;};
+      const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
+      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps);
+      this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
+    });
+  }
   private buildDefenderWeapons(){
-    if(!this.simulation.defenders)return;
+    if(!this.simulation.defenders&&!this.simulation.versus)return;
     const material=this.materialLibrary.material('painted-metal',{tint:0xffffff,vertexColors:true});this.materials.add(material);
     for(const id of WEAPON_ORDER){const geometry=defenderWeaponGeometry(id);
       writeWorldScaleUV(geometry,VISUAL_MATERIALS['painted-metal'].metersPerTile);
@@ -570,27 +601,16 @@ export class RangeRenderer {
   }
   private defenderWeaponPoses=new Map<string,Float32Array>();private defenderWeaponsMoved=false;
   private updateDefenderWeapons(alpha:number){
-    const ai=this.simulation.defenders;if(!ai)return;
+    const ai=this.simulation.defenders,versus=this.simulation.versus;if(!ai&&!versus)return;
     for(const [id,batch] of this.defenderWeapons){
       let equipped=0;
-      for(const t of this.simulation.targets){const memory=ai.memories[t.id];
+      // 13.10: in a 1:1 match target 0 is the other player, holding the gun it has out.
+      const shown=versus?.held,other=this.simulation.targets[0];
+      if(versus){if(shown&&other&&shown.weapon===id&&other.enabled&&other.active)this.placeHeldWeapon(batch,id,equipped++,other,shown.pose,shown.pitch,0,alpha);}
+      else for(const t of this.simulation.targets){const memory=ai!.memories[t.id];
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
-        const slot=equipped++;
-        const pose=(memory as {pose?:number}).pose??.35;
         const [pitch,yaw]=defenderAim(memory);
-        if(usesWeaponHold(t.characterGeometry)){
-          // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
-          heldWeaponPose(id,pose,pitch,yaw,this.heldPose);this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
-        }else{
-          this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
-          this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
-          this.heldPose.scale.setScalar(1);
-          this.heldPose.updateMatrix();
-          this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
-        }
-        this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
-        this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
-        batch.setMatrixAt(slot,this.heldMatrix);
+        this.placeHeldWeapon(batch,id,equipped++,t,(memory as {pose?:number}).pose??.35,pitch,yaw,alpha);
       }
       // Upload only when a held weapon moved: an unchanged pose needs no buffer write or shadow pass.
       const array=batch.instanceMatrix.array as Float32Array,previous=this.defenderWeaponPoses.get(id),length=equipped*16;
@@ -598,6 +618,22 @@ export class RangeRenderer {
       if(changed){this.defenderWeaponPoses.set(id,array.slice(0,length));batch.instanceMatrix.needsUpdate=true;this.defenderWeaponsMoved=true;}
       batch.count=equipped;batch.visible=equipped>0;batch.castShadow=this.settings.shadowQuality!=='off';
     }
+  }
+  /** Writes instance `slot` of `batch`: the gun `t` holds at `pose`, aimed at `pitch` and `yaw`. */
+  private placeHeldWeapon(batch:THREE.InstancedMesh,id:WeaponId,slot:number,t:Target,pose:number,pitch:number,yaw:number,alpha:number){
+    if(usesWeaponHold(t.characterGeometry)){
+      // 13.06: the gun sits in the upper body where both hands hold it (engine/targets/weaponHold.ts).
+      heldWeaponPose(id,pose,pitch,yaw,this.heldPose,holdTilt(t));this.heldMatrix.multiplyMatrices(t.upper.matrixWorld,this.heldPose.matrix);
+    }else{
+      this.heldPose.position.set(.13,.9+.37*pose,.1+.35*pose);
+      this.heldPose.rotation.set((1-pose)*.75-pitch*pose,yaw,0);
+      this.heldPose.scale.setScalar(1);
+      this.heldPose.updateMatrix();
+      this.heldMatrix.multiplyMatrices(t.root.matrixWorld,this.heldPose.matrix);
+    }
+    this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
+    this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
+    batch.setMatrixAt(slot,this.heldMatrix);
   }
   private buildArsenalVisual(id:WeaponId){
     if(!isArsenal(id)||this.visuals[id])return;
@@ -664,8 +700,14 @@ export class RangeRenderer {
     this.materialRevision++;this.invalidate();
   }
   refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(this.knife&&this.knife.skin!==skin)this.knife.setSkin(skin);}
-  /** Start the viewmodel swing; wall contact throws a few sparks. */
-  addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;
+  /** 13.10: start the knife inspection. Ignored unless the knife is out and ready
+   * (not drawing or swinging) and no inspection is running. Cosmetic only. */
+  inspectKnife(){const s=this.simulation;
+    if(!this.knife||s.weaponId!=='knife'||s.weapon.equipUntil>s.time||this.meleeSwing&&s.time-this.meleeSwing.start<KNIFE_SWING_SECONDS[this.meleeSwing.kind])return false;
+    if(knifeInspectPhase(this.knifeInspectStart,s.time)!==null)return false;
+    this.knifeInspectStart=s.time;this.needsDraw=true;return true;}
+  /** Start the viewmodel swing; wall contact throws a few sparks. An attack cancels the inspection. */
+  addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;this.knifeInspectStart=null;
     // Slashes in quick succession run the three-swing combo; a stab or a pause restarts it.
     this.meleeSwing=this.lastMelee={kind:e.kind,start:e.timestamp,combo:nextKnifeCombo(this.lastMelee,e.kind,e.timestamp)};
     if(e.hit==='wall'&&e.impact&&this.settings.effectsQuality!=='low'){for(let i=0;i<3;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
@@ -700,6 +742,7 @@ export class RangeRenderer {
     this.shadowDirty=this.shadowForce=true;
     this.meleeSwing=null;
     this.lastMelee=null;
+    this.knifeInspectStart=null;
     this.previousViewYaw=this.simulation.viewYaw;
     this.previousViewPitch=this.simulation.viewPitch;
     this.adsBlend=0;
@@ -1115,17 +1158,27 @@ export class RangeRenderer {
       // dead bot has no hitboxes. `death` runs 0→1 over DEATH_VISUAL_SECONDS.
       const dead=!t.active,age=s.time-t.deadAt,death=THREE.MathUtils.clamp(age/DEATH_VISUAL_SECONDS,0,1);
       if(dead)deathFall(age,t.position.x+dx,t.position.y,t.position.z+dz,s.movement.position,t.scale,this.deathBody,this.deathUpper);
+      const sculpted=this.bodies!==null&&this.settings.graphicsPreset!=='minimum',shown=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;
       for(let j=0;j<t.parts.length;j++){
         const p=t.parts[j],mesh=this.targetMeshes[i][j];
-        mesh.visible=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;
+        mesh.visible=shown&&!sculpted;
         mesh.castShadow=this.settings.shadowQuality!=='off';
         mesh.matrix.copy(p.node.matrixWorld);
         mesh.matrix.elements[12]+=dx;mesh.matrix.elements[14]+=dz;
+        // The sculpted body folds its own legs (crumpleBody) from the pose it died in.
+        if(dead&&sculpted)this.bodyParts[i]?.[j]?.copy(mesh.matrix);
         if(dead)mesh.matrix.premultiply(p.zone==='leg'?this.deathBody:this.deathUpper);
+        if(!(dead&&sculpted))this.bodyParts[i]?.[j]?.copy(mesh.matrix);
         mesh.matrix.scale(p.size);
         if(!mesh.visible)mesh.matrix.scale(this.size.setScalar(0));this.characterBatches!.setPartMatrix(i,j,mesh.matrix,mesh.visible);
       }
       this.renderedTargetPositions[i].set(t.position.x+dx,t.position.y,t.position.z+dz);
+      if(this.bodies){
+        if(dead&&sculpted&&this.bodyParts[i])crumpleBody(this.bodyParts[i],age,this.deathUpper,t.position.y,t.scale);
+        const detail=sculpted?this.settings.graphicsPreset:'minimum',distance=this.camera.position.distanceTo(this.renderedTargetPositions[i]);
+        this.bodies.update(i,this.bodyParts[i],{ground:t.position.y,scale:t.scale,air:t.legAir??0,limp:dead?1:0},shown&&sculpted,distance,detail,
+          this.settings.shadowQuality!=='off');
+      }
     }
     if(this.settings.graphicsPreset!=='minimum')this.groundContacts.update(s.targets,alpha,this.camera);
     this.updateDefenderWeapons(alpha);
@@ -1226,7 +1279,11 @@ export class RangeRenderer {
         this.knife.root.visible=knife;
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;
         if(phase>=1)this.meleeSwing=null;
-        this.knife.animate(s.time,m.speed,swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null,equip);}}
+        const attack=swing&&phase<1&&phase>=0?{kind:swing.kind,phase,combo:swing.combo}:null;
+        // 13.10: the inspection runs on simulation time (pausing freezes it); a draw or a swing ends it.
+        const inspect=attack||equip>0?null:knifeInspectPhase(this.knifeInspectStart,s.time);
+        if(inspect===null)this.knifeInspectStart=null;
+        this.knife.animate(s.time,m.speed,attack,equip,inspect??undefined);}else this.knifeInspectStart=null;}
       this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&isScopedArsenal(s.weaponId)&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
         this.previousViewPitch=s.viewPitch;
     }
@@ -1296,6 +1353,7 @@ export class RangeRenderer {
     this.groundContacts.dispose();
     this.characterBatches?.dispose();
     this.characterBatches=null;
+    this.bodyBuild++;this.bodies?.dispose();this.bodies=null;
     this.decalBatch?.dispose();
     this.decalBatch=null;
     for(const batch of this.defenderWeapons.values())batch.dispose();

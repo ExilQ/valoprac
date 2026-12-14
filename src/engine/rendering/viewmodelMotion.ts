@@ -4,7 +4,10 @@
  *  - it bobs in a small figure-eight once per step, timed by distance moved,
  *    so walking (Shift) bobs slower and smaller than running;
  *  - it tilts toward the side you strafe to;
- *  - it dips when you land (harder landings dip more) and when you crouch.
+ *  - it dips when you land (harder landings dip more) and when you crouch;
+ *  - 13.10: while the body goes down or up it trails the move a little and
+ *    cants, then settles once the crouch is complete, instead of sliding
+ *    rigidly with the camera.
  * Aiming down sights damps nearly all of it. Everything here is cosmetic: it
  * moves the weapon model only, never the camera, aim, spread or recoil.
  */
@@ -17,6 +20,8 @@ export const VIEWMODEL_MOTION={
   stepLength:1.05,bobX:.0055,bobY:.0042,bobRoll:.012,runSpeed:5.4,
   strafeRoll:.045,strafeShift:.0035,
   landKick:.0045,landLimit:.022,airLift:.004,crouchDip:.011,
+  /** Crouch transition (13.10): lift (m) and cant (rad) per crouch-amount/s; a full 0.275 s crouch moves 3.6/s. */
+  crouchLag:.0014,crouchCant:.006,
   /** One-frame view change (rad) treated as a reset rather than a turn. */
   viewJump:1.2,
   /** Share of the motion left at full ADS. */
@@ -47,19 +52,20 @@ const clamp=(x:number,limit:number)=>Math.max(-limit,Math.min(limit,x));
 
 export class ViewmodelMotion {
   private swayX=new Spring();private swayY=new Spring();private roll=new Spring();
-  private tiltRoll=new Spring();private tiltX=new Spring();private vertical=new Spring();private moving=new Spring();
-  private phase=0;private lastYaw:number|null=null;private lastPitch=0;private wasGrounded=true;private fallSpeed=0;
+  private tiltRoll=new Spring();private tiltX=new Spring();private vertical=new Spring();private moving=new Spring();private crouchCant=new Spring();
+  private phase=0;private lastCrouch:number|null=null;private lastYaw:number|null=null;private lastPitch=0;private wasGrounded=true;private fallSpeed=0;
   readonly offset:ViewmodelOffset={x:0,y:0,z:0,pitch:0,yaw:0,roll:0};
 
-  reset(){for(const s of [this.swayX,this.swayY,this.roll,this.tiltRoll,this.tiltX,this.vertical,this.moving])s.reset();
+  reset(){for(const s of [this.swayX,this.swayY,this.roll,this.tiltRoll,this.tiltX,this.vertical,this.moving,this.crouchCant])s.reset();
     this.phase=0;
+    this.lastCrouch=null;
     this.lastYaw=null;
     this.wasGrounded=true;
     this.fallSpeed=0;
     Object.assign(this.offset,{x:0,y:0,z:0,pitch:0,yaw:0,roll:0});}
 
   /** True while any part is still moving (the renderer keeps drawing). */
-  get settling(){return Math.abs(this.swayX.speed)+Math.abs(this.swayY.speed)+Math.abs(this.vertical.speed)+Math.abs(this.tiltRoll.speed)+Math.abs(this.moving.speed)>1e-4||Math.abs(this.offset.x)+Math.abs(this.offset.y)+Math.abs(this.offset.roll)>1e-4;}
+  get settling(){return Math.abs(this.swayX.speed)+Math.abs(this.swayY.speed)+Math.abs(this.vertical.speed)+Math.abs(this.tiltRoll.speed)+Math.abs(this.moving.speed)+Math.abs(this.crouchCant.speed)>1e-4||Math.abs(this.offset.x)+Math.abs(this.offset.y)+Math.abs(this.offset.roll)>1e-4;}
 
   update(input:ViewmodelMotionInput):ViewmodelOffset{
     const M=VIEWMODEL_MOTION,dt=Math.min(.05,Math.max(0,input.dt));
@@ -86,12 +92,16 @@ export class ViewmodelMotion {
     if(!input.grounded)this.fallSpeed=Math.max(0,-input.velocity.y);
     if(input.grounded&&!this.wasGrounded&&this.fallSpeed>1)this.vertical.speed-=Math.min(M.landLimit*40,this.fallSpeed*M.landKick*40);
     this.wasGrounded=input.grounded;
-    const v=this.vertical.step((input.grounded?0:M.airLift)-M.crouchDip*input.crouch,dt,110,.6);
+    // Crouch rate (+ going down). A jump in the crouch amount (reset, restore) is not a crouch.
+    const crouchStep=this.lastCrouch===null||Math.abs(input.crouch-this.lastCrouch)>.5?0:input.crouch-this.lastCrouch;this.lastCrouch=input.crouch;
+    const crouchRate=Math.max(-4,Math.min(4,crouchStep/dt));
+    const v=this.vertical.step((input.grounded?0:M.airLift)-M.crouchDip*input.crouch+M.crouchLag*crouchRate,dt,110,.6);
+    const cant=this.crouchCant.step(M.crouchCant*crouchRate,dt,70,.55);
     const keep=1-(1-M.adsKeep)*Math.min(1,Math.max(0,input.ads));
     const bx=Math.sin(this.phase/2)*M.bobX*amount,by=-(1-Math.cos(this.phase))/2*M.bobY*amount,br=Math.sin(this.phase/2)*M.bobRoll*amount;
     const o=this.offset;
     o.x=(sx+bx+shift)*keep;o.y=(sy+by+Math.max(-M.landLimit,v))*keep;o.z=0;
-    o.pitch=(-sy*1.6+v*.8)*keep;o.yaw=sx*1.2*keep;o.roll=(sr+br-tilt)*keep;
+    o.pitch=(-sy*1.6+v*.8)*keep;o.yaw=sx*1.2*keep;o.roll=(sr+br-tilt+cant)*keep;
     return o;
   }
 }

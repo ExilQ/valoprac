@@ -9,7 +9,7 @@
 // which input-timing measurements in an aim trainer rely on.
 export const CONTENT_SECURITY_POLICY=[
  "default-src 'self'","script-src 'self'","style-src 'self' 'unsafe-inline'","img-src 'self' data: blob:","media-src 'self' blob:",
- "connect-src 'self'","font-src 'self'","worker-src 'self' blob:","manifest-src 'self'","frame-src 'none'","object-src 'none'",
+ "connect-src 'self' wss://versus-relay-production.up.railway.app","font-src 'self'","worker-src 'self' blob:","manifest-src 'self'","frame-src 'none'","object-src 'none'",
  "base-uri 'self'","form-action 'self'","frame-ancestors 'none'","upgrade-insecure-requests",
 ].join('; ');
 export const SECURITY_HEADERS={

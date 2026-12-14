@@ -1,4 +1,5 @@
 import {ChallengeInvite} from './ChallengeCard';
+import {VersusLobby} from './VersusLobby';
 import {useState} from 'react';
 import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
@@ -42,6 +43,7 @@ export function MainMenu(){
   <header className="utility-page-heading"><h1>훈련 선택</h1><a className="utility-tools-entry" href={TAB_PATHS.tools} onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();
     setTab('tools');}}}><Wrench size={16} aria-hidden="true"/>훈련 도구와 시나리오</a></header>
   <ChallengeInvite/>
+  <VersusLobby/>
   <div className="home-workspace utility-training-workspace">
    <section className="mode-section utility-mode-section">
     <label className="utility-mobile-mode">

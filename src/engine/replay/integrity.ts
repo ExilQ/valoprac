@@ -41,7 +41,7 @@ export class TextHash{
   digest(){return(this.a>>>0).toString(16).padStart(8,'0')+(this.b>>>0).toString(16).padStart(8,'0');}
 }
 function hashText(text:string){return new TextHash().add(text).digest();}
-const commonOmit=new Set(['onAction','onStep','onLanding','onFootstep','onShot','onKill','onFinish','root','upper','head','leftHip','rightHip','leftKnee','rightKnee','leftArm','rightArm','parts','node','inverse','collision','obstacles','settings','targets','profile','head','ray','hit','sectors','characterGeometry','gaitPhase','gaitClock','bodyYaw','lookYaw']);
+const commonOmit=new Set(['onAction','onStep','onLanding','onFootstep','onShot','onKill','onFinish','root','upper','head','leftHip','rightHip','leftKnee','rightKnee','leftArm','rightArm','parts','node','inverse','collision','obstacles','settings','targets','profile','head','ray','hit','sectors','characterGeometry','gaitPhase','gaitClock','bodyYaw','lookYaw','legYaw','legTurning','legMarch','legSpin','legLeft','airborne','legAir']);
 function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unknown {
  if(value===null||typeof value==='string'||typeof value==='boolean')return value;
  if(typeof value==='number')return Number.isFinite(value)?value:String(value);

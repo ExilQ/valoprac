@@ -2,6 +2,8 @@ import {Matrix4,Object3D,Quaternion,Vector3} from 'three';
 import type {WeaponId} from '../types';
 import type {Target} from './Target';
 import {characterPartSourceGeometry} from '../rendering/CharacterGeometry';
+import {usesCrouchStance} from './characterProfile';
+import {crouchLean} from './gait';
 
 /** 13.06 (field-agent-6): defenders hold their weapon with both hands.
  * Before, the gun was placed in front of the body by one formula and the arms
@@ -39,16 +41,24 @@ const v=new Vector3(),w=new Vector3(),f=new Vector3(),e=new Vector3(),pole=new V
 const pivotAt=new Vector3(),local=new Vector3(),bladeQ=new Quaternion(),UP=new Vector3(0,1,0);
 
 /** Gun transform in the target's upper-body frame for `pose` (0 low ready, 1
- * aimed), aim `pitch` (radians, + up) and `yaw` offset (recoil, compensation). */
-export function heldWeaponPose(weapon:WeaponId,pose:number,pitch:number,yaw:number,out:Object3D){
+ * aimed), aim `pitch` (radians, + up) and `yaw` offset (recoil, compensation).
+ * `tilt` (radians, + forward) is how far the upper body leans; the gun pitches back by it. */
+export function heldWeaponPose(weapon:WeaponId,pose:number,pitch:number,yaw:number,out:Object3D,tilt=0){
  const h=holdFor(weapon),p=Math.min(1,Math.max(0,pose));
- out.rotation.set((1-p)*LOW_READY_PITCH-pitch*p,yaw*p,0,'YXZ');
+ out.rotation.set((1-p)*LOW_READY_PITCH-pitch*p-tilt,yaw*p,0,'YXZ');
  pivotAt.set(h.low[0]+(h.aim[0]-h.low[0])*p,h.low[1]+(h.aim[1]-h.low[1])*p,h.low[2]+(h.aim[2]-h.low[2])*p);
  out.quaternion.premultiply(bladeQ.setFromAxisAngle(UP,-h.blade));
  pivotAt.applyQuaternion(bladeQ);
  out.position.copy(pivotAt).sub(local.set(...h.pivot).applyQuaternion(out.quaternion));
  out.scale.setScalar(1);out.updateMatrix();
  return out;
+}
+
+/** How far the gun pitches back in the upper body's frame (heldWeaponPose `tilt`). From field-agent-9 a
+ * crouched torso leans forward (gait.ts crouch stance); the gun makes up for it, so an aimed gun still points
+ * where the body aims and a lowered one does not tip toward the floor. */
+export function holdTilt(t:Pick<Target,'crouch'|'characterGeometry'>){
+ return usesCrouchStance(t.characterGeometry)?crouchLean(t.crouch):0;
 }
 
 /** Forearm bend (radians, negative flexes forward) putting the hand `distance` from the shoulder. */
@@ -99,7 +109,7 @@ export function poseWeaponHold(t:Target,weapon:WeaponId,pose:number,pitch:number
  const h=holdFor(weapon),p=Math.min(1,Math.max(0,pose));
  t.upper.rotation.y=h.blade;
  t.leftArm.position.set(-.34,1.36,PROTRACTION*p);t.rightArm.position.set(.34,1.36,PROTRACTION*p);
- heldWeaponPose(weapon,p,pitch,yaw,gun);m.copy(gun.matrix);
+ heldWeaponPose(weapon,p,pitch,yaw,gun,holdTilt(t));m.copy(gun.matrix);
  grasp(t,t.rightArm,6,hand.set(...h.grip).applyMatrix4(m),1);
  // Support hand: as far forward along the underside as the left arm reaches.
  const [z0,z1]=h.support.z;let z=z1;
@@ -107,4 +117,14 @@ export function poseWeaponHold(t:Target,weapon:WeaponId,pose:number,pitch:number
  // 13.07 (M32): the drawn glove, not the joint line, must reach the point: step back while it falls short.
  for(let i=0;i<6;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);
   if(grasp(t,t.leftArm,4,hand,-1)<=SUPPORT_TOLERANCE||z<=z0)break;z=Math.max(z0,z-(z1-z0)/10);}
+}
+
+/** Puts the arms of `t` back as the rig builds them (Target constructor) after a hold, for a body that
+ * puts its gun away (13.10, the other player in a 1:1 match drawing the knife). The gait sets only the
+ * arms' swing, so without this they would keep the last hold. */
+export function releaseWeaponHold(t:Target){
+ t.upper.rotation.y=0;
+ for(const [arm,x] of [[t.leftArm,-.34],[t.rightArm,.34]] as const){arm.position.set(x,1.36,0);arm.rotation.set(arm.rotation.x,0,0);}
+ for(const [i,bend] of [[4,-.38],[6,-.53]] as const){const forearm=t.parts[i].node;
+  forearm.rotation.set(bend,0,0);forearm.position.set(0,-.4-.11*Math.cos(bend),.025-.11*Math.sin(bend));}
 }

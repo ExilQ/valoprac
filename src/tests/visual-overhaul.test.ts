@@ -127,7 +127,8 @@ describe('Character visual geometry preserves the authoritative hit rig',()=>{
      expect(positions.array.every(Number.isFinite)).toBe(true);
      const transform=target.parts[i].node.matrixWorld.clone().scale(target.parts[i].size);geometry.computeBoundingBox();combined.union(geometry.boundingBox!.clone().applyMatrix4(transform));
     }
-    expect(combined.isEmpty()).toBe(false);const size=combined.getSize(new Vector3());expect(size.x).toBeLessThan(.75);expect(size.y).toBeGreaterThan(1);expect(size.y).toBeLessThan(1.95);
+    // 13.10: a full-speed side shuffle opens the feet to about .77 m.
+    expect(combined.isEmpty()).toBe(false);const size=combined.getSize(new Vector3());expect(size.x).toBeLessThan(.8);expect(size.y).toBeGreaterThan(1);expect(size.y).toBeLessThan(1.95);
     expect(target.parts.map(p=>({world:p.node.matrixWorld.toArray(),inverse:p.inverse.toArray(),size:p.size.toArray()}))).toEqual(before);
     expect(target.intersect(ray,new Vector3())?.zone).toBe(hitBefore);expect(hitBefore).toBe('head');
    }
