@@ -1,5 +1,6 @@
 import {courseFor} from '../../config/mapCourses';
 import {buildCourse} from './courseLevel';
+import {CURRENT_MAP_GEOMETRY,type CourseArchitecture,type MapGeometryVersion} from './courseArchitecture';
 import type {RecordedMotion} from '../../training/scenarios/recordedMotion';
 import {COMPLEX_LEVEL} from './complex';
 import {MECHANICS_LEVELS} from './mechanics';
@@ -27,7 +28,10 @@ export interface TacticalLevel {id:PracticeMap;
   bounds:readonly number[];
   landmark?:Vec3;
   entryYaw?:number;
-  transfer?:{entry:Vec3;exit:Vec3};}
+  transfer?:{entry:Vec3;exit:Vec3};
+  /** 13.12: present on tactical courses built with architecture-2. */
+  architecture?:CourseArchitecture;
+  geometry?:MapGeometryVersion;}
 
 export function makeLevel(id:typeof LEVEL_IDS[number]):TacticalLevel{
  const s=specs[id],obstacles:Obstacle[]=[];
@@ -65,14 +69,15 @@ export function makeLevel(id:typeof LEVEL_IDS[number]):TacticalLevel{
 }
 export const LEVELS=Object.fromEntries(LEVEL_IDS.map(id=>[id,makeLevel(id)])) as Record<typeof LEVEL_IDS[number],TacticalLevel>;
 const courseLevels=new Map<string,TacticalLevel>();
-function courseLevel(id:string){
+function courseLevel(id:string,geometry:MapGeometryVersion){
  const course=courseFor(id);if(!course)return undefined;
- let level=courseLevels.get(id);
- if(!level){level=buildCourse(course);registerStaticObstacles(level.obstacles);courseLevels.set(id,level);}
+ const key=id+'@'+geometry;let level=courseLevels.get(key);
+ if(!level){level=buildCourse(course,geometry);registerStaticObstacles(level.obstacles);courseLevels.set(key,level);}
  return level;
 }
 for(const level of [...Object.values(LEVELS),...Object.values(MECHANICS_LEVELS),COMPLEX_LEVEL])registerStaticObstacles(level.obstacles);
-export const levelFor=(id:string):TacticalLevel|null=>courseLevel(id)??LEVELS[id as typeof LEVEL_IDS[number]]??MECHANICS_LEVELS[id as keyof typeof MECHANICS_LEVELS]??(id==='complex'?COMPLEX_LEVEL:null);
+/** Map geometry only changes the tactical courses; every other map has one geometry. */
+export const levelFor=(id:string,geometry:MapGeometryVersion=CURRENT_MAP_GEOMETRY):TacticalLevel|null=>courseLevel(id,geometry)??LEVELS[id as typeof LEVEL_IDS[number]]??MECHANICS_LEVELS[id as keyof typeof MECHANICS_LEVELS]??(id==='complex'?COMPLEX_LEVEL:null);
 const ray=new Ray(),from=new Vector3(),to=new Vector3();
 export function visibleBetween(obstacles:Obstacle[],a:Vec3,b:Vec3,rules:SimulationRulesId=LEGACY_SIMULATION_RULES){from.set(a.x,a.y,a.z);
   to.set(b.x,b.y,b.z).sub(from);

@@ -13,6 +13,7 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SURFACES} from '../../config/surfaces';
 import {baseGroundSurface} from '../footsteps/surfaceSelection';
+import {buildCourseKit} from './CourseKit';
 
 type Theme=PeekZone['theme'];
 const OLD_THEMES:Record<string,Theme>={tactical:'facility',garage:'facility',long:'courtyard',site:'courtyard',mid:'urban',tower:'urban',multi:'research',bunny:'facility',wallbang:'research'};
@@ -74,7 +75,7 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
  };
  for(const o of obstacles){
   const b=o.box,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z,cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,theme=themeAt(cx,cz);
-  chunk=`solid-${Math.floor(cx/24)}-${Math.floor(cz/30)}`;detail=0;if(o.ramp)continue;
+  chunk=`solid-${Math.floor(cx/24)}-${Math.floor(cz/30)}`;detail=0;if(o.ramp||o.art)continue; // 13.12: the course kit dresses architecture-2 solids.
   if(o.kind==='cover'&&h<2.5&&w>.7&&d>.6&&w<8&&d<8){
    // Beveled composite front panels, corner guards, recessed foot and machined lid.
    for(const z of [b.min.z-.007,b.max.z+.007]){
@@ -125,7 +126,9 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   if(zone.vertical){const height=zone.vertical;for(let px=x+2;px<x+10;px+=1.8)block(.045,.85,.045,px,height+.45,sign*36.85,metal);block(8,.05,.045,x+6,height+.88,sign*36.85,metal);}
   for(const p of [10,12,14])block(.7,.008,.045,frontDoorX,.045,sign*p,warm);
  }else if(course){
-  const p=levelFor(map)!.landmark!,x=p.x,z=p.z,cap=materials[course.style],radius=course.cell*.44;
+  // 13.12: obstacles that carry kit hints come from the architecture-2 course.
+  const level=levelFor(map,obstacles.some(o=>o.art)?'architecture-2':'grid-1')!;
+  const p=level.landmark!,x=p.x,z=p.z,cap=materials[course.style],radius=course.cell*.44;
   // All silhouette details sit on the six-metre solid landmark plinth. Their
   // footprint stays over the masonry, keeping traversal and head-height sightlines clear.
   const drum=(bottom:number,top:number,h:number,y:number,mat:T.Material,sides=12,dx=0,dz=0)=>
@@ -136,28 +139,42 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   // open lanes, cover tops, and playable balconies remain completely clear.
   for(const solid of obstacles){
    const {min,max}=solid.box;
-   if(solid.kind!=='wall'||max.y!==4.8)continue;
-   const cx=(min.x+max.x)/2,cz=(min.z+max.z)/2,w=max.x-min.x,d=max.z-min.z;
+   // grid-1 roofs every 4.8 m wall run; architecture-2 roofs the wide building masses at their own height.
+   if(solid.kind!=='wall'||(solid.art?solid.art.type!=='mass'||max.x-min.x<course.cell*.9||max.z-min.z<course.cell*.9:max.y!==4.8))continue;
+   const cx=(min.x+max.x)/2,cz=(min.z+max.z)/2,w=max.x-min.x,d=max.z-min.z,top=max.y+(solid.art?.07:0),lift=top-4.8;
    chunk='course-roofs';
    switch(course.style){
     case 'courtyard': {
-     const ridge=profile([[-d*.49,0],[-d*.49,.13],[0,1.05],[d*.49,.13],[d*.49,0]],w-.04,cx,4.8,cz,warm,.01);
-     ridge.rotation.y=Math.PI/2;block(w,.1,.19,cx,5.86,cz,metal);break;
+     const ridge=profile([[-d*.49,0],[-d*.49,.13],[0,1.05],[d*.49,.13],[d*.49,0]],w-.04,cx,4.8+lift,cz,warm,.01);
+     ridge.rotation.y=Math.PI/2;block(w,.1,.19,cx,5.86+lift,cz,metal);break;
     }
     case 'urban':
-     block(w,.27,.19,cx,4.935,min.z+.1,cap);block(w,.27,.19,cx,4.935,max.z-.1,cap);
-     block(Math.min(2.2,w*.52),.84,d*.55,cx,5.22,cz,metal);
-     block(Math.min(2.4,w*.6),.12,d*.59,cx,5.7,cz,warm);break;
+     block(w,.27,.19,cx,4.935+lift,min.z+.1,cap);block(w,.27,.19,cx,4.935+lift,max.z-.1,cap);
+     block(Math.min(2.2,w*.52),.84,d*.55,cx,5.22+lift,cz,metal);
+     block(Math.min(2.4,w*.6),.12,d*.59,cx,5.7+lift,cz,warm);break;
     case 'facility':
-     block(w,.14,d,cx,4.87,cz,metal);
+     block(w,.14,d,cx,4.87+lift,cz,metal);
      for(const dx of [-w*.21,w*.21]){
-      mesh(new T.CylinderGeometry(.51,.61,.57,10),cap,cx+dx,5.21,cz);
-      mesh(new T.CylinderGeometry(.62,.63,.12,10),shadow,cx+dx,5.55,cz);
+      mesh(new T.CylinderGeometry(.51,.61,.57,10),cap,cx+dx,5.21+lift,cz);
+      mesh(new T.CylinderGeometry(.62,.63,.12,10),shadow,cx+dx,5.55+lift,cz);
      }break;
     case 'research':
-     profile([[-w*.48,0],[-w*.42,.44],[w*.34,.44],[w*.48,0]],d*.82,cx,4.8,cz,metal);
-     block(w*.48,.21,d*.33,cx,5.34,cz,glass);break;
+     profile([[-w*.48,0],[-w*.42,.44],[w*.34,.44],[w*.48,0]],d*.82,cx,4.8+lift,cz,metal);
+     block(w*.48,.21,d*.33,cx,5.34+lift,cz,glass);break;
    }
+  }
+  if(level.architecture){
+   chunk='course-kit';
+   const kitSurface=(id:VisualMaterialId,color:number,roughness?:number)=>surface(id,color,roughness);
+   buildCourseKit(obstacles,level.architecture,level.bounds,{
+    mesh:(geo,mat,px,py,pz)=>mesh(geo,mat,px,py,pz),
+    detail:level=>{detail=level;},
+    materials:{wall:cap,trim:metal,dark:kitSurface('rubber',0x2b3336,.9),glass:surface('glass',0x5f7d88,.2),light,wood:kitSurface('wood',0xa98455),woodDark:kitSurface('wood',0x6e5236),
+     steel:kitSurface('steel',0x7d8b90),paint:kitSurface('painted-metal',style.accent,.6),hazard:kitSurface('painted-metal',0xd9a63a,.55),fabric:kitSurface('fabric',0x8f8566),
+     seam:kitSurface('fabric',0x5b5440),stone:kitSurface('stone',0xc9bca0),mortar:kitSurface('raw-concrete',0x7c776c),concrete:kitSurface('raw-concrete',0x9a9a92),
+     plant:kitSurface('fabric',0x4f6b3a,.95),soil:kitSurface('raw-concrete',0x4a3d2e)},
+   });
+   detail=0;
   }
   chunk='course-landmark';tier(course.cell,.16,6,metal);
   switch(course.landmark){

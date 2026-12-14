@@ -46,6 +46,8 @@ export interface ReplayHeader {
  characterGeometryVersion?:Exclude<import('../targets/characterProfile').CharacterGeometryVersion,'classic-1'>;
  /** 12.61: present when the session ran on portable math (identical on every browser). Absent = the recording browser's own Math. */
  mathVersion?:'portable-1';
+ /** 13.12: present when a tactical course ran on the rebuilt architecture. Absent = grid-1 courses. */
+ mapGeometryVersion?:'architecture-2';
  createdAt:number;fixedHz:120;map:string;physics:string;seed:number;
  initial:{mode:Mode;weapon:WeaponId;settings:Settings;attached:boolean;options:SimulationOptions};
 }

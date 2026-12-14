@@ -25,7 +25,7 @@ export function obstacleFinishes(obstacles:readonly Obstacle[],map='range'):Buff
   }
 
   for(const obstacle of obstacles){
-    if(obstacle.ramp||obstacle.material||surfaceForObstacle(obstacle)==='glass')continue;
+    if(obstacle.ramp||obstacle.material||obstacle.art||surfaceForObstacle(obstacle)==='glass')continue;
     const {min,max}=obstacle.box;
     const colors=paletteAt(map,(min.x+max.x)/2,(min.z+max.z)/2);
     const reveal=new Color(colors.trim),cladding=new Color(colors.coverPanel),edge=new Color(colors.accent);
