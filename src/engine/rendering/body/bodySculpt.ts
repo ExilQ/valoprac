@@ -57,7 +57,23 @@ export const sample={distance:0,finish:0,region:0,regions:new Float64Array(6)};
 const V=(x:number,y:number,z:number):Vec3=>[x,y,z];
 interface Limb {side:number;bend:number;cos:number;sin:number;origin:Vec3;}
 
-export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
+/**
+ * Stitched seam relief at signed distance `across` from the seam line, `along` measured down it: a
+ * shallow groove with a row of thread dashes either side. Millimetre scale, so only the texture bake
+ * (detail on) asks for it; the mesh would only alias it.
+ */
+function seam(across:number,along:number){
+  const a=Math.abs(across);if(a>.0055)return 0;
+  let d=a<.0012?.0005*(1-(a/.0012)**2):0;
+  const row=Math.abs(a-.0034);
+  if(row<.0008&&((along%.0055)+.0055)%.0055<.0034)d-=.00028*(1-(row/.0008)**2);
+  return d;
+}
+/** Raised round stud (rivet or snap) of radius r at 2-D distance `r0` from its centre. */
+const stud=(r0:number,r:number)=>r0<r?-.0013*Math.sqrt(1-(r0/r)**2):0;
+
+export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?:boolean}={}){
+  const detail=!!options.detail;
   const limbs:Limb[]=[0,1].map(i=>({side:i?1:-1,bend:rig.forearmBend[i],cos:Math.cos(rig.forearmBend[i]),sin:Math.sin(rig.forearmBend[i]),origin:rig.elbow[i]}));
   // Pre-built segment ends (Vec3 tuples are read, never written).
   const leg=[-1,1].map(s=>({
@@ -109,6 +125,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
     const cut=hairline-y;
     let hair=smax(smin(crown,top,.03),cut,.008);
     const strand=Math.sin((x*.35+z*.94)*420+noise3(x*60,y*60,z*60)*1.4);hair-=.0011*strand;
+    if(detail)hair-=.0002*Math.sin((x*.35+z*.94)*1350+noise3(x*140,y*140,z*140)*2.2);
     if(hair<d+.0005){d=smin(d,hair,.004);finish=strand>.82&&y>1.74?F.hairLight:F.hair;}
     // Earpiece (right side) with a small signal light.
     const ear=roundCone(x,y,z,V(.124,1.668,-.004),V(.141,1.668,.0),.019,.016);
@@ -126,6 +143,28 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
   const trapIn=V(.04,1.47,-.02),trapOut=V(.2,1.405,-.01),collarIn=V(.03,1.43,.03),collarOut=V(.21,1.4,.0);
   const vestFront:readonly (readonly [number,number])[]=[[-.155,1.06],[.155,1.06],[.16,1.3],[.12,1.38],[-.12,1.38],[-.16,1.3]];
   const vestBack:readonly (readonly [number,number])[]=[[-.165,1.04],[.165,1.04],[.17,1.36],[.13,1.43],[-.13,1.43],[-.17,1.36]];
+  /** Fine relief of the jacket, carrier and belt (texture bake only). */
+  function torsoDetail(x:number,y:number,z:number,ax:number,front:number,back:number,finish:number){
+    let d=0;
+    if(finish===F.jacket||finish===F.shoulder||finish===F.trousers)d+=cloth(x,y,z);
+    // Yoke seam, placket edges, side seams.
+    if(ax>.07)d+=seam(y-(1.39-(ax-.1)*.18),x);
+    if(z>0&&y>.99&&y<1.46)d+=seam(ax-.009,y);
+    if(ax>.12&&y<1.4)d+=seam(z+.012,y);
+    // Carrier rims stitched all round; webbing rows stitched along their edges; four corner rivets.
+    if(z>.02&&front<0){d+=seam(front+.0075,x+y);
+      if(front<-.02&&y>1.09&&y<1.25){const r=((y-1.09)%.04+.04)%.04;d+=seam(r-.0005,x)*.6+seam(r-.0115,x)*.6;}
+      for(const [cx,cy] of [[.12,1.09],[.12,1.33]])d+=stud(Math.hypot(ax-cx,y-cy),.0045);}
+    if(z<-.02&&back<0)d+=seam(back+.0075,x+y);
+    // Belt: stitched edges and holes past the buckle.
+    if(y>.94&&y<.985){d+=seam(y-.9455,x)*.7+seam(y-.9795,x)*.7;
+      if(ax>.04&&ax<.1&&z>.04&&((ax%.016)<.004)&&Math.abs(y-.9625)<.003)d+=.0012;}
+    return d;
+  }
+  /** Woven cloth: soft wrinkles a few centimetres across and a finer crease grain. */
+  function cloth(x:number,y:number,z:number){
+    return .0009*noise3(x*42,y*42,z*42)+.00022*noise3(x*130+7,y*130,z*130);
+  }
   function torso(x:number,y:number,z:number){
     const ax=Math.abs(x);
     let d=ellipsoid(x,y,z,0,.905,-.006,.168,.11,.112);
@@ -169,6 +208,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
     // Collar: a stand-up ring around the neck with a lining edge.
     const collar=torusY(x,y,z,0,1.48,-.006,.07,.02,1,1.06);
     if(collar<d){d=smin(d,collar,.012);finish=y>1.492?F.lining:F.jacket;}
+    if(detail)d+=torsoDetail(x,y,z,ax,front,back,finish);
     return {d,finish};
   }
 
@@ -221,6 +261,11 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
     f=smin(f,g,.008);
     if(f<d)finish=ff;
     d=smin(d,f,.035);
+    if(detail){
+      if(finish===F.jacket||finish===F.shoulder)d+=cloth(x,y,z);
+      // Leather grain and knuckle stitching on the glove.
+      if(finish===F.leather)d+=.00018*noise3(x*520,y*520,z*520)+seam(ly+.183,lx);
+    }
     return {d,finish};
   }
 
@@ -261,6 +306,15 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG){
     if(boot<d){finish=bf;}
     d=smin(d,boot,.02);
     if(y<.022)d-=.0025*smoothstep(.022,.016,y)*smoothstep(-.001,.004,y);
+    if(detail){
+      if(finish===F.trousers||finish===F.fold)d+=cloth(x,y,z);
+      // Outer and inner leg seams, pocket border, toe-cap seam and sole tread.
+      if(y>.2&&y<.86){d+=seam(z+.004,y)*smoothstep(.1,.13,sx);d+=seam(z-.004,y)*smoothstep(.09,.06,sx);}
+      if(sx>.14&&y>.53&&y<.68&&Math.abs(z)<.055)d+=seam(Math.max(Math.abs(z)-.05,Math.abs(y-.605)-.072),y+z);
+      if(y<.09&&z>.06)d+=seam(z-.075-(y-.04)*.4,sx);
+      if(y<.022&&y>.002&&Math.sin((z+sx*.4)*780)>.35)d+=.0009;
+      if(finish===F.plate||finish===F.bevel)d+=.00012*noise3(x*300,y*300,z*300);
+    }
     return {d,finish};
   }
 

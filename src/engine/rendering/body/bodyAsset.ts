@@ -1,15 +1,23 @@
 import {BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Uint16BufferAttribute,Uint32BufferAttribute} from 'three';
 import {decodeMesh} from './meshCodec';
+import {atlasTangents,restoreUv,weldedNormals} from './bodyAtlas';
 
 /**
  * 13.11 sculpted body asset (public/models/field-agent-body.bin, gzip). Header JSON, then each level of
  * detail's mesh (meshCodec.ts) and per-vertex finish and skin bytes. Written by bodyBake.ts; read here in the browser.
+ * 13.12: textured levels add 16-bit atlas coordinates and name their maps (PNG files beside the asset).
  */
 export const BODY_ASSET_MAGIC='valoprac-body';
-export const BODY_ASSET_VERSION=2;
+export const BODY_ASSET_VERSION=3;
 export const BODY_ASSET_URL='/models/field-agent-body.bin';
+/** Maps of a textured level: tangent-space normal, occlusion/roughness/metalness, and a colour map per appearance. */
+export interface BodyTextureFiles {normal:string;orm:string;albedo:{agent:string;trainingBot:string};}
+export const bodyTextureFiles=(level:number):BodyTextureFiles=>{const name=(kind:string)=>`field-agent-body-${level}-${kind}.png`;
+  return {normal:name('normal'),orm:name('orm'),albedo:{agent:name('agent'),trainingBot:name('bot')}};};
 /** Where a level's streams start in the data (meshCodec streams, then finish, bone and weight bytes in its vertex order). */
-export interface BodyAssetLod {vertices:number;triangles:number;edges:number;codes:number;positions:number;finish:number;bones:number;weights:number;}
+export interface BodyAssetLod {vertices:number;triangles:number;edges:number;codes:number;positions:number;finish:number;bones:number;weights:number;
+  /** Textured levels: 16-bit u, v per vertex, and the level's maps (file names next to the asset, `size` texels square). */
+  uv?:number;texture?:BodyTextureFiles&{size:number};}
 export interface BodyAssetHeader {
   magic:string;version:number;sourceHash:string;boneCount:number;
   /** Per finish: linear colour bytes r, g, b, then roughness and metalness bytes. */
@@ -41,9 +49,18 @@ export function decodeBodyAsset(bytes:Uint8Array):BodyAsset {
     geometry.setAttribute('characterFinish',new Uint8BufferAttribute(response,2,true));
     geometry.setAttribute('skinIndex',new Uint8BufferAttribute(data.slice(lod.bones,lod.bones+n*4),4));
     geometry.setAttribute('skinWeight',new Uint8BufferAttribute(data.slice(lod.weights,lod.weights+n*4),4,true));
-    geometry.setIndex(n<65536?new Uint16BufferAttribute(mesh.indices,1):new Uint32BufferAttribute(mesh.indices,1));
-    // Smooth normals from the level's own triangles (the surface is one closed sheet, so no seams).
-    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    const indices=n<65536?new Uint16BufferAttribute(mesh.indices,1):new Uint32BufferAttribute(mesh.indices,1);geometry.setIndex(indices);
+    // Normals averaged over every copy of a position, so atlas seams (split vertices) do not show; the
+    // texture bake used this same function on these same positions, so the normal map lines up exactly.
+    const triangles=Uint32Array.from(mesh.indices),normals=weldedNormals(positions,triangles);
+    geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));
+    if(lod.uv!==undefined&&lod.texture){
+      const uv=restoreUv(new Uint16Array(data.slice(lod.uv,lod.uv+n*4).buffer));
+      geometry.setAttribute('bodyUv',new Float32BufferAttribute(uv,2));
+      geometry.setAttribute('bodyTangent',new Float32BufferAttribute(atlasTangents(positions,normals,uv,triangles),4));
+      geometry.userData.texture=lod.texture;
+    }
+    geometry.computeBoundingSphere();
     geometry.userData.headVertex=finish.map(f=>HEAD_FINISHES.has(f)?1:0);
     return geometry;
   });

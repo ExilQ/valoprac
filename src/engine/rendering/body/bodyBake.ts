@@ -1,10 +1,13 @@
-import {Color,Matrix4} from 'three';
+import {BufferGeometry,Color,Matrix4,Uint8BufferAttribute} from 'three';
 import {createBodySculpt,sample,BODY_FINISHES} from './bodySculpt';
 import {surfaceNets} from './surfaceNets';
 import {decimate} from './decimate';
 import {encodeMesh} from './meshCodec';
 import {BONE,BODY_BONE_COUNT} from './bodyRig';
-import {BODY_ASSET_MAGIC,BODY_ASSET_VERSION,type BodyAssetHeader} from './bodyAsset';
+import {BODY_ASSET_MAGIC,BODY_ASSET_VERSION,bodyTextureFiles,type BodyAssetHeader} from './bodyAsset';
+import {buildAtlas,quantiseUv} from './bodyAtlas';
+import {applyBotAppearance} from '../BotAppearance';
+import type {FinishLooks} from './bodyTextures';
 import type {Vec3} from './sdf';
 
 /**
@@ -12,15 +15,23 @@ import type {Vec3} from './sdf';
  * detail, skin every vertex, and pack it into public/models/field-agent-body.bin. Runs in the tests
  * (see character-body-1311.test.ts, BODY_BAKE=1 rebuilds the file); nothing here ships to the browser.
  */
-/** Levels of detail (triangles): a close-up level near the camera, then three for distance. The file is
- * served as a static asset on Cloudflare (25 MiB per file); the ChatGPT Sites response Worker leaves it out. */
-export const BAKE={cell:.0034,lods:[300000,90000,30000,9000],
+/** Levels of detail (triangles): a close-up level near the camera, then three for distance. As in a game
+ * character, the meshes carry the silhouette and the small relief lives in baked maps (bodyTextures.ts), one
+ * atlas per textured level. The files are served as static assets on Cloudflare (25 MiB per file); the
+ * ChatGPT Sites response Worker leaves /models/ out. */
+export const BAKE={cell:.0034,lods:[80000,30000,10000,3000],
+  /** Atlas side (texels) of each level's maps. */
+  textures:[2048,1024,512,256],
+  /** Texels between atlas charts per level (filled by dilation, so mip levels do not bleed). */
+  gutters:[8,8,6,4],
   /** Passes of neighbour averaging over the skin weights (about 1.5 cm of blending at this cell size). */
   weightSmoothing:24} as const;
 
-export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
+export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;region:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
   /** For each vertex, its index in the level before (every level is cut down from the one before it). */
-  kept:Uint32Array;}
+  kept:Uint32Array;
+  /** Atlas texture coordinates (textured levels, after unwrapBody). */
+  uv?:Float32Array;}
 
 /** Soft share of each limb region at a point (regions' distances, softmin over ~1 cm). */
 function regionShares(regions:Float64Array,out:Float64Array){
@@ -68,8 +79,12 @@ function regionWeights(region:number,x:number,y:number,z:number,add:(bone:number
   add(left?BONE.hipLeft:BONE.hipRight,hip*(1-f));add(left?BONE.footLeft:BONE.footRight,f);
 }
 
-/** Polygonize, simplify and skin. `rest` is not needed: weights are laid out in the field rig's rest pose. */
-export function bakeBody(options:{cell?:number;lods?:readonly number[]}={}):BakedLod[] {
+/**
+ * Polygonize, simplify and skin. `rest` is not needed: weights are laid out in the field rig's rest pose.
+ * Finish borders are not kept as mesh edges (`finishBorders`): the colour maps draw them, so the
+ * simplifier is free to spend its triangles on the shape.
+ */
+export function bakeBody(options:{cell?:number;lods?:readonly number[];finishBorders?:boolean}={}):BakedLod[] {
   const sculpt=createBodySculpt(),cell=options.cell??BAKE.cell;
   const net=surfaceNets((x,y,z,band)=>sculpt.evaluate(x,y,z,band),sculpt.bounds.min,sculpt.bounds.max,cell);
   const count=net.positions.length/3,finish=new Uint8Array(count),importance=new Float32Array(count);
@@ -87,15 +102,16 @@ export function bakeBody(options:{cell?:number;lods?:readonly number[]}={}):Bake
   }
   smoothWeights(full,net.indices,region,count,BAKE.weightSmoothing);
   for(let i=0;i<count;i++){for(let b=0;b<BODY_BONE_COUNT;b++)acc[b]=full[i*BODY_BONE_COUNT+b];writeInfluences(acc,bones,weights,i);}
-  const lods:BakedLod[]=[];let source={positions:net.positions,normals:net.normals,finish,bones,weights,importance,indices:net.indices};
+  const lods:BakedLod[]=[];let source={positions:net.positions,normals:net.normals,finish,region,bones,weights,importance,indices:net.indices};
   for(const target of options.lods??BAKE.lods){
-    const {indices,kept}=decimate({positions:source.positions,indices:source.indices,finish:source.finish,importance:source.importance},target);
+    const {indices,kept}=decimate({positions:source.positions,indices:source.indices,finish:source.finish,importance:source.importance,finishBorders:options.finishBorders??false},target);
     const pick=<T extends Float32Array|Uint8Array>(from:T,width:number,make:(n:number)=>T)=>{
       const out=make(kept.length*width);for(let i=0;i<kept.length;i++)for(let k=0;k<width;k++)out[i*width+k]=from[kept[i]*width+k];return out;};
     const next={positions:pick(source.positions,3,n=>new Float32Array(n)),normals:pick(source.normals,3,n=>new Float32Array(n)),
-      finish:pick(source.finish,1,n=>new Uint8Array(n)),bones:pick(source.bones,4,n=>new Uint8Array(n)),weights:pick(source.weights,4,n=>new Uint8Array(n)),
+      finish:pick(source.finish,1,n=>new Uint8Array(n)),region:pick(source.region,1,n=>new Uint8Array(n)),
+      bones:pick(source.bones,4,n=>new Uint8Array(n)),weights:pick(source.weights,4,n=>new Uint8Array(n)),
       importance:pick(source.importance,1,n=>new Float32Array(n)),indices};
-    lods.push({positions:next.positions,normals:next.normals,finish:next.finish,bones:next.bones,weights:next.weights,indices,kept});
+    lods.push({positions:next.positions,normals:next.normals,finish:next.finish,region:next.region,bones:next.bones,weights:next.weights,indices,kept});
     source=next;
   }
   return lods;
@@ -137,6 +153,28 @@ function writeInfluences(acc:Float64Array,bones:Uint8Array,weights:Uint8Array,i:
   if(used!==255)weights[i*4]+=255-used;
 }
 
+/** Cuts each textured level along its atlas charts: border vertices are split, every vertex gets its texture coordinate. */
+export function unwrapBody(lods:readonly BakedLod[]):BakedLod[] {
+  return lods.map((lod,i)=>{
+    const size=(BAKE.textures as readonly number[])[i];if(!size)return lod;
+    const atlas=buildAtlas({positions:lod.positions,indices:lod.indices,region:lod.region},size,BAKE.gutters[i]),from=atlas.source,n=from.length;
+    const copy=<T extends Float32Array|Uint8Array>(src:T,width:number,make:(n:number)=>T)=>{
+      const out=make(n*width);for(let v=0;v<n;v++)for(let k=0;k<width;k++)out[v*width+k]=src[from[v]*width+k];return out;};
+    return {positions:copy(lod.positions,3,m=>new Float32Array(m)),normals:copy(lod.normals,3,m=>new Float32Array(m)),finish:copy(lod.finish,1,m=>new Uint8Array(m)),
+      region:copy(lod.region,1,m=>new Uint8Array(m)),bones:copy(lod.bones,4,m=>new Uint8Array(m)),weights:copy(lod.weights,4,m=>new Uint8Array(m)),
+      indices:atlas.indices,kept:Uint32Array.from(from,v=>lod.kept[v]),uv:atlas.uv};
+  });
+}
+
+/** Per finish: the agent's and the training bot's colours (linear, as the vertex colours), roughness and metalness. */
+export function finishLooks():FinishLooks {
+  const bytes=finishBytes(),colors=new Uint8Array(bytes.length*3);bytes.forEach((b,i)=>colors.set(b.slice(0,3),i*3));
+  const geometry=new BufferGeometry();geometry.setAttribute('color',new Uint8BufferAttribute(colors,3,true));applyBotAppearance(geometry,'trainingBot');
+  const bot=geometry.getAttribute('color').array as Uint8Array;
+  return {palettes:[bytes.map(b=>[b[0]/255,b[1]/255,b[2]/255] as const),bytes.map((_,i)=>[bot[i*3]/255,bot[i*3+1]/255,bot[i*3+2]/255] as const)],
+    roughness:bytes.map(b=>b[3]/255),metalness:bytes.map(b=>b[4]/255)};
+}
+
 /** Linear colour bytes of each finish, as the part geometry writes them (BotAppearance reads these). */
 export function finishBytes(){
   return BODY_FINISHES.map(f=>{const c=new Color(f.color);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),
@@ -145,7 +183,11 @@ export function finishBytes(){
 
 /** Position step (m): a quarter millimetre. */
 const STEP=1/4000;
-/** Packs the levels: each level's triangles and positions through meshCodec (positions in STEP units), its finish and skin bytes in the same vertex order. */
+/**
+ * Packs the levels: each level's triangles and positions through meshCodec (positions in STEP units), its
+ * finish and skin bytes in the same vertex order, and for textured levels the 16-bit texture coordinates
+ * and the names of its maps.
+ */
 export function encodeBody(lods:readonly BakedLod[],sourceHash:string):Uint8Array {
   const chunks:Uint8Array[]=[];let offset=0;const push=(bytes:Uint8Array)=>{chunks.push(bytes);const at=offset;offset+=bytes.byteLength;return at;};
   const header:BodyAssetHeader={magic:BODY_ASSET_MAGIC,version:BODY_ASSET_VERSION,sourceHash,boneCount:BODY_BONE_COUNT,finishes:finishBytes(),step:STEP,lods:[]};
@@ -156,6 +198,11 @@ export function encodeBody(lods:readonly BakedLod[],sourceHash:string):Uint8Arra
     mesh.order.forEach((v,i)=>{finish[i]=lod.finish[v];for(let k=0;k<4;k++){bones[i*4+k]=lod.bones[v*4+k];weights[i*4+k]=lod.weights[v*4+k];}});
     header.lods.push({vertices:m,triangles:lod.indices.length/3,edges:push(mesh.edges),codes:push(mesh.codes),positions:push(mesh.positions),
       finish:push(finish),bones:push(bones),weights:push(weights)});
+    if(lod.uv){
+      const quantised=quantiseUv(lod.uv),uv=new Uint16Array(m*2);mesh.order.forEach((v,i)=>{uv[i*2]=quantised[v*2];uv[i*2+1]=quantised[v*2+1];});
+      const level=header.lods[header.lods.length-1];level.uv=push(new Uint8Array(uv.buffer));
+      level.texture={size:(BAKE.textures as readonly number[])[header.lods.length-1],...bodyTextureFiles(header.lods.length-1)};
+    }
   }
   const json=new TextEncoder().encode(JSON.stringify(header)),out=new Uint8Array(8+json.byteLength+offset);
   const view=new DataView(out.buffer);view.setUint32(0,0x31425056,true);view.setUint32(4,json.byteLength,true);

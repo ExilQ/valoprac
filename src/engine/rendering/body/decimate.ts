@@ -10,6 +10,8 @@ export interface DecimateInput {
   finish:Uint8Array;
   /** Per-vertex weight on the error (detail areas such as the face get more). */
   importance?:Float32Array;
+  /** Keep finish borders as hard edges (true by default); textured levels carry the finish in a map instead. */
+  finishBorders?:boolean;
 }
 export interface DecimateResult {indices:Uint32Array;/** Old vertex index for each kept vertex. */kept:Uint32Array;}
 
@@ -62,7 +64,8 @@ export function decimate(input:DecimateInput,targetTriangles:number):DecimateRes
     if(finish[a]!==finish[b]||finish[b]!==finish[c]||finish[a]!==finish[c])border[a]=border[b]=border[c]=1;}
   const stamp=new Uint32Array(vertexCount),gone=new Uint8Array(vertexCount),heap=new Heap();
   const neighbours=(v:number,out:Set<number>)=>{out.clear();for(const f of faces[v])if(alive[f])for(let k=0;k<3;k++){const w=tri[f*3+k];if(w!==v)out.add(w);}return out;};
-  const allowed=(u:number,v:number)=>finish[u]===finish[v]&&(!border[u]||border[v]);
+  const keepBorders=input.finishBorders??true;
+  const allowed=(u:number,v:number)=>!keepBorders||finish[u]===finish[v]&&(!border[u]||border[v]);
   const nu=new Set<number>(),nv=new Set<number>();
   const pushVertex=(u:number)=>{
     for(const v of neighbours(u,nu)){

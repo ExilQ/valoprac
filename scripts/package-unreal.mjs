@@ -23,6 +23,10 @@ with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as z:
    # Per-release report screenshots (12.33 knife, 12.40 bots) also stay in the repository only.
    if current in {'docs/knife-12.33','docs/bots-12.40','docs/viewmodel-12.46'}:
     files=[f for f in files if os.path.splitext(f)[1].lower() not in {'.png','.webp','.jpg','.jpeg'}]
+   # 13.12 baked character models for the Unreal build (unreal/VALOPRAC/SourceAssets/Characters, rebuilt
+   # with BODY_BAKE=1) stay in the repository, like public/models: too large for the self-contained Worker.
+   if current.startswith('unreal/VALOPRAC/SourceAssets/Characters'):
+    files=[f for f in files if os.path.splitext(f)[1].lower()!='.glb']
    if current.startswith('docs/roadmap/') and current.split('/')[2] in capture_dirs:
     files=[f for f in files if os.path.splitext(f)[1].lower() not in {'.png','.webp','.jpg','.jpeg'}]
    for f in sorted(files):z.write(os.path.join(current,f))

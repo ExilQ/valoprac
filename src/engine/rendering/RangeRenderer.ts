@@ -21,9 +21,10 @@ import {applyBotAppearance} from './BotAppearance';
 import {createEnemyRim,setEnemyRim,useCharacterFinishes,useEnemyRim,type EnemyHighlight} from './CharacterMaterial';
 import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHighlight';
 import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
-import {CharacterBodies,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
+import {CharacterBodies,bodyLevelsInUse,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
 import {crumpleBody} from './body/bodyDeath';
-import {loadBodyAsset} from './body/bodyAsset';
+import {BODY_ASSET_URL,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
+import {loadBodyLevelMaps} from './body/bodyMaps';
 import {Target as RestTarget,type Target} from '../targets/Target';
 import {SeededRandom} from '../simulation/random';
 import {defenderAim} from '../tactical/DefenderAI';
@@ -551,11 +552,17 @@ export class RangeRenderer {
     this.bodyParts=Array.from({length:count},()=>Array.from({length:11},()=>new THREE.Matrix4()));
     if(version!==FIELD_CHARACTER_GEOMETRY||count===0||typeof fetch==='undefined')return;
     const build=++this.bodyBuild,head=byFamily.get('composite'),outfit=byFamily.get('fabric');if(!head||!outfit)return;
-    void sculptedBodyAsset(()=>loadBodyAsset()).then(asset=>{
+    void sculptedBodyAsset(()=>loadBodyAsset()).then(async asset=>{
       if(!asset||build!==this.bodyBuild||!this.characterBatches)return;
+      // 13.12: the baked maps of the levels this preset draws (the rest keep vertex colours).
+      const appearance=this.settings.botAppearance==='agent'?'agent':'trainingBot',anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      const used=new Set(this.settings.graphicsPreset==='minimum'?[]:bodyLevelsInUse(this.settings.graphicsPreset,asset.lods.length));
+      const maps=await Promise.all(asset.lods.map((lod,i)=>{const files=lod.userData.texture as BodyTextureFiles|undefined;
+        return files&&used.has(i)?loadBodyLevelMaps(files,appearance,BODY_ASSET_URL.replace(/[^/]*$/,''),asset.header.sourceHash,anisotropy):null;}));
+      if(build!==this.bodyBuild||!this.characterBatches){for(const m of maps)if(m){m.albedo.dispose();m.normal.dispose();m.orm.dispose();}return;}
       const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(applyBotAppearance(g,this.settings.botAppearance),VISUAL_MATERIALS.fabric.metersPerTile);return g;};
       const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
-      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest);
+      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps);
       this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
     });
   }

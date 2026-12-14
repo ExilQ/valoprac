@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type {BodyAsset} from './bodyAsset';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
 import {useDualQuaternionSkinning} from './bodySkinning';
+import {bodyMapsMaterial,type BodyLevelMaps} from './bodyMaps';
+import {useEnemyRim,type EnemyRimUniforms} from '../CharacterMaterial';
 
 /**
  * 13.11 sculpted bodies on screen: one skinned mesh per level of detail per target, sharing a skeleton
@@ -9,11 +11,17 @@ import {useDualQuaternionSkinning} from './bodySkinning';
  * is read by hits, replays or the simulation. The part meshes stay the fallback (Minimum preset, before
  * the asset arrives, older character versions).
  */
-export interface BodyMaterials {head:THREE.Material;outfit:THREE.Material;}
+export interface BodyMaterials {head:THREE.MeshStandardMaterial;outfit:THREE.MeshStandardMaterial;}
 export type BodyDetail='minimum'|'low'|'medium'|'high'|'ultra';
-/** Camera distance (m) up to which each level is used, per graphics preset. */
 /** Distances (m) at which each finer level gives way to the next: close-up, near, mid, far. */
 const LOD_RANGES:Record<BodyDetail,readonly number[]>={minimum:[0,0,0],low:[0,0,9],medium:[0,6,18],high:[3,10,26],ultra:[5,14,34]};
+
+/** Levels a preset ever draws (a level whose range is empty is skipped), so only their maps are fetched. */
+export function bodyLevelsInUse(detail:BodyDetail,levels:number){
+  const ranges=LOD_RANGES[detail],used:number[]=[];
+  for(let lod=0;lod<levels;lod++){const from=lod===0?0:ranges[lod-1]??Infinity,to=lod<ranges.length?ranges[lod]:Infinity;if(to>from)used.push(lod);}
+  return used;
+}
 
 interface Body {skeleton:THREE.Skeleton;meshes:THREE.SkinnedMesh[];bones:THREE.Bone[];sphere:THREE.Sphere;}
 
@@ -22,18 +30,33 @@ export class CharacterBodies {
   private readonly bodies:Body[]=[];
   private readonly rig=Array.from({length:BODY_BONE_COUNT},()=>new THREE.Matrix4());
   private readonly geometries:THREE.BufferGeometry[];
-  constructor(asset:BodyAsset,count:number,materials:BodyMaterials,prepare:(geometry:THREE.BufferGeometry)=>THREE.BufferGeometry,restParts:readonly THREE.Matrix4[]){
+  /** Materials and maps made for the textured levels (owned here). */
+  private readonly owned:{materials:THREE.Material[];textures:THREE.Texture[]}={materials:[],textures:[]};
+  /**
+   * `maps` holds each level's baked maps (bodyMaps.ts) where they loaded; a level without them draws the
+   * vertex colours with the shared character materials.
+   */
+  constructor(asset:BodyAsset,count:number,materials:BodyMaterials,prepare:(geometry:THREE.BufferGeometry)=>THREE.BufferGeometry,restParts:readonly THREE.Matrix4[],
+    maps:readonly (BodyLevelMaps|null|undefined)[]=[]){
     this.group.name='sculpted characters';
     this.geometries=asset.lods.map(lod=>prepare(splitHead(lod)));
     const inverses=restBodyRig(restParts).map(m=>m.clone().invert());
     // Joints keep their volume when they bend (bodySkinning.ts); the part meshes sharing these materials are not skinned.
     useDualQuaternionSkinning(materials.head);useDualQuaternionSkinning(materials.outfit);
+    const levelMaterials=this.geometries.map((geometry,lod)=>{
+      const level=maps[lod];if(!level||!geometry.getAttribute('bodyUv'))return [materials.head,materials.outfit];
+      this.owned.textures.push(level.albedo,level.normal,level.orm);
+      return [materials.head,materials.outfit].map(source=>{
+        const material=bodyMapsMaterial(source,level,lod),rim=source.userData.enemyRim as EnemyRimUniforms|undefined;
+        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);this.owned.materials.push(material);return material;
+      });
+    });
     for(let i=0;i<count;i++){
       const bones=Array.from({length:BODY_BONE_COUNT},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
       const skeleton=new THREE.Skeleton(bones,inverses.map(m=>m.clone()));
       const sphere=new THREE.Sphere(new THREE.Vector3(),1.25);
       const meshes=this.geometries.map((geometry,lod)=>{
-        const mesh=new THREE.SkinnedMesh(geometry,[materials.head,materials.outfit]);
+        const mesh=new THREE.SkinnedMesh(geometry,levelMaterials[lod]);
         mesh.name=`sculpted character ${i} lod ${lod}`;
         mesh.bindMode=THREE.DetachedBindMode;mesh.bind(skeleton,new THREE.Matrix4());
         mesh.matrixAutoUpdate=false;mesh.visible=false;
@@ -59,11 +82,14 @@ export class CharacterBodies {
     body.sphere.center.setFromMatrixPosition(this.rig[11]);body.sphere.radius=1.25*state.scale;
   }
   hideAll(){for(const body of this.bodies)for(const mesh of body.meshes)mesh.visible=false;}
+  /** Levels drawn with their baked maps (for stats and tests). */
+  get textured(){return this.bodies[0]?.meshes.map(m=>Array.isArray(m.material)&&this.owned.materials.includes(m.material[0]))??[];}
   /** Triangles drawn per level (for stats and tests). */
   get triangles(){return this.geometries.map(g=>(g.index?.count??0)/3);}
   dispose(){
     for(const body of this.bodies)body.skeleton.dispose();
     for(const geometry of this.geometries)geometry.dispose();
+    for(const material of this.owned.materials)material.dispose();for(const texture of new Set(this.owned.textures))texture.dispose();
     this.group.removeFromParent();this.group.clear();this.bodies.length=0;
   }
 }
