@@ -10,7 +10,7 @@ import type {WeaponVisual} from './WeaponView';
  * AR-pattern rifle with a carry handle) as the Vandal and Phantom viewmodels.
  *
  * The GLB files are eXiL's work, copied unchanged from the Form Study Motion
- * package (mobile variant, 512 px textures). On load each body is prepared for
+ * package (standard variant, 1024 px textures). On load each body is prepared for
  * the game rather than edited by hand:
  *  - mirrored to the real layout: both bodies came with their right-side parts
  *    (AK charging handle and selector, AR forward assist and ejection port) on
@@ -219,21 +219,24 @@ export function createFormStudyVisual(template:FormStudyTemplate,geometry:(g:T.B
   const surfaces=surfaceLibrary??new SurfaceMaterialLibrary(),{id,config}=template;
   const root=new T.Group(),sights=new T.Group(),magazine=new T.Group(),cylinder=new T.Group(),hammer=new T.Group();
   root.name=`VALOPRAC ${id} ${config.name} (FORM STUDY by eXiL)`;sights.name='open sight posts';magazine.name='magazine';cylinder.name='revolver cylinder';hammer.name='hammer';
-  root.add(sights,magazine,cylinder,hammer);
+  // The gun's parts sit in `gun` so an inspect can turn it while the arms keep their shoulders.
+  const gun=new T.Group();gun.name='gun';root.add(gun);gun.add(sights,magazine,cylinder,hammer);
   const copies=new Map<T.Material,T.Material>();
   for(const part of template.parts){
     let surface=copies.get(part.material);if(!surface){surface=material(part.material.clone());copies.set(part.material,surface);}
-    const mesh=new T.Mesh(geometry(part.geometry.clone()),surface);mesh.name=part.name;(part.magazine?magazine:root).add(mesh);
+    const mesh=new T.Mesh(geometry(part.geometry.clone()),surface);mesh.name=part.name;(part.magazine?magazine:gun).add(mesh);
   }
   const accent=material(surfaces.material('painted-metal',{tint:0x6e6a60,roughness:.49,metalness:.6})) as T.MeshStandardMaterial;accent.emissive.set(0x000000);
   // The fingers close on the real pieces near each hand: the merged body parts are hidden while the arms
   // are built and the separate hand pieces stand in for them (same surfaces, far fewer triangles per ray).
-  const bodies=root.children.filter(o=>(o as T.Mesh).isMesh),stand=new T.Group(),probe=new T.MeshBasicMaterial();
+  const bodies=gun.children.filter(o=>(o as T.Mesh).isMesh),stand=new T.Group(),probe=new T.MeshBasicMaterial();
   for(const b of bodies)b.visible=false;magazine.visible=false;root.add(stand);
   for(const g of template.handPieces)stand.add(new T.Mesh(g,probe));
   const arms=createArms(root,id,geometry,material,surfaces,config.grips);
   root.remove(stand);probe.dispose();for(const b of bodies)b.visible=true;magazine.visible=true;
-  const effect=createMuzzleEffect(config.muzzleSpec,geometry,material),muzzle=effect.mesh;root.add(muzzle);muzzle.position.set(...config.muzzle);
+  const effect=createMuzzleEffect(config.muzzleSpec,geometry,material),muzzle=effect.mesh;gun.add(muzzle);muzzle.position.set(...config.muzzle);
   return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
+    inspect(position,quaternion){if(!position){gun.position.set(0,0,0);gun.quaternion.identity();arms.hold(null);return;}
+      gun.position.copy(position);gun.quaternion.copy(quaternion??gun.quaternion.identity());gun.updateMatrix();arms.hold(gun.matrix);},
     dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
 }

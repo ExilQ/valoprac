@@ -19,6 +19,8 @@ export interface WeaponVisual {
   animateBolt?:(phase:number)=>void;
   /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
   animateAction?:(amount:number)=>void;
+  /** 13.11: turn the gun alone (an inspect) while the shoulders stay put; null returns it to rest. */
+  inspect?:(position:T.Vector3|null,quaternion?:T.Quaternion)=>void;
   dispose?:()=>void;
 }
 // Independently authored, meter-scale weapon artwork. No downloaded game assets.

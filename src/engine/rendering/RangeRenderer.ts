@@ -629,6 +629,9 @@ export class RangeRenderer {
   /** 13.11: eXiL's FORM STUDY rifles load in the background. They replace the built-in Vandal and
    * Phantom only if they arrive before shader preparation (which waits up to FORM_STUDY_WAIT_MS for them),
    * so a slow download never swaps a model, or compiles a shader, in the middle of play. */
+  // 13.11: the inspect key plays eXiL's Inspect clip on a FORM STUDY rifle; the other guns have no inspect motion yet.
+  private inspectRequested=false;private inspectStart:number|null=null;private inspectWeapon:string|null=null;
+  inspect(){this.inspectRequested=true;this.invalidate();}
   private formStudyLoad:Promise<void>|null=null;private formStudyClosed=false;private readonly studyPose={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
   private startFormStudyLoad(){
     if(typeof window==='undefined'||typeof document==='undefined'||typeof fetch!=='function')return;
@@ -1169,9 +1172,18 @@ export class RangeRenderer {
         v.root.visible=id===s.weaponId;
         if(id!==s.weaponId)continue;
         // 13.11: eXiL's Equip clip raises a FORM STUDY rifle at its authored speed (the draw motion of poseViewmodel is off for it).
-        const study=formStudyTemplate(id),equipClip=study?.clips.get('Equip');
+        const study=formStudyTemplate(id),equipClip=study?.clips.get('Equip'),inspectClip=study?.clips.get('Inspect');
+        // Firing, aiming, reloading or drawing cuts an inspect short, as in the shooters it comes from.
+        const busy=equip>0||w.reloadingUntil!==null||this.adsBlend>.05||s.time-s.lastShotAt<.05;
+        if(this.inspectRequested){this.inspectRequested=false;if(inspectClip&&!busy){this.inspectStart=s.time;this.inspectWeapon=id;}}
+        const inspectTime=this.inspectStart===null?-1:s.time-this.inspectStart;
+        if(this.inspectStart!==null&&(busy||this.inspectWeapon!==id||!inspectClip||inspectTime>inspectClip.duration))this.inspectStart=null;
         if(equipClip&&equip>0){sampleFormStudyClip(equipClip,(1-equip)*w.profile.equipTime,this.studyPose);v.root.position.copy(this.studyPose.position);v.root.quaternion.copy(this.studyPose.quaternion);}
         else if(study){v.root.position.set(0,0,0);v.root.quaternion.identity();}
+        // The inspect turns the gun alone; the hands follow it and the shoulders stay at the screen edge.
+        if(inspectClip&&this.inspectStart!==null){sampleFormStudyClip(inspectClip,inspectTime,this.studyPose);
+          v.inspect?.(this.studyPose.position,this.studyPose.quaternion);this.invalidate();}
+        else if(study)v.inspect?.(null);
         // 13.06: the magazine drops from where its model seats it; a fixed
         // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
         // and pistol baseplates 6 cm below the grip.

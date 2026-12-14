@@ -163,6 +163,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  let actionAmount=0;
  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3;grip:T.Vector3;curl:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
  let boltPhase=0;
+ // 13.11: the gun's pose relative to the shoulders (an inspect turn); the hands follow it and the forearms swing to reach.
+ let hold:T.Matrix4|null=null;const holdTurn=new T.Quaternion(),holdPoint=new T.Vector3();
  // Tan synthetic-leather gloves read against dark steel and polymer; the
  // dark teal sleeve separates the arm from the hands (value contrast, not hue only).
  const sleeve=material(surfaces.material('fabric',{tint:SLEEVE_TINT})),glove=material(surfaces.material('rubber',{tint:GLOVE_TINT,roughness:.82}));
@@ -490,6 +492,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     r.wrist.position.addScaledVector(new T.Vector3(...action.at).add(stroke).add(new T.Vector3(...(action.clear??[0,0,0]))).sub(r.grip),reach);
     r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sqrt(Math.sin(Math.PI*reach));fist=reach;}
   }
+  if(hold){r.wrist.position.copy(holdPoint.copy(r.root.position).add(r.wrist.position).applyMatrix4(hold)).sub(r.root.position);
+   r.wrist.quaternion.premultiply(holdTurn);}
   // 13.07: a moved wrist carries the forearm with it (FOREARM_PIVOT); the wrist keeps its world turn.
   if(r.wrist.position.distanceToSquared(r.wristRest)>1e-10){
    const length=r.wristRest.length(),rest=forearmDirection.copy(r.wristRest).divideScalar(length);
@@ -501,5 +505,6 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    // Fingers (and the thumb, the other way) open off the grip while the hand travels.
    // On the knob the trigger finger closes into the fist with the others.
    if(open>0||fist>0)r.finger[j].quaternion.setFromAxisAngle(r.curl,(j===4?-1:1)*FINGER_OPEN*open+(j===0?INDEX_CLOSE*fist:0));}}},
-  animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);}};
+  animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);},
+  hold(m:T.Matrix4|null){hold=m;if(m)holdTurn.setFromRotationMatrix(m);}};
 }

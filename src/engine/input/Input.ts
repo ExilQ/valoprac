@@ -27,6 +27,9 @@ export class BrowserInput {
   private rightDown=false;
   private crouchToggle=false;
   private captureElement:HTMLElement|null=null;
+  /** 13.11: the inspect key; purely visual, so it never enters the simulation input. */
+  onInspect:()=>void=()=>{};
+  inspectKey:()=>string|null=()=>null;
   rawMode:'requested'|'fallback'|'unknown'='unknown';observer:InputObserver|null=null;
   constructor(private canvas:HTMLCanvasElement,private simulation:InputTarget,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onWeapons:()=>void=()=>{},
     private onSlot:(slot:1|2|3)=>void=()=>{},private onTrainingAction?:(action:MovementAction)=>void){
@@ -130,6 +133,7 @@ export class BrowserInput {
       const now=performance.now();
       this.movementCommands.jump(monotonicEventTime(event.timeStamp,now)/1000);}
     if(event.code===b.reload&&newPress)this.state.reload=true;
+    if(newPress&&event.code===this.inspectKey())this.onInspect();
     this.updateAxes();
     this.recordAxes(event);
   };

@@ -103,7 +103,7 @@ mesh and one draw per gun.
 
 ## FORM STUDY rifles (eXiL's own models)
 
-eXiL modelled two rifles and their motions in FORM STUDY and shared the mobile GLBs:
+eXiL modelled two rifles and their motions in FORM STUDY and shared the GLBs (the standard set, 1024 px textures):
 **Ash** (AK-pattern, walnut furniture) and **Slate** (M16-pattern, carry handle, birdcage
 hider). They ship unmodified in `public/models/form-study/` and replace the procedural
 rifleA (Ash) and rifleB (Slate) in their original finish. Skins keep the procedural model.
@@ -121,13 +121,20 @@ How they are fitted (`src/engine/rendering/FormStudyModels.ts`):
 - **Hands.** The procedural arms grip the pistol grip and handguard; finger placement
   casts only against the pieces near each hand, which keeps the build under a second.
 - **Motion.** The *Equip* clip is the draw, played at the weapon's own equip time. The
-  other clips (Idle, Walk, Sprint, Lean, Jump/Land, Focus, Impulse, Inspect, Stow) are not
-  wired in: the game already moves the viewmodel with its own springs for those, or has no
-  matching action yet.
+  *Inspect* clip plays on the inspect key (F by default, set under the key bindings). The
+  key is display only, so it is saved apart from Settings and replays are unchanged; when
+  another control takes F it moves to the first free letter. The inspect turns the gun alone: the hands follow it and the forearms
+  swing to reach, while the shoulders stay put, so no arm sweeps across the screen. Firing,
+  aiming, reloading or switching weapons cuts it short. The other clips (Idle, Walk, Sprint,
+  Lean, Jump/Land, Focus, Impulse, Stow) are not wired in: the game already moves the
+  viewmodel with its own springs for those, or has no matching action yet.
 - **Muzzle.** Ash flashes through a slant compensator, Slate through a birdcage hider.
 - **Loading.** The GLBs load in the background; the renderer waits up to 8 s before pointer
   lock and never swaps models mid-play. If loading fails, the procedural rifles stay.
 
-**Hosting.** The two files add 6.6 MB. Cloudflare serves them as static assets. The ChatGPT
-Sites response worker has a 10 MiB compressed budget that they do not fit, so they are left
-out there (and out of the Unreal source zip) and that build keeps the procedural rifles.
+**Hosting.** The two files add 13.3 MB. Cloudflare serves them as static assets (25 MiB per
+file, 20,000 files per version on the free plan). The ChatGPT Sites response worker embeds
+every file in one script and this repository holds it to a 10 MiB compressed budget, so the
+GLBs are left out there (and out of the Unreal source zip) and that build keeps the
+procedural rifles. The owner asked for these models on GitHub and Cloudflare only, not
+ChatGPT Sites, so quality is not traded down for that budget.
