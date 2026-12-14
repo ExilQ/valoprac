@@ -35,7 +35,7 @@ interface LongLayout {
  shroud?:{from:number;to:number;r:number;vented?:boolean};
  muzzle:Muzzle;
  stock:'solid'|'skeleton'|'wire'|'thumbhole';
- magazine:{kind:Mag;length:number;width:number;z?:number};
+ magazine:{kind:Mag;length:number;width:number;z?:number;depth?:number};
  sight:Sight;frontSight?:number;
  action:'gas'|'blowback'|'pump'|'bolt'|'break'|'belt';
  bipod?:boolean;carry?:boolean;
@@ -64,10 +64,10 @@ const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>
    palette:{metal:'stainless',frame:'stainless',dark:'oxide',panel:'walnut',accent:0xd9c79a}},
  // Submachine guns.
  stinger:{layout:{type:'long',receiver:[-.12,.1,.038,-.036,.05],foreEnd:[-.26,-.12,.024,-.022,.042],handguard:'slotted',support:-.17,
-   barrel:{end:-.29,r:.01},muzzle:'hider',stock:'wire',magazine:{kind:'box',
-   length:.13,width:.03},sight:'iron',action:'blowback',grip:.05},palette:{metal:'parkerized',frame:'polymer',dark:'oxide',accent:0xd9d4c4}},
+   barrel:{end:-.32,r:.01},muzzle:'hider',stock:'wire',magazine:{kind:'box',
+   length:.14,width:.024,depth:.036},sight:'iron',action:'blowback',grip:.05},palette:{metal:'parkerized',frame:'polymer',dark:'oxide',accent:0xd9d4c4}},
  spectre:{layout:{type:'long',receiver:[-.13,.11,.04,-.04,.052],foreEnd:[-.24,-.13,.026,-.026,.046],handguard:'tube',barrel:{end:-.26,r:.011},shroud:{from:-.24,to:-.44,r:.024},muzzle:'crown',
-   stock:'skeleton',magazine:{kind:'curved',length:.16,width:.032},sight:'ring',action:'blowback',grip:.05},palette:{metal:'parkerized',frame:'polymer',dark:'oxide',accent:0xd9d4c4}},
+   stock:'skeleton',magazine:{kind:'curved',length:.15,width:.026,depth:.038},sight:'ring',action:'blowback',grip:.05},palette:{metal:'parkerized',frame:'polymer',dark:'oxide',accent:0xd9d4c4}},
  // Shotguns: pump-action with a tube magazine; drum-fed automatic.
  bucky:{layout:{type:'long',receiver:[-.1,.12,.036,-.036,.05],foreEnd:[-.37,-.18,-.006,-.056,.052],handguard:'pump',barrel:{end:-.6,r:.016},muzzle:'choke',stock:'solid',magazine:{kind:'tube',
    length:.012,width:.012},sight:'iron',frontSight:-.57,action:'pump',grip:.06},palette:{metal:'blued',frame:'walnut',dark:'oxide',accent:0xc9a564}},
@@ -107,11 +107,13 @@ function arsenalMuzzleSpec(id:ArsenalId,layout:LongLayout|PistolLayout):MuzzleEf
  return {device:layout.muzzle,caliber,hotRadius:r*(layout.muzzle==='brake'?1.6:1.5),hotLength:layout.muzzle==='crown'?.06:.05};
 }
 const RAIL_HEIGHT=.009;
+/** 13.13: slide top of every pistol. It sat 16 mm higher, which made the frame under the slide twice a real one's depth. */
+const PISTOL_TOP=.04;
 const longTop=(l:LongLayout)=>l.receiver[2]+(l.action==='belt'?.008:0);
 /** Height of the sight line above the bore origin (metres, weapon space). */
 export function arsenalSightLine(id:ArsenalId){
  const l=LAYOUTS[id].layout;
- if(l.type==='pistol')return l.slide[2]>.04?.056+.012:.056+.007;
+ if(l.type==='pistol')return l.slide[2]>.04?PISTOL_TOP+.012:PISTOL_TOP+.007;
  const rail=longTop(l)+RAIL_HEIGHT;
  return rail+(l.sight==='iron'?.02:l.sight==='ring'?.036:.034);
 }
@@ -180,8 +182,10 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    m.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile);
   const o=tagGunPart(new T.Mesh(geometry(partGeometry(g)),m));o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;};
  /** Side outline (z,y) extruded across the width, with a small edge bevel. */
- const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0)=>{
+ const profile=(points:[number,number][],width:number,m:T.Material,parent:T.Group=root,offset=0,holes:[number,number][][]=[])=>{
   const s=new T.Shape();filletOutline(points,filletRadius(m)).forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));s.closePath();
+  // 13.13: openings (trigger guard, skeleton and thumbhole stocks) cut through the same part, so nothing floats.
+  for(const h of holes){const p=new T.Path();filletOutline(h,filletRadius(m)).forEach(([z,y],i)=>i?p.lineTo(-z,y):p.moveTo(-z,y));p.closePath();s.holes.push(p);}
   const b=Math.min(.002,width*.18),g=new T.ExtrudeGeometry(s,{depth:width-b*2,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:bevelSegments(1),curveSegments:curveSegments(2),steps:1});
   g.translate(0,0,-(width-b*2)/2);g.rotateY(Math.PI/2);const o=mesh(g,m,parent);o.position.x=offset;return o;
  };
@@ -210,32 +214,35 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
  const wood=(f:GunFinishId|undefined)=>f==='walnut'||f==='birch';
  // On wood furniture the grip and cheek panels are a darker checkered inlay of the same wood, not black plates.
  const inlay=wood(palette.frame)?material(gunMaterial(surfaces,palette.frame,palette.frame==='walnut'?0x3a2214:0x4a2412)) as T.MeshStandardMaterial:dark;
+ const trigger=(z:number,y:number)=>{profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,
+   dark).name='curved trigger';};
  const guard=(z:number,y:number)=>{const c=new T.CatmullRomCurve3([new T.Vector3(0,y+.017,z+.027),new T.Vector3(0,y-.016,z+.015),new T.Vector3(0,y-.021,z-.029),new T.Vector3(0,y+.009,z-.042)]);
-   mesh(tubeGeometry(c,10,.0032,6,false),metal);profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,dark).name='curved trigger';};
+   mesh(tubeGeometry(c,10,.0032,6,false),metal);trigger(z,y);};
  /** Muzzle device on the bore at (y, z); returns the new muzzle z. */
  const device=(kind:Muzzle,r:number,y:number,z:number,x=0)=>{
   if(kind==='crown'){tube(r*1.22,z,z-.01,y,edge,root,x,14);return z-.01;}
   if(kind==='choke'){tube(r*1.12,z,z-.032,y,dark,root,x,16);tube(r*1.2,z-.026,z-.034,y,edge,root,x,16);return z-.034;}
-  if(kind==='hider'){tube(r*1.45,z,z-.05,y,dark,root,x,12);for(const s of [-1,1])box(.0022,r*1.2,.03,x+s*r*1.42,y,z-.03,edge);box(r*1.2,.0022,.03,x,y+r*1.42,z-.03,edge);tube(r*1.5,z-.046,z-.052,y,
-    edge,root,x,12);return z-.052;}
+  // 13.13: a full-length birdcage (about 60 mm, like a real one) and a longer brake; both read as short stubs before.
+  if(kind==='hider'){tube(r*1.45,z,z-.06,y,dark,root,x,12);for(const s of [-1,1])box(.0022,r*1.2,.036,x+s*r*1.42,y,z-.034,edge);box(r*1.2,.0022,.036,x,y+r*1.42,z-.034,edge);
+    tube(r*1.5,z-.056,z-.062,y,edge,root,x,12);return z-.062;}
   if(kind==='comp'){tube(r*1.55,z,z-.044,y,metal,root,x,14);for(let i=0;i<3;i++)box(r*1.4,.004,.006,x,y+r*1.5,z-.01-i*.011,dark);return z-.044;}
   // Brake: flat-sided block with two side ports and a front baffle.
-  block(r*3.2,y-r*1.25,y+r*1.25,z-.052,z,metal,root,.003,x);for(const p of [.014,.032])box(r*3.4,r*1.5,.009,x,y,z-p,dark);box(r*3.3,r*2.6,.003,x,y,z-.05,edge);return z-.052;
+  block(r*3.2,y-r*1.25,y+r*1.25,z-.062,z,metal,root,.003,x);for(const p of [.016,.034,.05])box(r*3.4,r*1.5,.008,x,y,z-p,dark);box(r*3.3,r*2.6,.003,x,y,z-.06,edge);return z-.062;
  };
  let muzzleZ=-.4,muzzleY=.03,muzzleX=0;
  if(layout.type==='pistol'){
-  const [front,back,height,width]=layout.slide,g=layout.grip,top=.056,bottom=top-height,drop=layout.magazineDrop??0;
+  const [front,back,height,width]=layout.slide,g=layout.grip,top=PISTOL_TOP,bottom=top-height,drop=layout.magazineDrop??0;
   if(layout.action==='break'){
    // Sawn-off double: two barrels over a short fore-end, a steel action body,
    // a top lever, twin hammers and a bird's-head grip.
-   const by=.034;
+   const by=top-.022;
    for(const x of [-.0125,.0125]){tube(.0125,.022,front,by,metal,root,x,18).name='barrel';tube(.0136,front+.012,front,by,edge,root,x,18);ring(.0105,.0018,x,by,front-.0005,dark);}
    block(.008,by+.008,by+.016,front+.004,.022,dark,root,.002);
    box(.004,.012,.24,0,by-.011,(front+.022)/2,dark);
    profile([[front+.1,by-.008],[.024,by-.008],[.024,by-.03],[front+.12,by-.026]],.044,polymer);
    for(const x of [-.023,.023])box(.002,.004,.08,x,by-.019,front+.15,dark);
    block(width,-.012,top,.018,back,metal,root,.008).name='receiver';
-   for(const x of [-width/2-.0005,width/2+.0005]){box(.002,.003,.044,x,.03,(.018+back)/2,accent);box(.002,.003,.03,x,.004,(.018+back)/2+.006,dark);}
+   for(const x of [-width/2-.0005,width/2+.0005]){box(.002,.003,.044,x,top-.026,(.018+back)/2,accent);box(.002,.003,.03,x,top-.052,(.018+back)/2+.006,dark);}
    block(.02,-.016,.006,g-.1,.022,dark,root,.003);
    tube(.007,.016,.024,by-.022,edge,root,0,10).rotation.set(0,0,Math.PI/2);
    box(.01,.005,.03,0,top+.002,back-.012,accent);
@@ -250,9 +257,15 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    tube(.0066,front,front-.004,top-.016,edge,root,0,12);
    if(layout.ported)for(let i=0;i<3;i++)box(.009,.0016,.012,0,top-.0002,front+.02+i*.019,dark,action);
    // Frame: dust cover with an accessory rail, then the grip and trigger guard.
-   profile([[front+.008,bottom+.002],[back+.004,bottom+.002],[g+.03,-.004],[g-.022,-.008],[g-.09,-.017],[front+.03,-.014],[front+.008,bottom-.012]],width-.002,polymer);
-   block(.018,-.02,-.012,front+.012,g-.1,dark,root,.002);for(let z=front+.016;z<g-.104;z+=.009)box(.02,.003,.004,0,-.0215,z,dark);
-   box(.0022,.005,.032,-width/2-.0008,bottom-.003,g-.035,dark);
+   // 13.13: one polymer frame runs from the dust cover through a moulded trigger guard into the grip,
+   // so the grip, guard and frame meet without seams; the dust cover is 18 mm deep like a real frame.
+   const dust=bottom-.018;
+   profile([[front+.006,bottom+.001],[back+.001,bottom+.001],[g+.036,bottom+.002],[g+.044,bottom-.006],[g+.046,-.026],[g+.056,-.112],[g+.002,-.118],
+     [g-.004,-.1],[g-.014,-.05],[g-.019,-.032],[g-.022,-.05],[g-.036,-.057],[g-.074,-.057],[g-.09,-.05],[g-.097,-.03],[g-.098,dust],
+     [front+.016,dust],[front+.006,dust+.006]],width-.002,polymer,root,0,
+     [[[g-.09,-.02],[g-.026,-.02],[g-.024,-.034],[g-.032,-.05],[g-.07,-.051],[g-.084,-.045],[g-.09,-.032]]]);
+   block(.018,dust-.007,dust+.002,front+.012,g-.1,dark,root,.002);for(let z=front+.016;z<g-.104;z+=.009)box(.02,.003,.004,0,dust-.0075,z,dark);
+   box(.0022,.005,.032,-width/2-.0008,bottom-.006,g-.035,dark);
    if(layout.hammer)profile([[back-.004,bottom+.004],[back+.01,bottom+.012],[back+.016,bottom+.022],[back+.009,bottom+.025],[back-.002,bottom+.014]],.009,dark);
    if(layout.comp){block(width+.002,bottom+.004,top,front-.032,front,metal,root,.006);for(let i=0;i<3;i++)box(.012,.0018,.006,0,top+.0002,front-.007-i*.009,dark);muzzleZ=front-.032;}
    else muzzleZ=front-.004;
@@ -265,20 +278,23 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   }
   // Grip along the firing hand's axis: finger swells in front, a beavertail
   // behind, a textured panel and the magazine baseplate below.
-  profile([[g-.022,-.004],[g+.026,-.002],[g+.034,.007],[g+.04,.004],[g+.046,-.026],[g+.056,-.112-drop],[g+.002,-.118-drop],[g-.004,-.1-drop],[g-.008,-.082],[g-.012,-.066],[g-.014,-.05],[g-.019,
-    -.032]],.032,polymer);
+  // 13.13: the grip's top meets the slide's underside and its beavertail follows the frame (it stopped 8 mm
+  // lower, leaving a ledge); an extended magazine shows below the grip instead of stretching the grip.
+  const gt=layout.action==='break'?-.004:bottom-.002;
+  profile([[g-.022,gt],[g+.026,gt],[g+.036,gt+.004],[g+.044,gt-.004],[g+.046,-.026],[g+.056,-.112],[g+.002,-.118],[g-.004,-.1],[g-.008,-.082],[g-.012,-.066],
+    [g-.014,-.05],[g-.019,-.032]],.032,polymer);
   profile([[g-.004,-.028],[g+.034,-.026],[g+.044,-.094],[g+.008,-.098],[g,-.06]],.0334,panel);
-  if(drop>0)block(.026,-.116-drop,-.11,g+.004,g+.05,dark,magazine,.003);
+  if(drop>0)block(.026,-.116-drop,-.11,g+.006,g+.052,dark,magazine,.003);
   block(.033,-.126-drop,-.114-drop,g-.002,g+.058,dark,magazine,.004);box(.0024,.004,.03,-.0172,-.12-drop,g+.028,accent,magazine);
-  if(layout.action==='machine'){box(.004,.008,.012,-.0145,.008,g+.012,accent);block(.016,-.03,-.012,layout.slide[0]+.02,layout.slide[0]+.034,polymer,root,.003);}
+  if(layout.action==='machine'){box(.004,.008,.012,-.0145,-.002,g+.012,accent);block(.016,-.03,-.012,layout.slide[0]+.02,layout.slide[0]+.034,polymer,root,.003);}
   // 13.11: small parts read on a real pistol: frame pins, magazine release and, on wood grips, the screws.
   pin(.0021,layout.slide[3]+.001,0,-.007,g-.058);pin(.0021,layout.slide[3]+.001,0,-.004,g-.02);
   box(.0034,.007,.008,-layout.slide[3]/2+.0002,-.013,g-.014,pinMat);
   if(wood(palette.panel)||wood(palette.frame))for(const y of [-.038,-.086])pin(.0032,.0362,0,y,g+.024+(y+.038)*-.12,edge);
-  if(layout.action!=='break'){const [,back,,width]=layout.slide,top=.056;
+  if(layout.action!=='break'){const [,back,,width]=layout.slide,top=PISTOL_TOP;
    box(.0012,.004,.022,width/2+.0004,top-.011,back-.062,pinMat,action);
    for(const x of [-.0062,.0062])box(.0018,.0018,.001,x,top+.0058,back-.0166,accent,sights);}
-  guard(g-.048,-.03);
+  if(layout.action==='break')guard(g-.048,-.03);else trigger(g-.048,-.03);
  }else{
   const [rf,rb,rt0,rbt,rw]=layout.receiver,[ff,fb,ft,fbt,fw]=layout.foreEnd,g=layout.grip;
   const rt=longTop(layout),mid=(rt0+rbt)/2,railTop=rt+RAIL_HEIGHT,sightY=arsenalSightLine(id),by=layout.barrel.y??.008;
@@ -387,29 +403,33 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    for(const x of [-.012,.012]){const o=tube(BIPOD_LEG_R,hinge.z,foot.z,(hinge.y+foot.y)/2,metal,root,x,8);o.scale.y=leg.length()/(hinge.z-foot.z);
     o.rotation.x=Math.atan2(-leg.z,-leg.y);box(.012,.008,.014,x,foot.y,foot.z-.006,rubber);}}
   // Pistol grip with finger swells and a textured panel, then the trigger guard.
-  profile([[g-.004,rbt+.004],[g+.045,rbt+.002],[g+.05,rbt-.02],[g+.074,rbt-.1],[g+.05,rbt-.114],[g+.014,rbt-.106],[g+.01,rbt-.09],[g+.002,rbt-.074],[g+.002,rbt-.058],[g-.006,rbt-.042],[g-.008,
+  profile([[g-.004,rbt+.012],[g+.046,rbt+.012],[g+.05,rbt-.02],[g+.074,rbt-.1],[g+.05,rbt-.114],[g+.014,rbt-.106],[g+.01,rbt-.09],[g+.002,rbt-.074],[g+.002,rbt-.058],[g-.006,rbt-.042],[g-.008,
     rbt-.026],[g-.012,rbt-.012]],.034,polymer);
   profile([[g+.004,rbt-.014],[g+.04,rbt-.014],[g+.062,rbt-.094],[g+.02,rbt-.098]],.0365,inlay);
   guard(g-.042,rbt-.022);
   // Stocks.
   const st=layout.stock;
   const butt=rt0-.104;
+  /** 13.13: skeleton and thumbhole stocks are one moulding: comb, butt upright and lower strut around an opening
+   * (they were three separate pieces that stopped short of each other). */
+  const frameStock=(topF:number,topB:number,rearZ:number,strutZ:number,strutY:number,bar:number,w:number)=>{
+   const top=(z:number)=>topF+(topB-topF)*(z-rb)/(rearZ-rb),low=(z:number)=>strutY+(butt-strutY)*(z-strutZ)/(rearZ-.03-strutZ);
+   // A C-shaped moulding: the opening runs up to the receiver, whose back face closes it, as on a real stock.
+   profile([[rb-.002,topF],[rearZ,topB],[rearZ,butt],[rearZ-.03,butt],[strutZ,strutY],[rb-.002,strutY+.008],[rb-.002,low(rb-.002)+.016],
+     [rearZ-.03,butt+.016],[rearZ-.016,butt+.016],[rearZ-.016,top(rearZ-.016)-bar],[rb-.002,topF-bar]],w,polymer).name='stock';};
   if(st==='solid'){
    profile([[rb-.002,rt0-.006],[rb+.148,rt0-.014],[rb+.158,rt0-.016],[rb+.162,butt],[rb+.146,butt-.004],[rb+.07,Math.min(rbt-.01,butt+.03)],[rb+.02,rbt-.004],[rb-.002,rbt+.006]],.036,
      polymer).name='stock';
    profile([[rb+.05,rt0-.028],[rb+.12,rt0-.031],[rb+.12,butt+.02],[rb+.07,Math.min(rbt-.006,butt+.042)]],.0372,inlay);
    profile([[rb+.158,rt0-.016],[rb+.172,rt0-.016],[rb+.176,butt],[rb+.162,butt]],.04,rubber);
   }else if(st==='thumbhole'){
-   profile([[rb-.002,rt0-.004],[rb+.17,rt0-.012],[rb+.172,rt0-.036],[rb+.04,rt0-.03],[rb-.002,rt0-.03]],.034,polymer).name='stock';
-   profile([[rb+.14,rt0-.03],[rb+.172,rt0-.036],[rb+.176,butt],[rb+.146,butt+.002]],.036,polymer);
-   profile([[rb-.002,rbt+.008],[rb+.03,rbt-.004],[rb+.146,butt+.012],[rb+.146,butt+.002],[rb+.03,rbt-.02],[rb-.002,rbt-.006]],.03,polymer);
+   frameStock(rt0-.004,rt0-.012,rb+.172,rb+.03,rbt-.02,.026,.03);
    block(.026,rt0-.004,rt0+.006,rb+.05,rb+.13,dark,root,.004);
    profile([[rb+.172,rt0-.012],[rb+.188,rt0-.012],[rb+.192,butt],[rb+.176,butt]],.04,rubber);
   }else if(st==='skeleton'){
-   profile([[rb-.002,rt0-.008],[rb+.17,rt0-.014],[rb+.17,rt0-.036],[rb-.002,rt0-.03]],.032,polymer).name='stock';
+   frameStock(rt0-.008,rt0-.014,rb+.158,rb+.02,rbt+.004,.02,.03);
    block(.024,rt0-.016,rt0-.002,rb+.05,rb+.12,dark,root,.004);
-   profile([[rb+.02,rbt+.012],[rb+.16,butt+.016],[rb+.16,butt+.03],[rb+.03,rbt+.028]],.022,polymer);
-   profile([[rb+.155,rt0-.014],[rb+.176,rt0-.014],[rb+.18,butt],[rb+.158,butt]],.04,rubber);
+   profile([[rb+.155,rt0-.014],[rb+.176,rt0-.014],[rb+.18,butt],[rb+.155,butt]],.04,rubber);
   }else{
    for(const y of [rt0-.02,rbt+.014])tube(.0042,rb-.004,rb+.17,y,metal,root,-.0,8);
    block(.022,rbt+.004,rt0-.012,rb-.006,rb+.012,dark,root,.003);
@@ -428,12 +448,15 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   // Magazines.
   const mg=layout.magazine,mz=mg.z??g-.125;
   if(mg.kind==='box'||mg.kind==='curved'){
-   magazine.position.set(0,rbt,mz);const L=mg.length,c=mg.kind==='curved'?.034:0;
-   block(mg.width+.012,rbt-.016,rbt+.002,mz-.038,mz+.038,polymer,root,.004);
-   profile([[-.03,.004],[.03,.004],[.032+c*.45,-L*.55],[.03+c,-L],[-.026+c,-L],[-.031+c*.3,-L*.5]],mg.width,dark,magazine);
-   for(const t of [.32,.56,.8])box(mg.width+.0018,.004,.054,0,-L*t,c*t*t+.002,metal,magazine);
-   block(mg.width+.006,-L-.01,-L+.001,c-.034,c+.036,polymer,magazine,.003);
-   box(.003,.008,.008,(mg.width+.012)/2+.0012,rbt-.006,mz+.03,pinMat);box(.0022,.004,.03,-(mg.width/2+.0032),-L-.005,c,accent,magazine);
+   // 13.13: the body keeps its real front-to-back depth and curves forward (toward the muzzle) like a real
+   // magazine; the well, the ribs and the base plate follow the same curve and depth.
+   magazine.position.set(0,rbt,mz);const L=mg.length,D=mg.depth??.06,c=mg.kind==='curved'?.04:.008,bend=(t:number)=>-c*t*t;
+   block(mg.width+.008,rbt-.016,rbt+.002,mz-D/2-.007,mz+D/2+.007,polymer,root,.004);
+   const ts=[0,.2,.4,.6,.8,1];
+   profile([...ts.map(t=>[D/2+bend(t),.004-(L+.004)*t] as [number,number]),...ts.reverse().map(t=>[-D/2+bend(t),.004-(L+.004)*t] as [number,number])],mg.width,dark,magazine);
+   for(const t of [.32,.56,.8])box(mg.width+.0018,.004,D-.008,0,-L*t,bend(t),metal,magazine);
+   block(mg.width+.006,-L-.01,-L+.001,bend(1)-D/2-.004,bend(1)+D/2+.004,polymer,magazine,.003);
+   box(.003,.008,.008,(mg.width+.008)/2+.0012,rbt-.006,mz+D/2,pinMat);box(.0022,.004,.03,-(mg.width/2+.0032),-L-.005,bend(1),accent,magazine);
   }else if(mg.kind==='drum'){
    magazine.position.set(0,rbt-.01,mz);const R=mg.length*.55;
    const d=mesh(cylinderGeometry(R,R,mg.width,28),dark,magazine);d.rotation.z=Math.PI/2;d.position.y=-mg.length*.5;

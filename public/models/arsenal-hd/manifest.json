@@ -4,9 +4,9 @@
    "files": [
     "sheriff.glb"
    ],
-   "bytes": 8409056,
-   "parts": 13,
-   "triangles": 143094
+   "bytes": 9256304,
+   "parts": 15,
+   "triangles": 161410
   },
   "operator": {
    "files": [
@@ -20,132 +20,132 @@
    "files": [
     "classic.glb"
    ],
-   "bytes": 6285876,
-   "parts": 12,
-   "triangles": 87448
+   "bytes": 6645420,
+   "parts": 11,
+   "triangles": 96002
   },
   "shorty": {
    "files": [
     "shorty.glb"
    ],
-   "bytes": 7309440,
+   "bytes": 7233388,
    "parts": 12,
-   "triangles": 124716
+   "triangles": 123210
   },
   "frenzy": {
    "files": [
     "frenzy.glb"
    ],
-   "bytes": 7191452,
-   "parts": 13,
-   "triangles": 102120
+   "bytes": 7350860,
+   "parts": 12,
+   "triangles": 105388
   },
   "ghost": {
    "files": [
     "ghost.glb"
    ],
-   "bytes": 8465544,
-   "parts": 12,
-   "triangles": 119374
+   "bytes": 8775048,
+   "parts": 11,
+   "triangles": 127628
   },
   "bandit": {
    "files": [
     "bandit.glb"
    ],
-   "bytes": 8372180,
+   "bytes": 8627984,
    "parts": 11,
-   "triangles": 119406
+   "triangles": 123930
   },
   "stinger": {
    "files": [
     "stinger.glb"
    ],
-   "bytes": 15634480,
+   "bytes": 15122864,
    "parts": 16,
-   "triangles": 225666
+   "triangles": 212412
   },
   "spectre": {
    "files": [
     "spectre.glb"
    ],
-   "bytes": 17544808,
+   "bytes": 17230180,
    "parts": 18,
-   "triangles": 280592
+   "triangles": 270584
   },
   "bucky": {
    "files": [
     "bucky.glb"
    ],
-   "bytes": 15728992,
+   "bytes": 15765992,
    "parts": 16,
-   "triangles": 276366
+   "triangles": 277222
   },
   "judge": {
    "files": [
     "judge.glb"
    ],
-   "bytes": 21316972,
+   "bytes": 21356516,
    "parts": 16,
-   "triangles": 340058
+   "triangles": 339804
   },
   "bulldog": {
    "files": [
     "bulldog.glb"
    ],
-   "bytes": 21297980,
+   "bytes": 21361908,
    "parts": 18,
-   "triangles": 340944
+   "triangles": 342552
   },
   "guardian": {
    "files": [
     "guardian.glb",
     "guardian-2.glb"
    ],
-   "bytes": 24214040,
+   "bytes": 24445700,
    "parts": 17,
-   "triangles": 377412
+   "triangles": 379924
   },
   "warden": {
    "files": [
     "warden.glb"
    ],
-   "bytes": 17933104,
+   "bytes": 17962940,
    "parts": 19,
-   "triangles": 315406
+   "triangles": 315448
   },
   "marshal": {
    "files": [
     "marshal.glb"
    ],
-   "bytes": 18650328,
+   "bytes": 18613572,
    "parts": 18,
-   "triangles": 325646
+   "triangles": 323500
   },
   "outlaw": {
    "files": [
     "outlaw.glb"
    ],
-   "bytes": 22116784,
+   "bytes": 22154500,
    "parts": 20,
-   "triangles": 406200
+   "triangles": 407056
   },
   "ares": {
    "files": [
     "ares.glb",
     "ares-2.glb"
    ],
-   "bytes": 25993924,
+   "bytes": 26030500,
    "parts": 18,
-   "triangles": 414176
+   "triangles": 415032
   },
   "odin": {
    "files": [
     "odin.glb",
     "odin-2.glb"
    ],
-   "bytes": 31945084,
+   "bytes": 32203552,
    "parts": 18,
-   "triangles": 532114
+   "triangles": 536266
   }
  },
  "version": 1,

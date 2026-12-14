@@ -115,9 +115,16 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     tube(.0085,.004,0,0,half+.002,dark,cylinder,12);
     for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.019,y=Math.cos(a)*.019;tube(.0072,.002,x,y,-half-.0005,dark,cylinder,12);
       tube(.0084,.0026,x,y,half+.0013,brass,cylinder,12);tube(.0032,.0012,x,y,half+.0029,edge,cylinder,10);}
-    profile([[.049,-.033],[.083,-.027],[.108,-.084],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.046,polymer);
+    // 13.13: steel grip frame from the frame's rear, so the back strap runs on from the top strap with no step,
+    // and walnut stocks seated against the frame. The stocks used to start 12 mm behind the frame's rear edge.
+    profile([[.03,-.05],[.061,-.051],[.091,.024],[.099,.004],[.106,-.04],[.112,-.1],[.06,-.1],[.04,-.07]],.034,steel).name='grip frame';
+    profile([[.045,-.046],[.097,-.014],[.106,-.06],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.046,polymer);
     for(const x of [-.024,.024])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
-    plate(.048,.009,.061,0,-.171,.093,steel);triggerGuard(-.022,-.069,.0035);
+    plate(.048,.009,.061,0,-.171,.093,steel);
+    // 13.13: the trigger guard is forged with the frame, front and back. The bent rod's front end hung 33 mm under the frame.
+    profile([[.014,-.046],[.008,-.082],[-.006,-.095],[-.052,-.097],[-.069,-.085],[-.075,-.03],[-.06,-.024],[-.026,-.032],[.002,-.044]],.012,steel,root,0,.002,
+      [[[.002,-.052],[-.002,-.08],[-.013,-.088],[-.05,-.089],[-.061,-.079],[-.064,-.034],[-.03,-.036]]]).name='trigger guard';
+    profile([[-.02,-.05],[-.026,-.066],[-.023,-.077],[-.031,-.074],[-.034,-.064],[-.031,-.048]],.008,dark).name='curved trigger';
     profile([[.064,.055],[.083,.058],[.099,.078],[.111,.076],[.093,.05],[.073,.039]],.014,dark,hammer);
     for(const x of [-.026,.026]){fastener(x,.028,.064);fastener(x,-.119,.078);}
     // Cylinder release latch on the left of the frame, under the thumb.
