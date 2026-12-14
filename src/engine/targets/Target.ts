@@ -1,7 +1,8 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
-import {gaitAdvance,gaitPose} from './gait';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
+  type CharacterGeometryVersion} from './characterProfile';
+import {AIR_TUCK,FOOTWORK,airLegs,gaitAdvance,gaitPose,travelTwist} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
 import type { Behavior, HitZone } from '../types';
@@ -25,6 +26,8 @@ function mixedCentre(anchor:number,x:number,pattern:Behavior){
 const localRay=new Ray(),localHit=new Vector3(),worldHit=new Vector3(),model=new Matrix4(),modelInverse=new Matrix4();
 /** Fastest a field-agent-5 body turns toward where it looks (rad/s): half a turn in ~0.26 s. */
 export const BODY_TURN_RATE=12;
+const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+const smooth01=(x:number)=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t);};
 
 export class Target {
   root=new Object3D();parts:HitPart[]=[];head!:HitPart;previous=new Vector3();anchor=new Vector3();
@@ -57,6 +60,11 @@ export class Target {
    * and where it wants to face (the player, or a bot's aim). The body turns
    * at most BODY_TURN_RATE. Omitted from the replay checksum like the gait. */
   bodyYaw=0;lookYaw:number|null=null;
+  /** 13.10 (field-agent-9): where the hips face (radians, world) and whether a standing body is
+   * stepping round to its shoulders (and how far into that step, eased in and out). Set only for that body; omitted from the checksum like the gait. */
+  declare legYaw?:number;declare legTurning?:boolean;declare legMarch?:number;declare legSpin?:number;declare legLeft?:number;
+  /** field-agent-9: off the ground (a 1v1 opponent's jump) and how far the legs have tucked (0-1). */
+  declare airborne?:boolean;declare legAir?:number;
   constructor(public id:number,public behavior:Behavior,public rng:SeededRandom,readonly characterGeometry:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY){
     const tailored=usesTailoredRig(characterGeometry);
     this.root.add(this.upper,this.leftHip,this.rightHip);
@@ -96,6 +104,7 @@ export class Target {
     this.gaitPhase=0;
     this.gaitClock=time;
     this.bodyYaw=this.lookYaw??0;
+    if(usesCrouchStance(this.characterGeometry)){this.legYaw=this.bodyYaw;this.legTurning=false;this.legMarch=0;this.legSpin=0;this.legLeft=0;this.airborne=false;this.legAir=0;}
     this.generation++;
     this.shotsReceived=0;
     this.health=150;
@@ -174,21 +183,76 @@ export class Target {
     const dt=Math.min(.05,Math.max(0,time-this.gaitClock));this.gaitClock=time;
     let vx=this.velocity.x,vz=this.velocity.z;
     if(usesBodyFacing(this.characterGeometry)){
-      if(this.lookYaw!==null){const delta=Math.atan2(Math.sin(this.lookYaw-this.bodyYaw),Math.cos(this.lookYaw-this.bodyYaw)),turn=BODY_TURN_RATE*dt;
+      if(this.lookYaw!==null){const delta=wrap(this.lookYaw-this.bodyYaw),turn=BODY_TURN_RATE*dt;
         this.bodyYaw+=Math.max(-turn,Math.min(turn,delta));
-        this.bodyYaw=Math.atan2(Math.sin(this.bodyYaw),Math.cos(this.bodyYaw));}
+        this.bodyYaw=wrap(this.bodyYaw);}
       // The gait works in the body's own axes: +Z forward, +X to its side.
       const c=Math.cos(this.bodyYaw),s=Math.sin(this.bodyYaw),wx=vx,wz=vz;vx=wx*c-wz*s;vz=wx*s+wz*c;
     }
-    const speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);
-    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch);
+    const stance=usesCrouchStance(this.characterGeometry);let speed=Math.hypot(vx,vz),twist=0,march=0;
+    let spin=0;
+    if(stance){let stepped=0;({twist,march,stepped,spin}=this.footwork(vx,vz,speed,dt));
+      // The step cycle runs in the hips' frame; turning on the spot steps too (a cycle per 2 turnStep).
+      const lateral=speed>1e-6?Math.abs((vx*Math.cos(twist)-vz*Math.sin(twist))/speed):0;
+      this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,lateral,true,this.crouch)+Math.abs(stepped)/FOOTWORK.turnStep*Math.PI)%(2*Math.PI);}
+    else{speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);}
+    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch,stance,march,twist,spin);
     if(usesBodyFacing(this.characterGeometry))this.root.rotation.y=this.bodyYaw;
     this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
-    this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
-    this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);
-    this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;
+    // field-agent-9: the stance already lowers the hips by the crouch and sits them back, and the
+    // hips turn `twist` from the shoulders about the body's centre.
+    if(stance){this.upper.position.z=g.upperShift;const c=Math.cos(twist),s=Math.sin(twist);
+      for(const hip of [this.leftHip,this.rightHip]){const x=hip===this.leftHip?-FOOTWORK.hipX:FOOTWORK.hipX;
+        hip.position.set(x*c+g.hipShift*s,.79-g.hipDrop,-x*s+g.hipShift*c);hip.rotation.order='YZX';}
+      this.leftHip.rotation.set(g.leftHipX,twist,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,twist,g.rightHipZ);}
+    else{this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
+      this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);}
+    if(stance){const was=this.legAir??0,goal=this.airborne?1:0,rate=this.airborne?AIR_TUCK.rate:AIR_TUCK.settle;
+      const air=this.legAir=was+Math.max(-dt*rate,Math.min(dt*rate,goal-was));
+      if(air>0){const a=airLegs(.79-g.hipDrop),k=smooth01(air),mix=(from:number,to:number)=>from+(to-from)*k;
+        this.leftHip.rotation.set(mix(g.leftHipX,a.leftHipX),twist,mix(g.leftHipZ,a.leftHipZ));
+        this.rightHip.rotation.set(mix(g.rightHipX,a.rightHipX),twist,mix(g.rightHipZ,a.rightHipZ));
+        this.leftKnee.rotation.x=mix(g.leftKnee,a.leftKnee);this.rightKnee.rotation.x=mix(g.rightKnee,a.rightKnee);}
+      else{this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;}}
+    else{this.leftKnee.rotation.x=g.leftKnee;this.rightKnee.rotation.x=g.rightKnee;}
     this.leftArm.rotation.x=g.leftArm;this.rightArm.rotation.x=g.rightArm;
     if(finalize)this.root.updateMatrixWorld(true);
+  }
+  /**
+   * field-agent-9 hips. Moving, they turn toward a diagonal (travelTwist). Standing, they stay where
+   * they are while the shoulders turn up to FOOTWORK.idleTwist, then step round to face them a whole
+   * step at a time (a turn of 2 turnStep x half a cycle starts and ends with both feet under the hips,
+   * so no foot slides). Returns the hips' turn from the shoulders, how much the legs step in place
+   * (0-1), how far they stepped round this tick (rad) and its direction for the planted foot.
+   */
+  private footwork(vx:number,vz:number,speed:number,dt:number){
+    const F=FOOTWORK,settle=smooth01(speed/.6),quantum=2*F.turnStep*.5;let yaw=this.legYaw??this.bodyYaw,step=0,stepped=0;
+    const m=this.legMarch??0,goal=this.legTurning?1:0;this.legMarch=m+Math.max(-dt*8,Math.min(dt*8,goal-m));
+    if(settle>.05){
+      this.legTurning=false;this.legLeft=0;
+      const rel=wrap(yaw-this.bodyYaw),want=speed>1e-6?travelTwist(vx/speed,vz/speed)*settle:0,turn=F.turnRate*dt;
+      step=Math.max(-turn,Math.min(turn,want-rel));
+    }else{
+      const rel=wrap(yaw-this.bodyYaw);
+      if(!this.legTurning&&Math.abs(rel)>F.idleTwist){this.legTurning=true;this.legLeft=0;this.gaitPhase=Math.PI/2;}
+      if(this.legTurning){
+        // Planned end beyond the shoulders' reach (a flick): one more step.
+        let left=this.legLeft??0;const after=rel+left;if(Math.abs(after)>F.idleTwist||left===0)left+=quantum*Math.sign(-after||-rel);
+        // The turn eases in with the stepping (1/8 s).
+        const turn=F.turnRate*dt*smooth01(this.legMarch);step=Math.sign(left)*Math.min(Math.abs(left),turn);left-=step;stepped=step;
+        this.legLeft=left;this.legSpin=Math.sign(step)||this.legSpin;
+        if(Math.abs(left)<1e-9){this.legTurning=false;this.legLeft=0;this.legSpin=0;}
+      }
+    }
+    yaw+=step;
+    // Never more than maxTwist from the shoulders: past it the shoulders drag the hips round.
+    const free=wrap(yaw-this.bodyYaw),rel=Math.max(-F.maxTwist,Math.min(F.maxTwist,free));this.legYaw=wrap(this.bodyYaw+rel);
+    // A drag during a turn is part of the turn: the feet step it off instead of sliding.
+    const drag=free-rel;if(this.legTurning&&drag!==0){const left=this.legLeft??0;
+      const take=Math.sign(left)===Math.sign(-drag)?Math.sign(left)*Math.min(Math.abs(left),Math.abs(drag)):0;
+      this.legLeft=left-take;stepped-=drag;if(Math.abs(this.legLeft)<1e-9){this.legTurning=false;this.legLeft=0;}}
+    const march=smooth01(this.legMarch);if(march===0&&!this.legTurning)this.legSpin=0;
+    return {twist:rel,march,stepped,spin:(this.legSpin??0)*(this.legTurning?1:march)};
   }
   headPosition(out:Vector3){return out.setFromMatrixPosition(this.head.node.matrixWorld);}
   intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{

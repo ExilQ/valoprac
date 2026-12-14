@@ -1,0 +1,12 @@
+/* 13.10 real-time 1:1 lobby. */
+.versus-card .versus-beta{font-style:normal;font-size:.72em;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid currentColor;opacity:.75}
+.versus-card .versus-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.versus-card .versus-join{display:flex;gap:6px;align-items:center}
+.versus-card .versus-join input{width:9ch;font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;padding:7px 9px;border-radius:8px;
+ border:1px solid var(--line,#9994);background:transparent;color:inherit}
+.versus-card .versus-room{display:flex;gap:10px;align-items:baseline}
+.versus-card .versus-room b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35em;letter-spacing:.14em}
+.versus-card .versus-room span{opacity:.7;font-size:.9em}
+.versus-card .versus-maps{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;margin-bottom:8px}
+.versus-card .versus-maps button{min-height:40px;margin:0}
+.duel-hud .versus-status{display:block;font-size:.85em;opacity:.85}

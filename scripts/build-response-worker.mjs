@@ -4,11 +4,13 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {build as bundleWorker} from 'vite';
 import {cpSync} from 'node:fs';
-// 13.11: the FORM STUDY rifle GLBs (6.6MB) do not fit the 10MiB Sites budget; there the game keeps its procedural rifles.
-const SKIPPED=new Set(['models']);
 const source=resolve('dist-client'),output=resolve('dist'),assets={};
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.ico':'image/x-icon','.zip':'application/zip','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
-function collect(dir){for(const d of readdirSync(dir,{withFileTypes:true})){if(d.name.startsWith('.')||['_headers','_redirects'].includes(d.name))continue;const path=join(dir,d.name);if(d.isDirectory()){if(!SKIPPED.has(relative(source,path)))collect(path);continue;}const key='/'+relative(source,path).replaceAll('\\','/'),bytes=readFileSync(path),type=mime[extname(path)]??'application/octet-stream',text=/^(text\/|application\/(javascript|json|xml))/.test(type)||type==='image/svg+xml',entry={type,etag:'"'+createHash('sha256').update(bytes).digest('hex')+'"',immutable:key.startsWith('/assets/')};if(text){entry.text=bytes.toString('utf8');if(type.startsWith('text/html'))entry.scripts=[...entry.text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!(/\bsrc\s*=/.test(m[1]))&&m[2].trim()).map(m=>createHash('sha256').update(m[2]).digest('base64'));}else entry.base64=bytes.toString('base64');assets[key]=entry;}}
+// Large model data is served only by Cloudflare's static assets (25 MiB per file). The ChatGPT Sites
+// response Worker embeds every file in one module, so it leaves these out and the client falls back
+// to the simpler part meshes there.
+const CLOUDFLARE_ONLY=['/models/'];
+function collect(dir){for(const d of readdirSync(dir,{withFileTypes:true})){if(d.name.startsWith('.')||['_headers','_redirects'].includes(d.name))continue;const path=join(dir,d.name);if(d.isDirectory()){collect(path);continue;}const key='/'+relative(source,path).replaceAll('\\','/');if(CLOUDFLARE_ONLY.some(prefix=>key.startsWith(prefix)))continue;const bytes=readFileSync(path),type=mime[extname(path)]??'application/octet-stream',text=/^(text\/|application\/(javascript|json|xml))/.test(type)||type==='image/svg+xml',entry={type,etag:'"'+createHash('sha256').update(bytes).digest('hex')+'"',immutable:key.startsWith('/assets/')};if(text){entry.text=bytes.toString('utf8');if(type.startsWith('text/html'))entry.scripts=[...entry.text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!(/\bsrc\s*=/.test(m[1]))&&m[2].trim()).map(m=>createHash('sha256').update(m[2]).digest('base64'));}else entry.base64=bytes.toString('base64');assets[key]=entry;}}
 collect(source);
 const rules=[];for(const line of readFileSync('public/_headers','utf8').split(/\r?\n/)){if(!line.trim()||line.trim().startsWith('#'))continue;if(line.startsWith('/'))rules.push({path:line.trim(),headers:{}});else{const m=line.trim().match(/^([^:]+):\s*(.*)$/);if(!m||!rules.length)throw Error('Invalid response header rule');rules.at(-1).headers[m[1]]=m[2];}}
 if (process.env.VALOPRAC_CF_WEB_ANALYTICS_TOKEN?.trim()) {

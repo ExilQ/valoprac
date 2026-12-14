@@ -21,7 +21,7 @@ const gunLocal=(weapon:WeaponId,pose:number,pitch:number,p:T.Vector3)=>p.clone()
 
 describe('13.06 defenders hold their weapon with both hands',()=>{
  it('is the current body version; field-agent-5 replays keep the old arms',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-8');expect(FIELD_GEOMETRY_VERSIONS).toContain(FACING_FIELD_GEOMETRY);
+  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-9');expect(FIELD_GEOMETRY_VERSIONS).toContain(FACING_FIELD_GEOMETRY);
   expect(usesWeaponHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesWeaponHold(FACING_FIELD_GEOMETRY)).toBe(false);
   expect(usesBodyFacing(FIELD_CHARACTER_GEOMETRY)).toBe(true);
  });

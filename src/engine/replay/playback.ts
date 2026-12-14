@@ -1,7 +1,7 @@
 import {engineMatchesPortableMath,type MathMode} from '../math/deterministic';
 import {Matrix4,Vector3} from 'three';
 import {Simulation} from '../simulation/Simulation';
-import {replayRulesFor,replayCharacterGeometry,replayMath,replayOutcome,simulationChecksum} from './integrity';
+import {replayRulesFor,replayCharacterGeometry,replayMapGeometry,replayMath,replayOutcome,simulationChecksum} from './integrity';
 import type {SimulationRulesId} from '../simulation/rules';
 import {validateReplay} from './validation';
 import {REPLAY_FIXED_DT,ReplayError,unpackInput,type ReplayCommand,type ReplayProgress,type ReplayRecording,type ReplayVerification} from './types';
@@ -26,7 +26,7 @@ export class ReplayPlayer {
  readonly rules:SimulationRulesId;
  /** `math` overrides the recorded math mode (used to emulate Chromium for pre-12.61 files). */
  constructor(readonly recording:ReplayRecording,private readonly math?:MathMode){validateReplay(recording);this.rules=replayRulesFor(recording.header);this.simulation=this.create();}
- private create(){const i=this.recording.header.initial,s=new Simulation(i.mode,i.weapon,structuredClone(i.settings),structuredClone(i.options),this.rules,replayCharacterGeometry(this.recording.header),this.math??replayMath(this.recording.header));
+ private create(){const i=this.recording.header.initial,s=new Simulation(i.mode,i.weapon,structuredClone(i.settings),structuredClone(i.options),this.rules,replayCharacterGeometry(this.recording.header),this.math??replayMath(this.recording.header),replayMapGeometry(this.recording.header));
    if(i.attached)s.renderedTargets.attach();
    return s;}
  get time(){return this.simulation.time;}

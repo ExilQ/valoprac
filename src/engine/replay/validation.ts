@@ -51,6 +51,7 @@ function validateHeader(r:ReplayRecording){
  if(h.simulationRules!==undefined&&!['legacy-v2','materials-v3','air-steering-v4','bunny-hop-v5','weapons-v6','training-v7','audio-v8','consistency-v9','acceleration-v10','reference-v11','braking-v12','contact-v13','arsenal-v14','air-control-v15'].includes(h.simulationRules)||h.materialPhysicsVersion!==undefined&&!text(h.materialPhysicsVersion,80)||h.inputVersion!==undefined&&!text(h.inputVersion,80)||h.weaponVersion!==undefined&&!text(h.weaponVersion,80))fail();
  if(h.characterGeometryVersion!==undefined&&!FIELD_GEOMETRY_VERSIONS.includes(h.characterGeometryVersion))fail();
  if(h.mathVersion!==undefined&&h.mathVersion!=='portable-1')fail();
+ if(h.mapGeometryVersion!==undefined&&h.mapGeometryVersion!=='architecture-2')fail();
  if(!obj(h.initial.options))fail();const options=validateSessionOptions(h.initial.options);if(!same(options,h.initial.options))fail();
  const initial=h.initial.settings,expectedMap=h.initial.mode==='free'?initial.practiceMap:'range',expectedPhysics=initial.movementPhysics==='counterStrike'?`counterStrike/${initial.csMovementPreset}`:'valorant';
  if(h.map!==expectedMap||h.physics!==expectedPhysics)fail();

@@ -11,6 +11,7 @@ import {RenderedTargets,headPositionInFrame,poseForTarget,type RenderedTargetFra
 import {DefenderAI} from '../tactical/DefenderAI';
 import {DuelRecorder,DUEL_ROUND_PAUSE} from '../../training/duel/duel';
 import {isDuelMap} from '../../config/mapCourses';
+import type {VersusOpponent} from '../../versus/opponent';
 import {activeAngles,zoneForScenario,zoneAt} from '../tactical/complex';
 import {BOT_DIFFICULTY} from '../targets/locomotion';
 import {TapDrill} from '../../training/modes/TapDrill';
@@ -34,6 +35,7 @@ import {footstepProfile} from '../../config/footsteps';
 import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
 import {obstaclesFor} from '../tactical/map';
+import {CURRENT_MAP_GEOMETRY,LEGACY_MAP_GEOMETRY,type MapGeometryVersion} from '../tactical/courseArchitecture';
 import { Ray, Vector3, MathUtils } from 'three';
 import type {AltFire} from '../../config/arsenal';
 import type {ReferenceSpread} from '../../config/valorantReference';
@@ -67,6 +69,10 @@ class SimulationCore {
   private duelResetAt:number|null=null;
   private duelBriefed=false;
   onDuelRound?:()=>void;
+  /** 13.10 real-time 1:1: the other player in the duel bot's place (attachVersus). */
+  versus:VersusOpponent|null=null;
+  /** 13.10: this player died in life `life` (the runtime tells the other player). */
+  onVersusDeath?:(life:number)=>void;
   private readonly duelEye=new Vector3();
   private readonly duelView=new Vector3();
   private readonly duelHead=new Vector3();
@@ -105,7 +111,9 @@ class SimulationCore {
   constructor(public mode:Mode,public weaponId:WeaponId,public settings:Settings,options:SimulationOptions={},readonly rules:SimulationRulesId=CURRENT_SIMULATION_RULES,
     readonly characterGeometry:CharacterGeometryVersion=rules===LEGACY_SIMULATION_RULES?LEGACY_CHARACTER_GEOMETRY:FIELD_CHARACTER_GEOMETRY,
     /** 12.61: new sessions (current rules) run on portable math; historical rule sets and replays recorded before keep 'native'. */
-    readonly math:MathMode=defaultMathFor(rules)){
+    readonly math:MathMode=defaultMathFor(rules),
+    /** 13.12: tactical course collision. Replays without the header field play back as grid-1. */
+    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
@@ -115,7 +123,7 @@ class SimulationCore {
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
     this.practiceMap=mode==='free'?settings.practiceMap:'range';
     this.settings.practiceMap=this.practiceMap;
-    this.obstacles=obstaclesFor(this.practiceMap);
+    this.obstacles=obstaclesFor(this.practiceMap,this.mapGeometry);
     this.movement.obstacles=this.obstacles;
     this.movement.configurePhysics(this.settings,0);
     this.physicsTransitions.push({time:0,profile:this.movement.profile.id,preset:this.movement.profile.preset});
@@ -133,7 +141,7 @@ class SimulationCore {
       this.onLanding?.(e);};
     if(this.practiceMap==='tactical'){this.movement.position.set(-7,0,13);this.movement.previous.copy(this.movement.position);}
 
-    this.level=levelFor(this.practiceMap);
+    this.level=levelFor(this.practiceMap,this.mapGeometry);
     this.exposureLabels=this.level?.angles.map(a=>a.label)??[];
     if(this.level){this.yaw=this.level.entryYaw??0;
       this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
@@ -310,8 +318,13 @@ class SimulationCore {
     if(this.duel&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt){this.duelResetAt=null;
       this.resetEncounter();
       this.duelBriefed=false;
+      if(this.versus&&this.finishVersus())return emptyInput();
       this.duel.roundStarted(this.time);
       this.onDuelRound?.();}else input=emptyInput();}
+    // 13.10: wait for the other player; its first arrival starts the first round from the spawns.
+    if(this.versus&&!this.versus.ready())return emptyInput();
+    if(this.versus&&!this.versus.started){this.versus.started=true;this.resetEncounter();}
+    if(this.versus&&!this.versus.alive)return emptyInput();
     return input;
   }
   /** Scope, ADS state and the ADS blend. */
@@ -369,6 +382,7 @@ class SimulationCore {
     this.exercise?.beforeTargets(this,dt);
     if(this.drill){this.origin.copy(this.movement.position);this.origin.y+=this.movement.eyeHeight;this.drill.step({time:this.time,eye:this.origin,direction:this.viewDirection(this.direction)},dt);}
     // 12.59 (field-agent-5): bots turn to face the player; defenders face their aim instead (DefenderAI).
+    if(this.versus){this.versus.stepTarget(this.targets,this.time);return;}
     if(usesBodyFacing(this.characterGeometry))for(const t of this.targets)t.lookYaw=Math.atan2(this.movement.position.x-t.position.x,this.movement.position.z-t.position.z);
     for(const t of this.targets){if(this.drill)break;t.difficulty=this.settings.botDifficulty;if(!t.enabled)continue;
       if(this.mode==='free'&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
@@ -386,6 +400,7 @@ class SimulationCore {
   /** Returns true when the player died this tick, which ends the tick here. */
   private stepCombat(dt:number):boolean{
     this.exercise?.afterTargets(this,dt);
+    if(this.versus){if(this.duel)this.sampleDuel();return false;}
     if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,
       grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});
       for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;
@@ -497,7 +512,8 @@ class SimulationCore {
       this.lastHit=s.hit;
       t.health-=s.damage??0;
       const rule=this.mode==='free'?this.settings.eliminationRule:'head';
-      if(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0){
+      // 13.10: the other player decides its own death (versusOpponentDied).
+      if(!this.versus&&(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0)){
       this.eliminateTarget(t);
     }t.shotsReceived++;}
     // Pellets that struck other targets in the same shot.
@@ -598,7 +614,7 @@ class SimulationCore {
     if(target){
       target.health-=damage;this.lastHitAt=this.time;this.lastHit=zone;
       const rule=this.mode==='free'?this.settings.eliminationRule:'head';
-      if(target.health<=0||rule==='any'){this.eliminateTarget(target);killed=true;}
+      if(!this.versus&&(target.health<=0||rule==='any')){this.eliminateTarget(target);killed=true;}
       target.shotsReceived++;
     }
     const impact=target?{x:this.origin.x+this.direction.x*distance,y:this.origin.y+this.direction.y*distance,
@@ -651,6 +667,8 @@ class SimulationCore {
   }
   resetTargets(){this.clearFireView();
     this.renderedTargets.clear();
+    // 13.10: the other player stays hidden until its next life (its own round reset).
+    if(this.versus){this.targets[0]?.eliminate(this.time);this.versus.stepTarget(this.targets,this.time);return;}
     if(this.drill){this.drill.reset(this.time);
     return;}
     if(this.exercise){this.exercise.resetTargets(this);
@@ -678,6 +696,7 @@ class SimulationCore {
     if(t.enabled)this.spawn(t);else t.active=false;}
     this.defenders?.retry();}
   retryTactical(){
+    if(this.versus)return;
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
     this.retrySignature=signature;this.running=false;this.resetEncounter();
@@ -689,8 +708,9 @@ class SimulationCore {
     if(this.currentInput)Object.assign(this.currentInput,emptyInput());
     this.currentInput=emptyInput();this.pendingBrakeShot=null;this.braking=new Braking();
     const zone=this.practiceMap==='complex'?zoneForScenario(this.settings.peekScenario):undefined;
-    this.movement.reset(this.scenario?.spawn??zone?.entry??this.level.spawn,this.time,true);
-    this.yaw=this.scenario?.yaw??this.level.entryYaw??(zone&&zone.center.z>0?Math.PI:0);this.pitch=this.scenario?.pitch??0;
+    this.movement.reset(this.versus?.spawn??this.scenario?.spawn??zone?.entry??this.level.spawn,this.time,true);
+    this.yaw=this.versus?.yaw??this.scenario?.yaw??this.level.entryYaw??(zone&&zone.center.z>0?Math.PI:0);this.pitch=this.scenario?.pitch??0;
+    this.versus?.respawn();
     for(const weapon of Object.values(this.weapons))weapon.resetForEncounter(this.time,true);
     this.weapon.equip(this.time);this.ads=false;this.adsAmount=0;this.previousAdsAmount=0;
     this.adsChangedAt=this.time;this.stoppedAt=null;this.operatorLastShot=null;
@@ -700,14 +720,42 @@ class SimulationCore {
   /** 12.53: what the duel recorder reads this tick. */
   private sampleDuel(){
     if(!this.duelBriefed&&this.level&&this.defenders){this.defenders.brief(this.level.spawn,this.time);this.duelBriefed=true;}
-    const m=this.movement,t=this.targets[0],memory=this.defenders?.memories[0];
+    const m=this.movement,t=this.targets[0],memory=this.defenders?.memories[0],versus=this.versus;
     this.duelEye.set(m.position.x,m.position.y+m.eyeHeight,m.position.z);this.viewDirection(this.duelView);
     let bot=null,sees=false;
-    if(t&&t.enabled&&memory){t.headPosition(this.duelHead);const v=memory.movement.velocity;
-      bot={alive:t.active,head:{x:this.duelHead.x,y:this.duelHead.y,z:this.duelHead.z},speed:Math.hypot(v.x,v.z),lastShotTime:memory.lastShot?.time??null,style:memory.style?.style.id??null};
+    if(t&&t.enabled&&(memory||versus)){t.headPosition(this.duelHead);const v=memory?.movement.velocity??t.velocity;
+      bot={alive:t.active,head:{x:this.duelHead.x,y:this.duelHead.y,z:this.duelHead.z},speed:Math.hypot(v.x,v.z),lastShotTime:memory?memory.lastShot?.time??null:versus!.lastShotTime,
+        style:memory?.style?.style.id??null};
       sees=t.active&&visibleBetween(this.obstacles,this.duelEye,this.duelHead);}
     this.duel!.sample({time:this.time,weapon:this.weaponId,eye:{x:this.duelEye.x,y:this.duelEye.y,z:this.duelEye.z},view:{x:this.duelView.x,y:this.duelView.y,z:this.duelView.z},
-      playerSpeed:Math.hypot(m.velocity.x,m.velocity.z),reloading:this.weapon.reloadingUntil!==null,bot,sees,health:this.defenders?.health??150});
+      playerSpeed:Math.hypot(m.velocity.x,m.velocity.z),reloading:this.weapon.reloadingUntil!==null,bot,sees,health:versus?.health??this.defenders?.health??150});
+  }
+  /** 13.10: the other player replaces the duel bot (duel arenas only; call before the first step). */
+  attachVersus(opponent:VersusOpponent){
+    if(!isDuelMap(this.practiceMap)||!this.level)throw new Error('Real-time 1:1 needs a duel arena.');
+    this.versus=opponent;this.defenders=null;this.angles=null;this.hearing=null;this.drill=null;
+    this.duel=new DuelRecorder(this.weaponId);this.duelResetAt=null;
+    this.resetEncounter();
+  }
+  /** 13.10: the other player's shot struck this player in life `life`; true when it counted. */
+  versusHit(damage:number,life:number){
+    const v=this.versus;if(!v||this.duelResetAt!==null||!v.damage(damage,life))return false;
+    if(!v.alive){this.duel?.playerKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;this.onVersusDeath?.(v.life);}
+    return true;
+  }
+  /** 13.10: the other player reports its death in life `life`. */
+  versusOpponentDied(life:number){
+    const v=this.versus,t=this.targets[0];if(!v||!t||life!==v.remoteLife)return false;
+    if(t.active)this.eliminateTarget(t);else if(this.duelResetAt===null){this.duel?.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
+    return true;
+  }
+  /** 13.10: the other player fired (duel recorder). */
+  versusShot(){if(this.versus)this.versus.lastShotTime=this.time;}
+  versusReport(){const live=this.duel?.live(this.time);return this.versus!.report(live?.wins??0,live?.losses??0);}
+  /** 13.10: ends the match once a side reached the rounds needed. */
+  private finishVersus(){
+    if(!this.versusReport().complete)return false;
+    this.completed=true;this.running=false;this.onFinish?.();return true;
   }
   resetStatistics(){this.tap=new TapDrill(this.settings.drill);
     this.stats=new LifetimeStats();
@@ -720,7 +768,7 @@ class SimulationCore {
     this.pendingBrakeShot=null;}
   hudSummary(){return this.stats.apply(this.emptySummary,this.pendingBrakeShot);}
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
-  snapshot():SessionData{return {duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
         transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),
