@@ -1,6 +1,6 @@
 /**
- * 13.11 compact triangle mesh coding for the sculpted body asset. The release ships inside a response
- * Worker with a fixed compressed size budget, so the body has to be small on the wire:
+ * 13.11 compact triangle mesh coding for the sculpted body asset. The body is downloaded before the
+ * round can show it, so it should stay small on the wire:
  *  - triangles go in a depth-first walk over shared edges and vertices are numbered as first used;
  *  - each triangle names an edge of a recent triangle it shares (a small number into a list of the last
  *    EDGES open edges) and its third vertex, mostly "the next new one";

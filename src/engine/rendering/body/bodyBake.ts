@@ -12,9 +12,9 @@ import type {Vec3} from './sdf';
  * detail, skin every vertex, and pack it into public/models/field-agent-body.bin. Runs in the tests
  * (see character-body-1311.test.ts, BODY_BAKE=1 rebuilds the file); nothing here ships to the browser.
  */
-/** Levels of detail (triangles). The release ships inside a response Worker whose compressed size is
- * capped (scripts/build-response-worker.mjs) and nearly used up, so the file must stay near 200 KB. */
-export const BAKE={cell:.0034,lods:[45000,15000,5000]} as const;
+/** Levels of detail (triangles): a close-up level near the camera, then three for distance. The file is
+ * served as a static asset on Cloudflare (25 MiB per file); the ChatGPT Sites response Worker leaves it out. */
+export const BAKE={cell:.0034,lods:[300000,90000,30000,9000]} as const;
 
 export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
   /** For each vertex, its index in the level before (every level is cut down from the one before it). */

@@ -11,7 +11,8 @@ import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
 export interface BodyMaterials {head:THREE.Material;outfit:THREE.Material;}
 export type BodyDetail='minimum'|'low'|'medium'|'high'|'ultra';
 /** Camera distance (m) up to which each level is used, per graphics preset. */
-const LOD_RANGES:Record<BodyDetail,readonly [number,number]>={minimum:[0,0],low:[0,9],medium:[6,18],high:[10,26],ultra:[14,34]};
+/** Distances (m) at which each finer level gives way to the next: close-up, near, mid, far. */
+const LOD_RANGES:Record<BodyDetail,readonly number[]>={minimum:[0,0,0],low:[0,0,9],medium:[0,6,18],high:[3,10,26],ultra:[5,14,34]};
 
 interface Body {skeleton:THREE.Skeleton;meshes:THREE.SkinnedMesh[];bones:THREE.Bone[];sphere:THREE.Sphere;}
 
@@ -47,7 +48,7 @@ export class CharacterBodies {
   update(index:number,parts:readonly THREE.Matrix4[],state:{ground:number;scale:number;air:number;limp:number},visible:boolean,distance:number,
     detail:BodyDetail,shadows:boolean){
     const body=this.bodies[index];if(!body)return;
-    const ranges=LOD_RANGES[detail],lod=distance<ranges[0]?0:distance<ranges[1]?1:2;
+    const ranges=LOD_RANGES[detail],last=body.meshes.length-1;let lod=0;while(lod<last&&lod<ranges.length&&distance>=ranges[lod])lod++;
     body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=shadows;mesh.receiveShadow=true;});
     if(!visible)return;
     poseBodyRig({parts,ground:state.ground,scale:state.scale,air:state.air,limp:state.limp},this.rig);

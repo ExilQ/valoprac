@@ -33,8 +33,8 @@ describe('13.11 sculpted body asset',()=>{
     expect(existsSync(ASSET)).toBe(true);
     expect(readBodyHeader(gunzipSync(readFileSync(ASSET))).header.sourceHash).toBe(sourceHash());
   });
-  it('stays small enough for the release Worker (its compressed budget is nearly used up)',()=>{
-    expect(readFileSync(ASSET).byteLength).toBeLessThan(220*1024);
+  it('fits one Cloudflare static asset (25 MiB per file; the ChatGPT Sites Worker leaves /models/ out)',()=>{
+    expect(readFileSync(ASSET).byteLength).toBeLessThan(24*1024*1024);
   });
 });
 
@@ -99,16 +99,19 @@ function posed(name:'rest'|'aim'|'crouch'|'run'|'strafe'){
 }
 
 describe.skipIf(!asset)('13.11 sculpted body',()=>{
-  it('has three levels within their triangle budgets, with normalised skin weights',()=>{
-    const lods=asset!.lods;expect(lods).toHaveLength(3);
+  it('has every level within its triangle budget, with normalised skin weights',()=>{
+    const lods=asset!.lods;expect(lods).toHaveLength(BAKE.lods.length);
     const budget=BAKE.lods;
     lods.forEach((g,i)=>{
       expect(g.index!.count/3).toBeLessThanOrEqual(budget[i]);
       const I=g.getAttribute('skinIndex'),W=g.getAttribute('skinWeight');
-      for(let v=0;v<I.count;v++){let sum=0;for(let k=0;k<4;k++){expect(I.getComponent(v,k)).toBeLessThan(BODY_BONE_COUNT);sum+=(W.array as Uint8Array)[v*4+k];}
-        expect(sum).toBe(255);}
+      // Plain loops: one expect per vertex is too slow for the close-up level.
+      let badBone=0,badSum=0;
+      for(let v=0;v<I.count;v++){let sum=0;for(let k=0;k<4;k++){if(I.getComponent(v,k)>=BODY_BONE_COUNT)badBone++;sum+=(W.array as Uint8Array)[v*4+k];}
+        if(sum!==255)badSum++;}
+      expect([badBone,badSum],`level ${i}`).toEqual([0,0]);
     });
-  });
+  },60_000);
   it('is watertight: no open edge (surface nets may let two sheets touch along an edge, never leave a hole)',()=>{
     for(const g of asset!.lods){
       const edges=new Map<number,number>(),idx=g.index!,n=g.getAttribute('position').count;
@@ -116,19 +119,19 @@ describe.skipIf(!asset)('13.11 sculpted body',()=>{
       const counts=[...edges.values()];
       expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(40);
     }
-  });
+  },60_000);
   it('fits the hit surface: 95% of the body within 3 cm at rest and moving, 5 cm at worst standing (12 cm moving: the feet stay level)',()=>{
     for(const name of ['rest','aim','crouch','run','strafe'] as const){
       const t=posed(name),{p95,max}=deviation(skin(asset!.lods[2],t),hitTriangles(t),3);
       expect(p95,name).toBeLessThan(.03);expect(max,name).toBeLessThan(name==='rest'||name==='aim'?.05:.12);
     }
-  });
+  },60_000);
   it('keeps the soles on the ground through a walk and a crouch, level while planted',()=>{
     const t=new Target(0,'stationary',new SeededRandom(3));t.spawn(0,0,0);t.lookYaw=0;
     let lowest=Infinity,planted=0,level=0;
     for(let time=0;time<=2;time+=1/30){
       t.velocity.set(0,0,time<1?2.5:0);t.crouch=time<1?0:1;t.position.set(0,0,0);t.updatePose(time);
-      const p=skin(asset!.lods[2],t);
+      const p=skin(asset!.lods.at(-1)!,t);
       for(const side of [-1,1]){
         let low=Infinity,heel=Infinity,toe=Infinity;
         for(let i=0;i<p.length;i+=3){if(p[i+1]>.12||Math.sign(p[i])!==side)continue;low=Math.min(low,p[i+1]);
