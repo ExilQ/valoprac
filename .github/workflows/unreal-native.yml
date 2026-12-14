@@ -1,6 +1,8 @@
 # Manual Windows build of the Unreal native client (12.50 High/Ultra tier).
 # Runs only on a self-hosted runner that has Unreal Engine 5.7 installed and
 # labelled [self-hosted, windows, unreal]. Nothing runs on push.
+# This repository is public: register the runner only for this workflow and
+# never let it pick up pull_request jobs from forks.
 name: unreal-native
 on:
   workflow_dispatch:
@@ -23,9 +25,12 @@ jobs:
           node-version-file: .node-version
       - run: corepack enable && pnpm install --frozen-lockfile
       - shell: pwsh
-        run: ./scripts/build-unreal-windows.ps1 -Config ${{ inputs.config }}
+        run: ./scripts/build-unreal-windows.ps1 -Config ${{ inputs.config }} -Reexport
       - uses: actions/upload-artifact@v4
         with:
           name: valoprac-unreal-win64-${{ inputs.config }}
-          path: unreal/builds/Win64
+          path: |
+            unreal/builds/*.zip
+            unreal/builds/*.exe
+            unreal/builds/SHA256SUMS.txt
           retention-days: 14

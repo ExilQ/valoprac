@@ -117,3 +117,16 @@ profile export.
 - Weapons other than rifleA, rifleB and sheriff fall back to rifleA.
 - Per-surface materials (`surface` field) are exported but the client uses one
   colour-keyed material per obstacle colour.
+
+## Desktop build (December 2026)
+
+The project now has two targets. `VALOPRAC` is the installable desktop client:
+no Pixel Streaming plugin, an in-game pause menu (Esc) for map, primary weapon,
+sensitivity, FOV and graphics tier, knife on slot 3 with the browser's slash/stab
+rules, and the high-detail skinned `SK_FieldAgent` character (300k triangles,
+exported from the browser model by `scripts/export-unreal-character.mjs`).
+`VALOPRACStreaming` keeps the Pixel Streaming 2 bridge for the experimental
+`/unreal.html` path. Build steps for the installer are in
+[WINDOWS_INSTALLER.md](WINDOWS_INSTALLER.md). None of this has been compiled with
+a real engine yet; phases 2 to 5 above still apply.
+

@@ -40,7 +40,7 @@ void AValopracPawn::Fire(){
  // This shot follows pre-kick aim; the recorded residual kick applies to the next shot.
  W.recoil.kick(W.index,W.p,W.recoilRng,M.crouch,Time);S.recoilPitch=W.recoil.pitch;S.recoilYaw=W.recoil.yaw;S.horizontalDirection=W.recoil.direction;
  Analysis.recordShot(S,Brake);
- if(Target){const bool FirstOnTarget=Target->ShotsReceived==0;if(Target->Hit(Zone,S.damage,HeadOnly,AnyHit,Time)){Analysis.recordKill({Time,Time-Target->SpawnTime,S.targetId,Target->Generation,FirstOnTarget});Play(TEXT("elimination"));}}
+ if(Target){LastHitAt=Time;LastHitZone=Zone.ToString();const bool FirstOnTarget=Target->ShotsReceived==0;if(Target->Hit(Zone,S.damage,HeadOnly,AnyHit,Time)){Analysis.recordKill({Time,Time-Target->SpawnTime,S.targetId,Target->Generation,FirstOnTarget});Play(TEXT("elimination"));}}
  Play(TEXT("fire"));
 }
 void AValopracPawn::SampleTracking(){
