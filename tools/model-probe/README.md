@@ -17,7 +17,7 @@ Main query parameters:
   guardian, warden, marshal, outlaw, ares, odin). `skin` for knives.
 - `view=o` orbit view; `orbit=az,el,dist` (degrees, metres); `at=x,y,z` look-at point.
   Without `view=o` the first-person camera is used (`fov`).
-- Pose: `equip` (0 = rest, 1 = start of the draw), `reload` (0..1), `ads`, `kick`,
+- Pose: `equip` (0 = rest, 1 = start of the draw), `reload` (0..1), `ads`, `kick`, `trig` (trigger press 0..1),
   `phase` (pump/bolt action), `bolt` (operator bolt cycle, 0..1), knife `atk=slash|stab`, `ph`, `combo`, `draw`.
 - `game=1` applies the renderer's magazine rule; `hands=1` hides the gun.
 - `hide=a,b` hides gun meshes whose name starts with `a` (or whose parent group is `a`, e.g.
