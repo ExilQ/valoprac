@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.12",
   "patchLabel": "13.12",
-  "generatedAt": "2026-12-15T15:41:23.735Z",
+  "generatedAt": "2026-12-15T15:58:23.414Z",
   "tests": {
-    "application": 2525,
+    "application": 2529,
     "hosting": 46,
     "passed": true,
     "renderSchedules": [
@@ -57,36 +57,36 @@
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 125,
       "events": 125,
-      "elapsedMs": 2.7775459999999725,
+      "elapsedMs": 6.181393000000014,
       "dropped": 0,
-      "callbackP95": 0.017675999999994474,
+      "callbackP95": 0.03410100000002103,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 500,
       "events": 500,
-      "elapsedMs": 5.990409999999997,
+      "elapsedMs": 4.05962199999999,
       "dropped": 0,
-      "callbackP95": 0.008101000000010572,
+      "callbackP95": 0.006077000000004773,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 1000,
       "events": 1000,
-      "elapsedMs": 20.246838999999966,
+      "elapsedMs": 12.51413100000002,
       "dropped": 0,
-      "callbackP95": 0.00799699999998893,
+      "callbackP95": 0.007720000000006166,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 4000,
       "events": 4000,
-      "elapsedMs": 30.782178999999985,
+      "elapsedMs": 28.174786999999924,
       "dropped": 0,
-      "callbackP95": 0.004505999999992127,
+      "callbackP95": 0.004824000000041906,
       "physicalDeviceTest": false
     }
   ],
