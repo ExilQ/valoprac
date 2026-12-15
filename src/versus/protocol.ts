@@ -15,8 +15,12 @@ export const VERSUS_PROTOCOL=1;
 /** Characters of a room code: no 0/O, 1/I/L. */
 export const ROOM_ALPHABET='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE_LENGTH=6;
-/** How often a player sends its own state (Hz). */
-export const STATE_RATE=20;
+/**
+ * How often a player sends its own state (Hz). VWE 3: 40 (was 20), so the other player
+ * can be shown about 50 ms less in the past. With shots on top this stays far under the
+ * relay's 90 messages a second, and an older 20 Hz peer still works.
+ */
+export const STATE_RATE=40;
 /** Rounds needed to win a match. */
 export const VERSUS_FIRST_TO=5;
 /** Largest message the relay forwards (characters). */

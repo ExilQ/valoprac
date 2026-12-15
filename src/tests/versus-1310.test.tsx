@@ -6,10 +6,10 @@ import {DEFAULT_SETTINGS} from '../config/settings';
 import {ALL_WEAPONS} from '../config/weapons';
 import {emptyInput} from '../engine/types';
 import {setLocale,missingTranslations,clearMissingTranslations} from '../i18n/locale';
-import {VERSUS_RELAY_URL,VersusLink,versusSocketURL,type RemoteSample,type VersusFeed} from '../versus/link';
+import {INTERPOLATION_DELAY,MAX_INTERPOLATION_DELAY,MIN_INTERPOLATION_DELAY,VERSUS_RELAY_URL,VersusLink,versusSocketURL,type RemoteSample,type VersusFeed} from '../versus/link';
 import {VersusOpponent,VERSUS_HEALTH} from '../versus/opponent';
 import {
- createRoomCode,inviteURL,isRoomCode,MAX_SHOT_DAMAGE,parsePeerMessage,parseRelayMessage,roomFromHash,VERSUS_FIRST_TO,WIRE_WEAPONS,type Role,type StateMessage,
+ createRoomCode,inviteURL,isRoomCode,MAX_SHOT_DAMAGE,STATE_RATE,parsePeerMessage,parseRelayMessage,roomFromHash,VERSUS_FIRST_TO,WIRE_WEAPONS,type Role,type StateMessage,
 } from '../versus/protocol';
 import {useVersus,setVersusLinkFactory} from '../versus/store';
 import {VersusLobby} from '../ui/VersusLobby';
@@ -55,8 +55,38 @@ describe('13.10 versus link',()=>{
   link.receive('{"t":"hello","role":"host","peer":true}');
   link.receive(JSON.stringify(state({p:[0,0,0]})));now=1050;link.receive(JSON.stringify(state({p:[1,0,0],v:[20,0,0]})));
   now=1125;expect(link.sample()!.position.x).toBeCloseTo(.5);
-  now=1200;expect(link.sample()!.position.x).toBeCloseTo(1+20*.05);
+  // VWE 3: the delay starts at 100 ms and then glides toward what the connection needs.
+  now=1200;const x=link.sample()!.position.x,delay=link.interpolationDelay;
+  expect(delay).toBeLessThan(INTERPOLATION_DELAY);expect(x).toBeCloseTo(1+20*(1200-delay-1050)/1000);
   expect(link.present()).toBe(true);now=4000;expect(link.present()).toBe(false);
+ });
+ it('VWE 3: shortens the delay on a steady 40 Hz stream, without jumps',()=>{
+  let now=1000;const link=new VersusLink('ABC234',new FakeSocket(),()=>now);
+  link.receive('{"t":"hello","role":"host","peer":true}');
+  let last=link.interpolationDelay;expect(last).toBe(INTERPOLATION_DELAY);
+  for(let i=0;i<160;i++){
+   link.receive(JSON.stringify(state({p:[i*.1,0,0],v:[4,0,0]})));
+   now+=12.5;link.sample();now+=12.5;link.sample();
+   const delay=link.interpolationDelay;expect(Math.abs(delay-last)).toBeLessThanOrEqual(25*.05+1e-9);last=delay;
+  }
+  expect(1000/STATE_RATE).toBe(25);
+  expect(link.interpolationDelay).toBeCloseTo(MIN_INTERPOLATION_DELAY,5);
+  // Shown between two states: steady motion, never stuck on the newest one.
+  const x=link.sample()!.position.x;expect(x).toBeGreaterThan(15.9-.4*MIN_INTERPOLATION_DELAY/25-.11);expect(x).toBeLessThan(15.9);
+ });
+ it('VWE 3: waits longer when states arrive unevenly, within the bounds',()=>{
+  let now=1000;const link=new VersusLink('ABC234',new FakeSocket(),()=>now);
+  link.receive('{"t":"hello","role":"host","peer":true}');
+  for(let i=0;i<400;i++){link.receive(JSON.stringify(state({p:[i,0,0]})));now+=i%2?10:90;link.sample();}
+  expect(link.targetDelay()).toBeGreaterThan(100);
+  expect(link.interpolationDelay).toBeGreaterThan(100);expect(link.interpolationDelay).toBeLessThanOrEqual(MAX_INTERPOLATION_DELAY);
+ });
+ it('VWE 3: a stall does not count as timing, and an old 20 Hz peer still shows smoothly',()=>{
+  let now=1000;const link=new VersusLink('ABC234',new FakeSocket(),()=>now);
+  link.receive('{"t":"hello","role":"host","peer":true}');
+  for(let i=0;i<200;i++){link.receive(JSON.stringify(state({p:[i,0,0]})));now+=i===100?3000:50;link.sample();}
+  const target=link.targetDelay();expect(target).toBeGreaterThan(70);expect(target).toBeLessThan(80);
+  now-=25;const s=link.sample()!;expect(s.position.x).toBeGreaterThan(197);expect(s.position.x).toBeLessThan(199.6);
  });
  it('lets only the host start, and the guest follows the start message',()=>{
   const guest=new VersusLink('ABC234',new FakeSocket(),()=>0);let started='';guest.onGo=m=>{started=m.map;};
