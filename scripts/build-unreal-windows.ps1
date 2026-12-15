@@ -4,7 +4,8 @@
 #   - Unreal Engine 5.7 from the Epic Games Launcher (free account)
 #   - Visual Studio 2022 with the "Game development with C++" workload
 #   - Optional: Inno Setup 6 (makes VALOPRAC-<version>-Setup.exe; without it you still get a .zip)
-#   - Optional: Node 24 + pnpm, only with -Reexport (generated data is already committed)
+#   - Node 24 + pnpm, and `pnpm install` once (the guns are exported from the web build every time;
+#     -Reexport also re-exports data, maps and the character)
 #
 # Quick start: double-click scripts\build-unreal-windows.bat, or run
 #   powershell -ExecutionPolicy Bypass -File scripts\build-unreal-windows.ps1
