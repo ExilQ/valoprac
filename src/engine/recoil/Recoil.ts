@@ -15,6 +15,14 @@ export class Recoil {
     const yaw=(horizontal+rng.range(-profile.randomness,profile.randomness)*0.3)*scale;
     this.pitch+=pitch;this.yaw+=yaw;this.cameraPitch=this.pitch*profile.cameraScale;this.cameraYaw=this.yaw*profile.cameraScale;
   }
+  /**
+   * VWE 4.4: true when recover() would only write back the values already held, so a holstered gun
+   * at rest can skip it (and its exp call) and stay bit-for-bit the same. Signed zeros count.
+   */
+  atRest(profile:WeaponProfile){
+    return Object.is(this.pitch,0)&&Object.is(this.yaw,0)&&profile.recoilRecovery>=0
+      &&Object.is(this.cameraPitch,0*profile.cameraScale)&&Object.is(this.cameraYaw,0*profile.cameraScale);
+  }
   recover(dt:number,profile:WeaponProfile,sinceShot:number){
     if(sinceShot<profile.recoveryDelay)return;
     const factor=Math.exp(-profile.recoilRecovery*dt);this.pitch*=factor;this.yaw*=factor;
