@@ -89,6 +89,13 @@ export class HdFinishTextures {
     for(const [,s] of old){s.map.dispose();s.normal.dispose();s.rough.dispose();}
   }
   dispose(){for(const s of this.sets.values()){s.map.dispose();s.normal.dispose();s.rough.dispose();}this.sets.clear();}
+  /** Every map handed out so far. */
+  all(){return [...this.sets.values()].flatMap(s=>[s.map,s.normal,s.rough]);}
+  /** 13.0.12: resolves once every map handed out has its picture (or after `limitMs`, for a file that never comes). */
+  async loaded(limitMs=20000){
+    const end=performance.now()+limitMs,has=(t:T.Texture)=>t.version>0||((t.image as {width?:number}|undefined)?.width??0)>0;
+    while(this.all().some(t=>!has(t))&&performance.now()<end)await new Promise(resolve=>setTimeout(resolve,50));
+  }
 }
 
 /**
@@ -177,12 +184,28 @@ export class HdGunLibrary {
   /** Puts the loaded model on `view`; returns the game geometries it replaced, or null. */
   upgrade(id:string,view:WeaponVisual){
     const template=this.ready.get(id);if(!template||!this.finishes||!this.enabled)return null;
-    this.textures??=new HdFinishTextures(this.url,hdTextureSize(this.quality),this.anisotropy);
-    const textures=this.textures,finishes=this.finishes;
-    return applyHdGun(view,template,game=>{
-      let m=this.materials.get(game);if(!m){m=hdMaterial(game,textures,finishes);this.materials.set(game,m);}return m;
-    });
+    return applyHdGun(view,template,game=>this.hdMaterialFor(game));
   }
+  private hdMaterialFor(game:T.MeshStandardMaterial){
+    this.textures??=new HdFinishTextures(this.url,hdTextureSize(this.quality),this.anisotropy);
+    let m=this.materials.get(game);if(!m){m=hdMaterial(game,this.textures,this.finishes!);this.materials.set(game,m);}return m;
+  }
+  /**
+   * 13.0.12: what `upgrade` would put on each part of `view`, without changing it, so the renderer can compile the
+   * shaders and upload the maps first. A gun that arrives in the middle of play then swaps in without a stall.
+   */
+  preview(id:string,view:WeaponVisual):{mesh:T.Mesh;geometry:T.BufferGeometry;material:T.Material}[]|null{
+    const template=this.ready.get(id);if(!template||!this.finishes||!this.enabled||view.root.userData.hdGun)return null;
+    const parts=gunParts(view);if(parts.length!==template.total)return null;
+    const out:{mesh:T.Mesh;geometry:T.BufferGeometry;material:T.Material}[]=[];
+    for(const {index,mesh,replace} of parts){
+      const g=template.parts.get(index);if(!replace||!g)continue;
+      const game=mesh.material as T.MeshStandardMaterial;out.push({mesh,geometry:g,material:game.userData.gunFinish?this.hdMaterialFor(game):game});
+    }
+    return out;
+  }
+  /** The finish maps in use, once their pictures have loaded. */
+  async loadedTextures(){await this.textures?.loaded();return this.textures?.all()??[];}
   setQuality(quality:Quality){
     this.quality=quality;const size=hdTextureSize(quality);if(!size||!this.textures)return;
     this.textures.setSize(size,finish=>{for(const [game,m] of this.materials)
