@@ -8,7 +8,6 @@ import {SURFACE_QUALITY} from '../config/surfaceQuality';
 import type {GraphicsBenchmarkResult} from '../engine/rendering/graphicsBenchmark';
 import {parseStoredBenchmark} from '../engine/rendering/storedBenchmark';
 import type {GraphicsPreset,Quality,Settings} from '../engine/types';
-import {NativeClientPanel} from './NativeClientPanel';
 import {unrealLookFor} from '../config/unrealLook';
 import './graphicsQuality.css';
 
@@ -129,6 +128,5 @@ export function GraphicsQuality(){
       {toggle('ambientOcclusion','주변광 차폐','장면을 한 번 더 그립니다 · 부하 큼')}
       {toggle('premiumTheme','무기 강조색 표시')}
     </details>
-    {(current==='high'||current==='ultra')&&<NativeClientPanel compact/>}
   </section>;
 }

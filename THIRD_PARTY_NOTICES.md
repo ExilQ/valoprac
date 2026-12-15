@@ -159,12 +159,3 @@ SOFTWARE.
 
 This license covers the code and scenarios in this repository. It does not
 cover the game files described in docs/game-files.md.
-
-## Unreal Engine (desktop build only)
-
-The Windows desktop build in `unreal/` is made with Unreal Engine 5.7 under the
-Unreal Engine EULA (https://www.unrealengine.com/eula). Unreal® is a trademark
-or registered trademark of Epic Games, Inc. in the United States of America and
-elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights
-reserved. No engine source is stored in this repository; anyone who builds the
-desktop client needs their own Epic Games account and engine install.

@@ -52,7 +52,7 @@ Major patch **03.00** adds neutral angular tasks, shared input telemetry, motion
 
 # VALOPRAC 2.3 — persistent footsteps and tactical corner practice
 
-The browser trainer remains the production default. The genuine Unreal Engine 5.7 source project is in `unreal/VALOPRAC`; it has not been built or run with Unreal in this environment. See [migration documentation](docs/migration/README.md), [validation](docs/migration/VALIDATION.md) and [deployment/rollback](docs/migration/DEPLOYMENT.md). No GPU service has been purchased or activated. Release 2.2 adds the portable authoritative analytics journal, browser history/results/recoil adapter, acknowledged input admission, cancellation handling and tested worker teardown. See [protocol and limits](docs/migration/PROTOCOL.md).
+The browser trainer is the only runtime. The earlier Unreal Engine staging project, its Pixel Streaming path and the Windows desktop build were removed; this section's 2.2 notes are kept as history.
 
 Release 2.3 integrates the original separate corner-map layout and hearing/peeking concept with the existing Three.js movement, weapon and 3D hitbox engine. Persistent distance-based footsteps, stationary recovery, a distinct event-radius minimap, hearing-only bot investigation, local calibration controls/comparison and Korean patch notes are functional in the browser path. See [footstep calibration and evidence](docs/FOOTSTEP_CALIBRATION.md). These additions are not ported to the unbuilt UE staging runtime.
 
@@ -124,4 +124,4 @@ and [native verification still open](docs/0910/NATIVE_VERIFICATION.md).
 
 ## Security admission patch
 
-Normal browser training, settings, history and imported audio remain accountless and local to the browser. Optional anonymous site usage metrics now require a short-lived server-issued grant and enforce durable per-network/session and global write budgets. No runtime secret is shipped to the browser. The optional GPU runtime requires native Sites sign-in, explicit tester approval and periodic reauthorization; it remains disabled by default. See [admission configuration, limits and validation](docs/SECURITY_ADMISSION.md) and [GPU bring-up](docs/migration/DEPLOYMENT.md).
+Normal browser training, settings, history and imported audio remain accountless and local to the browser. Optional anonymous site usage metrics now require a short-lived server-issued grant and enforce durable per-network/session and global write budgets. No runtime secret is shipped to the browser. The optional GPU runtime requires native Sites sign-in, explicit tester approval and periodic reauthorization; it remains disabled by default. See [admission configuration, limits and validation](docs/SECURITY_ADMISSION.md).

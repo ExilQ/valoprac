@@ -189,18 +189,10 @@
     "primary-sidearm-knife-slots",
     "in-training-pause-menu"
   ],
-  "unreal": {
-    "engine": "5.7",
-    "sourceIncluded": true,
-    "built": false,
-    "gpuVerified": false,
-    "productionEnabled": false
-  },
   "footsteps": {
     "calibration": "provisional-v3-braking",
     "actualValorantMeasured": false,
-    "browserImplemented": true,
-    "unrealPortImplemented": false
+    "browserImplemented": true
   },
   "patchLabel": "13.09",
   "aimScience": {

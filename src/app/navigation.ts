@@ -1,5 +1,5 @@
 import type { Screen } from './store';
-export const TAB_PATHS = { training: '/', maps:'/maps.html', settings: '/settings.html', history: '/statistics.html', weapons:'/weapons.html',stream:'/unreal.html',aim:'/aim.html',tools:'/tools.html' } as const;
+export const TAB_PATHS = { training: '/', maps:'/maps.html', settings: '/settings.html', history: '/statistics.html', weapons:'/weapons.html',aim:'/aim.html',tools:'/tools.html' } as const;
 /** The results page exists only while its session is in memory (after a
  * reload it is not); without it the saved record is under statistics. */
 export function parseRoute(pathname: string, hasResult = false): { screen: Screen; activeTab: keyof typeof TAB_PATHS } {
@@ -12,7 +12,6 @@ export function parseRoute(pathname: string, hasResult = false): { screen: Scree
   if (path === '/settings') return { screen: 'menu', activeTab: 'settings' };
   if (path === '/statistics') return { screen: 'menu', activeTab: 'history' };
   if (path === '/weapons') return { screen: 'menu', activeTab: 'weapons' };
-  if (path === '/unreal') return { screen: 'menu', activeTab: 'stream' };
   return { screen: 'menu', activeTab: 'training' };
 }
 export const LOCATION_CHANGED = 'valoprac:location-change';
