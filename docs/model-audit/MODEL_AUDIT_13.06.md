@@ -944,9 +944,29 @@ hand closed at rest).
 - Fixed: nothing.
 - Test: ads-sight-picture-1306 (guard; lowering the iron sight line by 6 mm fails it on the Stinger).
 
-## Open (after M49)
+## M50 — Coplanar faces of different parts (z-fighting)
+- Checked:
+  - on all 20 guns at rest, every pair of triangles from differently coloured parts that lie in the same plane
+    (normals within 0.01 rad, planes within 0.05 mm), and the area they share, by face direction;
+  - close-up orbit renders of the largest pairs on the probe page, and the first-person view.
+- Found:
+  - the Phantom-style rifle's polymer side panels sat exactly on the receiver's sides (x = ±31.5 mm), and the
+    dark strip on each panel sat exactly on the panel's faces: 22,565 mm2 of shared plane, which renders as
+    crawling stripes across the side of the gun;
+  - the panel fastener lay inside the receiver wall, so it never showed;
+  - the other guns share at most 180 mm2 on faces the camera can see; the larger shared planes elsewhere are
+    muzzle-facing end caps (Odin, Judge, Spectre, Ares, Ghost) and parts butted end to end, which the camera
+    never sees.
+- Fixed: each layer of the rifle's side stands proud of the one under it: panel 1.8 mm out from the receiver,
+  strip and fastener 1 mm out from the panel. Close-ups show a clean panel with its strip and fastener.
+- Result: no gun shares more than 180 mm2 of a visible plane with another colour (was 22,565 mm2).
+- Test: `viewmodel-coplanar-faces-1306` (fails on the old panel placement).
+
+## Open (after M50)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
   queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).

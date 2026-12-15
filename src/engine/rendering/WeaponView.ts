@@ -110,10 +110,13 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     plate(.055,.112,.018,0,-.038,.331,rubber);
     profile([[.071,-.042],[.119,-.045],[.151,-.146],[.128,-.158],[.089,-.145],[.063,-.079]],.043,polymer);
     magazine.position.set(0,-.06,-.01);profile([[-.053,.019],[.018,.015],[.02,-.134],[.007,-.155],[-.047,-.151],[-.055,-.112]],.039,dark,magazine);plate(.044,.012,.072,0,-.15,-.017,steel,magazine);
-    for(const x of [-.030,.030]){profile([[-.158,.031],[.072,.031],[.1,.017],[.092,-.014],[-.141,-.017]],.003,polymer,root,x,.0006);
+    // M50: the side panels sat exactly on the receiver's side faces (x=±.0315) and
+    // the dark strip on the panel's faces, so both striped (z-fought) in close-up.
+    // Each layer now stands proud of the one under it: panel +1.8 mm, strip and fastener +1 mm.
+    for(const s of [-1,1]){const x=s*.030;profile([[-.158,.031],[.072,.031],[.1,.017],[.092,-.014],[-.141,-.017]],.003,polymer,root,s*.0318,.0006);
       for(let z=-.344;z<-.215;z+=.026)plate(.003,.012,.013,x,.007,z,dark);
-      plate(.003,.012,.06,x,.015,-.05,dark);
-      fastener(x,.006,.063);}
+      plate(.003,.012,.06,s*.0328,.015,-.05,dark);
+      fastener(s*.0338,.006,.063);}
     triggerGuard(.033,-.069,.003);
   }else{
     // Long automatic rifle: faceted upper, separate gas tube, slender barrel and swept magazine.
