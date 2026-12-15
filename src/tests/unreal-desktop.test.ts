@@ -35,7 +35,7 @@ describe('Unreal desktop build',()=>{
   const wo=(wv.byteOffset??0)+(w.byteOffset??0),jo=(jv.byteOffset??0)+(j.byteOffset??0);
   for(let i=0;i<w.count;i++){
    let sum=0;
-   for(let k=0;k<4;k++){sum+=bin[wo+i*4+k];expect(bin[jo+i*4+k]).toBeLessThan(joints.length);}
+   for(let k=0;k<4;k++){sum+=bin[wo+i*4+k];if(bin[jo+i*4+k]>=joints.length)throw new Error(`vertex ${i} uses joint ${bin[jo+i*4+k]}`);}
    if(sum!==255)throw new Error(`vertex ${i} weights sum to ${sum}`);
   }
  });
