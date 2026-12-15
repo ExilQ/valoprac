@@ -1,4 +1,5 @@
 import {kitShapesObstacle} from './CourseKit';
+import type {FrameProfiler} from '../profiling/FrameProfiler';
 import {ViewmodelMotion} from './viewmodelMotion';
 import {deathFall,DEATH_VISUAL_SECONDS} from './deathPose';
 import {cameraAspect,fovAspect} from '../../config/aspect';
@@ -1239,6 +1240,7 @@ export class RangeRenderer {
     if(moved||this.defenderWeaponsMoved){this.shadowDirty=true;this.defenderWeaponsMoved=false;}
   }
   render(alpha:number,elapsed:number,preview:boolean,_ads:boolean){
+    const profiler=this.profiler,prepareStart=profiler?.now()??0;
     if(this.entryMarker)this.entryMarker.visible=!this.simulation.targets[0].enabled;
     this.renderer.info.reset();const s=this.simulation,m=s.movement;
     if(preview){if(s.practiceMap==='complex'){
@@ -1381,12 +1383,24 @@ export class RangeRenderer {
       this.renderer.shadowMap.needsUpdate=true;
     }
     this.needsDraw=false;
+    const submitStart=profiler?.now()??0;
+    if(profiler){profiler.add('prepare',submitStart-prepareStart);profiler.gpuBegin();}
     if(this.composer)this.composer.render();else this.renderer.render(this.scene,this.camera);
     if(!preview&&!this.composer&&!inspection){this.renderer.autoClear=false;this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);this.renderer.autoClear=true;}
+    if(profiler){profiler.gpuEnd();profiler.add('submit',profiler.now()-submitStart);}
     if(!preview&&this.recordFrames)s.renderedTargets.capture(s.targets,this.targetMatrices,performance.now(),this.renderedTargetPositions,{tick:s.ticks,alpha});
     if(this.canvasWarmHidden){this.canvas.style.visibility=this.canvasVisibility;this.canvasWarmHidden=false;}
   }
   get calls(){return this.renderer.info.render.calls;}
+  /** VWE 1: the frame profiler that times this renderer's frames (null when no overlay is shown). */
+  profiler:FrameProfiler|null=null;
+  /** Draw statistics of the last frame for the engine overlay. */
+  frameStats(){const size=this.renderer.getDrawingBufferSize(this.statSize);
+    return {calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,width:size.x,height:size.y,pixelRatio:this.renderer.getPixelRatio()};}
+  /** The WebGL2 context, for GPU timer queries. */
+  get gl():WebGL2RenderingContext|null{const gl=this.renderer.getContext();
+    return typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext?gl:null;}
+  private readonly statSize=new THREE.Vector2();
   dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
     this.knife?.dispose();

@@ -17545,6 +17545,66 @@
       "id": "msg_e24d9e8b4497",
       "source": "돌아봄",
       "en": "Turned toward"
+    },
+    {
+      "id": "msg_fe0cd8f52f25",
+      "source": "엔진 단계별 시간 표시",
+      "en": "Show engine timing by phase"
+    },
+    {
+      "id": "msg_0bd03b56c6e0",
+      "source": "엔진 단계별 시간은 물리, 렌더 준비, 그리기 제출, GPU 시간을 나눠 보여 줍니다. GPU 시간은 브라우저가 지원할 때만 표시됩니다.",
+      "en": "Engine timing splits each frame into physics, render preparation, draw submission and GPU time. GPU time appears only where the browser supports it."
+    },
+    {
+      "id": "msg_5700df1e4a8a",
+      "source": "엔진 평균 / 상위 5% 밀리초",
+      "en": "Engine mean / top 5% ms"
+    },
+    {
+      "id": "msg_9d5b8c35b7eb",
+      "source": "물리",
+      "en": "Physics"
+    },
+    {
+      "id": "msg_9ce364fc9c6f",
+      "source": "준비",
+      "en": "Prepare"
+    },
+    {
+      "id": "msg_f1bc63f28f27",
+      "source": "제출",
+      "en": "Submit"
+    },
+    {
+      "id": "msg_669b6f73143e",
+      "source": "CPU 합계",
+      "en": "CPU total"
+    },
+    {
+      "id": "msg_e861a489b325",
+      "source": "측정 불가",
+      "en": "unavailable"
+    },
+    {
+      "id": "msg_1846b2ffd3ba",
+      "source": "그리기 호출",
+      "en": "Draw calls"
+    },
+    {
+      "id": "msg_7b94635a444b",
+      "source": "삼각형",
+      "en": "Triangles"
+    },
+    {
+      "id": "msg_180a54673a24",
+      "source": "해상도",
+      "en": "Resolution"
+    },
+    {
+      "id": "msg_93d44dec9a5d",
+      "source": "픽셀 비율",
+      "en": "Pixel ratio"
     }
   ]
 }

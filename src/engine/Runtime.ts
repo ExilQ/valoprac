@@ -5,6 +5,7 @@ import {floorImpactSurface,floorImpactSurfaceAt} from './collision/floorImpact';
 import {CombatCapture,type CombatAssessmentContext} from '../aim/CombatCapture';
 import { InputLatencyProbe } from '../benchmarks/InputLatencyProbe';
 import { RenderCadence } from './rendering/RenderCadence';
+import {FrameProfiler,type EngineProfile} from './profiling/FrameProfiler';
 import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
 import {activeVersusLink} from '../versus/active';
@@ -27,6 +28,8 @@ import {isPrimary,isSidearm,weaponForSlot} from '../config/weapons';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   /** 13.10 real-time 1:1 state. */
   versus?:import('../versus/opponent').VersusLive;
+  /** VWE 1: engine timing, present only while the engine overlay is on. */
+  engine?:EngineProfile;
   ghostStatus?:'idle'|'preparing'|'ready'|'failed';
   ghostError?:string;
   exercise?:ExerciseReport;
@@ -87,6 +90,8 @@ export class Runtime {
   private ghostStartTime=0;
   private ghostCandidate:{recording:ReplayRecording;startTick:number;endTick:number}|null=null;private ghostCandidateId=-1;
   readonly latency=new InputLatencyProbe();
+  /** VWE 1: per-frame engine timing for the overlay; off unless the player turns it on. */
+  readonly profiler=new FrameProfiler();
   /** Weapon that number key 1 returns to: the last primary the player held. */
   private primary:GunId='rifleA';private sidearm:GunId='classic';
   /** B key: the training stage opens its buy menu (pointer lock is already released). */
@@ -266,7 +271,7 @@ export class Runtime {
     if(next.practiceMap!==old.practiceMap||next.targets.length!==old.targets.length||next.targets.some((target,i)=>target.parts.length!==old.targets[i].parts.length))return false;
     this.audio.resetSession(next.time);this.unbindSimulation();this.simulation=next;this.renderer.simulation=next;next.renderedTargets.attach();
     this.finishNotified=false;this.replayState='preview';this.replayIssue=undefined;this.completedReplay=null;this.lastExerciseCue=0;this.clearMovementReview();
-    this.clock=new FixedClock();this.cadence.reset();this.previousTime=0;this.lastDraw=0;this.hudAt=0;this.sampleIndex=0;this.sampleCount=0;this.frameTimes.fill(0);this.latency.clearPending();
+    this.clock=new FixedClock();this.cadence.reset();this.previousTime=0;this.lastDraw=0;this.hudAt=0;this.sampleIndex=0;this.sampleCount=0;this.frameTimes.fill(0);this.latency.clearPending();this.profiler.reset();
     this.bindSimulation();this.renderer.clearImpacts();this.renderer.applySettings(next.settings);this.graphicsReady=this.renderer.preparationReady;
     this.audio.levels(next.settings);this.onError('');this.onLock(false);this.prepareGraphics();this.publishTelemetry();return true;
   }
@@ -317,7 +322,12 @@ export class Runtime {
       if(this.input.locked)document.exitPointerLock();
       this.onLock(false);
       this.onError('긴 화면 정지를 감지해 일시정지했습니다. 클릭하면 이어서 훈련합니다.');}
+    const profiler=this.profiler;profiler.setEnabled(!this.preview&&this.simulation.settings.engineProfiler);
+    if(profiler.enabled&&this.renderer.profiler!==profiler){this.renderer.profiler=profiler;profiler.attach(this.renderer.gl);}
+    else if(!profiler.enabled&&this.renderer.profiler)this.renderer.profiler=null;
+    const simulationStart=profiler.now();
     let alpha=1;if(this.simulation.running)alpha=this.clock.advance(elapsed,this.step);
+    profiler.add('simulation',profiler.now()-simulationStart);
     // 12.39: a still view (paused, briefing, menu preview) redraws only when
     // something changed, plus once a second; a running session keeps its cadence.
     const still=!this.simulation.running;
@@ -331,6 +341,7 @@ export class Runtime {
       if(this.movementReview&&tools){const start=this.movementVisual?.current?.startTime??this.ghostStartTime;
         this.movementReview.update(tools,this.movementVisual,this.movementGhost,this.movementGhost?sampleMovementGhost(this.movementGhost,this.simulation.time-start):null);}
       this.renderer.render(alpha,drawElapsed,this.preview,this.simulation.ads);
+      if(profiler.enabled){if(still)profiler.discardFrame();else profiler.endFrame(this.renderer.frameStats());}
       if(!this.graphicsReady){this.graphicsReady=true;
         this.publishTelemetry();}
       this.aimCapture?.frame(performance.now());
@@ -378,7 +389,7 @@ export class Runtime {
     const ready=s.weaponId==='operator'?(!s.ads||movementReady===null?null:Math.max(movementReady,w.scopeReadyAt-s.time,.225-(s.time-s.movement.landedAt),0)):movementReady;
     const last=s.shots[s.shots.length-1];
     this.movementVisual=s.settings.movementTools?.enabled?s.movementPractice.snapshot():null;
-    this.onTelemetry({ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
+    this.onTelemetry({engine:this.profiler.snapshot()??undefined,ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope?s.adsAmount:0,operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
           duel:s.duel?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
@@ -412,7 +423,7 @@ export class Runtime {
     this.publishTelemetry();}
   resetTargets(){this.simulation.resetTargets();this.publishTelemetry();}
   resetStatistics(){this.simulation.resetStatistics();this.renderer.clearImpacts();this.publishTelemetry();}
-  dispose(){this.disposed=true;
+  dispose(){this.disposed=true;this.profiler.dispose();
     if(this.idleTimer)clearTimeout(this.idleTimer);
     this.idleTimer=null;
     this.clearMovementReview();
