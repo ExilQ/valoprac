@@ -979,7 +979,25 @@ hand closed at rest).
 - Test: `character-coplanar-faces-1306` (fails on the old body; knives and third-person guns as guards). The
   plane measure moved to `src/tests/helpers/coplanar.ts`, shared with `viewmodel-coplanar-faces-1306`.
 
-## Open (after M51)
+## M52 — Face winding on the guns, knives and third-person guns
+- Checked:
+  - every non-skinned, single-sided part of the 20 first-person guns, the six knife skins and the four
+    third-person guns: each part scanned alone with a ray grid (1/50 of its size) from the six axis directions,
+    counting first hits that land on a back face (with back-face culling the renderer drops that wall);
+  - close-up orbit renders of the sheriff's frame window, the default first-person view and the sheriff in play
+    (headed Chromium), before and after.
+- Found:
+  - the sheriff's fluted cylinder wall (a hand-built strip) was wound toward its axis: every first hit on it was a
+    back face (29,288 mm2). The renderer drew the far wall from inside, so the frame window showed a hollow
+    half-pipe with the flutes as grooves, and the outer wall was missing on the left of the view in play;
+  - nothing else: the next worst parts were one or two rays through seams of merged detail meshes (at most 2 % of
+    the part), and the double-sided knife blades. The operator's hand-built receiver is wound outward.
+- Fixed: the cylinder wall's triangles turn outward; the close-ups show a solid fluted cylinder in the window and
+  the view in play shows its rounded outer wall. The Unreal mesh export is regenerated.
+- Result: no part shows more than 2 % of its seen area from inside (the cylinder showed 100 %).
+- Test: `viewmodel-winding-1306` (fails on the old cylinder); the scan is in `src/tests/helpers/winding.ts`.
+
+## Open (after M52)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

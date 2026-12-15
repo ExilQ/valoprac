@@ -74,8 +74,10 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     // Radially scalloped longitudinal cylinder wall; chambers and extractor appear on rear face.
     const vertices:number[]=[],indices:number[]=[],n=60,half=.043;
     for(const z of [-half,half])for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=.043-.0035*Math.pow(Math.max(0,Math.cos(a*6)),4);vertices.push(Math.sin(a)*r,Math.cos(a)*r,z);}
+    // M52: the angle runs clockwise seen from +z, so (i,j,n+i) faced the axis: back-face culling dropped the near
+    // wall and the frame window showed the far wall from inside (a hollow half-pipe). Wound outward now.
     for(let i=0;i<n;i++){const j=(i+1)%n;
-      indices.push(i,j,n+i,j,n+j,n+i);}
+      indices.push(i,n+i,j,j,n+i,n+j);}
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     g.setIndex(indices);
