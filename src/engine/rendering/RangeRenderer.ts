@@ -72,6 +72,7 @@ import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCa
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
 import {subscribeLocale,translateText} from '../../i18n/locale';
+const nextFrame=()=>new Promise<void>(resolve=>{if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>resolve());else setTimeout(resolve,16);});
 interface Impact {mesh:THREE.Mesh;shot:ShotEvent|null}
 export interface ShaderPreparationReport {revision:number;milliseconds:number;programs:number;method:'parallel'|'synchronous';disposed:boolean;}
 export interface ShaderPreparationStatus {stage:'idle'|'compiling'|'warming'|'gpu'|'ready'|'failed'|'disposed';
@@ -276,7 +277,7 @@ export class RangeRenderer {
         // Material compilation alone does not allocate shadow/postprocessing
         // buffers or upload all hidden viewmodels. Warm those real paths into an
         // offscreen target without submitting a frame to shooting registration.
-        this.preparationPhase='warming';this.warmRenderPaths();this.preparationPhase='gpu';
+        this.preparationPhase='warming';this.warmRenderPaths();this.firstUse(this.renderer.info.programs??[]);this.preparationPhase='gpu';
         await this.waitForWarmDraw(revision,start);
       }catch(error){if(this.mounted){this.preparationPhase='failed';throw error;}break;}
       if(this.mounted&&revision===this.materialRevision){this.preparedRevision=revision;
@@ -286,6 +287,12 @@ export class RangeRenderer {
     }
     return {...this.preparationReport,disposed:!this.mounted};
   }
+  /**
+   * 13.0.12: runs each compiled program's first use (its error check and uniform lookup), which otherwise waits for
+   * the driver on the first frame that draws it. The hidden guns are drawn only offscreen while warming, so the
+   * on-screen variants of their shaders were first used on the first switch: a stall of a few hundred ms.
+   */
+  private firstUse(programs:readonly {getUniforms?:()=>unknown}[]){for(const program of programs)program.getUniforms?.();}
   private async waitForPrograms(revision:number,start:number){
     const gl=this.renderer.getContext(),extension=gl.getExtension('KHR_parallel_shader_compile');if(!extension)return;
     while(this.mounted&&revision===this.materialRevision){
@@ -643,6 +650,17 @@ export class RangeRenderer {
     this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
     batch.setMatrixAt(slot,this.heldMatrix);
   }
+  /**
+   * 13.0.12: builds the player's primary and sidearm ahead, so preparation warms them and the first switch (number
+   * key 2 to the Classic) no longer builds a gun, compiles its shaders and loads its HD model in the middle of a fight.
+   * A gun chosen after preparation (in the shop) compiles in the background.
+   */
+  prebuildWeapons(ids:readonly WeaponId[]){
+    const fresh=[...new Set(ids)].filter(id=>id!=='knife'&&isArsenal(id)&&!this.visuals[id]);if(!fresh.length||!this.mounted)return;
+    const prepared=this.preparationReady;for(const id of fresh)this.buildArsenalVisual(id);
+    // With KHR_parallel_shader_compile the programs link while play goes on.
+    if(prepared)for(const id of fresh)this.renderer.compile(this.visuals[id].root,this.weaponCamera,this.weaponScene);
+  }
   private buildArsenalVisual(id:WeaponId){
     if(!isArsenal(id)||this.visuals[id])return;
     const visual=createArsenalView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
@@ -692,11 +710,39 @@ export class RangeRenderer {
   /** 13.12: HD models also arrive after preparation (an arsenal gun loads on its first equip); they swap in when ready. */
   private hdGuns:HdGunLibrary|null=null;
   private loadHdGun(id:string){return this.hdGuns?.load(id).then(template=>{if(template&&this.mounted)this.useHdGun(id);})??Promise.resolve();}
+  /**
+   * 13.0.12: a model that arrives in the middle of play is compiled and its maps uploaded in the background first,
+   * then swapped in with drawing going on. Before, the swap invalidated the shader preparation and the game stopped
+   * drawing (a frozen picture) until a settings change, after the first draw of a gun such as the Classic.
+   */
+  private readonly hdWarming=new Set<string>();
   private useHdGun(id:string){
-    const visual=this.visuals[id as WeaponId],old=visual&&this.hdGuns?.upgrade(id,visual);if(!old)return;
+    const visual=this.visuals[id as WeaponId];if(!visual||!this.hdGuns)return;
+    // Before or during preparation, the swap is prepared with everything else.
+    if(!this.preparationReady){this.swapHdGun(id,false);return;}
+    if(this.hdWarming.has(id))return;this.hdWarming.add(id);
+    void this.warmHdGun(id,visual).catch(error=>console.warn('HD gun warm-up failed',error))
+      .then(()=>{this.hdWarming.delete(id);if(this.mounted)this.swapHdGun(id,true);});
+  }
+  private async warmHdGun(id:string,visual:WeaponVisual){
+    const parts=this.hdGuns?.preview(id,visual);if(!parts?.length)return;
+    const textures=await this.hdGuns!.loadedTextures();if(!this.mounted)return;
+    const proxies=new THREE.Group();
+    for(const {mesh,geometry,material} of parts){const proxy=new THREE.Mesh(geometry,material);
+      proxy.castShadow=mesh.castShadow;proxy.receiveShadow=mesh.receiveShadow;proxies.add(proxy);}
+    // Programs compile in parallel (KHR_parallel_shader_compile); poll like prepare() so a disposal cannot fault.
+    const materials=this.renderer.compile(proxies,this.weaponCamera,this.weaponScene);
+    const program=(m:THREE.Material)=>(this.renderer.properties.get(m) as {currentProgram?:{isReady():boolean;getUniforms():unknown}}).currentProgram;
+    while(this.mounted&&[...materials].some(m=>!(program(m)?.isReady()??true)))await new Promise(resolve=>setTimeout(resolve,16));
+    // One program and one map per frame: each first use and each large upload costs a few milliseconds.
+    for(const m of materials){if(!this.mounted)return;const p=program(m);if(p)this.firstUse([p]);await nextFrame();}
+    for(const texture of textures){if(!this.mounted)return;this.renderer.initTexture(texture);await nextFrame();}
+  }
+  private swapHdGun(id:string,warmed:boolean){
+    const visual=this.visuals[id as WeaponId],prepared=this.preparationReady,old=visual&&this.hdGuns?.upgrade(id,visual);if(!old)return;
     for(const g of old)if(this.geometries.delete(g))g.dispose();
     if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
-    this.materialRevision++;this.invalidate();
+    this.materialRevision++;if(warmed&&prepared)this.preparedRevision=this.materialRevision;this.invalidate();
   }
   private useFormStudy(id:FormStudyId){
     const old=this.visuals[id];if(!old)return;

@@ -1,4 +1,14 @@
 {
+  "13.12": {
+    "title": "Normal-sized 1v1 opponents and smoother gun switches",
+    "description": "Fixes a 1v1 opponent that looked hugely stretched away from the map centre, a frozen picture after the first switch to a gun, and the stall on the first switch to the sidearm.",
+    "changes": [
+      "1v1 opponents keep their real size anywhere on the map. Away from the centre their hips stretched to several times their size, which showed as a long streak.",
+      "The picture no longer freezes when a detailed gun model finishes loading in the middle of play (often on the first switch to the Classic). The game kept running behind a still frame.",
+      "Your primary and sidearm are built before the round starts, so the first switch to the sidearm takes about a tenth of the time it did.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
+    ]
+  },
   "13.11": {
     "title": "Live 1v1, real-firearm guns and rebuilt courses",
     "description": "Real-time 1v1 matches and friend challenges, VALORANT-style air control, detailed guns with real finishes, recoil, flash and heat, realistic reloads and knife attacks, a rebuilt enemy body and rebuilt tactical courses.",

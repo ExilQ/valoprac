@@ -133,6 +133,7 @@ export class Runtime {
     this.bindSimulation();
     this.renderer.canvas.addEventListener('webglcontextlost',this.contextLost);
     this.renderer.canvas.addEventListener('mousemove',this.probeMouse,{passive:true});this.renderer.canvas.addEventListener('mousedown',this.probeClick,{passive:true});
+    if(!preview)this.renderer.prebuildWeapons([this.primary,this.sidearm]);
     this.prepareGraphics();this.frame=requestAnimationFrame(this.animate);
   }
   /** Bind callbacks to a fresh authority while retaining renderer resources. */
@@ -411,8 +412,8 @@ export class Runtime {
   switchWeapon(id:WeaponId){if(isPrimary(id))this.primary=id;if(isSidearm(id))this.sidearm=id;if(id!=='knife'&&!this.preview)this.audio.prefetchGun(id);
     if(id===this.simulation.weaponId){this.publishTelemetry();return;}this.input.releaseCombat();this.audio.selectWeapon(id);this.simulation.switchWeapon(id);this.renderer.refreshKnifeSkin();
       this.publishTelemetry();}
-  setPrimary(id:GunId){if(isPrimary(id)){this.primary=id;if(!this.preview)this.audio.prefetchGun(id);}}
-  setSidearm(id:GunId){if(isSidearm(id)){this.sidearm=id;if(!this.preview)this.audio.prefetchGun(id);}}
+  setPrimary(id:GunId){if(isPrimary(id)){this.primary=id;if(!this.preview){this.audio.prefetchGun(id);this.renderer.prebuildWeapons([id]);}}}
+  setSidearm(id:GunId){if(isSidearm(id)){this.sidearm=id;if(!this.preview){this.audio.prefetchGun(id);this.renderer.prebuildWeapons([id]);}}}
   get sidearmWeapon(){return this.sidearm;}
   get primaryWeapon(){return this.primary;}
   configure(settings:Settings){
