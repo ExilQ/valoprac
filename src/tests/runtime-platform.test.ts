@@ -13,6 +13,7 @@ vi.mock('../engine/rendering/RangeRenderer',async()=>{
   constructor(_host:unknown,public simulation:any,_settings:unknown){simulation.renderedTargets.attach();tracked.renderers.push(this);}
   prepare(){return Promise.resolve({revision:0,milliseconds:0,programs:1,method:'synchronous',disposed:false});}
   clearImpacts(){this.clears++;}invalidate(){this.drawRequested=true;}drawRequested=true;applySettings(){}addShot(){}addDefenderShot(){}render(){this.drawRequested=false;}dispose(){this.disposed++;}
+  prebuildWeapons(){}
  }};
 });
 vi.mock('../engine/audio/Audio',()=>({TrainingAudio:class{

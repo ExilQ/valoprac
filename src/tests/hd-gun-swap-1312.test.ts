@@ -51,7 +51,7 @@ describe('13.0.12 HD guns swap in without stopping the game',()=>{
   it('the primary and sidearm are built ahead, so the first switch builds nothing in the middle of play',()=>{
     const r=Object.create(RangeRenderer.prototype) as Record<string,any>,built:string[]=[];
     Object.assign(r,{mounted:true,materialRevision:1,preparedRevision:1,visuals:{},weaponCamera:new T.PerspectiveCamera(),weaponScene:new T.Scene(),
-      renderer:{compile:vi.fn()},buildArsenalVisual(id:string){built.push(id);this.visuals[id]={root:new T.Group()};}});
+      renderer:{compile:vi.fn()},buildArsenalVisual(id:string){built.push(id);r.visuals[id]={root:new T.Group()};}});
     r.prebuildWeapons(['classic','knife','classic']);
     expect(built).toEqual(['classic']);expect(r.renderer.compile).toHaveBeenCalledOnce();
     r.prebuildWeapons(['classic']);expect(built).toEqual(['classic']);
