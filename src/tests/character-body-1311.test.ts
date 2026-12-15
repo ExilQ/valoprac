@@ -9,7 +9,6 @@ import {poseWeaponHold} from '../engine/targets/weaponHold';
 import {characterPartSourceGeometry} from '../engine/rendering/CharacterGeometry';
 import {decodeBodyAsset,readBodyHeader,type BodyTextureFiles} from '../engine/rendering/body/bodyAsset';
 import {bakeBodyTextures,encodePng} from '../engine/rendering/body/bodyTextures';
-import {encodeBodyGlb,gltfNormalMap} from '../engine/rendering/body/bodyExport';
 import {BODY_MAPS_GLSL,patchBodyMaps} from '../engine/rendering/body/bodyMaps';
 import {BODY_DQ_GLSL,patchDualQuaternionSkinning,skinDualQuaternion} from '../engine/rendering/body/bodySkinning';
 import {BAKE,bakeBody,encodeBody,finishLooks,unwrapBody} from '../engine/rendering/body/bodyBake';
@@ -22,10 +21,9 @@ import {deathFall} from '../engine/rendering/deathPose';
  * 13.11 sculpted body: the shipped asset matches its generator, is well formed, follows the hit
  * surface (the parts bullets test) at rest and in motion, and keeps its feet on the ground.
  * `BODY_BAKE=1 pnpm exec vitest run src/tests/character-body-1311.test.ts` rebuilds the asset, its maps
- * (13.12) and the Unreal Engine copy of the close-up level.
+ * (13.12).
  */
 const ASSET='public/models/field-agent-body.bin',MODELS='public/models/';
-const UNREAL_BODY='unreal/VALOPRAC/SourceAssets/Characters/FieldAgent/FieldAgentBody.glb';
 const SOURCES=[...['sdf.ts','bodySculpt.ts','surfaceNets.ts','decimate.ts','bodyBake.ts','bodyRig.ts','meshCodec.ts','bodyAtlas.ts','bodyTextures.ts','bodyExport.ts']
   .map(f=>`src/engine/rendering/body/${f}`),'src/engine/rendering/BotAppearance.ts'];
 const sourceHash=()=>{const h=createHash('sha256');for(const f of SOURCES)h.update(readFileSync(f,'utf8').replace(/\r\n/g,'\n'));return h.digest('hex').slice(0,24);};
@@ -42,9 +40,6 @@ describe('13.11 sculpted body asset',()=>{
       writeFileSync(MODELS+files.normal,png(maps.normal));writeFileSync(MODELS+files.orm,png(maps.orm));
       writeFileSync(MODELS+files.albedo.agent,png(maps.albedo[0]));writeFileSync(MODELS+files.albedo.trainingBot,png(maps.albedo[1]));
     }
-    const close=baked[0].maps;mkdirSync(UNREAL_BODY.replace(/[^/]*$/,''),{recursive:true});
-    writeFileSync(UNREAL_BODY,encodeBodyGlb(decoded.lods[0],restBodyRig(restParts),{albedo:encodePng(close.size,close.size,close.albedo[0]),
-      normal:encodePng(close.size,close.size,gltfNormalMap(close.normal.slice())),orm:encodePng(close.size,close.size,close.orm)}));
   },3_600_000);
   it('ships the asset its generator makes (rebake with BODY_BAKE=1 after changing the sculpt or the rig)',()=>{
     expect(existsSync(ASSET)).toBe(true);
@@ -62,15 +57,6 @@ describe('13.11 sculpted body asset',()=>{
         expect(png.subarray(1,4).toString(),name).toBe('PNG');expect([view.getUint32(16),view.getUint32(20)],name).toEqual([lod.texture.size,lod.texture.size]);
         expect(png.byteLength,name).toBeLessThan(24*1024*1024);
       }}
-  });
-  it('exports the close-up level for Unreal Engine as a skinned glTF with its maps (13.12)',()=>{
-    const glb=readFileSync(UNREAL_BODY),view=new DataView(glb.buffer,glb.byteOffset);
-    expect(view.getUint32(0,true)).toBe(0x46546c67);expect(view.getUint32(8,true)).toBe(glb.byteLength);
-    const json=JSON.parse(glb.subarray(20,20+view.getUint32(12,true)).toString());
-    expect(json.skins[0].joints).toHaveLength(BODY_BONE_COUNT);expect(json.images).toHaveLength(3);
-    const {header}=readBodyHeader(gunzipSync(readFileSync(ASSET)));
-    expect(json.accessors[json.meshes[0].primitives[0].attributes.POSITION].count).toBe(header.lods[0].vertices);
-    expect(glb.byteLength).toBeLessThan(90*1024*1024);
   });
 });
 
