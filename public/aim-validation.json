@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "release": "13.0.11",
-  "patchLabel": "13.11",
+  "release": "13.0.12",
+  "patchLabel": "13.12",
   "algorithm": "aim-2.0.0",
-  "generatedAt": "2026-12-14T11:44:34.754Z",
+  "generatedAt": "2026-12-15T11:12:51.040Z",
   "tests": {
-    "application": 2532,
+    "application": 2544,
     "broker": 29,
     "hosting": 46,
     "passed": true,
@@ -41,7 +41,7 @@
           0.03477439587310676
         ],
         "heldoutMean": 0.749978651885502,
-        "meanComputeMs": 0.034049791666666586,
+        "meanComputeMs": 0.10603013541666566,
         "observationsPerRun": [
           12
         ]
@@ -55,7 +55,7 @@
           0.027123381736567365
         ],
         "heldoutMean": 0.7438748482493082,
-        "meanComputeMs": 0.030183739583333608,
+        "meanComputeMs": 0.041290927083339334,
         "observationsPerRun": [
           12
         ]
@@ -69,7 +69,7 @@
           0.021165192123412137
         ],
         "heldoutMean": 0.7442843989026081,
-        "meanComputeMs": 0.16956796874999705,
+        "meanComputeMs": 0.16836283333333313,
         "observationsPerRun": [
           12
         ]
@@ -83,7 +83,7 @@
           0.060996461247085756
         ],
         "heldoutMean": 0.7267001638019696,
-        "meanComputeMs": 0.033640187499993125,
+        "meanComputeMs": 0.04983892708333334,
         "observationsPerRun": [
           12
         ]
@@ -97,7 +97,7 @@
           0.02610606660160872
         ],
         "heldoutMean": 0.7431010058005967,
-        "meanComputeMs": 2.135464479166655,
+        "meanComputeMs": 2.8259712812500033,
         "observationsPerRun": [
           12
         ]
@@ -111,7 +111,7 @@
   "telemetry": {
     "benchmark": "aim-telemetry-cpu",
     "events": 200000,
-    "elapsedMs": 19.212563999999986,
+    "elapsedMs": 19.744572000000005,
     "bytes": 2883584,
     "columns": 22,
     "hardwareInputLatencyMeasured": false,
