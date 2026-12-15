@@ -19,6 +19,9 @@ struct FValopracMap {
 	FVector Spawn = FVector::ZeroVector;
 	float SpawnYaw = 0.f;
 	TArray<FValopracMapBox> Boxes;
+	/** Defender angles (desktop client places training targets on them). Unreal cm / yaw degrees. */
+	TArray<FVector> Angles;
+	TArray<float> AngleYaws;
 };
 
 /** Values the browser writes to valoprac-profile.json (schema 1). */
@@ -40,6 +43,10 @@ namespace ValopracNative {
 	VALOPRAC_API FValopracProfile LoadProfile();
 	/** Reads Content/Data/maps.json. Returns false (and leaves Out empty) when the id is unknown. */
 	VALOPRAC_API bool LoadMap(const FString& Id, FValopracMap& Out, FString& Error);
+	/** Desktop client: writes the profile back to Saved/valoprac-profile.json (schema 1). */
+	VALOPRAC_API bool SaveProfile(const FValopracProfile& Profile);
+	/** Desktop client: map ids and titles from Content/Data/maps.json, "range" first. */
+	VALOPRAC_API void ListMaps(TArray<FString>& Ids, TArray<FString>& Titles);
 	/** Applies the High/Ultra rendering tier and frame-rate cap. */
 	VALOPRAC_API void ApplyQuality(const FValopracProfile& Profile);
 }

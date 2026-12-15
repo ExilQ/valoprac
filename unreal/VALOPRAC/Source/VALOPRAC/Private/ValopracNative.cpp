@@ -87,6 +87,18 @@ bool ValopracNative::LoadMap(const FString& Id, FValopracMap& Out, FString& Erro
 		}
 		Out.Boxes.Add(Box);
 	}
+	const TArray<TSharedPtr<FJsonValue>>* Angles = nullptr;
+	if ((*Map)->TryGetArrayField(TEXT("angles"), Angles))
+		for (const TSharedPtr<FJsonValue>& Value : *Angles) {
+			const TSharedPtr<FJsonObject>* A = nullptr;
+			const TSharedPtr<FJsonObject>* Position = nullptr;
+			if (!Value->TryGetObject(A) || !(*A)->TryGetObjectField(TEXT("position"), Position)) continue;
+			Out.Angles.Add(ToUnreal((*Position)->GetNumberField(TEXT("x")), (*Position)->GetNumberField(TEXT("y")), (*Position)->GetNumberField(TEXT("z"))));
+			double Facing = 0.;
+			(*A)->TryGetNumberField(TEXT("facingYaw"), Facing);
+			// Browser facing f points along (sin f, cos f) in x/z, which is Unreal yaw 180 - f.
+			Out.AngleYaws.Add(180.f - FMath::RadiansToDegrees(float(Facing)));
+		}
 	// The browser floor is implicit at y = 0 and drawn as a 15 cm slab over
 	// bounds = [minX, minZ, width, depth] (RangeRenderer.ts); default 48 m square.
 	double F[4] = {-24., -24., 48., 48.};
@@ -100,6 +112,39 @@ bool ValopracNative::LoadMap(const FString& Id, FValopracMap& Out, FString& Erro
 	Floor.Color = FLinearColor(FColor(0x4a, 0x55, 0x5c));
 	Out.Boxes.Add(Floor);
 	return Out.Boxes.Num() > 1;
+}
+
+bool ValopracNative::SaveProfile(const FValopracProfile& Profile) {
+	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+	Root->SetNumberField(TEXT("schema"), 1);
+	Root->SetStringField(TEXT("map"), Profile.Map);
+	Root->SetStringField(TEXT("weapon"), Profile.Weapon);
+	Root->SetStringField(TEXT("quality"), Profile.Quality);
+	Root->SetNumberField(TEXT("sensitivity"), Profile.Sensitivity);
+	Root->SetNumberField(TEXT("adsSensitivity"), Profile.AdsSensitivity);
+	Root->SetNumberField(TEXT("fieldOfView"), Profile.FieldOfView);
+	Root->SetNumberField(TEXT("frameRateLimit"), Profile.FrameRateLimit);
+	FString Text;
+	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Text));
+	return FFileHelper::SaveStringToFile(Text, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("valoprac-profile.json")));
+}
+
+void ValopracNative::ListMaps(TArray<FString>& Ids, TArray<FString>& Titles) {
+	Ids.Reset();
+	Titles.Reset();
+	Ids.Add(TEXT("range"));
+	Titles.Add(TEXT("Range"));
+	const TSharedPtr<FJsonObject> Root = ReadJson(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/maps.json")));
+	const TSharedPtr<FJsonObject>* Maps = nullptr;
+	if (!Root.IsValid() || !Root->TryGetObjectField(TEXT("maps"), Maps)) return;
+	for (const auto& Entry : (*Maps)->Values) {
+		const TSharedPtr<FJsonObject>* Map = nullptr;
+		FString Title = Entry.Key;
+		if (Entry.Value.IsValid() && Entry.Value->TryGetObject(Map)) (*Map)->TryGetStringField(TEXT("title"), Title);
+		if (Entry.Key == TEXT("range")) { Titles[0] = Title; continue; }
+		Ids.Add(Entry.Key);
+		Titles.Add(Title);
+	}
 }
 
 void ValopracNative::ApplyQuality(const FValopracProfile& Profile) {
