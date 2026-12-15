@@ -57,7 +57,10 @@ export function bindMathMode<T extends object>(cls:{prototype:T},modeOf:(instanc
     // 12.64 fast path: inside an outer simulation call the portable functions
     // are already installed (nested calls never switched modes), so nested
     // calls and getters go straight through without a closure or a swap.
-    const wrap=<F extends (...a:unknown[])=>unknown>(f:F)=>function(this:T,...args:unknown[]){
+    // VWE 4.3: `arguments` passed straight to apply is not built as an object by V8; the old rest
+    // parameter made an array on every wrapped call (about 1.2 KB per tick in the free mode).
+    const wrap=<F extends (...a:unknown[])=>unknown>(f:F)=>function(this:T){
+      const args=arguments as unknown as unknown[];
       if(depth>0)return f.apply(this,args);
       const mode=modeOf(this);if(mode==='native')return f.apply(this,args);
       enterPortableMath(mode==='chromium');

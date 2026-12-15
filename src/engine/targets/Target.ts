@@ -2,7 +2,7 @@ import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
 import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
   type CharacterGeometryVersion} from './characterProfile';
-import {AIR_TUCK,FOOTWORK,airLegs,gaitAdvance,gaitPose,travelTwist} from './gait';
+import {AIR_TUCK,FOOTWORK,airLegs,emptyGaitPose,gaitAdvance,gaitPose,travelTwist} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
 import type { Behavior, HitZone } from '../types';
@@ -29,6 +29,9 @@ export const BODY_TURN_RATE=12;
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const smooth01=(x:number)=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t);};
 
+// VWE 4.3: every bot's pose and footwork are written into these and read straight away (outside the
+// replay checksum, which walks a target's own fields), instead of a new object per bot per tick.
+const POSE=emptyGaitPose(),FOOTWORK_RESULT={twist:0,march:0,stepped:0,spin:0};
 export class Target {
   root=new Object3D();parts:HitPart[]=[];head!:HitPart;previous=new Vector3();anchor=new Vector3();
   upper=new Object3D();leftHip=new Object3D();rightHip=new Object3D();leftKnee=new Object3D();rightKnee=new Object3D();
@@ -169,8 +172,11 @@ export class Target {
    * and they are outside the replay checksum.
    */
   updatePose(time:number,finalize=true){
-    this.root.position.copy(this.position);this.root.scale.setScalar(this.scale);this.root.rotation.y=0;
-    if(usesDirectionalGait(this.characterGeometry)){this.directionalPose(time,finalize);return;}
+    this.root.position.copy(this.position);this.root.scale.setScalar(this.scale);
+    // VWE 4.3: a body that faces somewhere sets its own turn below; each Euler write rebuilds the quaternion.
+    const directional=usesDirectionalGait(this.characterGeometry);
+    if(!directional||!usesBodyFacing(this.characterGeometry))this.root.rotation.y=0;
+    if(directional){this.directionalPose(time,finalize);return;}
     const stride=Math.sin(time*9+this.phase)*Math.min(0.32,Math.hypot(this.velocity.x,this.velocity.z)*0.13);
     this.upper.position.y=-0.43*this.crouch+Math.abs(stride)*0.025;this.upper.rotation.z=stride*0.04;
     this.leftHip.position.y=this.rightHip.position.y= (usesTailoredRig(this.characterGeometry) ? .79 : .63)-0.2*this.crouch;
@@ -191,19 +197,22 @@ export class Target {
     }
     const stance=usesCrouchStance(this.characterGeometry);let speed=Math.hypot(vx,vz),twist=0,march=0;
     let spin=0;
-    if(stance){let stepped=0;({twist,march,stepped,spin}=this.footwork(vx,vz,speed,dt));
+    if(stance){const f=this.footwork(vx,vz,speed,dt),stepped=f.stepped;twist=f.twist;march=f.march;spin=f.spin;
       // The step cycle runs in the hips' frame; turning on the spot steps too (a cycle per 2 turnStep).
       const lateral=speed>1e-6?Math.abs((vx*Math.cos(twist)-vz*Math.sin(twist))/speed):0;
       this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,lateral,true,this.crouch)+Math.abs(stepped)/FOOTWORK.turnStep*Math.PI)%(2*Math.PI);}
     else{speed=Math.hypot(vx,vz);this.gaitPhase=(this.gaitPhase+gaitAdvance(speed,dt,speed>1e-6?Math.abs(vx)/speed:0))%(2*Math.PI);}
-    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch,stance,march,twist,spin);
+    const g=gaitPose(this.gaitPhase,vx,vz,this.crouch,stance,march,twist,spin,POSE);
     if(usesBodyFacing(this.characterGeometry))this.root.rotation.y=this.bodyYaw;
     this.upper.position.y=g.upperY;this.upper.rotation.set(g.upperX,0,g.upperZ);
     // field-agent-9: the stance already lowers the hips by the crouch and sits them back, and the
     // hips turn `twist` from the shoulders about the body's centre.
     if(stance){this.upper.position.z=g.upperShift;const c=Math.cos(twist),s=Math.sin(twist);
-      for(const hip of [this.leftHip,this.rightHip]){const x=hip===this.leftHip?-FOOTWORK.hipX:FOOTWORK.hipX;
-        hip.position.set(x*c+g.hipShift*s,.79-g.hipDrop,-x*s+g.hipShift*c);hip.rotation.order='YZX';}
+      const x=FOOTWORK.hipX;
+      this.leftHip.position.set(-x*c+g.hipShift*s,.79-g.hipDrop,x*s+g.hipShift*c);
+      this.rightHip.position.set(x*c+g.hipShift*s,.79-g.hipDrop,-x*s+g.hipShift*c);
+      // Setting the order rebuilds the quaternion even when it does not change; the set() below rebuilds it anyway.
+      if(this.leftHip.rotation.order!=='YZX')this.leftHip.rotation.order='YZX';if(this.rightHip.rotation.order!=='YZX')this.rightHip.rotation.order='YZX';
       this.leftHip.rotation.set(g.leftHipX,twist,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,twist,g.rightHipZ);}
     else{this.leftHip.position.y=this.rightHip.position.y=.79-.2*this.crouch-g.hipDrop;
       this.leftHip.rotation.set(g.leftHipX,0,g.leftHipZ);this.rightHip.rotation.set(g.rightHipX,0,g.rightHipZ);}
@@ -252,7 +261,7 @@ export class Target {
       const take=Math.sign(left)===Math.sign(-drag)?Math.sign(left)*Math.min(Math.abs(left),Math.abs(drag)):0;
       this.legLeft=left-take;stepped-=drag;if(Math.abs(this.legLeft)<1e-9){this.legTurning=false;this.legLeft=0;}}
     const march=smooth01(this.legMarch);if(march===0&&!this.legTurning)this.legSpin=0;
-    return {twist:rel,march,stepped,spin:(this.legSpin??0)*(this.legTurning?1:march)};
+    const out=FOOTWORK_RESULT;out.twist=rel;out.march=march;out.stepped=stepped;out.spin=(this.legSpin??0)*(this.legTurning?1:march);return out;
   }
   headPosition(out:Vector3){return out.setFromMatrixPosition(this.head.node.matrixWorld);}
   intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{

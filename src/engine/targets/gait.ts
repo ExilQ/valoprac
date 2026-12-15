@@ -79,6 +79,9 @@ export interface GaitPose {
   hipShift:number;upperShift:number;
 }
 
+/** VWE 4.3: a pose to write into, so a caller that poses every tick keeps one instead of getting a new object each time. */
+export const emptyGaitPose=():GaitPose=>({leftHipX:0,rightHipX:0,leftHipZ:0,rightHipZ:0,leftKnee:0,rightKnee:0,hipDrop:0,upperY:0,upperX:0,upperZ:0,
+  leftArm:0,rightArm:0,hipShift:0,upperShift:0});
 const clamp=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x));
 const smooth=(x:number)=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
 /** How far into the crouch stance the body is: the linear crouch amount eased in and out,
@@ -138,8 +141,9 @@ function leg(into:Angles,p:number,stride:number,height:number,ux:number,uz:numbe
  */
 /** How far below the hip a leg at these angles puts the sole (m). */
 const legReach=(l:Angles)=>GAIT.thigh*Math.cos(Math.hypot(l.x,l.z))+GAIT.shin*Math.cos(Math.hypot(l.x+l.knee,l.z));
-export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=false,march=0,twist=0,spin=0):GaitPose{
-  if(stance)return stancePose(phase,vx,vz,crouch,march,twist,spin);
+/** `into` (VWE 4.3) receives the pose and is returned; without it a new pose is made. */
+export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=false,march=0,twist=0,spin=0,into?:GaitPose):GaitPose{
+  if(stance)return stancePose(phase,vx,vz,crouch,march,twist,spin,into??emptyGaitPose());
   const speed=Math.hypot(vx,vz),amount=Math.min(1,speed/GAIT.runSpeed);
   // Below ~0.6 m/s the legs ease back to standing so a settling bot does not stay mid-stride.
   const settle=smooth(speed/.6),ux=speed>1e-6?vx/speed:0,uz=speed>1e-6?vz/speed:0;
@@ -150,16 +154,15 @@ export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=f
   // The pelvis sits so the lower foot touches the ground (the planted foot,
   // whose knee solve already targets `height`), so it never pops.
   const drop=Math.min(sink+GAIT.maxExtraDrop*settle,Math.max(0,LEG-Math.max(legReach(left),legReach(right))));
-  const swing=(left.x-right.x)/2;
-  return {
-    leftHipX:left.x-.7*crouch,rightHipX:right.x-.7*crouch,leftHipZ:left.z,rightHipZ:right.z,
-    leftKnee:left.knee+1.25*crouch,rightKnee:right.knee+1.25*crouch,
-    hipDrop:drop,upperY:-.43*crouch-drop,
-    upperX:GAIT.lean*amount*settle*uz,upperZ:-GAIT.roll*amount*settle*ux,
-    // Arms swing against the legs along the direction of travel (not when side-stepping).
-    leftArm:-swing*GAIT.arm*Math.abs(uz),rightArm:swing*GAIT.arm*Math.abs(uz),
-    hipShift:0,upperShift:0,
-  };
+  const swing=(left.x-right.x)/2,r=into??emptyGaitPose();
+  r.leftHipX=left.x-.7*crouch;r.rightHipX=right.x-.7*crouch;r.leftHipZ=left.z;r.rightHipZ=right.z;
+  r.leftKnee=left.knee+1.25*crouch;r.rightKnee=right.knee+1.25*crouch;
+  r.hipDrop=drop;r.upperY=-.43*crouch-drop;
+  r.upperX=GAIT.lean*amount*settle*uz;r.upperZ=-GAIT.roll*amount*settle*ux;
+  // Arms swing against the legs along the direction of travel (not when side-stepping).
+  r.leftArm=-swing*GAIT.arm*Math.abs(uz);r.rightArm=swing*GAIT.arm*Math.abs(uz);
+  r.hipShift=0;r.upperShift=0;
+  return r;
 }
 
 /**
@@ -190,7 +193,7 @@ export function airLegs(hipY:number){
  * `march` (0-1) steps on the spot while the hips turn round toward `spin` (-1 to 1): a planted foot then
  * stays put as the hips turn over it.
  */
-function stancePose(phase:number,vx:number,vz:number,crouch:number,march:number,twist:number,spin:number):GaitPose{
+function stancePose(phase:number,vx:number,vz:number,crouch:number,march:number,twist:number,spin:number,r:GaitPose):GaitPose{
   const S=CROUCH_STANCE,F=FOOTWORK,c=crouchStance(crouch),speed=Math.hypot(vx,vz),amount=Math.min(1,speed/GAIT.runSpeed);
   const settle=smooth(speed/.6),bx=speed>1e-6?vx/speed:0,bz=speed>1e-6?vz/speed:0,tc=Math.cos(twist),ts=Math.sin(twist);
   const ux=bx*tc-bz*ts,uz=bx*ts+bz*tc,side=Math.abs(ux);
@@ -209,13 +212,12 @@ function stancePose(phase:number,vx:number,vz:number,crouch:number,march:number,
   const left=footworkLeg(LEFT,p,stride,height,ux,uz,lift,ahead+stagger,-wide-part,duty,reach,turn,-FOOTWORK.hipX);
   const right=footworkLeg(RIGHT,(p+.5)%1,stride,height,ux,uz,lift,ahead-stagger,wide+part,duty,reach,turn,FOOTWORK.hipX);
   const swing=(left.x-right.x)/2,lean=S.lean*c;
-  return {
-    leftHipX:left.x,rightHipX:right.x,leftHipZ:left.z,rightHipZ:right.z,leftKnee:left.knee,rightKnee:right.knee,
-    hipDrop:drop,
-    // The torso pivots about the hip line, not the ground, so leaning does not throw the head forward.
-    upperY:-drop+S.pivot*(1-Math.cos(lean)),upperShift:-ahead-S.pivot*Math.sin(lean),hipShift:-ahead,
-    upperX:GAIT.lean*amount*settle*bz+lean,upperZ:-GAIT.roll*amount*settle*bx,
-    // The arms hang from the shoulders rather than tilting with the torso.
-    leftArm:-swing*GAIT.arm*Math.abs(bz)+S.arms*lean,rightArm:swing*GAIT.arm*Math.abs(bz)+S.arms*lean,
-  };
+  r.leftHipX=left.x;r.rightHipX=right.x;r.leftHipZ=left.z;r.rightHipZ=right.z;r.leftKnee=left.knee;r.rightKnee=right.knee;
+  r.hipDrop=drop;
+  // The torso pivots about the hip line, not the ground, so leaning does not throw the head forward.
+  r.upperY=-drop+S.pivot*(1-Math.cos(lean));r.upperShift=-ahead-S.pivot*Math.sin(lean);r.hipShift=-ahead;
+  r.upperX=GAIT.lean*amount*settle*bz+lean;r.upperZ=-GAIT.roll*amount*settle*bx;
+  // The arms hang from the shoulders rather than tilting with the torso.
+  r.leftArm=-swing*GAIT.arm*Math.abs(bz)+S.arms*lean;r.rightArm=swing*GAIT.arm*Math.abs(bz)+S.arms*lean;
+  return r;
 }
