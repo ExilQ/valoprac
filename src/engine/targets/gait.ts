@@ -97,12 +97,16 @@ export function gaitAdvance(speed:number,dt:number,lateral=0,footwork=false,crou
 }
 
 interface Angles {x:number;z:number;knee:number}
+// VWE 3: leg solves write into these module scratch objects instead of returning new ones (about 5 KB
+// of garbage per tick with four bots). Each solve reads its inputs before the next one writes.
+const angles=():Angles=>({x:0,z:0,knee:0});
+const PLANT_FROM=angles(),PLANT_TO=angles(),LEFT=angles(),RIGHT=angles(),AIR_LEAD=angles(),AIR_TRAIL=angles();
 /**
  * Hip and knee angles that put the sole at `along` metres along the travel
  * direction (ux, uz) and `height` below the hip. Negative hip X swings a leg
  * toward +Z, positive hip Z toward +X; the knee only folds forward (+Z).
  */
-function plant(along:number,height:number,ux:number,uz:number,ahead=0,out=0,reach:number=GAIT.sideReach,exact=false):Angles{
+function plant(into:Angles,along:number,height:number,ux:number,uz:number,ahead=0,out=0,reach:number=GAIT.sideReach,exact=false):Angles{
   // Sideways the feet stay on their own side of the body (VALORANT's A/D
   // shuffle never crosses the legs), so lateral reach is capped and a
   // side-stepping foot may glide a little instead. `ahead` and `out` move the
@@ -114,16 +118,17 @@ function plant(along:number,height:number,ux:number,uz:number,ahead=0,out=0,reac
   const h=height/Math.cos(z),d=Math.min(LEG-1e-6,Math.hypot(sagittal,h));
   const knee=Math.PI-Math.acos(clamp((square(GAIT.thigh)+square(GAIT.shin)-d*d)/(2*GAIT.thigh*GAIT.shin),-1,1));
   const offset=Math.acos(clamp((square(GAIT.thigh)+d*d-square(GAIT.shin))/(2*GAIT.thigh*d),-1,1));
-  return {x:-(Math.atan2(sagittal,h)+offset),z,knee};
+  into.x=-(Math.atan2(sagittal,h)+offset);into.z=z;into.knee=knee;return into;
 }
 
 /** One leg at cycle fraction `p`: planted for the first `duty` of the cycle (half, or less
  * when running), swinging for the rest. */
-function leg(p:number,stride:number,height:number,ux:number,uz:number,amount:number,ahead=0,out=0,duty=.5,reach:number=GAIT.sideReach):Angles{
-  if(p<duty)return plant(stride/2-stride*p/duty,height,ux,uz,ahead,out,reach);
+function leg(into:Angles,p:number,stride:number,height:number,ux:number,uz:number,amount:number,ahead=0,out=0,duty=.5,reach:number=GAIT.sideReach):Angles{
+  if(p<duty)return plant(into,stride/2-stride*p/duty,height,ux,uz,ahead,out,reach);
   const u=(p-duty)/(1-duty),ease=(1-Math.cos(Math.PI*u))/2,arc=Math.sin(Math.PI*u);
-  const from=plant(-stride/2,height,ux,uz,ahead,out,reach),to=plant(stride/2,height,ux,uz,ahead,out,reach);
-  return {x:from.x+(to.x-from.x)*ease-GAIT.thighLift*arc*amount,z:from.z+(to.z-from.z)*ease,knee:from.knee+(to.knee-from.knee)*ease+GAIT.kneeLift*arc*amount};
+  const from=plant(PLANT_FROM,-stride/2,height,ux,uz,ahead,out,reach),to=plant(PLANT_TO,stride/2,height,ux,uz,ahead,out,reach);
+  into.x=from.x+(to.x-from.x)*ease-GAIT.thighLift*arc*amount;into.z=from.z+(to.z-from.z)*ease;
+  into.knee=from.knee+(to.knee-from.knee)*ease+GAIT.kneeLift*arc*amount;return into;
 }
 
 /**
@@ -131,6 +136,8 @@ function leg(p:number,stride:number,height:number,ux:number,uz:number,amount:num
  * and the planted foot still lands on the ground, standing or crouch-walking.
  * Without it (up to field-agent-8) fixed hip and knee angles are added on top.
  */
+/** How far below the hip a leg at these angles puts the sole (m). */
+const legReach=(l:Angles)=>GAIT.thigh*Math.cos(Math.hypot(l.x,l.z))+GAIT.shin*Math.cos(Math.hypot(l.x+l.knee,l.z));
 export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=false,march=0,twist=0,spin=0):GaitPose{
   if(stance)return stancePose(phase,vx,vz,crouch,march,twist,spin);
   const speed=Math.hypot(vx,vz),amount=Math.min(1,speed/GAIT.runSpeed);
@@ -139,11 +146,10 @@ export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=f
   const stride=gaitCycle(speed,Math.abs(ux))/2*settle;
   const sink=(GAIT.walkSink+(GAIT.runSink-GAIT.walkSink)*amount)*settle,height=LEG-sink;
   const p=((phase/(2*Math.PI))%1+1)%1;
-  const left=leg(p,stride,height,ux,uz,settle),right=leg((p+.5)%1,stride,height,ux,uz,settle);
+  const left=leg(LEFT,p,stride,height,ux,uz,settle),right=leg(RIGHT,(p+.5)%1,stride,height,ux,uz,settle);
   // The pelvis sits so the lower foot touches the ground (the planted foot,
   // whose knee solve already targets `height`), so it never pops.
-  const reach=(l:Angles)=>GAIT.thigh*Math.cos(Math.hypot(l.x,l.z))+GAIT.shin*Math.cos(Math.hypot(l.x+l.knee,l.z));
-  const drop=Math.min(sink+GAIT.maxExtraDrop*settle,Math.max(0,LEG-Math.max(reach(left),reach(right))));
+  const drop=Math.min(sink+GAIT.maxExtraDrop*settle,Math.max(0,LEG-Math.max(legReach(left),legReach(right))));
   const swing=(left.x-right.x)/2;
   return {
     leftHipX:left.x-.7*crouch,rightHipX:right.x-.7*crouch,leftHipZ:left.z,rightHipZ:right.z,
@@ -160,13 +166,13 @@ export function gaitPose(phase:number,vx:number,vz:number,crouch:number,stance=f
  * One field-agent-9 leg at cycle fraction `p`: planted for `duty`, then the foot travels to its next
  * landing along a lifted arc, solved for position (so it never dips into the floor).
  */
-function footworkLeg(p:number,stride:number,height:number,ux:number,uz:number,lift:number,ahead:number,out:number,duty:number,reach:number,
+function footworkLeg(into:Angles,p:number,stride:number,height:number,ux:number,uz:number,lift:number,ahead:number,out:number,duty:number,reach:number,
   turn:number,hipX:number):Angles{
   const planted=p<duty,u=planted?0:(p-duty)/(1-duty),k=planted?.5-p/duty:(1-Math.cos(Math.PI*u))/2-.5,arc=Math.sin(Math.PI*u);
   // `turn`: how far the hips turn round on the spot while a foot is down (rad). A planted foot stays
   // where it is in the world, so it swings round the body's centre the other way.
   const a=turn*k,x=hipX+out,ca=Math.cos(a),sa=Math.sin(a);
-  return plant(stride*k,height-lift*arc,ux,uz,ahead-x*sa,x*ca-hipX,reach,true);
+  return plant(into,stride*k,height-lift*arc,ux,uz,ahead-x*sa,x*ca-hipX,reach,true);
 }
 /**
  * field-agent-9 legs in the air (a jump or a drop): the leading foot tucks up and ahead and the
@@ -175,8 +181,8 @@ function footworkLeg(p:number,stride:number,height:number,ux:number,uz:number,li
  */
 export const AIR_TUCK={lead:{ahead:.16,lift:.3},trail:{ahead:-.06,lift:.17},rate:12,settle:9};
 export function airLegs(hipY:number){
-  const lead=plant(0,Math.max(.2,hipY-AIR_TUCK.lead.lift),0,1,AIR_TUCK.lead.ahead,0,GAIT.sideReach,true);
-  const trail=plant(0,Math.max(.2,hipY-AIR_TUCK.trail.lift),0,1,AIR_TUCK.trail.ahead,0,GAIT.sideReach,true);
+  const lead=plant(AIR_LEAD,0,Math.max(.2,hipY-AIR_TUCK.lead.lift),0,1,AIR_TUCK.lead.ahead,0,GAIT.sideReach,true);
+  const trail=plant(AIR_TRAIL,0,Math.max(.2,hipY-AIR_TUCK.trail.lift),0,1,AIR_TUCK.trail.ahead,0,GAIT.sideReach,true);
   return {leftHipX:lead.x,leftHipZ:lead.z,leftKnee:lead.knee,rightHipX:trail.x,rightHipZ:trail.z,rightKnee:trail.knee};
 }
 /**
@@ -200,8 +206,8 @@ function stancePose(phase:number,vx:number,vz:number,crouch:number,march:number,
   // Feet clear the floor less side-stepping and crouched; stepping round on the spot lifts them a little.
   const lift=F.clearance*Math.max(settle*(.45+.55*amount)*(1-F.shuffleLift*side),.5*march)*(1-S.lift*c);
   const turn=spin*2*FOOTWORK.turnStep*duty;
-  const left=footworkLeg(p,stride,height,ux,uz,lift,ahead+stagger,-wide-part,duty,reach,turn,-FOOTWORK.hipX);
-  const right=footworkLeg((p+.5)%1,stride,height,ux,uz,lift,ahead-stagger,wide+part,duty,reach,turn,FOOTWORK.hipX);
+  const left=footworkLeg(LEFT,p,stride,height,ux,uz,lift,ahead+stagger,-wide-part,duty,reach,turn,-FOOTWORK.hipX);
+  const right=footworkLeg(RIGHT,(p+.5)%1,stride,height,ux,uz,lift,ahead-stagger,wide+part,duty,reach,turn,FOOTWORK.hipX);
   const swing=(left.x-right.x)/2,lean=S.lean*c;
   return {
     leftHipX:left.x,rightHipX:right.x,leftHipZ:left.z,rightHipZ:right.z,leftKnee:left.knee,rightKnee:right.knee,

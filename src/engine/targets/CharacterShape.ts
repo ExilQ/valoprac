@@ -11,9 +11,12 @@ const a=new Vector3(),b=new Vector3(),c=new Vector3(),candidate=new Vector3(),bo
 /** Static normalized-space hierarchy shared by every bot instance. Only posed
  * part matrices vary at runtime; no triangle geometry is copied per shot. */
 export function characterPartShape(index:number,version:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY):CharacterShape {
+ // VWE 3: the cached path is its own small function. The build below captures variables in a
+ // closure, and V8 allocated that closure's context on every call, cached or not.
+ return SHAPES.get(version)?.[index]??buildCharacterPartShape(index,version);
+}
+function buildCharacterPartShape(index:number,version:CharacterGeometryVersion):CharacterShape {
  const shapes=SHAPES.get(version)??[];
- const cached=shapes[index];
- if(cached)return cached;
  const geometry=characterPartSourceGeometry(index,version),position=geometry.getAttribute('position'),indices=geometry.index;
  const count=(indices?.count??position.count)/3;
  const regions=geometry.userData.hitRegions as CharacterHitRegion[],triangleZones:HitZone[]=[],bounds:Box3[]=[],centers:Vector3[]=[];
@@ -44,17 +47,20 @@ const result:{zone:HitZone;distance:number;triangle:number}={zone:'miss',distanc
  * including the authored head outline, gloves, neckline and clothing details. */
 export function intersectCharacterPart(ray:Ray,index:number,out:Vector3,version:CharacterGeometryVersion=FIELD_CHARACTER_GEOMETRY){
  const shape=characterPartShape(index,version),position=shape.geometry.getAttribute('position'),indices=shape.geometry.index;let nearest=Infinity,triangle=-1;
- stack.length=0;stack.push(shape.tree);
- while(stack.length){
-  const node=stack.pop()!;if(!ray.intersectBox(node.bounds,boxHit))continue;
-  if(node.triangles){for(const t of node.triangles){
-   const i=t*3;
+ // VWE 3: an index stack and an index loop; `length=0` dropped the stack's storage, so every
+ // push grew it again (about 1 KB of garbage per part cast, hundreds of casts per shot).
+ let top=0;stack[top++]=shape.tree;
+ while(top>0){
+  const node=stack[--top];if(!ray.intersectBox(node.bounds,boxHit))continue;
+  const triangles=node.triangles;
+  if(triangles){for(let k=0;k<triangles.length;k++){
+   const t=triangles[k],i=t*3;
    a.fromBufferAttribute(position,indices?indices.getX(i):i);
    b.fromBufferAttribute(position,indices?indices.getX(i+1):i+1);
    c.fromBufferAttribute(position,indices?indices.getX(i+2):i+2);
    if(!ray.intersectTriangle(a,b,c,true,candidate))continue;const d=ray.origin.distanceToSquared(candidate);
    if(d<nearest){nearest=d;triangle=t;out.copy(candidate);}
-  }}else{stack.push(node.left!,node.right!);}
+  }}else{stack[top++]=node.left!;stack[top++]=node.right!;}
  }
  if(triangle<0)return null;
  result.zone=shape.triangleZones[triangle];result.distance=Math.sqrt(nearest);result.triangle=triangle;return result;

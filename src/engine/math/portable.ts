@@ -341,14 +341,16 @@ export function pow(x:number,y:number){
   z=(j>>20)<=0?scalbn(z,n):withHigh(z,j);
   return s*z;
 }
-/** V8's algorithm (scale by the largest magnitude, Kahan-summed squares, √·max): pure arithmetic, so the same everywhere. */
-export function hypot(...values:number[]){
-  let max=0,nan=false;
-  for(const v of values){const a=Math.abs(v);if(a===Infinity)return Infinity;if(Number.isNaN(a))nan=true;else if(a>max)max=a;}
+/** V8's algorithm (scale by the largest magnitude, Kahan-summed squares, √·max): pure arithmetic, so the same everywhere.
+ * VWE 3: reads `arguments` by index instead of a rest array, so a call no longer allocates one (about 48 bytes each). */
+export function hypot(...values:number[]):number;
+export function hypot():number{
+  const count=arguments.length;let max=0,nan=false;
+  for(let i=0;i<count;i++){const a=Math.abs(arguments[i]);if(a===Infinity)return Infinity;if(Number.isNaN(a))nan=true;else if(a>max)max=a;}
   if(nan)return NaN;
   if(max===0)return 0;
   let sum=0,compensation=0;
-  for(const v of values){const n=Math.abs(v)/max,summand=n*n-compensation,preliminary=sum+summand;compensation=(preliminary-sum)-summand;sum=preliminary;}
+  for(let i=0;i<count;i++){const n=Math.abs(arguments[i])/max,summand=n*n-compensation,preliminary=sum+summand;compensation=(preliminary-sum)-summand;sum=preliminary;}
   return Math.sqrt(sum)*max;
 }
 
