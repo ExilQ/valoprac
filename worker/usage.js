@@ -3,7 +3,7 @@ import {admissionReply,validAdmissionRequest} from './admission.js';
 const publicOrigin='https://valoprac.trade';
 const knownPages = new Set([
   '/', '/training', '/maps', '/weapons', '/aim', '/statistics', '/settings',
-  '/tools', '/results', '/unreal', '/guide', '/valorant-aim-trainer',
+  '/tools', '/results', '/guide', '/valorant-aim-trainer',
   '/aim-methodology', '/footsteps', '/tactical-guide'
 ]);
 const channels = new Set(['google', 'bing', 'naver', 'daum', 'other-search', 'chatgpt', 'youtube', 'discord', 'social', 'external', 'unknown']);

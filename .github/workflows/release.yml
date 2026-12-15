@@ -6,8 +6,8 @@ name: Publish VALOPRAC release
 # and valoprac.trade always describe the same version. The tag
 # vMAJOR.NN is created on the last commit whose package.json says MAJOR.0.N
 # (v13.01 -> 13.0.1; a leading zero in NN is dropped) and that
-# contains the notes; that exact commit is validated, its browser + Unreal
-# staging source archive is packaged, and the release is published.
+# contains the notes; that exact commit is validated, its source archive is
+# packaged, and the release is published.
 #
 # Requires the repository secret RELEASE_TOKEN: a fine-grained token for this
 # repository only, with Contents and Workflows read/write. GitHub refuses to
@@ -107,18 +107,17 @@ jobs:
         run: pnpm test
       - name: Typecheck
         run: pnpm typecheck
-      - name: Broker and hosting tests
-        run: pnpm test:broker && pnpm test:hosting
+      - name: Hosting tests
+        run: pnpm test:hosting
       # The full `pnpm build` chain also runs verify-build, verify-modern-web
       # and verify-search, which read QA comparison images and
       # deployment/search-discovery.json that are not tracked in Git. Run the
       # build stages that only need tracked sources.
-      - name: Build browser bundle and package source
+      - name: Build browser bundle
         run: |
           set -euo pipefail
           node scripts/sync-interface-tokens.mjs
           node scripts/validate-release.mjs
-          node scripts/package-unreal.mjs
           pnpm exec vite build
           node --test scripts/interface-palette.test.mjs
           node scripts/verify-interface-palette.mjs
@@ -127,18 +126,18 @@ jobs:
         id: asset
         run: |
           set -euo pipefail
-          asset="valoprac-${TAG}-unreal-source.zip"
-          cp public/downloads/valoprac-unreal-source.zip "$asset"
+          asset="valoprac-${TAG}-source.zip"
+          git archive --format=zip --prefix="valoprac-${TAG}/" -o "$asset" "$TARGET"
           sha=$(sha256sum "$asset" | cut -d' ' -f1)
           tail -n +2 "docs/releases/$TAG.md" > release-notes.md
           {
             echo
             echo "## Download"
             echo
-            echo "- \`$asset\` · Browser and Unreal Engine 5.7 staging source for this version"
+            echo "- \`$asset\` · Source for this version"
             echo "- SHA-256 \`$sha\`"
             echo
-            echo "Verified automatically at commit \`${TARGET::7}\`: tests, type check, broker and hosting tests, and the bundle build."
+            echo "Verified automatically at commit \`${TARGET::7}\`: tests, type check, hosting tests, and the bundle build."
           } >> release-notes.md
           echo "file=$asset" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub Release
