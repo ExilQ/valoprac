@@ -509,6 +509,30 @@ chart on the rendered history screen).
 - Test: duel-push-wait-1306 (fails on the old code at 60.3 s); duel-push-1306 still passes; duel-pillar-hall-1306
   allows pushed fights down to 7.5 m.
 
+## C29 — Fresh spots for headshot-precision targets
+
+Checked: the headshot-precision mode (five still targets, a head hit drops one, it returns 0.55 s later), 60 s runs
+on three seeds in the simulation: how far each target comes back from where it fell (bearing from the player),
+the spread of bearings, and the spacing between standing targets; live play (headed Chromium under Xvfb) with real
+shots fired through the app at each target's head.
+
+Found: the mode is described as targets at random spots, but each target came back within 0.7 m (and 1.8 m in depth)
+of its own fixed spot: a median 1.0-1.1 degrees from where it fell (at most 4.5), all within -16 to 14 degrees. A run
+drilled five remembered spots with a small correction, not a first shot onto a new target.
+
+Fixed: from field-agent-10 (13.11, unreleased) a fallen target comes back anywhere in the exposure task's lane
+(x -7 to 7 m, 18-28 m away), at least 8 degrees from where it fell, 2.5 m and 3 degrees clear of every standing
+target, 0.6 m clear of cover and with its head in view (the tall box on the right would otherwise hide a target
+behind it). The best of 48 draws is taken if none clears every limit. The first five spots and field-agent-9
+replays are unchanged; the duel push stays on from field-agent-9 on.
+
+Result: every respawn moves 8-39 degrees (median 15-17), the targets cover -20 to 20 degrees, and no two stand within
+1.8 m or 2.2 degrees of each other. Live: ten head kills in a run each brought the target back 9-30 degrees away,
+in view, including one in front of the right-hand box.
+
+Test: `precision-respawn-1306` (three seeds; field-agent-9 keeps the fixed spots). The version tests now expect
+field-agent-10.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

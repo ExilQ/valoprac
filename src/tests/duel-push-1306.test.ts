@@ -6,7 +6,7 @@ import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
 import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
-import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,usesClearingPeek,usesClearingPush,
+import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,PUSH_FIELD_GEOMETRY,usesClearingPeek,usesClearingPush,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
 
 // 13.10 (field-agent-9). A silent player who stood 1.6-2 m right of the spawn line was behind
@@ -32,9 +32,9 @@ function duel(map:string,skill:string,geometry:CharacterGeometryVersion,offset:n
  return{rounds:rounds.length,gap:Math.max(gap,sim.time-last),checksum:simulationChecksum(sim)};
 }
 describe('duel bots push forward when no peek can find a silent player (field-agent-9)',()=>{
- it('is the current version; field-agent-8 replays keep the hold where it started',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-9');expect(FIELD_GEOMETRY_VERSIONS).toContain(CLEARING_FIELD_GEOMETRY);
-  expect(usesClearingPush(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesClearingPush(CLEARING_FIELD_GEOMETRY)).toBe(false);
+ it('is versioned (and kept from field-agent-10 on); field-agent-8 replays keep the hold where it started',()=>{
+  expect(PUSH_FIELD_GEOMETRY).toBe('field-agent-9');expect(FIELD_GEOMETRY_VERSIONS).toContain(CLEARING_FIELD_GEOMETRY);
+  expect(usesClearingPush(PUSH_FIELD_GEOMETRY)&&usesClearingPush(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesClearingPush(CLEARING_FIELD_GEOMETRY)).toBe(false);
   expect(usesClearingPeek(FIELD_CHARACTER_GEOMETRY)).toBe(true);
  });
  it('a player behind their own wall is reached',()=>{

@@ -29,7 +29,7 @@ import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReferenc
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
 import {TRAINING_RULES} from './trainingRules';
-import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesBodyFacing,type CharacterGeometryVersion} from '../targets/characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesBodyFacing,usesFreshPrecisionSpots,type CharacterGeometryVersion} from '../targets/characterProfile';
 import {footstepProfile} from '../../config/footsteps';
 import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
@@ -273,8 +273,26 @@ class SimulationCore {
       if(t.behavior==='appearing'){x=this.rng.range(-8,8);z=5-this.settings.targetDistance+this.rng.range(-1,1);}
     }else if(this.mode==='spray'){x=-4;z=-19;}else if(this.mode==='tracking'){
       x=t.behavior==='peek'?6.4:([-7,-2.5,2.5,7][t.id]);z=t.behavior==='peek'?-18.5:-16-t.id*2.6;
-    }else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);}
+    }else if(this.mode==='precision'&&this.time>0&&usesFreshPrecisionSpots(this.characterGeometry))[x,z]=this.freshPrecisionSpot(t,positions[t.id%positions.length] as [number,number]);
+    else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);}
     t.spawn(x,z,this.time);
+  }
+  /** 13.11 (field-agent-10): a fallen headshot-precision target comes back anywhere in the lane, but not within
+   * PRECISION_RESPAWN's jump of where it fell, nor beside or in line with another standing target. */
+  private freshPrecisionSpot(t:Target,slot:[number,number]):[number,number]{
+    const R=PRECISION_RESPAWN,p=this.movement.position,yaw=(x:number,z:number)=>Math.atan2(x-p.x,p.z-z)/DEG,fell=yaw(t.position.x,t.position.z);
+    // Each draw scores its tightest margin (1 = exactly on a limit); the first draw clear of every limit is taken,
+    // else the best of R.tries (or, should every draw fall by cover, the target's own fixed spot), so a respawn never stalls.
+    let best:[number,number]=[slot[0],slot[1]],bestScore=-1;
+    for(let i=0;i<R.tries&&bestScore<1;i++){const x=this.rng.range(R.minimumX,R.maximumX),z=this.rng.range(R.farZ,R.nearZ),y=yaw(x,z);
+      // A spot inside or behind cover is never taken: it must stand clear of every box and show its head to the eye.
+      if(this.obstacles.some(o=>Math.hypot(Math.max(o.box.min.x-x,0,x-o.box.max.x),Math.max(o.box.min.z-z,0,z-o.box.max.z))<R.coverClearanceMeters)
+        ||!visibleBetween(this.obstacles,{x:p.x,y:p.y+this.movement.eyeHeight,z:p.z},{x,y:R.headHeight,z},this.rules))continue;
+      let score=Math.abs(y-fell)/R.minimumJumpDegrees;
+      for(const o of this.targets)if(o!==t&&o.active)score=Math.min(score,Math.hypot(o.position.x-x,o.position.z-z)/R.minimumGapMeters,
+        Math.abs(yaw(o.position.x,o.position.z)-y)/R.minimumSeparationDegrees);
+      if(score>bestScore){bestScore=score;best=[x,z];}}
+    return best;
   }
   look(deltaX:number,deltaY:number){
     const degrees=angularGain(this.settings,this.ads,this.weaponId==='operator'?this.scopeZoom:this.weapon.profile.adsZoom,
@@ -742,6 +760,13 @@ bindMathMode(SimulationCore,instance=>instance.math??constructingMath??CURRENT_M
  * its math mode (engine/math/deterministic.ts), so a portable session gives
  * the same result on Chrome, Firefox and Safari.
  */
+/** 13.11: where a fallen headshot-precision target comes back (field-agent-10): inside the lane the exposure task uses,
+ * at least minimumJumpDegrees (seen from the player) from where it fell, minimumGapMeters from every other standing
+ * target and minimumSeparationDegrees off their line, so one never hides another, and coverClearanceMeters from any
+ * cover with its head (headHeight) in clear view. Up to field-agent-9 each target
+ * returned within 0.7 m of its own fixed spot. */
+export const PRECISION_RESPAWN={minimumX:-7,maximumX:7,nearZ:-13,farZ:-23,minimumJumpDegrees:8,minimumGapMeters:2.5,
+  minimumSeparationDegrees:3,coverClearanceMeters:.6,headHeight:1.68,tries:48} as const;
 export class Simulation extends SimulationCore {
   constructor(...args:ConstructorParameters<typeof SimulationCore>){
     const mode:MathMode=args[6]??defaultMathFor(args[4]??CURRENT_SIMULATION_RULES),outer=constructingMath;

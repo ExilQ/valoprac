@@ -15,15 +15,17 @@ export const WEAPON_HOLD_FIELD_GEOMETRY='field-agent-6';
 export const LINE_HOLD_FIELD_GEOMETRY='field-agent-7';
 /** 13.09: same body; a duel bot that finds no one widens each peek until it clears the player's side (replays of 13.09). */
 export const CLEARING_FIELD_GEOMETRY='field-agent-8';
-/** 13.10: same body; a duel bot whose widest peek still finds no one moves its hold forward. */
-export const FIELD_CHARACTER_GEOMETRY='field-agent-9';
+/** 13.10: same body; a duel bot whose widest peek still finds no one moves its hold forward (replays of 13.10). */
+export const PUSH_FIELD_GEOMETRY='field-agent-9';
+/** 13.11: same body; a headshot-precision target that falls comes back at a fresh spot in the lane. */
+export const FIELD_CHARACTER_GEOMETRY='field-agent-10';
 export type CharacterGeometryVersion=typeof LEGACY_CHARACTER_GEOMETRY|typeof PREVIOUS_FIELD_GEOMETRY|typeof TAILORED_FIELD_GEOMETRY|typeof CLOCK_GAIT_FIELD_GEOMETRY
  |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof LINE_HOLD_FIELD_GEOMETRY|typeof CLEARING_FIELD_GEOMETRY
- |typeof FIELD_CHARACTER_GEOMETRY;
+ |typeof PUSH_FIELD_GEOMETRY|typeof FIELD_CHARACTER_GEOMETRY;
 /** Every version a replay header may name besides the legacy one. */
 export const FIELD_GEOMETRY_VERSIONS:readonly CharacterGeometryVersion[]=[PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY,CLOCK_GAIT_FIELD_GEOMETRY,WORLD_GAIT_FIELD_GEOMETRY,FACING_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,LINE_HOLD_FIELD_GEOMETRY,
- CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
-/** The field-agent-3 body (agent panels, proportions) is shared by 3 to 9. */
+ CLEARING_FIELD_GEOMETRY,PUSH_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
+/** The field-agent-3 body (agent panels, proportions) is shared by 3 to 10. */
 export function usesAgentBody(version:CharacterGeometryVersion){return version===CLOCK_GAIT_FIELD_GEOMETRY||usesDirectionalGait(version);}
 export function usesDirectionalGait(version:CharacterGeometryVersion){return version===WORLD_GAIT_FIELD_GEOMETRY||usesBodyFacing(version);}
 /** 12.59: the body turns (rate-limited) and the gait runs in its own axes. */
@@ -43,7 +45,11 @@ export function usesClearingPeek(version:CharacterGeometryVersion){return versio
 /** 13.10: in a duel, once peeks have reached CLEAR_MAX and a full peek still finds no one, the bot moves its hold
  * forward (CLEAR_PUSH_STEP, up to CLEAR_PUSH_MAX). In field-agent-8 a player who stood behind their own starting wall
  * was out of sight from every point of the bot's peek, and a 120 s duel ran without a round. */
-export function usesClearingPush(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesClearingPush(version:CharacterGeometryVersion){return version===PUSH_FIELD_GEOMETRY||usesFreshPrecisionSpots(version);}
+/** 13.11: in the headshot-precision mode a target that falls respawns at a fresh spot in the lane (PRECISION_RESPAWN in
+ * Simulation), away from where it fell and from the other targets. Up to field-agent-9 each of the five targets came
+ * back within 0.7 m of its own fixed spot (a median 1.1 degrees from where it fell), so the mode drilled five spots. */
+export function usesFreshPrecisionSpots(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true
