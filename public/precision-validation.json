@@ -1,12 +1,11 @@
 {
   "schema": 1,
-  "release": "13.0.9",
-  "patchLabel": "13.09",
+  "release": "13.0.11",
+  "patchLabel": "13.11",
   "algorithm": "aim-2.0.0",
-  "generatedAt": "2026-12-15T11:26:00.265Z",
+  "generatedAt": "2026-12-15T11:26:10.281Z",
   "tests": {
-    "application": 2476,
-    "broker": 29,
+    "application": 2478,
     "hosting": 46,
     "passed": true,
     "renderSchedules": [
@@ -66,7 +65,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.6590630000000601
+        "cpuMilliseconds": 1.5724180000000274
       },
       {
         "profile": "low-sensitivity-precision",
@@ -87,7 +86,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.0958539999999743
+        "cpuMilliseconds": 1.4350499999999329
       },
       {
         "profile": "low-sensitivity-precision",
@@ -108,7 +107,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 2.4539730000000475
+        "cpuMilliseconds": 3.1359280000000354
       },
       {
         "profile": "low-sensitivity-precision",
@@ -129,7 +128,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 1,
-        "cpuMilliseconds": 39.952402999999975
+        "cpuMilliseconds": 49.14840099999998
       },
       {
         "profile": "high-sensitivity-tracking",
@@ -150,7 +149,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.9996309999999653
+        "cpuMilliseconds": 1.282227999999975
       },
       {
         "profile": "high-sensitivity-tracking",
@@ -171,7 +170,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.0599770000000035
+        "cpuMilliseconds": 1.4076009999999997
       },
       {
         "profile": "high-sensitivity-tracking",
@@ -192,7 +191,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 2.208761000000038
+        "cpuMilliseconds": 3.290907000000061
       },
       {
         "profile": "high-sensitivity-tracking",
@@ -213,7 +212,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 1,
-        "cpuMilliseconds": 43.346798999999976
+        "cpuMilliseconds": 49.59704799999997
       },
       {
         "profile": "broad-plateau",
@@ -234,7 +233,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.6720559999999409
+        "cpuMilliseconds": 0.774507999999912
       },
       {
         "profile": "broad-plateau",
@@ -255,7 +254,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.6382449999999267
+        "cpuMilliseconds": 0.7720560000000205
       },
       {
         "profile": "broad-plateau",
@@ -276,7 +275,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.7164769999999976
+        "cpuMilliseconds": 3.0439139999999725
       },
       {
         "profile": "broad-plateau",
@@ -297,7 +296,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 1,
-        "cpuMilliseconds": 47.126787999999976
+        "cpuMilliseconds": 49.302159999999844
       },
       {
         "profile": "narrow-optimum",
@@ -318,7 +317,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 2.4053410000000213
+        "cpuMilliseconds": 2.0470230000000242
       },
       {
         "profile": "narrow-optimum",
@@ -339,7 +338,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.9349400000000401
+        "cpuMilliseconds": 1.2682090000001836
       },
       {
         "profile": "narrow-optimum",
@@ -360,7 +359,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 2.006761000000097
+        "cpuMilliseconds": 4.105269999999962
       },
       {
         "profile": "narrow-optimum",
@@ -381,7 +380,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 0.7380952380952381,
-        "cpuMilliseconds": 46.76248100000004
+        "cpuMilliseconds": 48.484278999999844
       },
       {
         "profile": "multiple-equivalent-regions",
@@ -402,7 +401,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.2362660000000005
+        "cpuMilliseconds": 1.647323999999685
       },
       {
         "profile": "multiple-equivalent-regions",
@@ -423,7 +422,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 4.568401999999935
+        "cpuMilliseconds": 2.5212659999999687
       },
       {
         "profile": "multiple-equivalent-regions",
@@ -444,7 +443,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 2.2961460000000784
+        "cpuMilliseconds": 3.319381000000135
       },
       {
         "profile": "multiple-equivalent-regions",
@@ -465,7 +464,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 0.626984126984127,
-        "cpuMilliseconds": 46.97881400000006
+        "cpuMilliseconds": 50.6817299999999
       },
       {
         "profile": "high-noise",
@@ -486,7 +485,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.830351999999948
+        "cpuMilliseconds": 1.1682770000001028
       },
       {
         "profile": "high-noise",
@@ -507,7 +506,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.8970099999999093
+        "cpuMilliseconds": 1.2139549999999417
       },
       {
         "profile": "high-noise",
@@ -528,7 +527,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.8103379999999447
+        "cpuMilliseconds": 3.4052539999999
       },
       {
         "profile": "high-noise",
@@ -549,7 +548,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 0.6626984126984127,
-        "cpuMilliseconds": 44.04572099999979
+        "cpuMilliseconds": 52.6712279999997
       },
       {
         "profile": "learning",
@@ -570,7 +569,7 @@
         "heldoutIntervalCoverage": 0.9583333333333334,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.8477440000001479
+        "cpuMilliseconds": 1.2898700000001782
       },
       {
         "profile": "learning",
@@ -591,7 +590,7 @@
         "heldoutIntervalCoverage": 0.9583333333333334,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 3.207984999999894
+        "cpuMilliseconds": 2.427473000000191
       },
       {
         "profile": "learning",
@@ -612,7 +611,7 @@
         "heldoutIntervalCoverage": 0.9583333333333334,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.8668259999999464
+        "cpuMilliseconds": 2.940483999999742
       },
       {
         "profile": "learning",
@@ -633,7 +632,7 @@
         "heldoutIntervalCoverage": 0.9583333333333334,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 1,
-        "cpuMilliseconds": 42.511747000000014
+        "cpuMilliseconds": 55.86716499999977
       },
       {
         "profile": "fatigue",
@@ -654,7 +653,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.8292699999996103
+        "cpuMilliseconds": 1.1983109999999897
       },
       {
         "profile": "fatigue",
@@ -675,7 +674,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.8878279999998995
+        "cpuMilliseconds": 1.353420999999912
       },
       {
         "profile": "fatigue",
@@ -696,7 +695,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 1.7816970000000083
+        "cpuMilliseconds": 4.815189000000032
       },
       {
         "profile": "fatigue",
@@ -717,7 +716,7 @@
         "heldoutIntervalCoverage": 1,
         "heldoutIntervals": 24,
         "gpLatentIntervalCoverage": 1,
-        "cpuMilliseconds": 48.39706899999976
+        "cpuMilliseconds": 57.552657000000295
       },
       {
         "profile": "insufficient-data",
@@ -738,7 +737,7 @@
         "heldoutIntervalCoverage": null,
         "heldoutIntervals": 0,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.6008680000003324
+        "cpuMilliseconds": 0.9711010000003171
       },
       {
         "profile": "insufficient-data",
@@ -759,7 +758,7 @@
         "heldoutIntervalCoverage": null,
         "heldoutIntervals": 0,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.6618240000002515
+        "cpuMilliseconds": 0.8598829999997406
       },
       {
         "profile": "insufficient-data",
@@ -780,7 +779,7 @@
         "heldoutIntervalCoverage": null,
         "heldoutIntervals": 0,
         "gpLatentIntervalCoverage": null,
-        "cpuMilliseconds": 0.6104689999999664
+        "cpuMilliseconds": 0.9113959999999679
       },
       {
         "profile": "insufficient-data",
@@ -801,7 +800,7 @@
         "heldoutIntervalCoverage": null,
         "heldoutIntervals": 0,
         "gpLatentIntervalCoverage": 0.9325396825396826,
-        "cpuMilliseconds": 1.1070140000002766
+        "cpuMilliseconds": 3.576821000000109
       }
     ]
   },
@@ -819,7 +818,7 @@
   "telemetry": {
     "benchmark": "aim-telemetry-cpu",
     "events": 200000,
-    "elapsedMs": 19.490683000000047,
+    "elapsedMs": 24.370085000000017,
     "bytes": 2883584,
     "columns": 22,
     "hardwareInputLatencyMeasured": false,

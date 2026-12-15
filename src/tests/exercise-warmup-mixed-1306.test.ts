@@ -6,6 +6,7 @@ import {DEFAULT_WARMUP_OPTIONS,validateExerciseOptions,type WarmupOptions} from 
 import {exerciseBestKey} from '../training/exercises/personalBest';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {ARSENAL_SIMULATION_RULES} from '../engine/simulation/rules';
+import {CROUCH_STANCE_FIELD_GEOMETRY} from '../engine/targets/characterProfile';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {ReplayPlayer} from '../engine/replay/playback';
 import {MOTION_LABELS,exerciseOptions} from '../ui/ExerciseTraining';
@@ -28,8 +29,10 @@ function kinds(exercise:WarmupOptions,seed:number,fire=false){
   else if(on){on=false;out.push(kind());}}
  return{kinds:out,simulation:s};
 }
-// Pinned under arsenal-v14: the checksum records the rules label (air-control-v15 changes only air movement).
-const run=(exercise:WarmupOptions)=>{const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise},ARSENAL_SIMULATION_RULES);s.running=true;
+// Pinned under arsenal-v14 on the field-agent-9 body: the checksum records the rules label and the body version
+// (air-control-v15 changes only air movement; exercises do not use the field-agent-10 duel push).
+const run=(exercise:WarmupOptions)=>{const s=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS),{exercise},ARSENAL_SIMULATION_RULES,
+ CROUCH_STANCE_FIELD_GEOMETRY);s.running=true;
  for(let k=0;k<7200;k++)s.step(DT,{...emptyInput(),fire:k%30<2});return simulationChecksum(s);};
 describe('13.09 warm-up mixed crossings',()=>{
  it('validates the motion and lists it in the setup',()=>{

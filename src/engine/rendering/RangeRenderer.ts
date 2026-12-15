@@ -66,7 +66,7 @@ import { createWeaponView, type WeaponVisual } from './WeaponView';
 import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type FormStudyId} from './FormStudyModels';
 import {HdGunLibrary} from './HdGunModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
-import {cycleAction,drawPose,drawStyle} from '../../config/draw';
+import {cycleAction,drawPose,drawStyle,triggerPress} from '../../config/draw';
 import { createKnifeView, KNIFE_SWING_SECONDS, knifeInspectPhase, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
@@ -1276,6 +1276,7 @@ export class RangeRenderer {
         const draw=drawPose(drawStyle(id),1-equip);
         v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
         v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
+        v.animateTrigger?.(triggerPress(s.time-w.lastShot,w.profile.fireRate,w.profile.fireMode==='auto'));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
         // 13.11: flash phases, smoke and heat glow run on the time since the shot (any frame rate);
         // the first frame after a shot always shows the flash, and a cold suppressor flashes brighter.

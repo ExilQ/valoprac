@@ -12,12 +12,15 @@ export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
  pace?:Exclude<WarmupPace,'standard'>;
  /** 13.07: 'stop' halts each crossing once (WARMUP_STOP); 13.09: 'reverse' turns back once (WARMUP_REVERSE);
   * 13.09: 'chain' stops, turns back and settles in one crossing (WARMUP_CHAIN); 'mixed' draws one of the four motions for each
-  * crossing (WARMUP_MIXED); left out for a straight crossing (earlier runs). */
- motion?:'stop'|'reverse'|'chain'|'mixed';}
+  * crossing (WARMUP_MIXED); left out for a straight crossing (earlier runs).
+  * 13.10: 'feint' is the chain in the other order (a chain always stopped first, so its stop was a cue for the
+  * turn): it turns back on the near half (WARMUP_REVERSE's distance), turns again where the step back ends, then
+  * stops once on the far half (WARMUP_STOP's hold); both points lie WARMUP_CHAIN's offsets from the middle. */
+ motion?:'stop'|'reverse'|'chain'|'mixed'|'feint';}
 /** 13.07: every warm-up crossing ran straight across at one speed. A stopping crossing brakes once at a
  * random point within `span` metres of the lane's middle, holds for minimumSeconds-maximumSeconds and runs on,
  * like a strafe that stops to shoot. */
-export type WarmupMotion='straight'|'stop'|'reverse'|'chain'|'mixed';
+export type WarmupMotion='straight'|'stop'|'reverse'|'chain'|'mixed'|'feint';
 export const WARMUP_STOP={span:1.2,minimumSeconds:.35,maximumSeconds:.6} as const;
 /** 13.09: a reversing crossing turns once at a random point within `span` metres of the lane's middle, runs back
  * minimumMeters-maximumMeters past that point (a counter-strafe), then turns again and runs on across. */
@@ -38,15 +41,19 @@ export interface FlashOptions {schema:1;kind:'flash';durationSeconds:60;response
  /** 13.07: where the cue comes from; left out for the standard cue straight ahead (earlier runs). */
  cueDirection?:FlashCueDirection;}
 /** front: the cue appears along the current view. side: it appears 60° to the left or right at eye height.
- * above: 40° above the view. below (13.09): 40° under the view, brought in to stay over the floor. mixed: each cue is front, left, right or above at random. Away from the front,
+ * above: 40° above the view. below (13.09): 40° under the view, brought in to stay over the floor. mixed: each cue is front, left, right
+ * or above at random. all (13.09): front, left, right, above or below, a fifth each. Away from the front,
  * the turn is measured away from the cue, so turning towards it does not count. */
-export type FlashCueDirection='front'|'side'|'above'|'below'|'mixed';
+export type FlashCueDirection='front'|'side'|'above'|'below'|'mixed'|'all'|'behind';
 /** 13.07: horizontal angle of a side cue from the view, in degrees. */
 export const FLASH_SIDE_CUE_DEGREES=60;
 /** 13.07: angle of an above cue over the view, in degrees (its elevation stays at or under 85°). */
 export const FLASH_ABOVE_CUE_DEGREES=40;
 /** 13.09: angle of a below cue under the view, in degrees (its depression stays at or under 85°). */
 export const FLASH_BELOW_CUE_DEGREES=40;
+/** 13.10: a cue behind the player is held, not dodged: it fails once the view turns this far (degrees) from where
+ * it started, since any turn toward a flash behind only brings it into view and leaves the held angle. */
+export const FLASH_BEHIND_HOLD_DEGREES=30;
 /** 13.09: a below cue is drawn closer than the 6 m cue distance when it would sit lower than this
  * height (m) over the player's feet: 40° under a level view at 6 m lies 2.3 m below the floor. */
 export const FLASH_BELOW_CLEARANCE_METERS=.3;
@@ -54,7 +61,8 @@ export const FLASH_BELOW_CLEARANCE_METERS=.3;
 export const FLASH_SIDE_MINIMUM_TURN_DEGREES=FLASH_SIDE_CUE_DEGREES+20;
 /** 13.07: lowest turn threshold per cue direction: at least 20° beyond the angle a cue starts at. */
 export const FLASH_MINIMUM_TURN_DEGREES:Readonly<Record<FlashCueDirection,number>>={
- front:60,side:FLASH_SIDE_MINIMUM_TURN_DEGREES,above:FLASH_ABOVE_CUE_DEGREES+20,below:FLASH_BELOW_CUE_DEGREES+20,mixed:FLASH_SIDE_MINIMUM_TURN_DEGREES};
+ front:60,side:FLASH_SIDE_MINIMUM_TURN_DEGREES,above:FLASH_ABOVE_CUE_DEGREES+20,below:FLASH_BELOW_CUE_DEGREES+20,mixed:FLASH_SIDE_MINIMUM_TURN_DEGREES,
+ all:FLASH_SIDE_MINIMUM_TURN_DEGREES,behind:60};
 /** 13.06: a target shows beside the line for a short window and hides again unless eliminated. */
 export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;exposureSeconds:number;
  /** 13.06: distance band of the shown targets; left out for the standard band (earlier runs). */
@@ -111,8 +119,8 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(o.kind==='warmup'){const pace=o.pace===undefined?'standard':o.pace;
    if(typeof pace!=='string'||!Object.hasOwn(WARMUP_PACES,pace))throw new ExerciseValidationError('표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.');
    const motion=o.motion===undefined?'straight':o.motion;
-   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse'&&motion!=='chain'&&motion!=='mixed')
-    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서 중 하나여야 합니다.');
+   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse'&&motion!=='chain'&&motion!=='mixed'&&motion!=='feint')
+    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서·되돌아감과 멈춤 연속 중 하나여야 합니다.');
    return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize),...(pace==='standard'?{}:{pace:pace as 'slow'|'fast'}),
     ...(motion==='straight'?{}:{motion})};}}
  if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;
@@ -127,7 +135,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  // The front cue is stored without the key, so earlier runs keep their options and replay checks.
  const cue=o.cueDirection??'front';
- if(typeof cue!=='string'||!Object.hasOwn(FLASH_MINIMUM_TURN_DEGREES,cue))throw new ExerciseValidationError('신호 방향은 정면·측면·위쪽·아래쪽·무작위 중 하나여야 합니다.');
+ if(typeof cue!=='string'||!Object.hasOwn(FLASH_MINIMUM_TURN_DEGREES,cue))throw new ExerciseValidationError('신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위·앞뒤 판단 중 하나여야 합니다.');
  if(turn<FLASH_MINIMUM_TURN_DEGREES[cue as FlashCueDirection])throw new ExerciseValidationError('측면·무작위 신호의 회전 기준은 80–150도여야 합니다.');
  return{schema:1,kind:'flash',durationSeconds:60,responseWindowSeconds:response,turnThresholdDegrees:turn,...(cue==='front'?{}:{cueDirection:cue as FlashCueDirection})};
 }
@@ -142,6 +150,10 @@ export interface FlashCue {
  /** 13.07: direction from the eye to a side cue (left out for a front cue, whose source lies along initialDirection).
   * maximumTurnDegrees and the threshold are then measured from this direction. */
  sourceDirection?:Vec3;
+ /** 13.10: a cue behind the player (the front-and-behind setting) is held: it succeeds when the view stays within
+  * FLASH_BEHIND_HOLD_DEGREES of its start until the deadline. maximumTurnDegrees is then the turn from the start, and
+  * completionTime the moment a failed hold turned past the limit. Held cues stay out of the turn timings. */
+ hold?:true;
  movementOnset:number|null;maximumTurnDegrees:number;completionTime:number|null;
  success:boolean|null;
 }
