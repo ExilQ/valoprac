@@ -1,4 +1,5 @@
 """Run in UE 5.7 Editor via -ExecutePythonScript. Creates original map/material/audio assets."""
+import hashlib
 import os
 import unreal
 root = unreal.Paths.project_dir()
@@ -69,7 +70,17 @@ if character_material is None:
     assets.save_asset(character_material_path)
 character_path = '/Game/Characters/SK_FieldAgent'
 character_source = os.path.join(root, 'SourceAssets', 'Characters', 'field-agent_lod0.glb')
-if not assets.does_asset_exist(character_path) and os.path.exists(character_source):
+# Re-import when the exported GLB changed (for example after -Reexport), not only when the asset is missing,
+# so the packaged mesh always matches Content/Data/character-rig.json.
+character_stamp = os.path.join(unreal.Paths.project_saved_dir(), 'field-agent_lod0.sha256')
+character_hash = None
+if os.path.exists(character_source):
+    with open(character_source, 'rb') as source:
+        character_hash = hashlib.sha256(source.read()).hexdigest()
+character_current = assets.does_asset_exist(character_path) and os.path.exists(character_stamp) and open(character_stamp).read().strip() == character_hash
+if character_hash and not character_current:
+    if assets.does_asset_exist(character_path):
+        assets.delete_asset(character_path)
     task = unreal.AssetImportTask()
     task.set_editor_property('filename', character_source)
     task.set_editor_property('destination_path', '/Game/Characters')
@@ -91,6 +102,9 @@ if not assets.does_asset_exist(character_path) and os.path.exists(character_sour
             slot.set_editor_property('material_interface', character_material)
         mesh.set_editor_property('materials', materials)
         assets.save_asset(character_path)
+        os.makedirs(os.path.dirname(character_stamp), exist_ok=True)
+        with open(character_stamp, 'w') as stamp:
+            stamp.write(character_hash)
     else:
         # Non-fatal: the game falls back to its visible hit parts when SK_FieldAgent is missing.
         unreal.log_warning('Character import produced no SkeletalMesh; targets will draw hit parts.')

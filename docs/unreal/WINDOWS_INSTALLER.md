@@ -15,6 +15,7 @@
 | Visual Studio 2022 Community | visualstudio.microsoft.com | 설치 시 **"C++를 사용한 게임 개발"** 워크로드 선택 |
 | Inno Setup 6 (선택) | jrsoftware.org | 있으면 Setup.exe까지, 없으면 zip만 만듭니다 |
 | Git | git-scm.com | 저장소 받기용 |
+| Node.js 24와 pnpm | nodejs.org, 설치 후 `corepack enable` | 빌드 때마다 총 모델을 웹판에서 뽑아 옵니다 |
 
 권장 사양: 8코어 이상 CPU, 32 GB RAM, SSD 여유 공간 100 GB. 첫 빌드는 1~2시간 걸릴 수 있습니다.
 
@@ -23,7 +24,8 @@
 ```powershell
 git clone https://github.com/ExilQ/valoprac.git
 cd valoprac
-git checkout claude/unreal-desktop
+git checkout production
+pnpm install
 scripts\build-unreal-windows.bat
 ```
 
@@ -36,7 +38,7 @@ scripts\build-unreal-windows.bat
 3. `VALOPRAC` 데스크톱 타깃을 Shipping으로 컴파일·쿠킹·패키징합니다.
 4. `unreal\builds\` 아래에 게임 폴더(`Win64`), zip, Setup.exe, `SHA256SUMS.txt`를 만듭니다.
 
-웹판 TypeScript에서 무기·맵·캐릭터 데이터를 다시 뽑고 싶을 때만 Node 24와 pnpm을 설치하고
+총 모델은 빌드할 때마다 웹판에서 다시 뽑습니다. 무기 수치·맵·캐릭터 데이터까지 다시 뽑고 싶을 때는
 `scripts\build-unreal-windows.bat -Reexport`로 실행합니다.
 
 ## 3. 확인

@@ -29,11 +29,17 @@ FVector ValopracNative::ToUnreal(double X, double Y, double Z) {
 	return FVector(-Z * 100., X * 100., Y * 100.);
 }
 
-FValopracProfile ValopracNative::LoadProfile() {
-	FValopracProfile P;
+// -profile=<path> reads and saves that file; otherwise Saved/valoprac-profile.json.
+static FString ProfilePath() {
 	FString Path;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("-profile="), Path))
 		Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("valoprac-profile.json"));
+	return Path;
+}
+
+FValopracProfile ValopracNative::LoadProfile() {
+	FValopracProfile P;
+	const FString Path = ProfilePath();
 	const TSharedPtr<FJsonObject> Root = ReadJson(Path);
 	if (Root.IsValid() && Root->GetIntegerField(TEXT("schema")) == 1) {
 		Root->TryGetStringField(TEXT("map"), P.Map);
@@ -115,7 +121,10 @@ bool ValopracNative::LoadMap(const FString& Id, FValopracMap& Out, FString& Erro
 }
 
 bool ValopracNative::SaveProfile(const FValopracProfile& Profile) {
-	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+	// Update the profile in place so fields this build does not edit (from a browser export) are kept.
+	const FString Path = ProfilePath();
+	TSharedPtr<FJsonObject> Existing = ReadJson(Path);
+	const TSharedRef<FJsonObject> Root = Existing.IsValid() ? Existing.ToSharedRef() : MakeShared<FJsonObject>();
 	Root->SetNumberField(TEXT("schema"), 1);
 	Root->SetStringField(TEXT("map"), Profile.Map);
 	Root->SetStringField(TEXT("weapon"), Profile.Weapon);
@@ -126,7 +135,7 @@ bool ValopracNative::SaveProfile(const FValopracProfile& Profile) {
 	Root->SetNumberField(TEXT("frameRateLimit"), Profile.FrameRateLimit);
 	FString Text;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Text));
-	return FFileHelper::SaveStringToFile(Text, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("valoprac-profile.json")));
+	return FFileHelper::SaveStringToFile(Text, *Path);
 }
 
 void ValopracNative::ListMaps(TArray<FString>& Ids, TArray<FString>& Titles) {
