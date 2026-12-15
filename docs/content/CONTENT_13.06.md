@@ -533,6 +533,30 @@ in view, including one in front of the right-hand box.
 Test: `precision-respawn-1306` (three seeds; field-agent-9 keeps the fixed spots). The version tests now expect
 field-agent-10.
 
+## C30 — A released counter-strafe tap still counts as one
+
+Checked: the braking mode's tap drills (tapAD, tapDA) with scripted strafes in the simulation (taps of 2-24 ticks
+at 120 Hz, with 0-2 neutral ticks between letting go of the run key and pressing the opposite key), and live in
+headed Chromium (hold A 0.9 s, tap D for 30-120 ms, fire at a head once accurate).
+
+Found: letting go of the opposite key before the speed fell under the accuracy threshold started a new braking
+episode. That release is "keys let go at speed", so the episode restarted as 'neutral' from the tap's release.
+Taps up to 10 ticks (about 85 ms), which stop the strafe no later than releasing (braking-1237), were therefore
+scored as neutral stops: the drill said to press the opposite key, and the stop was timed from the tap's release
+(17-83 ms instead of 92-100 ms). Live, the old code failed the 30, 50 and 70 ms taps (2 of 5 head shots counted).
+
+Fixed (field-agent-10): only letting go of keys that pushed along the motion starts an episode. Letting go of a
+key that still opposes the motion continues the current one, which stays 'opposite' with the run key's release
+time. The previous keys' direction is derived from the stored key state, so the checksummed braking state has no
+new field; field-agent-9 replays keep the old reading. Letting go of a reverse key held past the stop (moving the
+other way) still starts a new neutral episode.
+
+Result: every tap length scores as an opposite-key brake, timed 83-100 ms from the run key's release. Live: 5 of 5
+taps (30-120 ms) counted as successful tap-brake head shots.
+
+Test: `tap-release-braking-1306` (both drills, taps of 2-16 ticks with and without neutral ticks; field-agent-9
+keeps the restart; a held reverse key still starts a new episode).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

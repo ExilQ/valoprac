@@ -29,7 +29,7 @@ import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReferenc
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
 import {TRAINING_RULES} from './trainingRules';
-import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesBodyFacing,usesFreshPrecisionSpots,type CharacterGeometryVersion} from '../targets/characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesBodyFacing,usesFreshPrecisionSpots,usesTapReleaseBraking,type CharacterGeometryVersion} from '../targets/characterProfile';
 import {footstepProfile} from '../../config/footsteps';
 import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
@@ -346,7 +346,7 @@ class SimulationCore {
     this.movement.setWeaponContext(this.weaponId,this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference,this.ads);
     this.movement.speedModifier=(this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference)/this.movement.weaponSpeedReference*(this.ads?this.weapon.profile.adsMoveModifier:1);
     const movementYaw=input.movementYaw??this.yaw;
-    this.braking.update(input,movementYaw,this.movement,this.time,this.accuracyThreshold);
+    this.braking.update(input,movementYaw,this.movement,this.time,this.accuracyThreshold,usesTapReleaseBraking(this.characterGeometry));
     if(this.settings.movementTools?.enabled)this.movementPractice.beforeStep(this.movementContext());
     const jumpsBefore=this.movement.jumpCount;
     this.movement.step(input,movementYaw,dt,this.time);

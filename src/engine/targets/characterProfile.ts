@@ -55,6 +55,10 @@ export function usesFreshPrecisionSpots(version:CharacterGeometryVersion){return
  * stood .003 proud, so the undershirt's edge showed through it as a dashed line. From field-agent-10 both stand at .474.
  * Hit queries cast against these triangles, so earlier bodies keep the flush panel. */
 export function usesChestPanelRelief(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.11: releasing a short counter-strafe tap before the speed falls under the accuracy threshold continues the
+ * braking episode (Braking.update). Up to field-agent-9 that release started a new 'neutral' episode, so taps of up
+ * to ~85 ms failed the tap drills and the braking time was measured from the tap's release. */
+export function usesTapReleaseBraking(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true
