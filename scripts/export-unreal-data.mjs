@@ -15,7 +15,7 @@ const module=path=>server.ssrLoadModule('/'+path);
 const {WEAPONS,WEAPON_ORDER}=await module('src/config/weapons.ts'),{MOVEMENT}=await module('src/config/movement.ts');
 // The portable core follows the current ruleset's ground acceleration (acceleration-v10, 12.35).
 const {RECOVERY_GROUND_ACCELERATION}=await module('src/engine/simulation/consistencyRules.ts'),PORTABLE_MOVEMENT={...MOVEMENT,groundAcceleration:RECOVERY_GROUND_ACCELERATION};
-// The Unreal staging port is firearms-only; the browser knife (12.21) is not exported.
+// Firearm profiles only; the knife's viewmodel mesh is exported below for the desktop client.
 const GUNS=Object.keys(WEAPONS).filter(id=>id!=='knife'),FIREARMS=Object.fromEntries(GUNS.map(id=>[id,WEAPONS[id]]));
 const dir='unreal/VALOPRAC/Content/Data';if(!check)mkdirSync(dir,{recursive:true});
 const data={schema:1,calibration:'2.0.0',units:'meters-degrees-seconds',movement:MOVEMENT,weapons:FIREARMS};
@@ -50,6 +50,18 @@ for(const id of GUNS){
    emissive:fixed(lit?m.emissive.toArray():m.color.toArray())});
  });models.weapons[id]=meshes;geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
+// Desktop client: the browser knife (field skin) and the hands that hold it, in the knife viewmodel's rest pose.
+{const {createKnifeView}=await module('src/engine/rendering/KnifeView.ts');
+ const geometries=[],materials=[],view=createKnifeView(g=>(geometries.push(g),g),m=>(materials.push(m),m),undefined,'field');
+ view.animate(0,0,null,0);view.root.updateMatrixWorld(true);const meshes=[];
+ const shown=obj=>{for(let p=obj;p;p=p.parent)if(!p.visible)return false;return true;};
+ view.root.traverse(obj=>{if(!obj.isMesh||obj.isSkinnedMesh||!shown(obj))return;
+  let part='hand';for(let p=obj.parent;p&&p!==view.root;p=p.parent)if(/^knife skin /.test(p.name))part='blade';
+  const g=obj.geometry,positions=[],normals=[],uvs=[],position=g.getAttribute('position'),normal=g.getAttribute('normal'),uv=g.getAttribute('uv');const v=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(obj.matrixWorld);
+  for(let i=0;i<position.count;i++){v.fromBufferAttribute(position,i).applyMatrix4(obj.matrixWorld);positions.push(...v.toArray().map(x=>+x.toFixed(6)));v.fromBufferAttribute(normal,i).applyMatrix3(nm).normalize();normals.push(...v.toArray().map(x=>+x.toFixed(5)));uvs.push(uv?.getX(i)??0,uv?.getY(i)??0);}
+  const m=Array.isArray(obj.material)?obj.material[0]:obj.material,lit=!!m.emissive,glow=lit&&m.emissiveIntensity>0&&m.emissive.getHex()!==0;
+  meshes.push({part,positions,normals,uvs,indices:g.index?Array.from(g.index.array):Array.from({length:position.count},(_,i)=>i),color:m.color.toArray(),roughness:lit?m.roughness:1,metallic:lit?m.metalness:0,emissive:glow?m.emissive.clone().multiplyScalar(m.emissiveIntensity).toArray():[0,0,0]});
+ });models.knife=meshes;view.dispose?.();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}
 emit(`${dir}/weapon-meshes.json`,JSON.stringify(models)+'\n');
 const {synthesize}=await module('src/engine/audio/synthesis.ts');
 const audioDir='unreal/VALOPRAC/SourceAssets/Audio';if(!check)mkdirSync(audioDir,{recursive:true});

@@ -18,8 +18,8 @@ Release, published by `.github/workflows/release.yml`.
 1. Bump `package.json` to `MAJOR.0.N` (13.01 → `13.0.1`) and `public/release.json`.
 2. Add the in-game entry in `src/ui/patchNotesData.ts` (Korean) and
    `src/i18n/patches.en.json` (English).
-3. Add `docs/releases/vMAJOR.NN.md`, commit and push to `production` or a
-   `claude/` branch.
+3. Add `docs/releases/vMAJOR.NN.md` in the same pull request as the work it
+   describes, and merge that pull request into `production`.
 
 On that push the workflow releases every version that has notes but no release
 yet: it tags the last commit whose `package.json` matches, runs the tests,
@@ -31,7 +31,10 @@ The workflow needs the repository secret `RELEASE_TOKEN`: a fine-grained persona
 access token for `ExilQ/valoprac` only, with **Contents** and **Workflows** set to
 read and write.
 
-A GitHub Release does not deploy the website.
+Releases come only from `production`, the branch Cloudflare Workers Builds
+deploys to valoprac.trade, so a release and the site carry the same version. A
+release is finished when CI passes and https://valoprac.trade/release.json shows
+the new version.
 
 ## History
 

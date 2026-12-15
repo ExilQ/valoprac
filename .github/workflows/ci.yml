@@ -14,7 +14,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -32,3 +32,8 @@ jobs:
         run: npm ci --prefix server/versus-relay && npm test --prefix server/versus-relay
       - name: Cloudflare build and release metadata
         run: pnpm run build:cloudflare && node scripts/validate-release.mjs
+      # Workers Builds runs `npx wrangler deploy` after the build. A dry run
+      # checks the same Worker bundle and asset directory without uploading,
+      # so a deploy that Cloudflare would reject fails here first.
+      - name: Cloudflare asset limits and deploy dry run
+        run: node scripts/verify-cloudflare-assets.mjs && pnpm exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
