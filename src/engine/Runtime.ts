@@ -6,6 +6,7 @@ import {CombatCapture,type CombatAssessmentContext} from '../aim/CombatCapture';
 import { InputLatencyProbe } from '../benchmarks/InputLatencyProbe';
 import { RenderCadence } from './rendering/RenderCadence';
 import {FrameProfiler,type EngineProfile} from './profiling/FrameProfiler';
+import {FramePacer} from './rendering/FramePacer';
 import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
 import {activeVersusLink} from '../versus/active';
@@ -92,6 +93,12 @@ export class Runtime {
   readonly latency=new InputLatencyProbe();
   /** VWE 1: per-frame engine timing for the overlay; off unless the player turns it on. */
   readonly profiler=new FrameProfiler();
+  /** VWE 1 phase 2: GPU fence pacing; rebuilt when the renderer's context changes. */
+  private pacer:FramePacer|null=null;
+  private pacerFor:WebGL2RenderingContext|null=null;
+  private framePacer(){const gl=this.renderer.gl;
+    if(gl!==this.pacerFor){this.pacer?.dispose();this.pacer=gl?new FramePacer(gl):null;this.pacerFor=gl;}
+    return this.pacer;}
   /** Weapon that number key 1 returns to: the last primary the player held. */
   private primary:GunId='rifleA';private sidearm:GunId='classic';
   /** B key: the training stage opens its buy menu (pointer lock is already released). */
@@ -270,7 +277,7 @@ export class Runtime {
     if(next.practiceMap!==old.practiceMap||next.targets.length!==old.targets.length||next.targets.some((target,i)=>target.parts.length!==old.targets[i].parts.length))return false;
     this.audio.resetSession(next.time);this.unbindSimulation();this.simulation=next;this.renderer.simulation=next;next.renderedTargets.attach();
     this.finishNotified=false;this.replayState='preview';this.replayIssue=undefined;this.completedReplay=null;this.lastExerciseCue=0;this.clearMovementReview();
-    this.clock=new FixedClock();this.cadence.reset();this.previousTime=0;this.lastDraw=0;this.hudAt=0;this.sampleIndex=0;this.sampleCount=0;this.frameTimes.fill(0);this.latency.clearPending();this.profiler.reset();
+    this.clock=new FixedClock();this.cadence.reset();this.previousTime=0;this.lastDraw=0;this.hudAt=0;this.sampleIndex=0;this.sampleCount=0;this.frameTimes.fill(0);this.latency.clearPending();this.profiler.reset();this.pacer?.reset();
     this.bindSimulation();this.renderer.clearImpacts();this.renderer.applySettings(next.settings);this.graphicsReady=this.renderer.preparationReady;
     this.audio.levels(next.settings);this.onError('');this.onLock(false);this.prepareGraphics();this.publishTelemetry();return true;
   }
@@ -322,7 +329,7 @@ export class Runtime {
       this.onLock(false);
       this.onError('긴 화면 정지를 감지해 일시정지했습니다. 클릭하면 이어서 훈련합니다.');}
     const profiler=this.profiler;profiler.setEnabled(!this.preview&&this.simulation.settings.engineProfiler);
-    if(profiler.enabled&&this.renderer.profiler!==profiler){this.renderer.profiler=profiler;profiler.attach(this.renderer.gl);}
+    if(profiler.enabled&&this.renderer.profiler!==profiler)this.renderer.profiler=profiler;
     else if(!profiler.enabled&&this.renderer.profiler)this.renderer.profiler=null;
     const simulationStart=profiler.now();
     let alpha=1;if(this.simulation.running)alpha=this.clock.advance(elapsed,this.step);
@@ -330,7 +337,9 @@ export class Runtime {
     // 12.39: a still view (paused, briefing, menu preview) redraws only when
     // something changed, plus once a second; a running session keeps its cadence.
     const still=!this.simulation.running;
-    if(this.renderer.preparationReady&&(still?this.renderer.drawRequested||!this.lastDraw||now-this.lastDraw>=STILL_REFRESH_MS:this.cadence.shouldDraw(now,
+    // VWE 1 phase 2: a running frame waits while the GPU is still on the previous one (FramePacer).
+    const pacer=!still&&!this.preview&&this.simulation.settings.framePacing?this.framePacer():null;
+    if(this.renderer.preparationReady&&!pacer?.blocked()&&(still?this.renderer.drawRequested||!this.lastDraw||now-this.lastDraw>=STILL_REFRESH_MS:this.cadence.shouldDraw(now,
       this.renderer.effectiveFrameLimit??this.simulation.settings.frameLimit))){
       // Frame-time statistics describe running frames only; a still refresh is not a frame rate.
       if(!still&&this.wasStill){this.lastDraw=0;this.wasStill=false;}
@@ -339,8 +348,8 @@ export class Runtime {
       const tools=this.simulation.settings.movementTools;
       if(this.movementReview&&tools){const start=this.movementVisual?.current?.startTime??this.ghostStartTime;
         this.movementReview.update(tools,this.movementVisual,this.movementGhost,this.movementGhost?sampleMovementGhost(this.movementGhost,this.simulation.time-start):null);}
-      this.renderer.render(alpha,drawElapsed,this.preview,this.simulation.ads);
-      if(profiler.enabled){if(still)profiler.discardFrame();else profiler.endFrame(this.renderer.frameStats());}
+      this.renderer.render(alpha,drawElapsed,this.preview,this.simulation.ads);pacer?.submitted();
+      if(profiler.enabled){if(still)profiler.discardFrame();else profiler.endFrame(this.renderer.frameStats(this.pacer?.skipped??0));}
       if(!this.graphicsReady){this.graphicsReady=true;
         this.publishTelemetry();}
       this.aimCapture?.frame(performance.now());
@@ -422,7 +431,7 @@ export class Runtime {
     this.publishTelemetry();}
   resetTargets(){this.simulation.resetTargets();this.publishTelemetry();}
   resetStatistics(){this.simulation.resetStatistics();this.renderer.clearImpacts();this.publishTelemetry();}
-  dispose(){this.disposed=true;this.profiler.dispose();
+  dispose(){this.disposed=true;this.pacer?.dispose();this.pacer=null;
     if(this.idleTimer)clearTimeout(this.idleTimer);
     this.idleTimer=null;
     this.clearMovementReview();

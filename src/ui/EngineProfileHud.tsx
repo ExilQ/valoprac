@@ -10,6 +10,7 @@ export function EngineProfileHud({profile}:{profile:EngineProfile}){
   <div>엔진 평균 / 상위 5% 밀리초 <span>·</span> 물리 {ms(profile.simulation)} <span>·</span> 준비 {ms(profile.prepare)}
    <span>·</span> 제출 {ms(profile.submit)} <span>·</span> CPU 합계 {ms(profile.cpu)} <span>·</span> GPU {gpu}</div>
   <div>그리기 호출 {profile.calls} <span>·</span> 삼각형 {count(profile.triangles)} <span>·</span> 해상도 {profile.width}×{profile.height}
-   <span>·</span> 픽셀 비율 {profile.pixelRatio.toFixed(2)}</div>
+   <span>·</span> 픽셀 비율 {profile.pixelRatio.toFixed(2)} <span>·</span> 동적 해상도 {Math.round(profile.resolution*100)}%
+   <span>·</span> 건너뛴 프레임 {profile.skipped}</div>
  </div>;
 }

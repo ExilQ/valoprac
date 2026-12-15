@@ -7,7 +7,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {emptyInput,type Settings} from '../engine/types';
 
-const STATS={calls:42,triangles:61000,width:1920,height:1080,pixelRatio:1};
+const STATS={calls:42,triangles:61000,width:1920,height:1080,pixelRatio:1,skipped:0,resolution:1};
 
 /** A WebGL2 context that only knows timer queries; `ready` controls which results are available. */
 function fakeTimerContext(opts:{disjoint?:boolean;supported?:boolean}={}){
@@ -25,7 +25,7 @@ function fakeTimerContext(opts:{disjoint?:boolean;supported?:boolean}={}){
 describe('VWE 1 frame profiler',()=>{
   it('costs nothing and records nothing while off',()=>{
     let reads=0;const p=new FrameProfiler(()=>{reads++;return 5;});
-    expect(p.enabled).toBe(false);expect(p.now()).toBe(0);p.add('simulation',3);p.gpuBegin();p.gpuEnd();p.endFrame(STATS);
+    expect(p.enabled).toBe(false);expect(p.now()).toBe(0);p.add('simulation',3);p.recordGpu(2);p.endFrame(STATS);
     expect(p.snapshot()).toBeNull();expect(reads).toBe(0);
   });
   it('reports mean and 95th percentile per phase over drawn frames',()=>{
@@ -68,10 +68,11 @@ describe('VWE 1 GPU timer',()=>{
   it('frees every query on dispose',()=>{
     const {gl,deleted}=fakeTimerContext();const t=new GpuTimer(gl as never,3);t.begin();t.dispose();expect(deleted.sort()).toEqual([1,2,3]);
   });
-  it('feeds GPU times into the profile through the profiler',()=>{
-    const {gl,finish}=fakeTimerContext();const p=new FrameProfiler(()=>0);p.attach(gl as never);p.setEnabled(true);
-    p.gpuBegin();p.gpuEnd();p.endFrame(STATS);finish(4,2_500_000);p.gpuBegin();p.gpuEnd();p.endFrame(STATS);
+  it('takes GPU times handed over by the renderer',()=>{
+    const p=new FrameProfiler(()=>0);p.setEnabled(true);p.gpuSupported=true;
+    p.recordGpu(2.5);p.endFrame(STATS);
     const s=p.snapshot()!;expect(s.gpuSupported).toBe(true);expect(s.gpu?.mean).toBe(2.5);
+    p.setEnabled(false);p.recordGpu(9);p.setEnabled(true);expect(p.snapshot()!.gpu).toBeNull();
   });
 });
 

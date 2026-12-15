@@ -1,5 +1,6 @@
 import {kitShapesObstacle} from './CourseKit';
-import type {FrameProfiler} from '../profiling/FrameProfiler';
+import {GpuTimer,type FrameProfiler,type FrameStats} from '../profiling/FrameProfiler';
+import {GPU_RESOLUTION_FLOORS,RefreshEstimate,gpuBudgetMs} from './GpuResolution';
 import {ViewmodelMotion} from './viewmodelMotion';
 import {deathFall,DEATH_VISUAL_SECONDS} from './deathPose';
 import {cameraAspect,fovAspect} from '../../config/aspect';
@@ -1017,7 +1018,9 @@ export class RangeRenderer {
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
     this.scene.background=minimum?this.flatSky:this.paintedSky();
-    if(minimum)this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});else this.dynamicResolution.reset();
+    if(minimum){this.gpuResolution=false;this.gpuResolutionKey='minimum';
+      this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});}
+    else this.configureGpuResolution(settings);
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
     const skyAo=look.enabled&&!!this.captureDynamic;
     if(skyAo&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();}catch{this.skyOcclusion=null;}}
@@ -1126,7 +1129,7 @@ export class RangeRenderer {
   }
   /** Recompute the capped drawing-buffer ratio for the current size and scale. */
   private syncPixelRatio(){
-    const dynamic=this.settings.graphicsPreset==='minimum'?this.dynamicResolution.factor:1;
+    const dynamic=this.settings.graphicsPreset==='minimum'||this.gpuResolution?this.dynamicResolution.factor:1;
     const ratio=renderPixelRatio(window.devicePixelRatio,this.settings.renderScale*dynamic,this.host.clientWidth,this.host.clientHeight);
     if(Math.abs(this.renderer.getPixelRatio()-ratio)>1e-6)this.renderer.setPixelRatio(ratio);
   }
@@ -1337,24 +1340,56 @@ export class RangeRenderer {
     }
     this.needsDraw=false;
     const submitStart=profiler?.now()??0;
-    if(profiler){profiler.add('prepare',submitStart-prepareStart);profiler.gpuBegin();}
+    if(profiler)profiler.add('prepare',submitStart-prepareStart);
+    const gpuTimer=this.frameGpuTimer(!!profiler||this.gpuResolution);gpuTimer?.begin();
     if(this.composer)this.composer.render();else this.renderer.render(this.scene,this.camera);
     if(!preview&&!this.composer&&!inspection){this.renderer.autoClear=false;this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);this.renderer.autoClear=true;}
-    if(profiler){profiler.gpuEnd();profiler.add('submit',profiler.now()-submitStart);}
+    if(gpuTimer){gpuTimer.end();this.gpuFrameRunning=s.running&&!preview;gpuTimer.poll(this.onGpuTime);}
+    if(profiler)profiler.add('submit',profiler.now()-submitStart);
+    if(s.running&&!preview)this.refresh.sample(elapsed*1000);
     if(!preview&&this.recordFrames)s.renderedTargets.capture(s.targets,this.targetMatrices,performance.now(),this.renderedTargetPositions,{tick:s.ticks,alpha});
     if(this.canvasWarmHidden){this.canvas.style.visibility=this.canvasVisibility;this.canvasWarmHidden=false;}
   }
   get calls(){return this.renderer.info.render.calls;}
   /** VWE 1: the frame profiler that times this renderer's frames (null when no overlay is shown). */
   profiler:FrameProfiler|null=null;
+  /** VWE 1 phase 2: Low to Ultra scale their resolution by measured GPU time (see GpuResolution.ts). */
+  private gpuResolution=false;private gpuResolutionKey='';
+  private gpuTimer:GpuTimer|null=null;private gpuFrameRunning=false;
+  private readonly refresh=new RefreshEstimate();
+  /** The renderer's GPU timer, created on first use; null when nothing needs GPU time. */
+  private frameGpuTimer(needed:boolean){
+    if(!needed){if(this.gpuTimer){this.gpuTimer.dispose();this.gpuTimer=null;}return null;}
+    const gl=this.gl;if(!gl)return null;
+    if(!this.gpuTimer){this.gpuTimer=new GpuTimer(gl);}
+    if(this.profiler)this.profiler.gpuSupported=this.gpuTimer.supported;
+    return this.gpuTimer.supported?this.gpuTimer:null;
+  }
+  private readonly onGpuTime=(ms:number)=>{
+    this.profiler?.recordGpu(ms);
+    if(!this.gpuResolution||!this.gpuFrameRunning)return;
+    this.dynamicResolution.setBudget(gpuBudgetMs(this.refresh.ms,this.settings.frameLimit));
+    if(this.dynamicResolution.sample(ms))this.resize();
+  };
+  private configureGpuResolution(settings:Settings){
+    const floor=settings.dynamicResolution?GPU_RESOLUTION_FLOORS[settings.graphicsPreset]:undefined,key=floor===undefined?'':`${settings.graphicsPreset}`;
+    this.gpuResolution=floor!==undefined;if(key===this.gpuResolutionKey)return;this.gpuResolutionKey=key;
+    this.dynamicResolution.reset();this.refresh.reset();
+    if(floor!==undefined)this.dynamicResolution.configure({floor,budgetMs:gpuBudgetMs(this.refresh.ms,settings.frameLimit)});
+    this.resize();
+  }
+  /** Current dynamic resolution factor (1 when no preset scales). */
+  get resolutionFactor(){return this.settings.graphicsPreset==='minimum'||this.gpuResolution?this.dynamicResolution.factor:1;}
   /** Draw statistics of the last frame for the engine overlay. */
-  frameStats(){const size=this.renderer.getDrawingBufferSize(this.statSize);
-    return {calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,width:size.x,height:size.y,pixelRatio:this.renderer.getPixelRatio()};}
+  frameStats(skipped=0):FrameStats{const size=this.renderer.getDrawingBufferSize(this.statSize);
+    return {calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,width:size.x,height:size.y,pixelRatio:this.renderer.getPixelRatio(),
+      skipped,resolution:this.resolutionFactor};}
   /** The WebGL2 context, for GPU timer queries. */
   get gl():WebGL2RenderingContext|null{const gl=this.renderer.getContext();
     return typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext?gl:null;}
   private readonly statSize=new THREE.Vector2();
-  dispose(){if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
+  dispose(){this.gpuTimer?.dispose();this.gpuTimer=null;
+    if(typeof window!=='undefined')window.removeEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     if(typeof window!=='undefined')window.removeEventListener(KNIFE_SKIN_EVENT,this.onKnifeSkin);
     this.knife?.dispose();
     this.knife=null;

@@ -1,5 +1,7 @@
 /**
  * VWE 1 phase 1: per-frame engine timing (design doc section 9, step 1).
+ * Since phase 2 the renderer owns the GPU timer (dynamic resolution uses it
+ * too) and hands finished GPU times to the profiler.
  *
  * The profiler is off by default. While it is off every method returns at
  * once, so the game pays nothing for it. When the player turns on the engine
@@ -23,7 +25,12 @@ export interface EngineProfile{
   calls:number;triangles:number;
   /** Drawing buffer size in device pixels and the pixel ratio that produced it. */
   width:number;height:number;pixelRatio:number;
+  /** Frames the frame pacer skipped because the GPU was still busy (phase 2). */
+  skipped:number;
+  /** Dynamic resolution factor applied to the render scale (1 = full). */
+  resolution:number;
 }
+export type FrameStats=Pick<EngineProfile,'calls'|'triangles'|'width'|'height'|'pixelRatio'|'skipped'|'resolution'>;
 export const PROFILE_WINDOW=240;
 
 /** Fixed-size ring of samples in milliseconds; no allocation per sample. */
@@ -85,33 +92,29 @@ export class FrameProfiler {
   private readonly rings:Record<ProfilePhase|'cpu'|'gpu',SampleRing>={simulation:new SampleRing(),prepare:new SampleRing(),
     submit:new SampleRing(),cpu:new SampleRing(),gpu:new SampleRing()};
   private frame={simulation:0,prepare:0,submit:0};
-  private gpuTimer:GpuTimer|null=null;
-  private context:TimerContext|null=null;
-  private last={calls:0,triangles:0,width:0,height:0,pixelRatio:1};
+  private gpuAvailable=false;
+  private last:FrameStats={calls:0,triangles:0,width:0,height:0,pixelRatio:1,skipped:0,resolution:1};
   constructor(private readonly clock:()=>number=()=>performance.now()){}
   get enabled(){return this.on;}
-  /** The WebGL2 context whose GPU time is measured; the timer is created on first use. */
-  attach(gl:TimerContext|null){if(this.context===gl)return;this.gpuTimer?.dispose();this.gpuTimer=null;this.context=gl;}
-  setEnabled(on:boolean){if(on===this.on)return;this.on=on;this.reset();
-    if(!on){this.gpuTimer?.dispose();this.gpuTimer=null;}}
+  setEnabled(on:boolean){if(on===this.on)return;this.on=on;this.reset();}
   reset(){for(const ring of Object.values(this.rings))ring.clear();this.frames=0;this.frame={simulation:0,prepare:0,submit:0};}
   now(){return this.on?this.clock():0;}
   /** Adds `ms` to the phase of the frame being built. */
   add(phase:ProfilePhase,ms:number){if(this.on)this.frame[phase]+=ms;}
-  gpuBegin(){if(!this.on)return;if(!this.gpuTimer&&this.context)this.gpuTimer=new GpuTimer(this.context);this.gpuTimer?.begin();}
-  gpuEnd(){if(this.on)this.gpuTimer?.end();}
+  /** Whether the renderer can time the GPU (it owns the timer queries since phase 2). */
+  set gpuSupported(value:boolean){this.gpuAvailable=value;}
+  /** One finished GPU frame time from the renderer's timer queries. */
+  recordGpu(ms:number){if(this.on)this.rings.gpu.push(ms);}
   /** Drops what was timed for a frame that is not a running frame (a still refresh). */
-  discardFrame(){const f=this.frame;f.simulation=f.prepare=f.submit=0;this.gpuTimer?.poll(ms=>this.rings.gpu.push(ms));}
+  discardFrame(){const f=this.frame;f.simulation=f.prepare=f.submit=0;}
   /** Closes a drawn frame. Frames that were not drawn are not recorded. */
-  endFrame(stats:{calls:number;triangles:number;width:number;height:number;pixelRatio:number}){
+  endFrame(stats:FrameStats){
     if(!this.on)return;const f=this.frame;
     this.rings.simulation.push(f.simulation);this.rings.prepare.push(f.prepare);this.rings.submit.push(f.submit);
     this.rings.cpu.push(f.simulation+f.prepare+f.submit);
-    f.simulation=f.prepare=f.submit=0;this.frames++;this.last=stats;
-    this.gpuTimer?.poll(ms=>this.rings.gpu.push(ms));}
+    f.simulation=f.prepare=f.submit=0;this.frames++;this.last=stats;}
   /** Simulation time of animation frames that drew nothing is carried into the next drawn frame. */
   snapshot():EngineProfile|null{if(!this.on)return null;const r=this.rings;
     return {frames:this.frames,simulation:r.simulation.stat(),prepare:r.prepare.stat(),submit:r.submit.stat(),cpu:r.cpu.stat(),
-      gpu:r.gpu.count?r.gpu.stat():null,gpuSupported:this.gpuTimer?.supported??false,...this.last};}
-  dispose(){this.gpuTimer?.dispose();this.gpuTimer=null;this.context=null;}
+      gpu:r.gpu.count?r.gpu.stat():null,gpuSupported:this.gpuAvailable,...this.last};}
 }
