@@ -21,6 +21,8 @@ export class DynamicResolution {
  private sum=0;private count=0;private elapsed=0;private sinceChange=Infinity;private fastWindows=0;
  constructor(private options:DynamicResolutionOptions){}
  configure(options:DynamicResolutionOptions){this.options=options;this.factor=Math.max(this.factor,options.floor);}
+ /** VWE 1 phase 2: the GPU budget follows the display's measured refresh, so it can change while running. */
+ setBudget(budgetMs:number){if(budgetMs>0)this.options={...this.options,budgetMs};}
  reset(){this.factor=1;this.sum=0;this.count=0;this.elapsed=0;this.sinceChange=Infinity;this.fastWindows=0;}
  /** Record one presented frame. Returns true when the factor changed. */
  sample(intervalMs:number):boolean{

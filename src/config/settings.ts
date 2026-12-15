@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   crosshairColor:'#e8fcf3',crosshairThickness:2,crosshairGap:5,crosshairLength:7,
   crosshairAdvanced:defaultCrosshairAdvanced(),
   dynamicCrosshair:true,brakingHud:true,idealCompensation:false,volume:0.35,
-  renderScale:1,antialias:true,showPerformance:true,engineProfiler:false,aspectRatio:'native',aspectFit:'letterbox',behavior:'random'
+  renderScale:1,antialias:true,showPerformance:true,engineProfiler:false,dynamicResolution:true,framePacing:true,aspectRatio:'native',aspectFit:'letterbox',behavior:'random'
 };
 const storedRevision=(o:Record<string,unknown>)=>typeof o.gameplayRevision==='number'&&Number.isSafeInteger(o.gameplayRevision)&&o.gameplayRevision>=0?o.gameplayRevision:0;
 /** Keys an action binding may use. The settings panel checks the same rule, so
@@ -46,7 +46,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(typeof o.scopeSensitivity25!=='number'||!Number.isFinite(o.scopeSensitivity25))s.scopeSensitivity25=s.adsSensitivity;
   if(typeof o.scopeSensitivity5!=='number'||!Number.isFinite(o.scopeSensitivity5))s.scopeSensitivity5=s.adsSensitivity;
   if(['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang'].includes(String(o.practiceMap))||courseFor(String(o.practiceMap)))s.practiceMap=o.practiceMap as Settings['practiceMap'];
-  for(const k of ['autoGraphics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics','peekingTimed','operatorAutoRescope','randomDefenders','inputDiagnostics','exposureEnabled','aimTelemetry','footstepHud','soundMinimap','dynamicCrosshair','brakingHud','idealCompensation','antialias','showPerformance','engineProfiler','postProcessing','ambientOcclusion','premiumTheme','infiniteReserve','autoReload','infiniteMagazine','botRespawn','musicInTraining','practiceHud','recoilAnalysis','analysisWall'] as const)if(typeof o[k]==='boolean')s[k]=o[k];
+  for(const k of ['autoGraphics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics','peekingTimed','operatorAutoRescope','randomDefenders','inputDiagnostics','exposureEnabled','aimTelemetry','footstepHud','soundMinimap','dynamicCrosshair','brakingHud','idealCompensation','antialias','showPerformance','engineProfiler','dynamicResolution','framePacing','postProcessing','ambientOcclusion','premiumTheme','infiniteReserve','autoReload','infiniteMagazine','botRespawn','musicInTraining','practiceHud','recoilAnalysis','analysisWall'] as const)if(typeof o[k]==='boolean')s[k]=o[k];
   if(o.aspectRatio==='native'||o.aspectRatio==='16:9'||o.aspectRatio==='4:3')s.aspectRatio=o.aspectRatio;
   if(o.aspectFit==='letterbox'||o.aspectFit==='stretch')s.aspectFit=o.aspectFit;
   if(o.botAppearance==='trainingBot'||o.botAppearance==='agent')s.botAppearance=o.botAppearance;

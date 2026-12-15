@@ -17605,6 +17605,31 @@
       "id": "msg_93d44dec9a5d",
       "source": "픽셀 비율",
       "en": "Pixel ratio"
+    },
+    {
+      "id": "msg_4f4768459a3a",
+      "source": "GPU 대기 프레임 줄이기",
+      "en": "Reduce GPU-queued frames"
+    },
+    {
+      "id": "msg_05da795c1b5c",
+      "source": "GPU 시간에 맞춘 동적 해상도",
+      "en": "Dynamic resolution from GPU time"
+    },
+    {
+      "id": "msg_11a750894961",
+      "source": "GPU 대기 프레임 줄이기는 GPU가 앞 프레임을 끝내지 못했을 때 한 프레임을 건너뛰어 다음 화면이 더 최신 입력으로 그려지게 합니다. 동적 해상도는 낮음부터 최고 품질까지 GPU 시간이 모니터 주사율을 따라가지 못할 때만 해상도를 낮춥니다.",
+      "en": "Reducing GPU-queued frames skips one frame when the GPU has not finished the previous one, so the next picture is drawn from newer input. Dynamic resolution lowers the resolution on Low to Ultra only when GPU time cannot keep up with the monitor refresh rate."
+    },
+    {
+      "id": "msg_152c03d9fec6",
+      "source": "동적 해상도",
+      "en": "Dynamic resolution"
+    },
+    {
+      "id": "msg_66cd75bfe262",
+      "source": "건너뛴 프레임",
+      "en": "Skipped frames"
     }
   ]
 }

@@ -38,7 +38,8 @@ export class BrowserInput {
     private onSlot:(slot:1|2|3)=>void=()=>{},private onTrainingAction?:(action:MovementAction)=>void){
     document.addEventListener('fullscreenchange',this.fullscreenChange);document.addEventListener('keydown',this.keyDown);document.addEventListener('keyup',this.keyUp);
     document.addEventListener('wheel',this.wheel,{passive:false});
-    document.addEventListener('mousemove',this.move);
+    document.addEventListener('mousemove',this.mouseMove);
+    if(this.rawEvents)document.addEventListener('pointerrawupdate',this.rawMove);
     document.addEventListener('mousedown',this.mouseDown);
     document.addEventListener('mouseup',this.mouseUp);
     document.addEventListener('pointerlockchange',this.lockChange);document.addEventListener('pointerlockerror',this.lockError);
@@ -161,6 +162,20 @@ export class BrowserInput {
   private updateAxes(){const b=this.simulation.settings.bindings;this.state.forward=Number(this.keys.has(b.forward))-Number(this.keys.has(b.backward));
     this.state.strafe=Number(this.keys.has(b.right))-Number(this.keys.has(b.left));this.state.walk=this.held(b.walk);
       this.state.crouch=this.simulation.settings.crouchMode==='toggle'?this.crouchToggle:[...this.keys].some(k=>this.isCrouch(k));this.state.jumpHeld=this.keys.has(b.jump);}
+  /**
+   * VWE 1 phase 2: pointerrawupdate delivers mouse movement as soon as the
+   * device reports it, instead of once per display frame. It is used only after
+   * a raw event has carried real movement, so a browser that sends raw events
+   * without movement values keeps the ordinary mousemove path. Each motion is
+   * applied once: after the switch, mousemove is ignored.
+   */
+  private rawPointer=false;
+  /** Whether this browser has pointerrawupdate (Chromium, secure pages). */
+  private readonly rawEvents=typeof window!=='undefined'&&'onpointerrawupdate' in window;
+  private rawMove=(event:Event)=>{const e=event as MouseEvent;
+    if(!this.rawPointer){if(!this.locked||!(e.movementX||e.movementY))return;this.rawPointer=true;}
+    this.move(e);};
+  private mouseMove=(event:MouseEvent)=>{if(!this.rawPointer)this.move(event);};
   private move=(event:MouseEvent)=>{if(this.locked&&this.simulation.running&&Number.isFinite(event.movementX)&&Number.isFinite(event.movementY)){const now=performance.now(),
     stamp=monotonicEventTime(event.timeStamp,now),y=this.simulation.viewYaw,p=this.simulation.viewPitch;this.simulation.look(event.movementX,event.movementY);this.movementCommands.setYaw(stamp/1000,
       this.simulation.yaw??this.simulation.viewYaw);this.observer?.sample(0,event.movementX,event.movementY,stamp,now,y,p);this.diagnostics.record(stamp,now,performance.now()-now,event.movementX,
@@ -211,7 +226,8 @@ export class BrowserInput {
     document.removeEventListener('keydown',this.keyDown);
     document.removeEventListener('keyup',this.keyUp);
     document.removeEventListener('wheel',this.wheel);
-    document.removeEventListener('mousemove',this.move);
+    document.removeEventListener('mousemove',this.mouseMove);
+    if(this.rawEvents)document.removeEventListener('pointerrawupdate',this.rawMove);
     document.removeEventListener('mousedown',this.mouseDown);
     document.removeEventListener('mouseup',this.mouseUp);
     document.removeEventListener('pointerlockchange',this.lockChange);
