@@ -56,10 +56,10 @@ interface Palette {metal:GunFinishId;frame:GunFinishId;dark:GunFinishId;panel?:G
 const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>={
  // Sidearms: compact service pistol, sawn-off double, machine pistol, suppressed
  // long-slide, and a hammer-fired pistol with an integral compensator.
- classic:{layout:{type:'pistol',action:'slide',slide:[-.13,.078,.036,.026],grip:.06},palette:{metal:'nitride',frame:'polymer',dark:'oxide',accent:0xe9e4d6}},
- shorty:{layout:{type:'pistol',action:'break',slide:[-.22,.076,.044,.05],hammer:true,grip:.06},palette:{metal:'blued',frame:'walnut',dark:'blued',accent:0xb99a62}},
+ classic:{layout:{type:'pistol',action:'slide',slide:[-.13,.078,.036,.026],magazineDrop:.018,grip:.06},palette:{metal:'nitride',frame:'polymer',dark:'oxide',accent:0xe9e4d6}},
+ shorty:{layout:{type:'pistol',action:'break',slide:[-.22,.076,.044,.05],hammer:true,magazineDrop:.018,grip:.06},palette:{metal:'blued',frame:'walnut',dark:'blued',accent:0xb99a62}},
  frenzy:{layout:{type:'pistol',action:'machine',slide:[-.12,.072,.034,.026],ported:true,magazineDrop:.085,grip:.056},palette:{metal:'nitride',frame:'polymer',dark:'oxide',accent:0xe9e4d6}},
- ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,grip:.06},palette:{metal:'nitride',frame:'polymer',dark:'oxide',accent:0xe9e4d6}},
+ ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,magazineDrop:.018,grip:.06},palette:{metal:'nitride',frame:'polymer',dark:'oxide',accent:0xe9e4d6}},
  bandit:{layout:{type:'pistol',action:'slide',slide:[-.16,.082,.038,.028],comp:true,hammer:true,magazineDrop:.018,grip:.062},
    palette:{metal:'stainless',frame:'stainless',dark:'oxide',panel:'walnut',accent:0xd9c79a}},
  // Submachine guns.
@@ -485,7 +485,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   for(const [surface,list] of groups){if(list.length<2)continue;const merged=mergeStaticArchitecture(list,'local');if(!merged)continue;const batch=new T.Mesh(geometry(merged),surface);
     batch.name='batched static detail';tagGunPart(batch);parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
  }
- return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
+ return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateTrigger:arms.animateTrigger,
   animateAction(amount){const a=Math.max(0,Math.min(1,amount));
   arms.animateAction(a);
    action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};

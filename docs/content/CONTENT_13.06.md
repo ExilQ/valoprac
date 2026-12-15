@@ -367,12 +367,155 @@ chart on the rendered history screen).
   replays. Live: the select lists "섞어서 · 매번 위 네 가지 중 하나" and the minute ends with 20 completed crossings.
 - Test: exercise-warmup-mixed-1306 (fails on the old code; pins the other motions' checksums).
 
+## C22 — Full-mix cue direction for the flash task
+- Checked: where each cue starts relative to the view over twelve seeds, success for a player turning away from each
+  cue and for one who does not turn, the 60 s checksums of the existing directions before and after the change, and the
+  setup and a full minute in live play (Xvfb, headed Chromium).
+- Found: the mixed setting drew front, side and above cues but never below, so practising every direction in one
+  minute was not possible; below cues existed only as their own setting (C17).
+- Added: a full-mix direction (전체 무작위) that draws front, left or right, above and below, a fifth each (the side
+  share splits between left and right). Its threshold floor is 80°, as for side and mixed. The draw happens only for
+  this setting; front, side, above, below and mixed keep their 60 s checksums.
+- Result: over twelve seeds 509 cues split front 23 % / left 17 % / right 20 % / above 20 % / below 20 %; turning away
+  scores every cue (41 in one run), not turning scores none, and the run replays. Live: the select lists
+  "전체 무작위 · 정면·좌우·위·아래"; a minute at 80° showed 33 cues (front 10, left 6, right 4, above 7, below 6) and
+  87.9 % success with scripted 50-96° turns.
+- Note: side cues sit at 0° pitch, so a player still pitched far up or down from the previous cue can see one labelled
+  above or below. Live play first showed this only because the harness jumped the cursor; with a level view it does not
+  occur.
+- Test: flash-all-cue-1306 (fails on the old code; pins the other directions' checksums); flash-cue-directions-1306
+  now lists the threshold for the new direction.
+
+## C23 — Full-mix cues from a pitched view
+- Checked: each cue's start angle, label and height over the floor in full-mix runs where vertical dodges stack and
+  the view stays pitched (four seeds, and views held at -89° to 120° of mouse pitch); the old and new label rules on
+  pitched views; a full minute in live play (Xvfb, headed Chromium) with a script that keeps each vertical dodge.
+- Found: three faults once the view is pitched, all in the full mix (C22, not yet released).
+  - Side cues sat level with the horizon, 60° round the world's up axis. From a pitched view they started 64-80° away
+    (an easier cue) and could be labelled above or below; C22's live run showed this at 64°.
+  - A front or side cue from a view pitched down could be placed under the floor (4.3 m under it in the test run).
+  - Near the 85° pitch limit an above or below cue was clamped onto the view: 0.2° away at 85°, 25° at 60°, and
+    labelled a side cue. Live play showed "왼쪽 신호 · 신호에서 0°".
+- Fixed (full mix only, so released settings replay as before):
+  - A side cue turns about the view's own up axis and starts exactly 60° beside it at any pitch.
+  - Every full-mix cue keeps the floor clearance that below cues use.
+  - An above or below cue that would pass 85° comes from the other vertical side.
+  - The cue label reads above, below and side in the start view's own frame for every setting. This changes only the
+    label: a level side cue beside a view pitched 29° up now reads as a side cue, not "below".
+- Result: every full-mix cue starts 60° beside, 40° over or under, or on the view (front), is labelled to match, and
+  sits at least 0.3 m over the floor. The other directions keep their 60 s checksums. Live: 8 side cues at 60° (5
+  left, 3 right), 12 vertical cues at 40°, 10 front cues, and no cue on the view.
+- Test: flash-all-side-pitch-1306 (fails on the old code; without the vertical swap it fails on the clamped cue).
+
+## C24 — Duel bots push forward when no peek can find the player
+- Checked: rounds and the longest round-free gap over 120 s for a silent player standing -2 to +2 m beside the spawn
+  line, in both arenas at beginner and expert skill (36 runs per body version); the bot's phase, peek reach, hold
+  depth and knowledge once per second in the failing runs; live play in the close arena (Xvfb, headed Chromium) with
+  a script that steps 2 m right at every round start, stands still and never shoots.
+- Found: a player 1.6-2 m right of the spawn line stands behind their own starting wall. No point of the bot's peek,
+  even at the widest C19 reach, can see them (0 visible frames over the whole peek range), so 5 of 36 runs went
+  120 s without a round. The bot kept peeking the same row for the whole run.
+- Fixed (field-agent-9; field-agent-8 replays keep the old hold):
+  - After the third fruitless full peek, each further fruitless peek moves the hold one cell (2.2 m) forward, up to
+    15.4 m.
+  - The bot walks the push from where its peek ended (the open lane), then steps back behind cover at the new depth.
+    If that step back is blocked, it hides where it stopped; if the walk forward is blocked, the hold stays there.
+  - A pushed hold only ever moves forward: a bot that advanced in a fight is not pulled back to its old depth.
+- Result: the 0-round runs at +2 now meet the bot (duel 1, close 3 rounds; gap about 40-60 s), and +1.6 in the
+  original arena gets 2. Wider-peek cases improve (+1.2: 7 to 12-14 rounds, longest gap 52-71 s to 14-18 s). Runs
+  where the player is on the held angle (-2, -1.2) are unchanged round for round. Live: 8 rounds in 150 s with the
+  player behind their wall each round (2.7-27.6 s each).
+- Test: duel-push-1306 (fa8 0 rounds vs fa9 at +2; +1.2 at least as many rounds; -2 identical; fa8 checksum pinned).
+  The exercise checksum pins (warm-up mixed, flash full mix) now name the field-agent-8 body; their values are
+  unchanged.
+
+## C25 — Feint crossing for the warm-up (chain in the other order)
+- Checked: the order of changes inside every chained crossing (6 seeds, slow, standard and fast pace); how a mixed
+  run's label reads with a sixth motion; a full minute in live play (Xvfb, headed Chromium) with the new motion.
+- Found: a chained crossing always stops on the near half first and turns back on the far half after it. After one
+  crossing the stop gives the turn away (C21's mixed run varies the motion per crossing, not the order inside a
+  chain).
+- Added: a feint motion, labelled "되돌아감 → 멈춤 연속 · 연속의 반대 순서".
+  - It turns back on the near half (0.6-1 m step back), turns again where the step back ends, then stops once on the
+    far half for 0.35-0.6 s and runs on across.
+  - Its stop waits until the turn and the step back are done, since the step back runs toward the stop's side.
+  - It has its own draws and state. Chain and mixed runs keep their 60 s checksums, and the mixed draw is unchanged.
+  - The mixed label now names its four motions instead of "the four above".
+- Result: every feint crossing reads turn, turn, stop (more than 80 crossings). It turns on the start side and stands
+  still at least 0.4 m past the turn on the other half. Chained crossings still read stop, turn, turn, stop.
+  - Live: the option is listed and 17 crossings passed in the minute.
+- Test: exercise-warmup-feint-1306 (validation and label; the order and halves; chain and mixed checksums pinned; its
+  own personal best; replay verifies). The motion-list pin in exercise-warmup-reverse-1306 now includes the feint.
+
+## C26 — Pillar duel hall at mid range
+- Checked: the open item "close arena, beginner bot, player at -1.2 m, no kill for 120 s"; how far fights start in
+  the two duel arenas; a new third arena over 90 s for beginner and expert bots at five player offsets; a minute of
+  live play (Xvfb, headed Chromium) in the new arena.
+- Found: the -1.2 m case is a test-harness artefact, not a bot defect. The bot sees about 11% of the player from what
+  it heard and fires about one shot every 3-5 s without a hit, while from the test player's eye the bot's head, chest
+  and shoulder are never visible, so the harness never fires. A real player there can step out and take the fight.
+  - Fights start at about 18 m (duel) and about 10 m (close); nothing sat between them.
+- Added: a third arena, "기둥 결투장" (Pillar duel hall), with starts about 13.9 m apart.
+  - There is no starting wall. One central pillar hides the two starts from each other (also 0.4 and 0.8 m off the
+    line), so a round opens with the choice of which side to peek; two low crates give a crouched hold.
+  - The duel report labels its range "약 14m"; it stays out of the map-course lists like the other arenas.
+- Result: rounds at every offset from -2 to 2 m for both bots (4-18 rounds in 90 s, longest gap at most 50 s), with
+  most contacts at 12-15 m. Peeking the same side as the bot opens the line; crossed peeks stay hidden.
+  - Live: the arena loads, the pillar stands between the starts and rounds ran (0:4 after 60 s standing still).
+- Test: duel-pillar-hall-1306 (arena list and sanitize; start distance and hidden start; same-side and crossed peeks;
+  expert rounds and contact distances at three offsets; replay verifies; the setup lists the arena and its range).
+
+## C27 — Front-and-behind cues for the flash task
+- Checked: what the flash task asks for on each cue (every direction); where a cue behind the player would start and
+  how the existing scoring would treat it; 60 s runs for a player who always turns, never turns, turns toward the
+  cue behind and makes the right call; the full mix's checksum before and after; a full minute in live play (Xvfb,
+  headed Chromium).
+- Found: every cue asked for a turn, so the task never trained the other half of the call. A flash that pops behind
+  the player is already out of sight; turning toward its sound brings it into view and leaves the held angle. Under
+  the existing rule a cue 180° away scores at once with no input.
+- Added: a front-and-behind direction (앞뒤 판단). Each cue is drawn as a front cue (dodge, as before) or a cue level
+  behind the player, half each. The cue sound plays from where the cue is.
+  - A cue behind is held: it succeeds when the view stays within 30° of where it started until the deadline, and
+    fails the moment it passes 30° (a small flinch still holds).
+  - It reads "뒤쪽 신호 · 돌아보지 말고 버티세요", the HUD counts the turn from the start, and the replay timeline marks it
+    held or turned toward.
+  - Held cues stay out of the turn-timing averages, so they show reaction to front cues only.
+  - The draw happens only for this setting; the other directions and the full mix keep their 60 s checksums.
+- Result: over eight seeds front and behind cues each make up 40-60 % of the cues; every cue behind starts level and
+  180° from the view. The right call scores every cue; turning every time scores only the front cues, never turning
+  only the cues behind; turning toward a cue behind fails it at 0.25 s. The run replays.
+  - Live: the select lists the setting at the 60° threshold; a minute showed 33 cues (19 front, 14 behind) and 32
+    successes (97 %) with a script that dodges front cues and holds on cues behind.
+- Test: flash-behind-cue-1306 (validation and label; the draw and placement; scoring, timings and timeline labels;
+  replay; the full mix's checksum pinned on the old code). flash-cue-directions-1306 and flash-side-cue-1306 now use
+  another invalid direction name.
+
+## C28 — A pushing duel bot keeps moving
+- Checked: rounds and the longest round-free gap over 90 s for a silent player -2 to +2 m beside the spawn line in all
+  three duel arenas (beginner and expert); the push timeline at +2; the push step (2.2, 3.3, 4.4 m), the peek count
+  before the first push (2.4 vs 1.6) and the hide between peeks while pushing (x2.5, x1, x0.3, x0); live play in the
+  close arena (Xvfb, headed Chromium) stepping 2 m right at every round start.
+- Found: after a push the bot still hid 2-3 s (the unaware x2.5 wait) behind each new cell before peeking again, so
+  each 2.2 m cell cost about 6 s: first contact came at 60 s in the original arena and 42 s in the close arena.
+  Bigger steps and an earlier push overshoot the player in the 18 m arena (0 rounds), so neither was kept.
+  - Close arena, expert, +1.6 m: 0 rounds with and without the change. The bot finds the player and fights, but the
+    scripted player never sees the head from where it stands (a harness limit, as in C26).
+- Fixed: once a bot has pushed its hold, its hide between peeks uses x0.3 instead of x2.5 (field-agent-9 is
+  unreleased; field-agent-8 never pushes and keeps its checksum).
+- Result: first contact at +2 comes at 48-49 s (was 60) in the original arena and 34-35 s (was 42) in the close
+  arena; +1.6 in the original arena 59 to 48 s. All other offsets and the mid hall at -2 to +1.2 are identical round
+  for round. In the mid hall at +2 (expert) rounds stay at 8 and contacts rise from 8 to 12; the deepest push meets
+  the player at 7.9 m (the hall test's lower bound is now 7.5 m) and the longest gap is 30 s instead of 23 s. Live: 9 rounds in 180 s with the player behind their wall each round (2.7-29.1 s each).
+- Test: duel-push-wait-1306 (fails on the old code at 60.3 s); duel-push-1306 still passes; duel-pillar-hall-1306
+  allows pushed fights down to 7.5 m.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- The flash task has no cue from behind; the mixed setting does not draw below cues (kept for earlier runs).
+- A pushed duel bot still needs about 35-50 s to reach a player behind their own wall (C28); a faster push overshoots
+  in the 18 m arena.
+- The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
+- Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
+  in the full mix, C23); their labels now read in the view's frame.
 - The one-minute tasks run only in the free range; none uses a focused map's angles.
-- The warm-up chain always runs stop, turn back, settle in that order (a mixed run varies the motion per crossing,
-  not the order inside a chain).
-- Duel bots now widen their peek to find a silent player (C19) but never advance on one; a gap of 40-55 s
-  can still pass in some arena and offset pairs before the widened peek reaches the player.
+- A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.

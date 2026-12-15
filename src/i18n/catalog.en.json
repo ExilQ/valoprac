@@ -17142,6 +17142,21 @@
       "en": "about 10 m"
     },
     {
+      "id": "msg_1e864b44b5f7",
+      "source": "기둥 결투장",
+      "en": "Pillar duel hall"
+    },
+    {
+      "id": "msg_f4d7c6bc5b77",
+      "source": "14m 안팎에서 맞붙는 트인 결투장입니다. 가운데 기둥 하나를 두고 어느 쪽으로 피킹할지 고르는 연습을 합니다.",
+      "en": "An open duel arena where fights start at about 14 m. Practise choosing which side of the central pillar to peek."
+    },
+    {
+      "id": "msg_6ad25f2bd206",
+      "source": "약 14m",
+      "en": "about 14 m"
+    },
+    {
       "id": "msg_52fa3be60796",
       "source": "웜업 표적 속도",
       "en": "Warm-up target speed"
@@ -17202,9 +17217,9 @@
       "en": "Cue below · Turn up or aside"
     },
     {
-      "id": "msg_2ea9771263f4",
-      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위 중 하나여야 합니다.",
-      "en": "The cue direction must be front, side, above, below or mixed."
+      "id": "msg_96dafc1ab36b",
+      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위·앞뒤 판단 중 하나여야 합니다.",
+      "en": "Cue direction must be front, side, above, below, mixed, full mix or front and behind."
     },
     {
       "id": "msg_fb29c345f777",
@@ -17217,9 +17232,9 @@
       "en": "Turns back once midway · 0.6–1 m"
     },
     {
-      "id": "msg_5593ebe68267",
-      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서 중 하나여야 합니다.",
-      "en": "Target motion must be straight, stop once, turn back once, chain a stop and a turn back, or mixed."
+      "id": "msg_c7b49ca9f4b7",
+      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서·되돌아감과 멈춤 연속 중 하나여야 합니다.",
+      "en": "Target motion must be straight, stop once, turn back once, chain a stop and a turn back, mixed, or a turn back then a stop."
     },
     {
       "id": "msg_4b374a2ee596",
@@ -17490,6 +17505,46 @@
       "id": "msg_b85598e686a7",
       "source": "친구와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저 5라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.",
       "en": "You and a friend start behind cover and fight in rounds. The first to win 5 rounds wins. You wait at your start until your opponent arrives."
+    },
+    {
+      "id": "msg_3983cdb4bb52",
+      "source": "섞어서 · 매번 그대로·멈춤·되돌아감·연속 중 하나",
+      "en": "Mixed · straight, stop, turn back or chain each time"
+    },
+    {
+      "id": "msg_bdd9ab4592a7",
+      "source": "되돌아감 → 멈춤 연속 · 연속의 반대 순서",
+      "en": "Turn back → stop, in one crossing (the chain in reverse order)"
+    },
+    {
+      "id": "msg_3a54acd27356",
+      "source": "전체 무작위 · 정면·좌우·위·아래",
+      "en": "Full mix · front, sides, above, below"
+    },
+    {
+      "id": "msg_b362c83e4529",
+      "source": "앞뒤 판단 · 정면이면 돌리고 뒤쪽이면 버티기",
+      "en": "Front and behind · dodge a front cue, hold on a cue behind"
+    },
+    {
+      "id": "msg_1d9671a84531",
+      "source": "뒤쪽 신호 · 돌아보지 말고 버티세요",
+      "en": "Cue behind · hold your view, do not turn"
+    },
+    {
+      "id": "msg_49d70ba50caa",
+      "source": "뒤쪽 신호",
+      "en": "Cue behind"
+    },
+    {
+      "id": "msg_9b92c2aa0a59",
+      "source": "버티기 성공",
+      "en": "Held"
+    },
+    {
+      "id": "msg_e24d9e8b4497",
+      "source": "돌아봄",
+      "en": "Turned toward"
     },
     {
       "id": "msg_fe0cd8f52f25",

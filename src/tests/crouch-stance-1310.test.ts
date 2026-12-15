@@ -35,7 +35,7 @@ function walk(geometry:CharacterGeometryVersion,crouch:number,vx:number,vz:numbe
 
 describe('13.10 crouch stance (field-agent-9)',()=>{
  it('is the current body version and keeps field-agent-8 replays on the old crouch',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-9');expect(FIELD_GEOMETRY_VERSIONS).toContain(CLEARING_PEEK_FIELD_GEOMETRY);
+  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-10');expect(FIELD_GEOMETRY_VERSIONS).toContain(CLEARING_PEEK_FIELD_GEOMETRY);
   expect(usesCrouchStance(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesCrouchStance(CLEARING_PEEK_FIELD_GEOMETRY)).toBe(false);
   // Everything field-agent-8 does still applies.
   expect(usesClearingPeek(FIELD_CHARACTER_GEOMETRY)&&usesWeaponHold(FIELD_CHARACTER_GEOMETRY)).toBe(true);
