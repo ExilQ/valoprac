@@ -2,6 +2,7 @@ import * as T from 'three';
 import {GUN_FINISHES,type GunFinishId} from '../../config/gunFinishes';
 import type {Quality} from '../types';
 import {applyEdgeWear,type EdgeWear} from './GunWear';
+import {fetchGlb} from './glbFetch';
 import type {WeaponVisual} from './WeaponView';
 
 /**
@@ -174,7 +175,7 @@ export class HdGunLibrary {
     pending=this.loadManifests().then(async manifests=>{
       const entry=manifests?.guns.guns[id];if(!manifests||!entry||this.disposed)return null;
       this.finishes=manifests.finishes;
-      const files=await Promise.all(entry.files.map(f=>this.fetcher(this.url(f)).then(r=>{if(!r.ok)throw new Error(f);return r.arrayBuffer();})));
+      const files=await Promise.all(entry.files.map(f=>fetchGlb(this.url(f),this.fetcher)));
       const template=prepareHdGun(id,await Promise.all(files.map(this.parse)));
       if(template&&!this.disposed)this.ready.set(id,template);
       return template;

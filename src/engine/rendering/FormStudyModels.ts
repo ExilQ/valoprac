@@ -3,6 +3,7 @@ import type {GripSpec} from './ViewmodelArms';
 import {SUPPORT_THUMB_LIE,createArms} from './ViewmodelArms';
 import {createMuzzleEffect,type MuzzleEffectSpec} from './MuzzleEffects';
 import {SurfaceMaterialLibrary} from './SurfaceMaterials';
+import {fetchGlb} from './glbFetch';
 import type {WeaponVisual} from './WeaponView';
 
 /**
@@ -180,7 +181,7 @@ export async function loadFormStudy(id:FormStudyId,base='/'):Promise<FormStudyTe
   const known=templates.get(id);if(known)return known;
   try{
     const {GLTFLoader}=await import('three/examples/jsm/loaders/GLTFLoader.js');
-    const gltf=await new GLTFLoader().loadAsync(base+FORM_STUDY[id].file);
+    const url=base+FORM_STUDY[id].file,gltf=await new GLTFLoader().parseAsync(await fetchGlb(url),url.slice(0,url.lastIndexOf('/')+1));
     const template=prepareFormStudy(id,gltf);registerFormStudy(template);return template;
   }catch(error){console.warn(`FORM STUDY ${FORM_STUDY[id].name} not loaded; the built-in model stays.`,error);return null;}
 }
