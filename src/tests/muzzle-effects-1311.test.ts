@@ -35,7 +35,7 @@ describe('13.11 muzzle effects',()=>{
    const at=v.muzzle.getWorldPosition(new T.Vector3());
    expect(Math.abs(at.z-front),`${id}: flash ${at.z.toFixed(3)}, muzzle ${front.toFixed(3)}`).toBeLessThan(.012);
   }
- });
+ },20000);// builds all 24 gun models (about 5 s on CI runners)
  it('shows the flash right after a shot and hides it once every phase has ended',()=>{
   const e=view('rifleA').muzzleEffect!;
   e.update(state({age:0}));expect(e.mesh.visible).toBe(true);
