@@ -160,11 +160,12 @@ describe.skipIf(!asset)('13.11 sculpted body',()=>{
     }
   },60_000);
   // In a deep crouch the hit parts overlap at the knee while the skinned knee keeps its volume, so that
-  // pose gets 3.5 cm.
-  it('fits the hit surface: 95% of the body within 3 cm at rest and moving (3.5 cm crouched), 5 cm at worst standing (12 cm moving: the feet stay level)',()=>{
+  // pose gets 3.5 cm. Running gets 3.3 cm: since 13.0.12 the pelvis really follows the swinging hips (before, a
+  // bug turned it about the map centre, which only happened to sit closer to the hit surface at the origin).
+  it('fits the hit surface: 95% of the body within 3 cm at rest and moving (3.5 cm crouched, 3.3 cm running), 5 cm at worst standing (12 cm moving: the feet stay level)',()=>{
     for(const name of ['rest','aim','crouch','run','strafe'] as const){
       const t=posed(name),{p95,max}=deviation(skin(asset!.lods[1],t),hitTriangles(t),3);
-      expect(p95,name).toBeLessThan(name==='crouch'?.035:.03);expect(max,name).toBeLessThan(name==='rest'||name==='aim'?.05:.12);
+      expect(p95,name).toBeLessThan(name==='crouch'?.035:name==='run'?.033:.03);expect(max,name).toBeLessThan(name==='rest'||name==='aim'?.05:.12);
     }
   },60_000);
   it('keeps the soles on the ground through a walk and a crouch, level while planted',()=>{

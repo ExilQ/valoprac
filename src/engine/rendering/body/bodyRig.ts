@@ -61,8 +61,11 @@ export function poseBodyRig(input:RigInput,out:Matrix4[]){
   for(let i=0;i<11;i++)out[i].copy(P[i]);
   const s=scaleOf(P[1]);
   // Pelvis: between the hip joints, its side axis along the line through them, a third of the way to the chest's turn.
+  // The chest's turn is read before the side axis: rotationOf writes v[3], and when the side axis was there it became
+  // the chest's world position, so the pelvis grew with the distance from the map's centre (8x at 15 m) (13.0.12).
+  const chest=rotationOf(P[1],q[2]);
   const left=v[0].copy(RIG_POINTS.hip).applyMatrix4(P[7]),right=v[1].copy(RIG_POINTS.hip).applyMatrix4(P[9]);
-  const across=v[3].subVectors(right,left).normalize(),chest=rotationOf(P[1],q[2]);
+  const across=v[3].subVectors(right,left).normalize();
   const chestForward=v[2].copy(Z).applyQuaternion(chest);
   // Forward is across x up, kept on the chest's side so a lying body does not flip.
   const forward=new Vector3().crossVectors(across,Y);if(forward.lengthSq()<1e-8)forward.copy(chestForward);forward.normalize();
