@@ -17,7 +17,8 @@ export const LINE_HOLD_FIELD_GEOMETRY='field-agent-7';
 export const CLEARING_FIELD_GEOMETRY='field-agent-8';
 /** 13.10: same body; a duel bot whose widest peek still finds no one moves its hold forward (replays of 13.10). */
 export const PUSH_FIELD_GEOMETRY='field-agent-9';
-/** 13.11: same body; a headshot-precision target that falls comes back at a fresh spot in the lane. */
+/** 13.11: a headshot-precision target that falls comes back at a fresh spot in the lane; the left chest panel stands
+ * off the undershirt (usesChestPanelRelief). */
 export const FIELD_CHARACTER_GEOMETRY='field-agent-10';
 export type CharacterGeometryVersion=typeof LEGACY_CHARACTER_GEOMETRY|typeof PREVIOUS_FIELD_GEOMETRY|typeof TAILORED_FIELD_GEOMETRY|typeof CLOCK_GAIT_FIELD_GEOMETRY
  |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof LINE_HOLD_FIELD_GEOMETRY|typeof CLEARING_FIELD_GEOMETRY
@@ -50,6 +51,10 @@ export function usesClearingPush(version:CharacterGeometryVersion){return versio
  * Simulation), away from where it fell and from the other targets. Up to field-agent-9 each of the five targets came
  * back within 0.7 m of its own fixed spot (a median 1.1 degrees from where it fell), so the mode drilled five spots. */
 export function usesFreshPrecisionSpots(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.11 (audit M51): the agent torso's left chest panel lay in the undershirt panel's plane (z .471) while its mirror
+ * stood .003 proud, so the undershirt's edge showed through it as a dashed line. From field-agent-10 both stand at .474.
+ * Hit queries cast against these triangles, so earlier bodies keep the flush panel. */
+export function usesChestPanelRelief(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true

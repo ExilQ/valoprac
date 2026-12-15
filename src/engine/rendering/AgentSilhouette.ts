@@ -26,7 +26,7 @@ const shinGuard:readonly Point[]=[[-.216,-.075],[-.13,-.22],[.105,-.225],[.202,-
 const warmShell=finish(0x3f696d,.84),warmShoulder=finish(0x699799,.77),plate=finish(0x293c46,.56,.12),bevel=finish(0x52646a,.48,.16);
 const mirror=(outline:readonly Point[]):Point[]=>outline.map(([x,y]):Point=>[-x,y]).reverse();
 
-export function buildAgentPart(index:number,loft:Loft,panel:Panel,fieldKit:boolean){
+export function buildAgentPart(index:number,loft:Loft,panel:Panel,fieldKit:boolean,chestRelief=false){
   const jacket=fieldKit?warmShell:shell,shoulderCloth=fieldKit?warmShoulder:shoulder;
   if(index===0){
     loft([[-.70,.174,.181,-.018],[-.52,.174,.178,-.008],[-.34,.165,.17]],skin,10,'torso');
@@ -90,7 +90,8 @@ export function buildAgentPart(index:number,loft:Loft,panel:Panel,fieldKit:boole
     loft([[-.515,.346,.397,0,lining],[-.433,.352,.402,0,lining],[-.409,.35,.396,0,jacket],[-.35,.35,.39],[.015,.428,.455,.018],[.255,.489,.44],
       [.392,.458,.381,-.014,shoulderCloth],[.482,.371,.322,-.021,shoulderCloth],[.513,.245,.287,-.023,lining],[.619,.217,.247,-.029,lining],[.641,.209,.239,-.030,shoulderCloth]],jacket,10);
     panel([[-.105,-.38],[.118,-.38],[.205,.33],[.123,.442],[-.137,.442],[-.195,.30]],.273,.471,undershirt,lining);
-    panel(chest,.185,.471,jacket,shoulderCloth);
+    // M51: the left chest panel stood in the undershirt's plane; field-agent-10 lifts it level with its mirror.
+    panel(chest,.185,chestRelief?.474:.471,jacket,shoulderCloth);
     panel(mirror(chest),.181,.474,shoulderCloth,jacket);
     panel(lapel,.153,.433,lining,shoulderCloth);
     panel(mirror(lapel),.154,.435,jacket,piping);

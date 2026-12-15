@@ -962,7 +962,24 @@ hand closed at rest).
 - Result: no gun shares more than 180 mm2 of a visible plane with another colour (was 22,565 mm2).
 - Test: `viewmodel-coplanar-faces-1306` (fails on the old panel placement).
 
-## Open (after M50)
+## M51 — Coplanar faces on the knives, third-person guns and bodies
+- Checked:
+  - M50's measure on the six knife skins, the four guns defenders carry and the eleven parts of the agent body:
+    faces of different colours in one plane, and (for third person, seen through the world camera's 5 cm near
+    plane) within 1.5 mm, where a far defender's depth steps reach about a millimetre at 30 m;
+  - close-up renders of the torso on the bot page, before and after.
+- Found:
+  - the torso's left chest panel lay exactly in the undershirt panel's plane (z .471 in body units) while its mirror
+    stood .003 proud: the undershirt's diagonal edge showed through the panel as a dashed line;
+  - knives: no shared plane; third-person guns: only the operator's rail side, 1 mm inside the scope mount's side
+    (buried, one depth step at 30 m, one or two pixels there).
+- Fixed: from field-agent-10 the left chest panel stands at .474 like its mirror. Hit queries cast against the body
+  triangles, so field-agent-9 and earlier keep the flush panel. The close-up no longer shows the line.
+- Result: no body part shares a plane (within 1.5 mm) between colours on field-agent-10.
+- Test: `character-coplanar-faces-1306` (fails on the old body; knives and third-person guns as guards). The
+  plane measure moved to `src/tests/helpers/coplanar.ts`, shared with `viewmodel-coplanar-faces-1306`.
+
+## Open (after M51)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
