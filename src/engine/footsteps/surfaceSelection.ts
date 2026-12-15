@@ -32,7 +32,8 @@ export function resolveGroundSurface(map:string,obstacles:readonly Obstacle[],po
  let controller=contactControllers.get(obstacles);if(!controller){controller=new CollisionController(obstacles);contactControllers.set(obstacles,controller);}
  contactPosition.set(position.x,position.y,position.z);
  const contact=controller.supportFootprint(contactPosition,position.y+.05,shape.radius??MOVEMENT.radius,shape.maxSlopeCos??Math.SQRT1_2,shape.stepMinLandingWidth??.1);
- const support=Math.abs(position.y-contact.height)<=.05?contact.obstacle:null;
+ // The controller only sees this map's obstacles, so the contact is one of them.
+ const support=Math.abs(position.y-contact.height)<=.05?contact.obstacle as Obstacle|null:null;
  return support?.groundSurfaceId??(support?surfaceForObstacle(support,semantics):baseGroundSurface(map,position));
 }
 export function footstepMaterialAt(map:string,obstacles:readonly Obstacle[],position:Vec3,semantics:SurfaceSemantics='materials-v3',shape:SurfaceContactShape={}):FootstepSoundProfile {
