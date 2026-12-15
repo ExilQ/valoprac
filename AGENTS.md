@@ -6,8 +6,10 @@ vitest. Package manager pnpm (see `packageManager`), Node `>=24.22.1 <25`.
 Talk to the owner in Korean. Code, commits and release notes are in English.
 
 ## Branch
-Unreleased 13.06 work (M1–M13 of the model audit) is on `claude/sweet-gauss-44fzan`.
-Start from that branch, not from `main`/`production`. Do not push to `production`.
+`production` is the live branch: Cloudflare deploys it to valoprac.trade and GitHub
+Releases are cut from it. Start a new `claude/` branch from `production` and open a pull
+request into `production`. Do not push to `production` directly; the owner merges.
+`main` and `claude/sweet-gauss-44fzan` are old and not deployed.
 
 ## Setup and checks
 ```
@@ -54,5 +56,7 @@ A release touches the same files as the 13.05 commit (`git show --stat 4f6e8b8`)
 `docs/releases/vX.YY.md`, `package.json` version, `public/release.json` (version,
 patchLabel), `scripts/validate-release.mjs`, `src/i18n/patches.en.json` and
 `src/ui/patchNotesData.ts` (Korean entry), plus the regenerated validation JSON.
-The GitHub release workflow runs when `docs/releases/v*.md` changes on `production`
-or on a `claude/**` branch; on another branch it does not publish.
+Put the version bump and notes in the pull request that carries the work. The GitHub
+release workflow runs when `docs/releases/v*.md` changes on `production` only, so a
+version is released when it is merged, from the same commit the site deploys. A
+release is done when CI passes and https://valoprac.trade/release.json shows the version.

@@ -1,7 +1,9 @@
 name: Publish VALOPRAC release
 # Every version that has English patch notes in docs/releases/vMAJOR.NN.md (first
-# line "# <release title>") and no GitHub Release yet is released when a
-# branch push to production or a claude/ branch carries those notes. The tag
+# line "# <release title>") and no GitHub Release yet is released when a push
+# to production carries those notes. Only production releases: the site
+# (Cloudflare Workers Builds) deploys from production too, so a GitHub Release
+# and valoprac.trade always describe the same version. The tag
 # vMAJOR.NN is created on the last commit whose package.json says MAJOR.0.N
 # (v13.01 -> 13.0.1; a leading zero in NN is dropped) and that
 # contains the notes; that exact commit is validated, its browser + Unreal
@@ -14,7 +16,7 @@ name: Publish VALOPRAC release
 # line does (this file).
 on:
   push:
-    branches: [production, 'claude/**']
+    branches: [production]
     paths: ['docs/releases/v*.md', '.github/workflows/release.yml']
 permissions:
   contents: write
