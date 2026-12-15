@@ -28,7 +28,7 @@ describe('Precision Utility navigation preserves training routes and real map da
  });
  it('resolves the map deep link while preserving all previous entry paths',()=>{
   for(const path of ['/maps','/maps/','/maps.html'])expect(parseRoute(path)).toEqual({screen:'menu',activeTab:'maps'});
-  expect(TAB_PATHS.maps).toBe('/maps.html');expect(parseRoute('/training.html')).toEqual({screen:'training',activeTab:'training'});expect(parseRoute('/tools.html').activeTab).toBe('tools');expect(parseRoute('/unreal.html').activeTab).toBe('stream');
+  expect(TAB_PATHS.maps).toBe('/maps.html');expect(parseRoute('/training.html')).toEqual({screen:'training',activeTab:'training'});expect(parseRoute('/tools.html').activeTab).toBe('tools');expect(parseRoute('/unreal.html').activeTab).toBe('training');
  });
  it('keeps the current task start before advanced controls and allows quick target configuration',()=>{
   state({screen:'menu',activeTab:'training',mode:'free',settings:{...DEFAULT_SETTINGS,targetCount:4},history:[]});const html=renderToStaticMarkup(<MainMenu/>);

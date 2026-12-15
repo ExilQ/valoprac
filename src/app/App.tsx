@@ -25,7 +25,6 @@ const Results=lazy(()=>import('../ui/Results').then(m=>({default:m.Results})));
 const MapLibrary=lazy(()=>import('../ui/MapLibrary').then(m=>({default:m.MapLibrary})));
 const TrainingPlatform=lazy(()=>import('../ui/TrainingPlatform').then(m=>({default:m.TrainingPlatform})));
 const AimDashboard=lazy(()=>import('../aim/ui/AimDashboard').then(m=>({default:m.AimDashboard})));
-const StreamingStage=lazy(()=>import('../streaming/StreamingStage').then(m=>({default:m.StreamingStage})));
 const PRIMARY_NAVIGATION=[
  {id:'training',label:'훈련',Icon:LayoutGrid},
  {id:'maps',label:'맵',Icon:Map},
@@ -34,7 +33,7 @@ const PRIMARY_NAVIGATION=[
  {id:'history',label:'기록',Icon:HistoryIcon},
  {id:'settings',label:'설정',Icon:SlidersHorizontal}
 ] as const;
-const SECTION_TITLES={training:'훈련',maps:'맵',weapons:'무기',aim:'정밀 감도 연구실',history:'훈련 기록',settings:'설정',tools:'훈련 도구와 시나리오',stream:'렌더링 환경'} as const;
+const SECTION_TITLES={training:'훈련',maps:'맵',weapons:'무기',aim:'정밀 감도 연구실',history:'훈련 기록',settings:'설정',tools:'훈련 도구와 시나리오'} as const;
 
 export function App(){
  const locale=useLocale();useNavigation();useInterfaceAudio();useMenuMusic();
@@ -55,7 +54,7 @@ export function App(){
   </aside>
   <div className="main-shell"><header className="topbar utility-topbar"><span>{screen==='results'?'훈련 결과':SECTION_TITLES[tab]}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><MusicControl/><LanguageSelect/><PatchNotes/></div></header>
    <GraphicsNotice/>{notice&&screen!=='results'&&<div className="global-notice" role="status">{notice}</div>}
-   <main id="app-content" className="utility-content" tabIndex={-1} ref={content}><Suspense fallback={<p className="utility-loading" role="status">화면을 준비합니다…</p>}>{screen==='results'?<Results/>:tab==='training'?<MainMenu/>:tab==='maps'?<Suspense fallback={<p className="utility-loading" role="status">맵을 준비합니다…</p>}><MapLibrary/></Suspense>:tab==='tools'?<Suspense fallback={<p className="utility-loading" role="status">훈련 도구를 준비합니다…</p>}><TrainingPlatform/></Suspense>:tab==='settings'?<SettingsPanel/>:tab==='weapons'?<WeaponSelection/>:tab==='stream'?<Suspense fallback={<p className="utility-loading" role="status">연결 화면을 준비하고 있습니다…</p>}><StreamingStage/></Suspense>:tab==='aim'?<Suspense fallback={<p className="utility-loading" role="status">감도 연구실을 준비합니다…</p>}><AimDashboard/></Suspense>:<History/>}</Suspense></main>
+   <main id="app-content" className="utility-content" tabIndex={-1} ref={content}><Suspense fallback={<p className="utility-loading" role="status">화면을 준비합니다…</p>}>{screen==='results'?<Results/>:tab==='training'?<MainMenu/>:tab==='maps'?<Suspense fallback={<p className="utility-loading" role="status">맵을 준비합니다…</p>}><MapLibrary/></Suspense>:tab==='tools'?<Suspense fallback={<p className="utility-loading" role="status">훈련 도구를 준비합니다…</p>}><TrainingPlatform/></Suspense>:tab==='settings'?<SettingsPanel/>:tab==='weapons'?<WeaponSelection/>:tab==='aim'?<Suspense fallback={<p className="utility-loading" role="status">감도 연구실을 준비합니다…</p>}><AimDashboard/></Suspense>:<History/>}</Suspense></main>
    <LegalNotice/>
   </div>
  </div>;
