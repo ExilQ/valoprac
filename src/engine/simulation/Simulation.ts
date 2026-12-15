@@ -427,7 +427,11 @@ class SimulationCore {
       this.weapon.step(this.time,dt,input,this.fireShot);
       input.ads=originalAds;}
     this.clearFireView();
-    for(const id of this.gunIds){if(id!==this.weaponId){const w=this.weapons[id];w.recoil.recover(dt,w.profile,this.time-w.lastShot);w.bloom=Math.max(0,w.bloom-w.profile.bloomRecovery*dt);}}
+    // VWE 4.4: holstered guns that have fully recovered are skipped; recovering them again would write
+    // the same values (see Recoil.atRest), so only guns still settling pay for the update.
+    for(const id of this.gunIds){if(id!==this.weaponId){const w=this.weapons[id];
+      if(Object.is(w.bloom,0)&&w.profile.bloomRecovery>=0&&w.recoil.atRest(w.profile))continue;
+      w.recoil.recover(dt,w.profile,this.time-w.lastShot);w.bloom=Math.max(0,w.bloom-w.profile.bloomRecovery*dt);}}
     if(this.mode==='tracking'||this.mode==='free')this.sampleTracking();
   }
   private fireShot=()=>{

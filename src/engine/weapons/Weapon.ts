@@ -92,7 +92,7 @@ export class Weapon {
     // reference-v11: spread keeps growing while the trigger keeps firing and
     // recovers once a shot interval and a half passes without a shot.
     if(!this.holdBloomWhileFiring||time-this.lastShot>1.5/(this.ads?this.profile.adsFireRate:this.profile.fireRate))this.bloom=Math.max(0,this.bloom-this.profile.bloomRecovery*dt);
-    this.recoil.recover(dt,this.profile,time-this.lastShot);
+    if(!this.recoil.atRest(this.profile))this.recoil.recover(dt,this.profile,time-this.lastShot);// VWE 4.4: same values, no exp call
     if(time-this.lastShot>this.profile.resetTime)this.shotIndex=0;
     // 13.01 arsenal mechanics. Every branch needs a field only arsenal
     // profiles carry, so the original five step exactly as before.
