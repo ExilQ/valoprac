@@ -72,8 +72,9 @@ function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unk
  * RNG streams, movement timers, all guns, target generations and defender memory
  * are covered. Render-only THREE objects and wall-clock UUIDs are excluded. */
 /** Menu music (12.38) never affects the simulation, so it stays out of the
- * checksum: the same session hashes the same whatever track was playing. */
-const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance'] as const;
+ * checksum: the same session hashes the same whatever track was playing.
+ * The engine profiler overlay (13.12) only measures, so it stays out too. */
+const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance','engineProfiler'] as const;
 function withoutPresentation(settings:Simulation['settings']){const copy:Record<string,unknown>={...settings};
   for(const k of PRESENTATION_ONLY)delete copy[k];
   return copy as unknown as Simulation['settings'];}

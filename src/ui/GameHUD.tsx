@@ -1,4 +1,5 @@
 import {DuelHud} from './DuelReport';
+import {EngineProfileHud} from './EngineProfileHud';
 /** Seconds of play after which the control-hint strip fades out. */
 export const HINT_FADE_SECONDS=12;
 import {useState} from 'react';
@@ -165,6 +166,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     <span><kbd>1·2·3</kbd> 주무기·보조·칼</span><span><kbd>Esc</kbd> 설정</span><span><kbd>{trainingKeyLabel(binding.weapons)}</kbd> 무기 선택</span>
    </div>}
    {settings.showPerformance&&<div className="performance-hud">{Math.round(telemetry.fps)} 프레임/초 <span>·</span> 지연 상위 5% {telemetry.p95.toFixed(1)} 밀리초 <span>·</span> 120회/초 연산 {telemetry.debt>0&&`· 대기 ${telemetry.debt}회`}</div>}
+   {settings.engineProfiler&&telemetry.engine&&<EngineProfileHud profile={telemetry.engine}/>}
   </div>
  </div>;
 }

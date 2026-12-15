@@ -125,7 +125,9 @@ export interface Settings {
   crosshairColor: string; crosshairThickness: number; crosshairGap: number; crosshairLength: number;
   crosshairAdvanced:import('../config/crosshair').CrosshairAdvanced;
   dynamicCrosshair: boolean; brakingHud: boolean; idealCompensation: boolean; volume: number;
-  renderScale: number; antialias: boolean; showPerformance: boolean; behavior: Behavior;
+  renderScale: number; antialias: boolean; showPerformance: boolean;
+  /** VWE 1: per-phase CPU and GPU timing overlay (off by default). */
+  engineProfiler: boolean; behavior: Behavior;
   /** 12.58 screen aspect: the window's own, or a fixed 16:9 / 4:3 picture. */
   aspectRatio: AspectRatio;
   /** How a fixed aspect fills the window: black bars, or stretched to full width (CS-style "stretched"). */

@@ -2,11 +2,11 @@
   "schema": 1,
   "release": "13.0.9",
   "patchLabel": "13.09",
-  "generatedAt": "2026-12-14T08:49:06.443Z",
+  "generatedAt": "2026-12-15T11:05:03.569Z",
   "tests": {
-    "application": 2373,
+    "application": 2465,
     "broker": 29,
-    "hosting": 44,
+    "hosting": 46,
     "passed": true,
     "renderSchedules": [
       60,
@@ -83,6 +83,11 @@
         "gameVersion": "12.0.0",
         "simulationVersion": "valoprac-replay-simulation-13",
         "rules": "contact-v13"
+      },
+      {
+        "gameVersion": "12.0.0",
+        "simulationVersion": "valoprac-replay-simulation-14",
+        "rules": "arsenal-v14"
       }
     ]
   },
