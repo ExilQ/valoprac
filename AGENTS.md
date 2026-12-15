@@ -26,8 +26,6 @@ One test file: `pnpm exec vitest run src/tests/<name>.test.ts`.
 Rules the suite enforces that are easy to trip:
 - No new source line over 200 characters beyond `src/tests/fixtures/long-lines-baseline.json`
   (golden-refactor-1261). Split long lines.
-- Changing weapon geometry can change the Unreal export; the unreal-export-sync test
-  says how to regenerate it.
 
 ## How model work is done (13.06 audit loop)
 Scope: first- and third-person weapons, knife, arms, gripping hands, fingers and their

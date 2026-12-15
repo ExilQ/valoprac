@@ -6,7 +6,7 @@ const report=json('public/modern-web-validation.json'),release=json('public/rele
 assert.equal(report.release,release.interface.captureRelease);assert.equal(report.patchLabel,'12.01');assert.equal(report.passed,true);
 // The captured browser report is historical; newly added regression tests do not rewrite that evidence.
 assert.equal(report.tests.passed,true);assert(json('public/aim-validation.json').tests.application>=report.tests.application);
-assert(report.tests.application>=1455);assert.equal(report.tests.broker,20);assert.equal(report.tests.hosting,14);
+assert(report.tests.application>=1455);assert.equal(report.tests.hosting,14);
 assert.equal(report.workflow.passed,true);assert.equal(report.workflow.checks.length,15);assert.equal(report.workflow.layouts.length,8);
 assert(report.workflow.layouts.every(row=>!row.overflow));assert.equal(report.readability.passed,true);assert.equal(report.readability.failed,0);assert.equal(report.readability.textSamples,2894);
 assert(report.gameplay.passed&&report.gameplay.legacyReplayVerified&&report.gameplay.savedReplayVerified);

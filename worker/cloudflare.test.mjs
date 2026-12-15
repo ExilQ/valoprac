@@ -7,7 +7,7 @@ const files={
  '/training/index.html':{body:`<!doctype html><script>${theme}</script><div id="root"></div>`,type:'text/html; charset=utf-8'},
  '/assets/app-abcd1234.js':{body:'console.log(1)',type:'application/javascript'},
  '/release.json':{body:'{"version":"12.0.26"}',type:'application/json'},
- '/downloads/valoprac-unreal-source.zip':{body:'PK',type:'application/zip'},
+ '/downloads/valoprac-source.zip':{body:'PK',type:'application/zip'},
 };
 const resolve=p=>files[p]?p:files[p+'.html']?p+'.html':files[(p.endsWith('/')?p:p+'/')+'index.html']?(p.endsWith('/')?p:p+'/')+'index.html':null;
 const env={ASSETS:{async fetch(request){const p=new URL(request.url).pathname,key=resolve(p);if(!key)return new Response('not found',{status:404});const etag=`"${key}"`;
@@ -30,7 +30,7 @@ test('only the homepage is indexable; hashed assets are immutable and crawlable'
  for(const p of ['/training','/release.json'])assert.match((await request(p)).headers.get('x-robots-tag'),/noindex/);
  const js=await request('/assets/app-abcd1234.js');assert.equal(js.headers.get('cache-control'),'public, max-age=31536000, immutable');assert.equal(js.headers.get('x-robots-tag'),null);
  assert.equal((await request('/release.json')).headers.get('cache-control'),'no-store');
- assert.match((await request('/downloads/valoprac-unreal-source.zip')).headers.get('content-disposition'),/attachment/);
+ assert.match((await request('/downloads/valoprac-source.zip')).headers.get('content-disposition'),/attachment/);
 });
 test('unknown documents get a real 404 page, not the application shell',async()=>{
  const r=await request('/new/path',{headers:{accept:'text/html'}});assert.equal(r.status,404);const body=await r.text();assert.match(body,/주소를 찾을 수 없습니다/);assert.doesNotMatch(body,/id="root"/);

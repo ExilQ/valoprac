@@ -3,7 +3,7 @@
       navigator.doNotTrack === '1' || (navigator.webdriver && new URLSearchParams(location.search).get('analytics-check') !== '1')) return;
   const pages = new Set([
     '/', '/training', '/maps', '/weapons', '/aim', '/statistics', '/settings',
-    '/tools', '/results', '/unreal', '/guide', '/valorant-aim-trainer',
+    '/tools', '/results', '/guide', '/valorant-aim-trainer',
     '/aim-methodology', '/footsteps', '/tactical-guide'
   ]);
   const storeKey = 'valoprac-usage-v2';

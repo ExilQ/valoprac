@@ -29,16 +29,13 @@ assert(readdirSync(join(root,'assets')).some(f=>f.includes('analysis.worker')),'
 assert.equal(JSON.parse(read('footstep-calibration.json')).actualValorantMeasured,false);
 assert(read('_headers').includes('immutable'));
 assert(read('_redirects').includes('/index.html 200'));
-for(const route of ['training','settings','statistics','results','weapons','unreal','tools','maps']){
+for(const route of ['training','settings','statistics','results','weapons','tools','maps']){
  const document=read(`${route}/index.html`);
  assert(document.includes('<meta name="robots" content="noindex,follow">'));
  assert.equal(document.replace('<meta name="robots" content="noindex,follow">','<meta name="robots" content="index,follow,max-image-preview:large">'),html,'Search exclusion must preserve the application document');
 }
 assert(read('aim/index.html').includes('<link rel="canonical" href="https://valoprac.trade/aim.html">'));
 assert.equal(read('aim/index.html'),read('aim.html'));
-assert(existsSync(join(root,'downloads/valoprac-unreal-source.zip')));
-assert(Object.keys(manifest).some(k=>k.includes('EpicSession')),'Official streaming client must remain lazy loaded');
-assert.equal(JSON.parse(read('streaming-config.json')).enabled,release.unreal.productionEnabled,'Release metadata must match the actual streaming configuration');
 console.log(JSON.stringify({release:release.version,manifestEntries:Object.keys(manifest).length,assetCount:readdirSync(join(root,'assets')).length,passed:true}));
 
 const precision=JSON.parse(read('precision-validation.json'));assert.equal(precision.release,release.version);assert.equal(precision.algorithm,'aim-2.0.0');assert.equal(precision.optimizer.humanParticipants,0);assert.equal(precision.optimizer.profiles,9);assert.equal(precision.optimizer.methods.length,4);assert.equal(precision.tests.passed,true);assert(Object.keys(manifest).some(k=>k.includes('TacticalAssessment')),'Real FPS calibration must load on demand');
