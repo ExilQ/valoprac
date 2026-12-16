@@ -52,8 +52,11 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
  const a=own?VIEWMODEL_ADS:arsenalAds(id as ArsenalId);
  // Weapon swap: an original draw motion timed to the weapon's equip time.
  const d=drawPose(drawStyle(id),1-equip);
- out.position.set(h.x*(1-b)-swayX*.55*(1-b)+d.x,h.y+(a.y-h.y)*b-swayY*.55*(1-b)+bob+d.y,h.z+(a.z-h.z)*b+kick*(id==='sheriff'?.068:.023)+d.z);
- out.rotation.set(kick*(id==='sheriff'?.29:.03)*(1-b*.7)-reload*.17+((h as {pitch?:number}).pitch??0)*(1-b)+d.pitch,h.yaw*(1-b)+d.yaw,-reload*.44+h.roll*(1-b)+d.roll);
+ // 13.13 audit M65: the Sheriff's own kick is a third of what it was (.29 rad and 68 mm). It dates from before the
+ // 12.53 recoil springs, which flip the Sheriff harder than any other gun, and together they snapped it up 15 degrees in
+ // one frame (17 at the peak, above the crosshair) and settled over 270 ms. It now peaks at 8.4 degrees after 25 ms.
+ out.position.set(h.x*(1-b)-swayX*.55*(1-b)+d.x,h.y+(a.y-h.y)*b-swayY*.55*(1-b)+bob+d.y,h.z+(a.z-h.z)*b+kick*(id==='sheriff'?.035:.023)+d.z);
+ out.rotation.set(kick*(id==='sheriff'?.1:.03)*(1-b*.7)-reload*.17+((h as {pitch?:number}).pitch??0)*(1-b)+d.pitch,h.yaw*(1-b)+d.yaw,-reload*.44+h.roll*(1-b)+d.roll);
 }
 
 /** How far (metres) a magazine drops at the middle of a reload. */

@@ -1369,3 +1369,37 @@ hand closed at rest).
   first-person sight towers and long magazines are not carried over (M62).
 - The Sheriff's shot kick lifts the gun steeply in the first 40-90 ms (seen live in M64); not yet measured against
   the hand and the screen edge.
+
+## M65 — The kick of a hip shot, gun by gun
+- Checked: one hip shot on all 20 guns posed as the renderer does it (the base pose's own kick decaying at 13/s on the
+  Sheriff and 22/s on the others, plus the 12.53 recoil springs), at 240 Hz for 0.5 s: the gun's pitch, how much of it
+  arrives in the first frames, the muzzle's height on screen and how long it takes to settle; where the Sheriff's two
+  kicks come from in the history; live play (Xvfb, headed Chromium) with the Sheriff at rest and on three shots,
+  before and after.
+- Found:
+  - the Sheriff kept its pre-12.53 kick (.29 rad of pitch and 68 mm back, from the 5.00 viewmodel) on top of the
+    12.53 springs, which already flip it as hard as the Shorty (6.5 and 6.8 rad/s; the rest 1.4-5.2). It snapped up
+    15 degrees in a single frame, peaked at 17 degrees 8 ms after the shot with the muzzle above the crosshair, and
+    stayed over 1 degree for 270 ms. Every other gun peaks at 1.9-5.5 degrees, 25-29 ms after the shot, and settles
+    in about 90 ms;
+  - in the live frames the revolver at rest already stands tall in perspective, so the low frame rate under Xvfb
+    (12 fps) shows the kick only partly; the measurement is the evidence.
+- Fixed: the Sheriff's own kick is a third of what it was (.1 rad of pitch, 35 mm back). It now peaks at 8.4 degrees
+  after 25 ms, 7.3 degrees in the first 8 ms, keeps the muzzle at the crosshair line and settles in 125 ms: still the
+  hardest kick, about 1.5 times the next (Shorty 5.5). The hammer, cylinder and recoil springs are unchanged.
+- Test: `sheriff-kick-1306` (peak under 10 degrees, under 8 in the first 8 ms, muzzle not above the crosshair, settled
+  in 150 ms; still 1.3 times every other gun's peak). The old pose fails the first.
+
+## Open (after M65)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
