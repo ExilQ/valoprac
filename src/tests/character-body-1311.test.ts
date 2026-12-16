@@ -21,7 +21,7 @@ import {deathFall} from '../engine/rendering/deathPose';
  * 13.11 sculpted body: the shipped asset matches its generator, is well formed, follows the hit
  * surface (the parts bullets test) at rest and in motion, and keeps its feet on the ground.
  * `BODY_BAKE=1 pnpm exec vitest run src/tests/character-body-1311.test.ts` rebuilds the asset, its maps
- * (13.12).
+ * (13.12). After a rebake, run `python3 tools/body-textures/webp_body_maps.py` for the WebP copies (VWE 5.2).
  */
 const ASSET='public/models/field-agent-body.bin',MODELS='public/models/';
 const SOURCES=[...['sdf.ts','bodySculpt.ts','surfaceNets.ts','decimate.ts','bodyBake.ts','bodyRig.ts','meshCodec.ts','bodyAtlas.ts','bodyTextures.ts','bodyExport.ts']

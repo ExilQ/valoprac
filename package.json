@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 4173",
-    "build": "tsc -b && vite build && node scripts/quantize-models.mjs && node scripts/compress-models.mjs && node --test scripts/interface-palette.test.mjs && node scripts/verify-interface-palette.mjs && node scripts/export-routes.mjs && node scripts/verify-build.mjs && node scripts/verify-modern-web.mjs && node scripts/verify-search.mjs && node scripts/build-response-worker.mjs && node scripts/verify-response-worker.mjs",
+    "build": "tsc -b && vite build && node scripts/quantize-models.mjs && node scripts/share-textures.mjs && node scripts/compress-models.mjs && node --test scripts/interface-palette.test.mjs && node scripts/verify-interface-palette.mjs && node scripts/export-routes.mjs && node scripts/verify-build.mjs && node scripts/verify-modern-web.mjs && node scripts/verify-search.mjs && node scripts/build-response-worker.mjs && node scripts/verify-response-worker.mjs",
     "test": "vitest run --reporter=verbose",
     "probe:engine": "vitest run --config tools/engine-probe/vitest.config.ts --disableConsoleIntercept",
     "models:hd": "python3 scripts/hd-guns/finish_textures.py public/models/arsenal-hd/finishes && vitest run --config scripts/hd-guns/vitest.config.ts",
@@ -15,7 +15,7 @@
     "verify:build": "node scripts/verify-build.mjs",
     "test:hosting": "node --test worker/*.test.mjs",
     "verify:search": "node scripts/verify-search.mjs",
-    "build:cloudflare": "tsc -b && vite build && node scripts/quantize-models.mjs && node scripts/compress-models.mjs && node scripts/export-routes.mjs"
+    "build:cloudflare": "tsc -b && vite build && node scripts/quantize-models.mjs && node scripts/share-textures.mjs && node scripts/compress-models.mjs && node scripts/export-routes.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
