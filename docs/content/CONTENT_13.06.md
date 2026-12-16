@@ -711,6 +711,32 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: exercise-trend-weapon-1306 (the weapon filter, the flash trend across weapons, the footer; fails on the old
   code).
 
+## C38 — The duel analysis compares like with like, in both languages
+- Checked:
+  - the 1:1 duel analysis (traits, strengths, problems and plan) with scripted records: six rounds with one peek and
+    five holds, two peeks and four holds, a clean seven-round record and a two-round record;
+  - the English interface: the report and the duel HUD rendered with the English catalog, listing the text that kept
+    Korean;
+  - live (Xvfb, headed Chromium, English interface): a duel on the 18 m arena, the HUD between rounds and the report.
+- Found:
+  - the peek/hold comparison needed only one fight on a side: one lost peek against five holds (three won) read as
+    "you often lose when you peek first", 0 % against 60 %. The follow-up problem had the same gap (one round shot
+    first and lost read as "you lose after shooting first");
+  - the analysis was written in Korean only, and the English interface translated it fragment by fragment into
+    mixed text ("기Legs는 수비형", "긴 speaker 후반 탄", "3 no. 죽었습니다"). The headline (wins, losses, win rate), the
+    provisional note, the HUD's between-round line and its label stayed Korean.
+- Fixed:
+  - each side of the peek/hold comparison and the rounds shot first need at least two fights (DUEL_MIN_GROUP); the
+    evidence shows both counts. Thresholds and weights are unchanged;
+  - the analysis takes the interface language and writes every trait, title, evidence line, advice and drill label in
+    Korean or English; the report headline, the provisional note and the HUD lines are written per language.
+- Result: the single-peek record no longer reports a peek problem; two lost peeks against four holds still do, with
+  "(2회)" and "(4회)". In English the report and HUD leave no Korean (missing-translation list empty); live, the HUD
+  read "Round 2" and the report "0 W 2 L · 0% win rate" with English insights. The Korean report is unchanged apart
+  from the counts.
+- Test: duel-analysis-english-1306 (group sizes, the follow-up count, the Korean default, the English report and HUD;
+  three of four cases fail on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

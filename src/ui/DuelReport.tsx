@@ -6,6 +6,7 @@ import {BOT_MOVEMENT_STYLES,BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice} from 
 import {analyzeDuel,DUEL_MIN_ROUNDS,type DuelDrill,type DuelInsight,type DuelLive,type DuelRecord} from '../training/duel/duel';
 import {DEFENDER_SKILL_LABELS} from './CombatControls';
 import {DUEL_COURSES,isDuelMap} from '../config/mapCourses';
+import {useLocaleState} from '../i18n/locale';
 
 const pct=(v:number|null)=>v===null?'—':`${Math.round(v*100)}%`;
 const deg=(v:number|null)=>v===null?'—':`${v.toFixed(1)}°`;
@@ -46,9 +47,12 @@ export function DuelSetup(){
 
 /** HUD scoreboard during the duel. */
 export function DuelHud({live}:{live:DuelLive}){
+  // 13.13 (C38): the numbers sit inside the sentence, so each language writes its own line.
+  const en=useLocaleState().locale==='en',won=live.lastResult==='win',wait=live.resumeIn.toFixed(1);
+  const between=en?`${won?'Round won':'Round lost'} · next round in ${wait} s`:`${won?'라운드 승리':'라운드 패배'} · ${wait}초 뒤 다음 라운드`;
   return <section className="duel-hud" aria-label="결투 점수" aria-live="polite">
     <span className="duel-score"><b>{live.wins}</b><small>나</small><i>:</i><small>봇</small><b>{live.losses}</b></span>
-    <span className="duel-round">{live.between?(live.lastResult==='win'?'라운드 승리':'라운드 패배')+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
+    <span className="duel-round">{live.between?between:en?`Round ${live.round}`:`${live.round}라운드`}</span>
   </section>;
 }
 
@@ -68,11 +72,12 @@ function Insight({item,plan=false}:{item:DuelInsight;plan?:boolean}){
 
 /** Results: score, numbers, traits, strengths, problems and the improvement plan. */
 export function DuelReport({record}:{record:DuelRecord}){
-  const a=analyzeDuel(record),m=a.metrics;
+  const locale=useLocaleState().locale,en=locale==='en',a=analyzeDuel(record,locale),m=a.metrics;
   if(!m.rounds)return <section className="data-card duel-report"><h3><Swords size={18} aria-hidden="true"/> 1:1 결투 분석</h3><p>끝난 라운드가 없어 분석할 수 없습니다. 봇과 한 번 이상 맞붙어 보세요.</p></section>;
   return <section className="data-card duel-report" aria-label="1:1 결투 분석">
-    <h3><Swords size={18} aria-hidden="true"/> 1:1 결투 분석<span>{m.wins}승 {m.losses}패 · 승률 {pct(m.winRate)}</span></h3>
-    {a.provisional&&<p className="field-note">{m.rounds}라운드만 기록되어 잠정 결과입니다. {DUEL_MIN_ROUNDS}라운드 이상이면 더 믿을 만합니다.</p>}
+    <h3><Swords size={18} aria-hidden="true"/> 1:1 결투 분석<span>{en?`${m.wins} W ${m.losses} L · ${pct(m.winRate)} win rate`:`${m.wins}승 ${m.losses}패 · 승률 ${pct(m.winRate)}`}</span></h3>
+    {a.provisional&&<p className="field-note">{en?`Only ${m.rounds} round${m.rounds===1?'':'s'} recorded, so this is provisional. ${DUEL_MIN_ROUNDS} or more rounds give a firmer result.`
+      :`${m.rounds}라운드만 기록되어 잠정 결과입니다. ${DUEL_MIN_ROUNDS}라운드 이상이면 더 믿을 만합니다.`}</p>}
     {a.traits.length>0&&<p className="duel-traits"><b>나의 교전 스타일</b>{a.traits.map(t=><span key={t} className="duel-trait">{t}</span>)}</p>}
     <div className="data-rows duel-metrics">
       <span>교전 시작 조준 오차<b>{deg(m.placementError)}</b></span>

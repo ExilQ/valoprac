@@ -17260,6 +17260,11 @@
       "id": "msg_e24d9e8b4497",
       "source": "돌아봄",
       "en": "Turned toward"
+    },
+    {
+      "id": "msg_771b40560497",
+      "source": "결투 점수",
+      "en": "Duel score"
     }
   ]
 }
