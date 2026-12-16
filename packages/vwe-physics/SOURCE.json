@@ -1,6 +1,6 @@
 {
  "repository": "ExilQ/VWE-physics",
- "commit": "90bcaf03ec7835d1567a54e76b2f6cefb80d1396",
+ "commit": "dc20a6be745d87c54f7e86b6784e1d614da7700c",
  "files": {
   "THIRD_PARTY_NOTICES.md": "9050ef570773e579339d3f5e6afb11f5d30b4c1cae450c1929f40a4cbc464ddf",
   "src/ballistics/ballistics.ts": "887150745859672afdd0b1f62519422608d78f51d0d6e05f4a0c034ef3b2fe55",
@@ -13,7 +13,7 @@
   "src/index.ts": "5080e4390d54309e885c5d69a21d3ce8373f10f29ac9f3781dd097adcaa9be1b",
   "src/math/box3.ts": "bd0a717d3de68e2e40dbacc24e405259a310132aabed617a32e8fb0be40b581c",
   "src/math/mathlib.ts": "12aceb72fc054cb86bef9d816cfb93c3ee609afbdaf09a5335ffb5c99b9212ec",
-  "src/math/portable.ts": "bf81bb48f6bd98c26cbe8d2862a53e429e019a5009a924c28b00b94e81f4e86a",
+  "src/math/portable.ts": "c0f869b10cf1dac22baa10244a5d40f64aae60e54a3e95e1b735884e688b61bb",
   "src/math/ray.ts": "dd57a6f5563a3583605d4f10126fe5cff02a57e6f04bf9da487efa2cdbb26988",
   "src/math/remPio2Large.ts": "8775b49b63558ccb0e33ad03000b5846f93a77f12c1f78f5e2fbf3f02fd84a15",
   "src/math/vec3.ts": "55bac64494373f78d31a7aa8829679b3c946c478755a8c96a62a409cfca4375a",
