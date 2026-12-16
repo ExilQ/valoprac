@@ -780,6 +780,12 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: duel-push-memory-1306 (second round within 30 s, the second life starts at full width, more rounds in the
   close arena, field-agent-10 unchanged; the first two cases fail on the old code).
 
+## Release 13.12
+- Collected C34-C40 with audit rounds M56-M63 into patch 13.12 ("Duel pursuit and truer hands"): the duel bot's push
+  memory, comparable duel and spray evidence, reaction timing from the head regained, the English one-minute tasks, and
+  the grip, trigger, knife, thumb, hip-bore and third-person Sheriff fixes. Earlier runs, bests and replays keep their
+  checksums.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

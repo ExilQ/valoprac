@@ -1,4 +1,18 @@
 {
+  "13.12": {
+    "title": "Duel pursuit and truer hands",
+    "description": "Duel bots keep the pressure on a player who holds behind cover, the duel and spray reports judge only comparable evidence, the one-minute tasks read fully in English, and the hands and guns fit together more closely in first and third person.",
+    "changes": [
+      "A duel bot that had to push to find you starts later rounds ready to push and no longer stalls against a wall, so rounds against a player holding behind cover come about twice as often.",
+      "The duel report compares peeking with holding only when both happened at least twice, shows the counts, and follows the interface language.",
+      "The spray analysis reads each burst on its own, and the one-minute score trend stays on the weapon you last used.",
+      "Direction-change reactions are timed from the moment the crosshair finds the head again, and the key-release drill names the release brake it counted.",
+      "The one-minute tasks' map spots, cues and prompts are translated into English.",
+      "The firing fingers start on the grip, the trigger finger rounds into its pad, knife fingers follow steps in the handle and the support thumb rests along short fore-ends.",
+      "At the hip the barrel now points at the crosshair, so tracers leave along the barrel; the defenders' Sheriff carries a full-length barrel.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
+    ]
+  },
   "13.11": {
     "title": "Door entries and cleaner hands",
     "description": "The exposure task moves onto the focused maps, the braking drills now check the motion they name, precision targets return at fresh spots, and the gloves and agent models lose their shading faults.",
