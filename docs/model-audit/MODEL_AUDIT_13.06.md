@@ -1470,7 +1470,27 @@ hand closed at rest).
 - Test: reload-pose-continuity-1306 (every gun and missing count stays under 0.12 of the pose per frame; the short
   reloads run the whole pose and end at rest; the renderer uses the same progress). On the old code it fails.
 
-## Open (after M69)
+## M70 — Mechanical cycles at their edges (guard, no model defect)
+- Checked: whether the Bucky pump and Marshal bolt strokes end before the next round can fire, at hip, aimed and
+  alternate fire rates; how the Sheriff's cylinder index resets when a reload ends; which guns have a part that a
+  reload moves (the magazine group) and where the support hand goes; close-up renders of the four per-round and
+  break-action guns at rest and mid-reload; live play (Xvfb, headed Chromium) firing the Bucky and Marshal at their
+  fastest rate and recording the stroke every rendered frame.
+- Found:
+  - The strokes end at 0.70 s (Bucky) and 0.56 s (Marshal), inside every interval (0.91 s; 0.67 and 0.83 s aimed).
+    Live: both ran the full stroke and stood at rest on the frame before each of the next three shots.
+  - The Sheriff's cylinder index resets by whole chambers (60 degrees) at the end of a reload, onto a cylinder whose
+    walls, flutes and chambers are six-fold symmetric, so the jump cannot be seen.
+  - The Bucky, Marshal, Outlaw and Sheriff have no magazine part; during a reload their support hand opens under the
+    gun with nothing in it (kept as an open design item below).
+  - The probe page drew the draw's start by default (equip 1), which M67 put below the frame, so a plain first-person
+    probe render came out as an empty background.
+- Fixed: the probe page now defaults to the rest pose (equip 0); the README says so. No model change.
+- Test: action-cycle-edges-1306 (strokes end at least 50 ms before the next shot at every rate, only the Bucky and
+  Marshal cycle; every Sheriff cylinder vertex has a partner one chamber round; the probe's default pose). The last
+  case fails on the old page.
+
+## Open (after M70)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1483,3 +1503,5 @@ hand closed at rest).
   for example in a future inspect pose (M50).
 - Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
   first-person sight towers and long magazines are not carried over (M62).
+- Reload: the Bucky, Marshal, Outlaw and Sheriff load nothing that shows; the support hand opens under the gun with
+  no round in it (M70). A round in the hand would need its own reach and clearance checks.
