@@ -2,6 +2,7 @@ import {square} from '../math/deterministic';
 import {bindMathMode,CURRENT_MATH_MODE,enterPortableMath,exitPortableMath,type MathMode} from '../math/deterministic';
 import {validateSessionOptions,type SimulationOptions} from '../../training/platform/SessionOptions';
 import {Exercises} from '../../training/exercises/Exercises';
+import {entryLayout,exerciseMap} from '../../training/exercises/entries';
 import {compileScenario,selectScenarioPlacements} from '../../training/scenarios/compile';
 import {crossesEntryGate} from '../../training/scenarios/entryGate';
 import type {CompiledScenario} from '../../training/scenarios/types';
@@ -110,7 +111,7 @@ class SimulationCore {
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
     if(this.scenario)this.weaponId=this.scenario.weapon;
-    this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),
+    this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.exercise?{practiceMap:exerciseMap(this.options.exercise),duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),
       bindings:{...settings.bindings}};
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
     this.practiceMap=mode==='free'?settings.practiceMap:'range';
@@ -138,6 +139,9 @@ class SimulationCore {
     if(this.level){this.yaw=this.level.entryYaw??0;
       this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
       this.movement.previous.copy(this.movement.position);}
+    // 13.11: a map exposure run starts in front of the middle door, looking into the middle room.
+    const entries=this.options.exercise?.kind==='exposure'&&this.options.exercise.map?entryLayout(this.options.exercise.map):null;
+    if(entries){this.yaw=entries.yaw;this.movement.position.set(entries.stand.x,entries.stand.y,entries.stand.z);this.movement.previous.copy(this.movement.position);}
     this.tap=new TapDrill(settings.drill,usesDistinctBrakingDrills(this.characterGeometry));
     const profiles:Partial<Record<WeaponId,WeaponProfile>>={...weaponProfilesFor(usesCurrentWeapons(rules)),...(usesArsenalRules(rules)?ARSENAL_WEAPONS:{})};
       this.weapons=Object.fromEntries((usesArsenalRules(rules)?ARSENAL_EQUIP_ORDER:EQUIP_ORDER).map((id,i)=>[id,new Weapon(profiles[id]!,settings.seed+i*907)])) as Record<WeaponId,Weapon>;
@@ -152,10 +156,10 @@ class SimulationCore {
     }
     this.exposure=new Exposure(this.targets.length);
     const drillKind=(courseFor(this.practiceMap) as {drill?:import('../../config/mapCourses').FundamentalsDrillKind}|undefined)?.drill;
-    if(this.level&&!this.scenario&&drillKind){this.drill=new FundamentalsDrill(drillKind,this.level,this.targets,new SeededRandom(settings.seed^0xD411));
+    if(this.level&&!this.scenario&&!this.options.exercise&&drillKind){this.drill=new FundamentalsDrill(drillKind,this.level,this.targets,new SeededRandom(settings.seed^0xD411));
       this.drill.onRoundReset=()=>this.restartDrillRound();
       this.drill.reset(this.time);}
-    if(this.level&&!this.scenario&&!this.drill&&this.practiceMap!=='complex'){this.angles=new AngleTraining(this.level,this.targets,new SeededRandom(settings.seed^0xA661),this.settings);
+    if(this.level&&!this.scenario&&!this.options.exercise&&!this.drill&&this.practiceMap!=='complex'){this.angles=new AngleTraining(this.level,this.targets,new SeededRandom(settings.seed^0xA661),this.settings);
       this.resetTargets();}
     if(!this.scenario&&this.practiceMap==='complex'){const zone=zoneForScenario(settings.peekScenario);
       if(zone){this.movement.position.set(zone.entry.x,zone.entry.y,zone.entry.z);
@@ -164,7 +168,7 @@ class SimulationCore {
       this.resetTargets();
       this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level!.spawn,settings.seed,activeAngles(settings.peekScenario).slice(0,settings.targetCount));}
     if(this.practiceMap==='tactical'){this.hearing=new TacticalHearing(this.targets,new SeededRandom(settings.seed^0xF007));this.resetTargets();}
-    if(this.level&&!this.scenario&&!this.drill&&this.level.angles.length&&this.practiceMap!=='complex')this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level.spawn,
+    if(this.level&&!this.scenario&&!this.options.exercise&&!this.drill&&this.level.angles.length&&this.practiceMap!=='complex')this.defenders=new DefenderAI(this.targets,this.obstacles,this.settings,this.level.spawn,
       settings.seed,this.level.angles);
     const minX=Math.min(...this.obstacles.map(o=>o.box.min.x)),minZ=Math.min(...this.obstacles.map(o=>o.box.min.z));
     this.practiceBounds=this.level?.bounds??[minX,minZ,Math.max(...this.obstacles.map(o=>o.box.max.x))-minX,Math.max(...this.obstacles.map(o=>o.box.max.z))-minZ];
@@ -416,7 +420,7 @@ class SimulationCore {
       this.exposure.deaths=this.defenders.report.deaths;
       this.running=false;
       return true;}}
-    if(this.level&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,
+    if(this.level&&!this.exercise&&!this.defenders&&!this.drill){this.exposure.step(this.targets,this.movement.position,this.movement.eyeHeight,this.obstacles,this.settings,dt,this.time,this.exposureLabels,
       this.readyAt,this.rules);
       if(this.exposure.death){this.running=false;
       return true;}}
@@ -697,7 +701,7 @@ class SimulationCore {
     this.defenders?.retry();}
   retryTactical(){
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
-    if(!this.level||!this.running&&this.retrySignature===signature)return;
+    if(!this.level||this.exercise||!this.running&&this.retrySignature===signature)return;
     this.retrySignature=signature;this.running=false;this.resetEncounter();
   }
   /** Resets player, weapons and bots for a new encounter (manual retry or the next duel round). */
@@ -742,7 +746,7 @@ class SimulationCore {
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
         transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),
-          tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,
+          tactical:this.level&&!this.exercise?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,
             drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,
               finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,
                 createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),

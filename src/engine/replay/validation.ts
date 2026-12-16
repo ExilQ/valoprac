@@ -2,6 +2,7 @@ import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {isMovementAction} from '../../training/movementTools/types';
+import {exerciseMap} from '../../training/exercises/entries';
 import {FIELD_GEOMETRY_VERSIONS} from '../targets/characterProfile';
 import {integrityHash} from './integrity';
 import {ARSENAL_IDS} from '../../config/arsenal';
@@ -54,7 +55,8 @@ function validateHeader(r:ReplayRecording){
  if(!obj(h.initial.options))fail();const options=validateSessionOptions(h.initial.options);if(!same(options,h.initial.options))fail();
  const initial=h.initial.settings,expectedMap=h.initial.mode==='free'?initial.practiceMap:'range',expectedPhysics=initial.movementPhysics==='counterStrike'?`counterStrike/${initial.csMovementPreset}`:'valorant';
  if(h.map!==expectedMap||h.physics!==expectedPhysics)fail();
- if(options.exercise&&(h.initial.mode!=='free'||h.map!=='range'))fail();
+ // 13.11: a map exposure run records its focused map; every other exercise runs on the free range.
+ if(options.exercise&&(h.initial.mode!=='free'||h.map!==exerciseMap(options.exercise)))fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();
  if(h.seed!==h.initial.settings.seed||!num(r.duration,0,MAX_REPLAY_SECONDS)||!integer(r.ticks,0,MAX_REPLAY_SECONDS*120)||Math.abs(r.duration-r.ticks/120)>1e-7)fail();
 }

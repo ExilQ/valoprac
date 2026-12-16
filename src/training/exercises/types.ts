@@ -1,5 +1,6 @@
 import type {Target} from '../../engine/targets/Target';
 import type {Vec3,WeaponId} from '../../engine/types';
+import {LEVEL_IDS} from '../../config/tactical';
 
 export const EXERCISE_VERSION='exercises-1.0.0';
 export type ExerciseKind='warmup'|'flash'|'exposure';
@@ -70,7 +71,18 @@ export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;ex
  /** 13.06: target size; left out for the standard size (earlier runs). */
  size?:ExerciseTargetSize;
  /** 13.07: 'wide' spreads the targets across EXPOSURE_WIDE's arc; left out for the lane (earlier runs). */
- spread?:'wide';}
+ spread?:'wide';
+ /** 13.11: runs on a focused map instead of the free range: the player stands at the middle door and each
+  * target shows in one of the map's three rooms (EXPOSURE_ENTRIES); left out for the free range (earlier runs). */
+ map?:ExposureMap;}
+/** 13.11: the focused tactical maps (three rooms behind three doors) an exposure run can use. */
+export type ExposureMap=typeof LEVEL_IDS[number];
+/** 13.11: the free range's tasks all ran on the open range, so none trained a split between two real doors. On a
+ * map, the player stands at the back of the corridor (standZ) halfway between the first two doors, which open
+ * 27-44 degrees to either side of the start view (inside a 103-degree view) onto rooms 6-18 m away. Targets show
+ * on a grid of floor points (sampleMeters apart, clearance from walls and cover) whose head and chest heights
+ * (sightHeights) can be seen from eyeHeight, behind the left or right door at random. */
+export const EXPOSURE_ENTRIES={standZ:6.4,sampleMeters:.5,wallMargin:.5,clearance:.3,eyeHeight:1.64,sightHeights:[1.2,1.55]} as const;
 export type ExposureSpread='lane'|'wide';
 /** 13.07: the lanes keep every target within about 23 degrees of the start view (median 8-11 degrees, mean
  * jump 12-19). The wide arc shows targets up to 60 degrees either side, 7-10 m from the start, and each one
@@ -107,7 +119,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
  const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']
-  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread']:[...base,'distance','size','pace','motion'];
+  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread','map']:[...base,'distance','size','pace','motion'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
@@ -129,8 +141,12 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   const spread=o.spread===undefined?'lane':o.spread;
   if(spread!=='lane'&&spread!=='wide')throw new ExerciseValidationError('표적 배치는 사선·넓게 중 하나여야 합니다.');
   if(spread==='wide'&&(o.distance??'standard')!=='standard')throw new ExerciseValidationError('넓은 배치는 자체 거리(7–10m)를 쓰므로 거리 옵션과 함께 쓸 수 없습니다.');
+  // A map run has its own distances (the map's rooms), so it takes neither a distance band nor the wide arc.
+  if(o.map!==undefined&&(typeof o.map!=='string'||!(LEVEL_IDS as readonly string[]).includes(o.map)))throw new ExerciseValidationError('훈련 장소는 사격장 또는 집중 전술 맵 중 하나여야 합니다.');
+  if(o.map!==undefined&&(spread==='wide'||(o.distance??'standard')!=='standard'))
+   throw new ExerciseValidationError('맵 입구 배치는 맵의 방 거리를 쓰므로 넓은 배치·거리 옵션과 함께 쓸 수 없습니다.');
   return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize),
-   ...(spread==='wide'?{spread}:{})};}
+   ...(spread==='wide'?{spread}:{}),...(o.map===undefined?{}:{map:o.map as ExposureMap})};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  // The front cue is stored without the key, so earlier runs keep their options and replay checks.

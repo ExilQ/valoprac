@@ -579,6 +579,30 @@ right, right, left, right counts 1, 0, 1, 0, 1, 1. Live: the repeat drill turned
 
 Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake).
 
+## C32 — Exposure task between two doors of a focused map
+- Checked: from each focused map's spawn, the three held angles (0 of 18 in sight); from the middle door, what a
+  standing target's head and chest can be seen on (a 0.5 m floor grid in all three rooms); the same from the back of
+  the corridor halfway between the first two doors (z 4-6.5); live play (Xvfb, headed Chromium) on Vertical crossing
+  and Garage entry, with a script that waits for each target, takes a screenshot before turning, aims and fires.
+- Found: every one-minute task ran on the free range. From the middle door the middle room is open over +-13 degrees,
+  but the side rooms show only through their doors at 59-66 degrees: live, those targets were off screen (a 103-degree
+  view ends at 51.5), so they could not be reacted to. The map's angle-clearing status panel also showed during the
+  run.
+- Added (exposure task, new `map` option; range runs keep their options, bests and replay checks):
+  - a place select on the setup screen: the free range or one of the six focused maps. A map run starts at the back of
+    the corridor halfway between the first two doors, looking at the wall between them, where both doors lie 27-44
+    degrees to either side;
+  - each target shows behind the left or right door at random (one draw for the door, one for the spot), on a floor
+    point where its head and chest can be seen and it stands clear of walls, cover, steps and ramps;
+  - the map's own bots, angle training, tactical exposure deaths, retry and status panel stay off; replays record the
+    map. A map run takes neither the distance band nor the wide arc (validation rejects the pairs; the setup hides
+    them), and adds no state to the replay checksum.
+- Result: 43-73 spots per door per map; every one within 44 degrees of the start view; 8-18 m. A 60 s run shows 62
+  targets on every map (28 left, 34 right); a 0.3 s scripted reaction kills 60, all headshots, and the replay
+  verifies. Live: both doors are on screen from the start, each target is visible before turning (including one on a
+  raised landing), 16 of 16 aimed shots killed, no angle panel; an idle run ends on 0 of 40.
+- Test: exposure-doors-1306 (fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -587,5 +611,6 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
-- The one-minute tasks run only in the free range; none uses a focused map's angles.
+- Only the exposure task runs on a map (C32); the warm-up crossing and the flash cue still use the free range. A map
+  run uses the first two doors; the third room shows only far outside the view from there.
 - A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.

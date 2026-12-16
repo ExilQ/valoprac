@@ -17,12 +17,14 @@ function worst(root:Object3D){return [...backFacingArea(root)].filter(([,{back,s
  .map(([name,{back,seen}])=>[name,Math.round(back*1e6),Math.round(back/seen*100)+'%']);}
 const gun=(id:(typeof ALL_GUNS)[number])=>{const g=new Group();g.add((isArsenal(id)?createArsenalView(id,x=>x,m=>m):createWeaponView(id,x=>x,m=>m)).root);return g;};
 
+// A full ray scan of one model takes 1-6 s; under a loaded full build that passes the 5 s default.
+const SCAN_MS=30000;
 describe('M52: every viewmodel part is wound outward',()=>{
- for(const id of ALL_GUNS)it(`${id}`,()=>{expect(worst(gun(id))).toEqual([]);});
- for(const skin of KNIFE_SKIN_IDS)it(`knife ${skin}`,()=>{expect(worst(createKnifeView(x=>x,m=>m,undefined,skin).root)).toEqual([]);});
+ for(const id of ALL_GUNS)it(`${id}`,()=>{expect(worst(gun(id))).toEqual([]);},SCAN_MS);
+ for(const skin of KNIFE_SKIN_IDS)it(`knife ${skin}`,()=>{expect(worst(createKnifeView(x=>x,m=>m,undefined,skin).root)).toEqual([]);},SCAN_MS);
  for(const id of ['rifleA','rifleB','operator','sheriff'] as const)it(`third-person ${id}`,()=>{
-  expect(worst(new Mesh(defenderWeaponGeometry(id),new MeshStandardMaterial()))).toEqual([]);});
+  expect(worst(new Mesh(defenderWeaponGeometry(id),new MeshStandardMaterial()))).toEqual([]);},SCAN_MS);
  it('the sheriff cylinder shows its outer wall',()=>{
   const cylinder=[...backFacingArea(gun('sheriff'))].find(([name])=>name.startsWith('revolver cylinder (120'));
-  expect(cylinder).toBeDefined();expect(cylinder![1].back*1e6).toBeLessThan(50);});
+  expect(cylinder).toBeDefined();expect(cylinder![1].back*1e6).toBeLessThan(50);},SCAN_MS);
 });

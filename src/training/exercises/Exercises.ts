@@ -3,6 +3,7 @@ import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTAN
  FLASH_BEHIND_HOLD_DEGREES,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
+import {entryLayout} from './entries';
 const EPS=1e-9,DEG=180/Math.PI;
 function direction(yaw:number,pitch:number):Vec3{return{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};}
 function cueCopy(cue:FlashCue):FlashCue{
@@ -95,6 +96,7 @@ export class Exercises {
  private show(ctx:ExerciseContext){
   const target=ctx.targets[0];if(!target||this.options.kind!=='exposure')return;const e=EXERCISE_PROTOCOL.exposure;
   if(this.options.spread==='wide'){this.showWide(ctx,target);return;}
+  if(this.options.map){this.showEntry(ctx,target);return;}
   const band=EXPOSURE_DISTANCES[this.options.distance??'standard'],minimumX=-band.maximumX,maximumX=band.maximumX;
   let x=this.rng.range(minimumX,maximumX);
   if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
@@ -117,6 +119,17 @@ export class Exercises {
   const p=ctx.movement.position;target.lookYaw=Math.atan2(p.x-x,p.z-z);
   target.spawn(x,z,ctx.time);
   this.lastX=x;this.lastBearing=bearing;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
+ }
+ /** 13.11: one target behind the left or right door at random (one draw for the door, one for the spot behind
+  * it), facing the player. No new state: a run is set by its options and the random stream. */
+ private showEntry(ctx:ExerciseContext,target:ExerciseContext['targets'][number]){
+  if(this.options.kind!=='exposure'||!this.options.map)return;
+  const entries=entryLayout(this.options.map).entries,spots=entries[this.rng.next()<.5?0:1];
+  const spot=spots[Math.min(spots.length-1,Math.floor(this.rng.next()*spots.length))];
+  target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  const p=ctx.movement.position;target.lookYaw=Math.atan2(p.x-spot.x,p.z-spot.z);
+  target.spawn(spot.x,spot.z,ctx.time,spot.y);
+  this.lastX=spot.x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
  }
  /** A manual target reset changes the target appearance, not the session clock,
   * random stream or score. Its existing Simulation command is replayed normally. */
