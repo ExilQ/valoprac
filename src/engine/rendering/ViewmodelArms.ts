@@ -82,6 +82,27 @@ export const PALM_TURN_LIFT=[.004,.0025] as const;
 const INDEX_DROP_STEPS=[.001,.002,.003,.004,.005,.006,.008,.01];
 /** 13.10 (M47): trigger travel (metres) at the index pad on a shot; the blade turns on its top pin. */
 export const TRIGGER_TRAVEL=.004;
+/** 13.12 (M57): smallest radius (metres) of the trigger finger's turn into its pad; the pad tube is 7.9-9.1 mm thick. */
+export const INDEX_PAD_FILLET=.012;
+/** M57: shares of INDEX_PAD_FILLET tried in turn until the rounded joint is clear of the gun (the last is kept). */
+const INDEX_FILLET_STEPS=[1,.85,.7,.55,.4,.25];
+/** M57: the trigger finger's path (knuckle, middle joint, pad joint, pad end) with the pad joint's corner replaced
+ * by an arc: where it leaves the middle segment, its middle, and where it meets the pad segment. The arc's tangent
+ * reach is at most the pad segment and 40% of the middle one, so a short pad keeps a tighter arc; an arc that
+ * ends within 30% of the pad segment's end ends on the pad end itself (no ring crowding past it). */
+function filletPadJoint(points:T.Vector3[],radii:[number,number][],fillet=INDEX_PAD_FILLET){
+ const [knuckle,middle,joint,end]=points,into=joint.clone().sub(middle),out=end.clone().sub(joint);
+ const a=into.length(),b=out.length(),turn=into.angleTo(out);
+ if(turn<1e-3)return {points,radii,tip:out.normalize()};
+ const half=Math.tan(turn/2),wanted=Math.min(fillet*half,.4*a),reach=wanted>.7*b?b:wanted,radius=reach/half;
+ into.normalize();out.normalize();
+ const from=joint.clone().addScaledVector(into,-reach),to=joint.clone().addScaledVector(out,reach);
+ const apex=joint.clone().addScaledVector(out.clone().sub(into).normalize(),radius/Math.cos(turn/2)-radius);
+ const mix=(r:[number,number],q:[number,number],t:number):[number,number]=>[r[0]+(q[0]-r[0])*t,r[1]+(q[1]-r[1])*t];
+ const arc:[number,number][]=[radii[0],radii[1],mix(radii[1],radii[2],1-reach/a),radii[2]];
+ return reach===b?{points:[knuckle,middle,from,apex,end],radii:[...arc,radii[3]],tip:out}
+  :{points:[knuckle,middle,from,apex,to,end],radii:[...arc,mix(radii[2],radii[3],reach/b),radii[3]],tip:out};
+}
 /** Share of the grip's downward axis in the direction the pressing finger's middle joint gives way. */
 const INDEX_BEND_DOWN=.6;
 /** Thumb base segments longer than this get a middle ring (metres). */
@@ -308,6 +329,12 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    for(const [c,rr] of [[from.clone().lerp(to,.5),r],[to,r],[to.clone().addScaledVector(dir,r*.6),r*.8]] as [T.Vector3,number][]){if(insidePart(c))return true;
     for(let k=0;k<8;k++){const a=k/8*Math.PI*2;if(insidePart(c.clone().addScaledVector(u,Math.cos(a)*rr*.95).addScaledVector(w,Math.sin(a)*rr*.95)))return true;}}
    return false;};
+  // M57: the rounded pad joint, from where it leaves the middle segment up to the pad end (not included: the pad end
+  // rests on the blade), with points between the rings, at six offsets of 90% of the tube radius.
+  const arcBlocked=(points:T.Vector3[],radii:[number,number][])=>{
+   for(let i=2;i<points.length-1;i++)for(const s of [0,.5]){const c=points[i].clone().lerp(points[i+1],s),r=radii[i][0]*.9;
+    for(const o of [[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]])if(insidePart(c.clone().add(new T.Vector3(...o))))return true;}
+   return false;};
   // The top of the index finger's first two segments (up the grip from the tube
   // centre): knuckle-middle and the first half of middle-pad. The pad's own contact
   // with the blade is padBlocked's job.
@@ -349,7 +376,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const root=addBone(elbow,null),wrist=addBone(wristAt,root),palm=addBone(palmAt,wrist);
   const positions:number[]=[],normals:number[]=[],skinIndices:number[]=[],skinWeights:number[]=[],indices:number[]=[],groups:{start:number;count:number;materialIndex:number}[]=[];
   // Elliptical rings; `flat` orients the thin axis (palms, finger pads).
-  const loft=(authored:T.Vector3[],authoredRadii:[number,number][],authoredBones:number[],materialIndex:number,flat?:T.Vector3,n=ARM_RADIAL_SEGMENTS,dome=false)=>{
+  const loft=(authored:T.Vector3[],authoredRadii:[number,number][],authoredBones:number[],materialIndex:number,flat?:T.Vector3,n=ARM_RADIAL_SEGMENTS,dome=false,
+   tipDirection?:T.Vector3)=>{
    // 12.63: rings between the authored ones follow a Catmull-Rom curve, with
    // radii eased and skin weights split between the neighbouring bones, so the
    // forearm, palm and fingers bend smoothly instead of as 4–6 faceted tubes.
@@ -364,7 +392,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }
    // 13.06: fingertips end in a rounded pad. A flat cap at full radius read as a
    // cut tube, and its shared rim normals lit as a white crescent on every tip.
-   if(dome){const last=points.length-1,tip=points[last].clone().sub(points[last-1]).normalize(),[a,b]=radii[last],reach=Math.max(a,b)*.9;
+   if(dome){const last=points.length-1,tip=tipDirection?.clone()??points[last].clone().sub(points[last-1]).normalize(),[a,b]=radii[last],reach=Math.max(a,b)*.9;
     for(const phi of FINGERTIP_DOME){const c=Math.cos(phi);points.push(points[last].clone().addScaledVector(tip,Math.sin(phi)*reach));radii.push([a*c,b*c]);bonePairs.push(bonePairs[last]);}}
    const start=positions.length/3,indexStart=indices.length;
    const frames=ringFrames(points,flat);
@@ -440,7 +468,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const nearThumb=(p:T.Vector3)=>{const t=thumbPath.points;for(let i=2;i<t.length-1;i++){thumbSegment.set(t[i],t[i+1]);
    if(thumbSegment.closestPointToPoint(p,true,onThumb).distanceTo(p)<FINGER_THUMB_CLEAR)return true;}return false;};
   for(let f=0;f<5;f++){
-   const thumb=f===4;let points:T.Vector3[];let radii:[number,number][];
+   const thumb=f===4;let points:T.Vector3[];let radii:[number,number][];let indexMiddle:T.Vector3|undefined,indexJoint:T.Vector3|undefined,padTip:T.Vector3|undefined;
    if(thumb){({points,radii}=thumbPath);
    }else if(f===0&&spec.trigger){
     // Index finger on the trigger: straight first joint, curled pad on the blade.
@@ -458,6 +486,16 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     // (the middle ring half as far) to the first clear spot. With none, it stays.
     if(padBlocked(pad[0],pad[1],radii[3][0]))for(const k of TRIGGER_PAD_STEPS){const moved=[pad[0].clone().addScaledVector(toward,k/2),pad[1].clone().addScaledVector(toward,k)];
      if(!padBlocked(moved[0],moved[1],radii[3][0])){points=[knuckle,middle,...moved];break;}}
+    // 13.12 (M57): the pad joint turns the finger 70-84 degrees within one short segment. Drawn through that corner,
+    // the tube's rings 3.4 mm apart turned up to 40 degrees each and the 9 mm tube folded inside out on the inner
+    // side (37-95 mm2). The corner is rounded: an arc of at least INDEX_PAD_FILLET radius from the middle segment
+    // into the pad, ending on the same pad point. The arc is skin over the joint: the pad joint the trigger press
+    // turns stays at the corner, where the two segments' axes meet.
+    // Cutting the corner moves the finger up to 3 mm inward: a tighter arc is taken where the arc meets the gun.
+    // The pad's dome keeps the pad segment's direction (an arc ending on the pad end arrives along its chord).
+    indexMiddle=middle;indexJoint=points[2];const corner={points,radii};
+    for(const k of INDEX_FILLET_STEPS){({points,radii,tip:padTip}=filletPadJoint(corner.points,corner.radii,INDEX_PAD_FILLET*k));
+     if(!arcBlocked(points,radii))break;}
    }else{
     // 13.06: rings placed on the surface between the joints too; the tube drawn
     // straight between joints cut handguard ribs, vents and grip corners.
@@ -468,13 +506,13 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    const curled=points.length===7&&!thumb;
    // A cupping thumb rides over the firing thumb, which lengthens its first
    // segment: an extra ring keeps the tube's rings evenly spaced there.
-   let jointAt=curled?4:2;
+   let jointAt=curled?4:indexMiddle?3:2;
    if(points[1].distanceTo(points[0])>THUMB_BASE_SPLIT){points.splice(1,0,points[0].clone().lerp(points[1],.5));radii.splice(1,0,[(radii[0][0]+radii[1][0])/2,(radii[0][1]+radii[1][1])/2]);jointAt++;}
-   const finger=addBone(points[0],palm),joint=addBone(points[jointAt],finger);fingers.push(finger);
+   const finger=addBone(points[0],palm),joint=addBone(indexJoint??points[jointAt],finger);fingers.push(finger);
    if(!support&&f===0&&spec.trigger&&bladePin){
     // The pad's way back: the blade's turn about its pin, carried to the pad's ring.
     const contact=v(spec.trigger),reach=Math.hypot(contact.y-bladePin.y,contact.z-bladePin.z);bladeTurn=-TRIGGER_TRAVEL/reach;
-    const K=points[0],M=points[jointAt-1],P=points[jointAt];
+    const K=points[0],M=indexMiddle??points[jointAt-1],P=indexJoint??points[jointAt];
     const P2=P.clone().sub(bladePin).applyAxisAngle(xAxis,bladeTurn).add(bladePin);
     // The middle joint gives way outward and down the grip, away from the receiver over the finger.
     const a=M.distanceTo(K),b=P.distanceTo(M),u=P2.clone().sub(K).normalize();
@@ -487,9 +525,9 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     press={base:finger,joint,turn,rest:joint.position.clone(),pressed:P2.clone().sub(K).applyQuaternion(back),pad};}
    if(!support){for(let i=0;i<points.length-1;i++)for(let s=0;s<1;s+=.25)handSpheres.push({center:points[i].clone().lerp(points[i+1],s),radius:(radii[i][0]+radii[i][1])/2});
     // The fingertip pad reaches past the last ring (see FINGERTIP_DOME).
-    const n=points.length-1,r=(radii[n][0]+radii[n][1])/2,tip=points[n].clone().sub(points[n-1]).normalize();
+    const n=points.length-1,r=(radii[n][0]+radii[n][1])/2,tip=padTip?.clone()??points[n].clone().sub(points[n-1]).normalize();
     for(const k of [.5,1])handSpheres.push({center:points[n].clone().addScaledVector(tip,r*.9*k*.6),radius:r*(1-.25*k)});}
-   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,points.map((_,i)=>i<jointAt?bi:ji),1,undefined,FINGER_RADIAL_SEGMENTS,true);
+   const bi=bones.indexOf(finger),ji=bones.indexOf(joint);loft(points,radii,points.map((_,i)=>i<jointAt?bi:ji),1,undefined,FINGER_RADIAL_SEGMENTS,true,padTip);
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));

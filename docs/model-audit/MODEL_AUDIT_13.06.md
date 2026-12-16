@@ -1117,8 +1117,28 @@ hand closed at rest).
   - `viewmodel-little-finger-grip-1306`: share above 5 % and a new nearest-gap check under 2.5 mm;
   - `viewmodel-normals-1306`: glove limit down from 450 to 260 mm2 (pistols up to 251).
 
-## Open (after M56)
-- The trigger pad's hook folds on every firing glove (37-95 mm2): the pad turns 67-84 degrees over its last 10 mm.
+## M57 — The trigger finger's turn into its pad
+- Checked: the firing index finger on all 20 guns: the tube's fold area (faces whose vertex normals turn more than
+  90 degrees from the face), the turn between neighbouring ring centres, ring spacing and radius along the finger;
+  which finger vertices lie inside a gun part at rest and pressed; close-up renders of rifleA (side and from below),
+  Classic and Guardian before and after; live first-person play (Xvfb, headed Chromium, rifleA).
+- Found: the finger's path is knuckle, middle joint, pad joint, pad end, and the pad joint turns it 70-84 degrees into
+  a 10 mm pad segment. Drawn through that corner, the rings next to it sat 3.4 mm apart and turned up to 40 degrees
+  (52 on the pistols) each, so the 8.6-9.1 mm tube folded inside out on the inner side: 37-52 mm2 on the rifles and
+  SMGs, 95 mm2 on the five pistols, seen as a dark pinched crease under the finger. The middle joint itself turns only
+  4-9 degrees. In the default first-person view the finger is under the receiver, so it shows in close views only.
+- Fixed: the pad joint's corner is rounded with an arc of up to 12 mm radius, tangent to the middle segment and the
+  pad, ending on the same pad point (an arc that would end within 30% of the pad's end ends on it). The arc is
+  checked against the gun at 90% of the tube radius and tightens in steps where it meets a part (it cuts the corner
+  by up to 3 mm); the pad's rounded tip keeps the pad's direction. The pad joint bone stays at the corner, so the
+  trigger press (M47) moves exactly as before.
+- Result: fold area 0 on every rifle, SMG, shotgun, sniper and machine gun and 3 mm2 on the pistols; the sharpest
+  ring turn is 11-20 degrees. Finger points inside a part stay as before (the pad on the blade, at most 1.5 mm).
+  Renders: the crease under the turn is gone on all three guns; the pad still rests across the blade.
+- Tests: `index-pad-fold-1306` (all 20 guns; fails on the old code on every gun). Trigger press, pad, clearance,
+  grip contact and normals tests pass unchanged.
+
+## Open (after M57)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
