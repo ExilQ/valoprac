@@ -1436,7 +1436,24 @@ hand closed at rest).
   Vandal's barrel come up from the bottom edge at 5 %.
 - Test: draw-start-hidden-1306 (all 20 guns fail on the old code).
 
-## Open (after M67)
+## M68 — Where the knife draw starts
+- Checked: the first frame of the knife draw for all six skins (knife, hand, forearm and sleeve) at 4:3, 16:9 and
+  21:9: the highest vertex in front of the camera and inside the view's width, and each 60 fps frame of the rise;
+  close renders at 16:9; live play (Xvfb, headed Chromium, 4:3) with the karambit draw held at 0, 10, 20 and 30 %,
+  before and after the change.
+- Found: as with the guns before M67, the knife draw lowers every skin by one shared 200 mm while the grips hold the
+  blade at different heights. In the first frame at 4:3 every skin was partly in view (35-55 mm too high; the karambit
+  137 mm, its blade and ring), and the karambit's blade tip also at 16:9 (71 mm). Live, its blade and orange handle
+  were on screen the moment 3 was pressed.
+- Fixed: `KNIFE_DRAW_DROP` gives each skin the extra drop it needs at 4:3 plus 15 mm for the walk bob (50-155 mm),
+  scaled by the same lift curve. The elbow still follows the fist by half, so the forearm stays joined; the spin,
+  the hand opening and the rest pose are unchanged.
+- Result: every skin is out of view in the first frame at 4:3, 16:9 and 21:9 (with 10 mm of bob added) and comes into
+  view within the first third of the draw. The knife hand, spin, wrist, sleeve and near-plane tests pass unchanged.
+  Live: nothing on screen at 0 and 10 %; the karambit's tip comes up at 20 %.
+- Test: knife-draw-start-hidden-1306 (all six skins fail on the old code).
+
+## Open (after M68)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.

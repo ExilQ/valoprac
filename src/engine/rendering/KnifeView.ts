@@ -34,6 +34,10 @@ export interface KnifeAttackPose {kind:'slash'|'stab';phase:number;combo?:number
  * capping the pommel. ring: reverse grip with the index finger through the
  * karambit ring and the claw curving forward under the little finger. */
 export type KnifeGrip='forward'|'saber'|'reverse'|'ring';
+/** 13.13 audit M68: extra start drop (m) of the knife draw per skin. The shared 200 mm left part of every knife on screen
+ * in the draw's first frame at 4:3 (the karambit's blade also at 16:9), so it appeared out of nothing. Each value is what
+ * that skin needs at 4:3 plus 15 mm for the walk bob; the elbow follows the fist by half, so the arm stays connected. */
+export const KNIFE_DRAW_DROP:Readonly<Record<KnifeSkinId,number>>={field:.05,tanto:.07,karambit:.155,kunai:.055,aether:.065,obsidian:.07};
 export const KNIFE_GRIPS:Record<KnifeSkinId,KnifeGrip>={field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',aether:'forward',obsidian:'forward'};
 export const KNIFE_SWING_SECONDS={slash:.34,stab:.46} as const;
 /** The simulation resolves a knife hit on the tick the button is pressed, so
@@ -414,7 +418,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       // ring grip spins the karambit once round the index finger and the
       // reverse grip flips the kunai over, both finishing before the knife is ready.
       const e=T.MathUtils.clamp(draw,0,1),lift=e*e*(3-2*e);
-      da.x+=.04*lift;da.y-=.2*lift;da.z+=.04*lift;
+      da.x+=.04*lift;da.y-=(.2+KNIFE_DRAW_DROP[current])*lift;da.z+=.04*lift;
       if(lift>0){qb.setFromEuler(ea.set(.9*lift,0,-.5*lift,'YXZ'));q=qb.multiply(q);}
       spin.rotation.set(0,0,0);spin.position.set(0,0,0);
       // 13.06: the hand opens while the knife spins in it (ring and reverse grips).
