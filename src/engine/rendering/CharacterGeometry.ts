@@ -31,6 +31,8 @@ const MASK_GRILLE:readonly Point[]=[[-.114,-.295],[.114,-.295],[.144,-.244],[-.1
 const BUCKLE:readonly Point[]=[[-.14,.22],[.14,.22],[.13,.48],[-.13,.48]];
 const HARNESS:readonly Point[]=[[-.32,.11],[-.239,.11],[-.176,.473],[-.253,.483]];
 
+/** Audit M54: a panel corner sharper than this (degrees the outline turns) splits its wall vertices. */
+export const PANEL_CREASE_DEGREES=100;
 const canonical=new Map<CharacterGeometryVersion,BufferGeometry[]>();
 
 function buildFieldPart(index:number,version:CharacterGeometryVersion){
@@ -73,17 +75,25 @@ function buildFieldPart(index:number,version:CharacterGeometryVersion){
   function panel(outline:readonly Point[],baseZ:number,faceZ:number,surface:Finish,edge=surface,x=0,y=0,scale=1,relief?:(x:number,y:number)=>number){
     const start=indices.length,base=positions.length/3,count=outline.length;
     const centerX=outline.reduce((sum,p)=>sum+p[0],0)/count,centerY=outline.reduce((sum,p)=>sum+p[1],0)/count;
+    const rows:[number,number,number,Finish][]=[];
     for(const [depth,shrink,material] of [[baseZ,1,edge],[faceZ,.88,surface]] as const){
       for(const [px,py] of outline){
         const vx=x+(centerX+(px-centerX)*shrink)*scale,vy=y+(centerY+(py-centerY)*shrink)*scale;
-        vertex(vx,vy,depth+(relief?.(vx,vy)??0),material);
+        rows.push([vx,vy,depth+(relief?.(vx,vy)??0),material]);vertex(...rows[rows.length-1]);
       }
     }
     function triangle(a:number,b:number,c:number){if(faceZ>baseZ)indices.push(a,b,c);else indices.push(a,c,b);}
+    // Audit M54: walls that meet at a sharp corner (the outline turns more than PANEL_CREASE_DEGREES) shared its
+    // vertices, so the averaged normal of a narrow wall pointed back into it and the wall lit from behind. Such a
+    // corner gets a second pair of vertices for the wall that starts there. Positions and triangles are unchanged.
+    const corner=new Map<number,number>();
+    const turn=(i:number)=>{const p=outline[(i-1+count)%count],c=outline[i],q=outline[(i+1)%count];
+      const t=Math.atan2(q[1]-c[1],q[0]-c[0])-Math.atan2(c[1]-p[1],c[0]-p[0]);return Math.abs(Math.atan2(Math.sin(t),Math.cos(t)))*180/Math.PI;};
+    for(let i=0;i<count;i++)if(turn(i)>PANEL_CREASE_DEGREES){corner.set(i,positions.length/3);vertex(...rows[i]);vertex(...rows[count+i]);}
     // The open back is embedded in the parent surface.
     for(let i=0;i<count;i++){
-      const a=base+i,b=base+(i+1)%count;
-      triangle(a,b,b+count);triangle(a,b+count,a+count);
+      const j=(i+1)%count,split=corner.get(i),a=split??base+i,aFace=split===undefined?base+count+i:split+1,b=base+j;
+      triangle(a,b,b+count);triangle(a,b+count,aFace);
     }
     for(const [a,b,c] of ShapeUtils.triangulateShape(outline.map(([px,py])=>new Vector2(px,py)),[]))triangle(base+count+a,base+count+b,base+count+c);
     region(start,zone);

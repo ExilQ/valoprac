@@ -1017,10 +1017,25 @@ hand closed at rest).
 - Result: no change; the fold needs a palm reshaped around the turn, not a frame fix.
 - Test: `viewmodel-normals-1306` (guard: gun parts, knives and third-person guns at zero; gloves under 1,300 mm2).
 
-## Open (after M53)
+## M54 — Third-person body panels lit from behind
+- Checked: every triangle of the eleven body parts in all ten field body versions (a vertex normal more than
+  90 degrees from its face); which builder and outline each bad face came from; the turn of every panel outline
+  corner; close-ups of the chest at 0, +-25 and 30 degrees elevation under the game's world lights, before and after.
+- Found: every bad face was a panel wall at a sharp outline corner. Walls share their corner vertices, so where an
+  outline turns sharply (the lapel tips turn 150 degrees) a narrow wall took the averaged normal of its wide
+  neighbour and was lit from behind: 2.9 % of the torso (both lapels, strap ends, worst -0.64), and patches on the
+  head (-0.73), the left arm (-0.40) and both boots (-0.56). Lofts were clean.
+- Fixed: a panel corner that turns more than 100 degrees gets a second pair of wall vertices for the wall that starts
+  there. Positions, colours, triangles and hit regions are unchanged (same 27,563 triangles and digest for all
+  versions), so hit queries and replays are unaffected and no body version is needed.
+- Result: back-lit share 0.00 % on every part except the head mask (0.01 %, one small face, worst -0.36). Close-ups:
+  81-375 pixels change per view, all thin wall slivers at panel tips (lapels, strap, plate corners); no new crease.
+  No live run: the change only touches these slivers, which a bot at play distance draws in a few pixels.
+- Test: `character-normals-1306` (fails on the old code for all ten versions; pins the triangle digest).
+
+## Open (after M54)
 - The palm fold at `palmAt` (M53): reshape the palm's turn toward the knuckle line (an extra authored ring or a
   narrower ring there), then tighten the glove limit in `viewmodel-normals-1306`.
-- Body parts lit from behind in small patches (M53): check the torso (worst -0.64) and limbs on screen.
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
