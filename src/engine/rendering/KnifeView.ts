@@ -246,6 +246,17 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   /** Knuckle and fingertip angles about the handle (radians, +x = 0, +y = π/2). */
   const KNUCKLE=.45,MAX_WRAP=4.5,CLEARANCE=.0006;
   const WRIST_H=new T.Vector3(.008,.05,.05);
+  /** 13.13 (M58): most a finger rises or drops off the handle per metre along it. */
+  const FINGER_RAMP=.25;
+  /** 13.13 (M58): each finger point rests on the handle's outermost surface nearby (`rests`, distance from the axis),
+   * which steps where a scale or liner edge enters it (3.3 mm within one 2.2 mm step on the karambit). The finger
+   * turned up to 81 degrees there and its 9 mm tube folded inside out. The resting distances are only raised, never
+   * lowered, so the finger climbs onto a step at most FINGER_RAMP per unit length and stays clear of the handle; the
+   * knuckle's own lift above the palm is kept as it was. */
+  const rampFinger=(points:T.Vector3[],rests:number[])=>{const ramped=[...rests],step=points.map((p,i)=>i?p.distanceTo(points[i-1]):0);
+    for(let i=1;i<ramped.length;i++)ramped[i]=Math.max(ramped[i],ramped[i-1]-FINGER_RAMP*step[i]);
+    for(let i=ramped.length-2;i>=0;i--)ramped[i]=Math.max(ramped[i],ramped[i+1]-FINGER_RAMP*step[i+1]);
+    points.forEach((p,i)=>{const rho=Math.hypot(p.x,p.y),k=(rho+ramped[i]-rests[i])/rho;p.x*=k;p.y*=k;});};
   const caster=new T.Raycaster(),rayFrom=new T.Vector3(),rayDir=new T.Vector3(),REACH=.06;
   for(const [id,design] of skins){
     const pose=KNIFE_GRIP_POSES[KNIFE_GRIPS[id]],group=new T.Group();group.name=`knife hand ${id}`;hand.add(group);handBySkin.set(id,group);
@@ -269,14 +280,14 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       return o;};
     const ring=pose.fingers==='ring',zs=ring?RING_FINGER_Z:FINGER_Z,knuckles:T.Vector3[]=[],opening:T.Mesh[]=[];
     zs.forEach((z,f)=>{const through=ring&&f===0,r0=FINGER_RADIUS[f]*(through?THROUGH_RING_SCALE:1),points:T.Vector3[]=[],radii:number[]=[];
-      let a=KNUCKLE,walked=0,previous:T.Vector3|null=null;
+      let a=KNUCKLE,walked=0,previous:T.Vector3|null=null;const rests:number[]=[];
       while(walked<FINGER_LENGTH[f]&&KNUCKLE-a<MAX_WRAP){const t=walked/FINGER_LENGTH[f],ease=T.MathUtils.smoothstep(KNUCKLE-a,0,.9);
         // The knuckle rides above the palm; the rest of the finger lies on the grip.
         // Through the karambit ring there is no handle, so that finger curls tight.
         const r=r0*(1-.16*t),rest=through?.0076:Math.max(.0075,...[-.3,-.2,-.1,0,.1,.2,.3].map(da=>surface(a+da,z,r0)))+r+CLEARANCE,rho=rest+.007*(1-ease);
         const p=new T.Vector3(Math.cos(a)*rho,Math.sin(a)*rho,z);if(previous)walked+=p.distanceTo(previous);
-        points.push(p);radii.push(r*(1+.05*Math.exp(-(((t-.52)/.06)**2))+.04*Math.exp(-(((t-.8)/.05)**2))));previous=p;a-=.09;}
-      knuckles.push(points[0]);const ringRadii=radii.map(r=>[r,r] as [number,number]),o=loft(points,ringRadii,group,true);o.name=`knife finger ${f}`;
+        points.push(p);rests.push(rest);radii.push(r*(1+.05*Math.exp(-(((t-.52)/.06)**2))+.04*Math.exp(-(((t-.8)/.05)**2))));previous=p;a-=.09;}
+      rampFinger(points,rests);knuckles.push(points[0]);const ringRadii=radii.map(r=>[r,r] as [number,number]),o=loft(points,ringRadii,group,true);o.name=`knife finger ${f}`;
       // Opening stages (a third, two thirds, all of it): blending between neighbours keeps the
       // finger off the handle, where one straight blend from closed to open cut through it.
       if(!through){const stages=[1,2,3].map(j=>loftGeometry(uncurl(points,SPIN_FINGER_OPEN*j/3),ringRadii,true));

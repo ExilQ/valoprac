@@ -1138,9 +1138,40 @@ hand closed at rest).
 - Tests: `index-pad-fold-1306` (all 20 guns; fails on the old code on every gun). Trigger press, pad, clearance,
   grip contact and normals tests pass unchanged.
 
-## Open (after M57)
+## M58 — Knife fingers over steps in the handle
+- Checked:
+  - inside-out faces per loft and the sharpest turn between ring centres on every finger and thumb of both gloves on
+    all 20 guns (bind pose), and on the four knife fingers of all six skins, closed and in the three draw-spin
+    opening stages (M53 had checked only the knives themselves, not the knife hand);
+  - each knife finger's path: step length, distance from the handle axis, and turn at every point;
+  - finger-to-handle distance (share within 4 mm, rings within 1 mm, median and largest ring gap) before and after;
+  - close-ups of the karambit hand from four sides before and after, the first-person view of the karambit, tanto
+    and field knife, and live play with the karambit (Xvfb, headed Chromium, two slash combos).
+- Found:
+  - knife fingers rest on the handle's outermost surface within 0.3 rad of each point. Where a side scale or liner
+    edge enters that window, the resting distance jumps within one 2.2 mm step: 3.3 mm on the karambit's middle,
+    ring and little finger, which turned 75-81 degrees there (and 39 at the knuckle), 1.5 mm on the tanto;
+  - their 8-10 mm tubes folded inside out: 143-240 mm2 per karambit finger, 14-56 mm2 on the tanto. The karambit's
+    fingers looked stepped and broken in close views (the ring grip turns the back of the hand to the camera); the field, kunai, aether
+    and obsidian hands have no fold;
+  - guns: as before (M56/M57), the remaining folds are the two-handed pistols' firing fingers (36-65 mm2) and some
+    support palms (10-40 mm2); new: the Spectre support thumb (75 mm2, under the handguard).
+- Fixed (`KnifeView`, `FINGER_RAMP` 0.25): the resting distances along each finger are raised, never lowered, so
+  they change by at most a quarter of the step length; the knuckle's own lift above the palm is added as before.
+- Result:
+  - folds: 0-2 mm2 on every knife finger except the karambit's index through the ring (26 mm2 at its knuckle, as
+    before); the sharpest turn is 22-23 degrees (was 41-81). The opening stages follow (they uncurl the same path);
+  - field, kunai, aether and obsidian are unchanged; tanto points rise at most 1.0 mm, karambit points up to 3.6 mm
+    before a step. Karambit fingers: share within 4 mm 14-16 % (was 17-23 %, M44 guard 11 % and up), median ring gap
+    2.7-3.1 mm (was 2.1-2.5), largest ring gap 8.9 mm (was 10.2);
+  - close-ups show smooth fingers round the handle; live play shows the same through slashes.
+- Test: `knife-finger-fold-1306` (all six skins, closed and opening stages; fails on the old code for the tanto
+  and karambit).
+
+## Open (after M58)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Spectre support thumb: 75 mm2 of inside-out faces under the handguard (M58).
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
