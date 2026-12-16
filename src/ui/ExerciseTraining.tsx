@@ -29,7 +29,8 @@ const PLACE_LABELS:Record<ExposurePlace,string>={range:'사격장',...Object.fro
  [`${id}:right`,`${LEVEL_SPECS[id].title} · 오른쪽 두 문 사이`]]))} as Record<ExposurePlace,string>;
 /** 13.07: flash cue directions (FlashCueDirection). */
 export const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',below:'아래쪽 · 40°',mixed:'무작위 · 정면·좌우·위',
- all:'전체 무작위 · 정면·좌우·위·아래',behind:'앞뒤 판단 · 정면이면 돌리고 뒤쪽이면 버티기'};
+ all:'전체 무작위 · 정면·좌우·위·아래',behind:'앞뒤 판단 · 정면이면 돌리고 뒤쪽이면 버티기',
+ around:'전방위 · 앞·좌우·위·아래는 돌리고 뒤쪽은 버티기'};
 /** 13.07: warm-up crossing speeds (WARMUP_PACES). */
 const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
 /** 13.07: warm-up crossing motion (WARMUP_STOP). */

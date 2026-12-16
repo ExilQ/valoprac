@@ -204,25 +204,28 @@ export class Exercises {
    // A mixed task first draws the cue's direction: front a quarter of the time, side half, above a quarter.
    // 13.09: the full mix adds below: front, either side, above and below a fifth each (the side draws left or right).
    // 13.10: the front-and-behind setting draws a front cue (dodge) or a cue behind the player (hold), half each.
-   const chosen=this.options.cueDirection??'front',r=chosen==='mixed'||chosen==='all'||chosen==='behind'?this.rng.next():0;
+   // 13.13 (C47): around draws front, either side, above, below or behind, a sixth each, and treats every cue as the
+   // full mix does (pitch-aware sides, the 85° flip, over the floor); its cue behind starts straight behind the view.
+   const chosen=this.options.cueDirection??'front',mix=chosen==='all'||chosen==='around';
+   const r=chosen==='mixed'||mix||chosen==='behind'?this.rng.next():0;
    let place=chosen==='mixed'?(r<.25?'front':r<.75?'side':'above'):chosen==='all'?(r<.2?'front':r<.6?'side':r<.8?'above':'below')
-    :chosen==='behind'?(r<.5?'front':'behind'):chosen;
+    :chosen==='around'?(r<1/6?'front':r<3/6?'side':r<4/6?'above':r<5/6?'below':'behind'):chosen==='behind'?(r<.5?'front':'behind'):chosen;
    // 13.10: stacked vertical dodges in the full mix can leave the view near the 85° limit, where an above or below
    // cue was clamped onto the view (0.2° away at 85°, 25° at 60°). It comes from the other side, which has room.
-   if(chosen==='all'){if(place==='above'&&ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG>85/DEG)place='below';
+   if(mix){if(place==='above'&&ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG>85/DEG)place='below';
     else if(place==='below'&&ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG<-85/DEG)place='above';}
    const side=place==='side'?(this.rng.next()<.5?1:-1):0,above=place==='above',below=place==='below',behind=place==='behind',off=!!side||above||below||behind;
    const pitch=below?Math.max(ctx.viewPitch-FLASH_BELOW_CUE_DEGREES/DEG,-85/DEG):Math.min(ctx.viewPitch+FLASH_ABOVE_CUE_DEGREES/DEG,85/DEG);
    // 13.10: in the full mix a side cue turns about the view's own up axis, so it starts 60° beside the view however far
    // the last dodge left it pitched (at 0° pitch, as the other settings use, the view could sit 64-80° away and the cue
    // read as above or below). The other settings keep the level cue, so their runs replay.
-   const level=side&&chosen!=='all',ss=Math.sin(FLASH_SIDE_CUE_DEGREES/DEG)*side,cs=Math.cos(FLASH_SIDE_CUE_DEGREES/DEG),left=direction(ctx.viewYaw+Math.PI/2,0);
+   const level=side&&!mix,ss=Math.sin(FLASH_SIDE_CUE_DEGREES/DEG)*side,cs=Math.cos(FLASH_SIDE_CUE_DEGREES/DEG),left=direction(ctx.viewYaw+Math.PI/2,0);
    const toSource=level?direction(ctx.viewYaw+side*FLASH_SIDE_CUE_DEGREES/DEG,0):side?{x:forward.x*cs+left.x*ss,y:forward.y*cs,z:forward.z*cs+left.z*ss}
-    :above||below?direction(ctx.viewYaw,pitch):behind?direction(ctx.viewYaw+Math.PI,0):forward;
+    :above||below?direction(ctx.viewYaw,pitch):behind?(mix?{x:-forward.x,y:-forward.y,z:-forward.z}:direction(ctx.viewYaw+Math.PI,0)):forward;
    // 13.09: a below cue comes in until it sits over the floor (the 6 m distance would put it under it). 13.10: in the
    // full mix every cue does, since a side or front cue from a view pitched down can point under the floor too.
    const eye=ctx.movement.eyeHeight,full=EXERCISE_PROTOCOL.flash.cueDistanceMeters;
-   const d=(below||chosen==='all')&&toSource.y<0?Math.min(full,(eye-FLASH_BELOW_CLEARANCE_METERS)/-toSource.y):full;
+   const d=(below||mix)&&toSource.y<0?Math.min(full,(eye-FLASH_BELOW_CLEARANCE_METERS)/-toSource.y):full;
    const source={x:p.x+toSource.x*d,y:p.y+eye+toSource.y*d,z:p.z+toSource.z*d};
    this.active={id:this.nextCueId++,cueTime:ctx.time,deadline:ctx.time+this.options.responseWindowSeconds,source,initialDirection:forward,
     ...(off?{sourceDirection:toSource}:{}),...(behind?{hold:true as const}:{}),movementOnset:null,

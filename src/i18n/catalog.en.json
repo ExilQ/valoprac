@@ -17395,6 +17395,16 @@
       "id": "msg_f2c5a3994e94",
       "source": "모두 섞어서 · 반대 순서 연속까지 다섯 가지 중 하나",
       "en": "Shuffled · one of all five each time, the reverse-order chain included"
+    },
+    {
+      "id": "msg_e8e0e9f063a7",
+      "source": "전방위 · 앞·좌우·위·아래는 돌리고 뒤쪽은 버티기",
+      "en": "All around · turn away from front, side, above and below cues; hold on cues behind"
+    },
+    {
+      "id": "msg_eb0d29f25e9e",
+      "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위·앞뒤 판단·전방위 중 하나여야 합니다.",
+      "en": "The cue direction must be front, side, above, below, random, full mix, front or behind, or all around."
     }
   ]
 }

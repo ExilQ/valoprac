@@ -876,12 +876,33 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: counter-after-label-1306 (the warm-up line as rendered from its JSX children, four other labelled counts, and
   unlabelled and counted phrases kept); two of its three cases fail on the old code.
 
+## C47 — Flash cues from all around
+- Checked: which calls each flash setting asks for; where each cue of a new all-around setting starts (8 seeds, half
+  with the view brought back level between cues and half with dodges left stacked) and how it scores a player who
+  makes the right call, one who dodges every cue and one who never turns; the full mix's and the front-and-behind
+  setting's 60 s checksums before and after; a full minute in live play (Xvfb, headed Chromium, English).
+- Found: the full mix (front, sides, above, below) never drew a cue behind, and the front-and-behind setting only a
+  front cue or one behind (C27), so no setting asked for both calls in one run: dodge a cue you can see, hold on one
+  you cannot.
+- Added: an all-around direction (전방위, "All around"). Each cue is front, left, right, above, below or behind, a
+  sixth each, at the full mix's 80° threshold. Visible cues are placed as in the full mix (sides about the view's own
+  up axis, the 85° flip, over the floor); a cue behind starts straight behind the view (180°), so it reads as behind
+  however far a dodge left the view pitched, and is held as in C27.
+- Result: over 285 cues the run drew 17 % front, 34 % left or right, 15 % behind and 34 % above or below (the stacked
+  runs flip some above cues below near the pitch limit). Every cue behind starts 180° from the view, 21 of them from a
+  view pitched past 20°, and every cue starts over the floor. The right call scores every cue; dodging every cue
+  fails only the cues behind; never turning scores only them. The run replays. The full mix and the front-and-behind
+  setting keep their checksums. Live: the select lists it last; the minute ran 39 cues (5 front, 13 side, 7 above,
+  6 below, 8 behind) and a script that dodges visible cues and holds on cues behind scored all 39.
+- Test: flash-around-cue-1306 (validation and label; the six directions, the cue behind at 180° from pitched views and
+  every cue over the floor; scoring for the three players and replay; both earlier checksums pinned).
+  flash-cue-directions-1306 and flash-side-cue-1306 now use another invalid direction name and list the new threshold.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
 - A duel bot's first push in a duel still needs about 35-45 s to reach a player behind their own wall (C28, C40); a
   faster push overshoots in the 18 m arena. Later rounds come 14-30 s apart.
-- The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
