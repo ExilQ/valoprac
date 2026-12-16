@@ -23,3 +23,7 @@ export {castShot,castWeaponShot,emptyHit,type ShotTarget,type HitResult} from '.
 export {FixedStepper,DEFAULT_MAX_TICKS_PER_FRAME,type FixedStepperOptions} from './step/FixedStepper';
 export {SeededRandom} from './step/random';
 export {InputCommandBuffer,type MovementAxes,type MovementInputSample} from './input/InputCommandBuffer';
+export {Weapon} from './weapons/Weapon';
+export {Recoil} from './weapons/Recoil';
+export {spreadDirection} from './weapons/trajectory';
+export type {AltFireSpec,ReferenceSpread,ReferenceSpreadRules,ScopeSettings,SpreadMover,WeaponInput,WeaponSpec} from './weapons/types';
