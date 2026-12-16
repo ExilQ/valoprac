@@ -1581,3 +1581,45 @@ hand closed at rest).
 - Third person: the Sheriff hold turns about the grip, so the arms do not follow the aim pitch (wrist +33 degrees at
   -0.8); aimed guns sit 31-38 cm under the eye and the head does not follow the pitch (M72). Each moves the arm or
   head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
+
+## M73 — Parts that the slide leaves behind when it racks
+- Checked:
+  - the M39 floating-part test (triangle islands joined within 1 mm) at action travel 0.25, 0.5, 0.75 and 1 on
+    all 20 guns; until now it ran only at rest;
+  - the firing glove against the slide box through the rack on the Classic, Frenzy, Ghost and Bandit;
+  - side close-ups at rest and with the slide back, the first-person camera at the rack of the draw (draw 0.55), and
+    a live draw of the Ghost and the Bandit in headed Chromium.
+- Found:
+  - the slide pistols rack their slide 24 mm back on the draw, but the barrel was only a 4 mm crown fixed to the frame;
+  - from half travel the crown (Classic, Frenzy), the whole suppressor (Ghost) and the compensator (Bandit) hung in the
+    air ahead of the slide;
+  - the sights stayed put: at full travel the front post floated ahead of the slide, and the rear notch sat mid-slide;
+  - the long guns' pumps, bolts and charging handles stay joined at every travel;
+  - the slide never enters the firing glove (0 vertices at any travel).
+  From the first-person camera the rack is seen almost end-on and the hip view hides the sights, so in play the gap
+  shows only at the edge of the slide; side views show it plainly.
+- Fixed:
+  - the slide pistols' barrel runs 3 cm back under the slide: hidden at rest, it shows when the slide is back;
+  - the crown, comp and suppressor stay on the barrel;
+  - the sights group rides the slide.
+- Result: no floating part on any gun at any travel; the rest pose is unchanged.
+- Test: slide-rack-parts-1306 (on the old code the four slide pistols fail, and so does the sights check).
+
+## Open (after M73)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
+- Reload: the Bucky, Marshal, Outlaw and Sheriff load nothing that shows; the support hand opens under the gun with
+  no round in it (M70). A round in the hand would need its own reach and clearance checks.
+- Third person: the Sheriff hold turns about the grip, so the arms do not follow the aim pitch (wrist +33 degrees at
+  -0.8); aimed guns sit 31-38 cm under the eye and the head does not follow the pitch (M72). Each moves the arm or
+  head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.

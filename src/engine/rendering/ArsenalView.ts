@@ -149,6 +149,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
  let travel:[number,number,number]=[0,0,0];
  // The hand that works the action, when one does (pump slide, bolt knob).
  let handAction:HandAction|undefined;
+ let slideSights=false;
  const mat=(family:VisualMaterialId,color:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint:color,roughness,metalness})) as T.MeshStandardMaterial;
  const metal=mat('steel',palette.metal,.34),edge=mat('brushed-metal',0x9aa5a7,.3),dark=mat('painted-metal',palette.dark,.55),polymer=mat('plastic',palette.polymer,.78),rubber=mat('rubber',0x1b2429,
    .95),brass=mat('brushed-metal',0xb8914a,.32);
@@ -213,7 +214,9 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    for(let i=0;i<6;i++)box(width+.0016,height*.52,.0022,0,bottom+height*.48,back-.008-i*.0055,dark,action);
    for(let i=0;i<4;i++)box(width+.0016,height*.4,.0022,0,bottom+height*.52,front+.012+i*.0055,dark,action);
    box(.012,.0016,.032,.0035,top-.0004,back-.082,dark,action);box(.008,.0016,.026,.0035,top+.0002,back-.082,edge);
-   tube(.0066,front,front-.004,top-.016,edge,root,0,12);
+   // 13.13 audit M73: the barrel runs 3 cm back under the slide, so the crown (and a comp or suppressor on it) stays
+   // joined to the gun when the slide racks 24 mm back; the sights ride the slide (see animateAction).
+   tube(.0066,front+.03,front-.004,top-.016,edge,root,0,12);slideSights=true;
    if(layout.ported)for(let i=0;i<3;i++)box(.009,.0016,.012,0,top-.0002,front+.02+i*.019,dark,action);
    // Frame: dust cover with an accessory rail, then the grip and trigger guard.
    profile([[front+.008,bottom+.002],[back+.004,bottom+.002],[g+.03,-.004],[g-.022,-.008],[g-.09,-.017],[front+.03,-.014],[front+.008,bottom-.012]],width-.002,polymer);
@@ -411,5 +414,5 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateTrigger:arms.animateTrigger,
   animateAction(amount){const a=Math.max(0,Math.min(1,amount));
   arms.animateAction(a);
-   action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
+   action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);if(slideSights)sights.position.copy(action.position);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
 }
