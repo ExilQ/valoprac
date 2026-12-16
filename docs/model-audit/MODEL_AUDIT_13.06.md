@@ -1337,3 +1337,35 @@ hand closed at rest).
 - Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
   first-person sight towers and long magazines are not carried over (M62).
 - The hip bore meets the line of sight about 8 m out; while moving, the sway and bob turn it a little more (M63).
+
+## M64 — The hip bore while moving (guard, no defect)
+- Checked:
+  - all 20 guns at the hip with the game's viewmodel motion (bob, strafe shift and tilt, turn sway) for 3 s of
+    running forward and strafing left and right at 5.4 m/s, plus turns at 3 and 10 rad/s on seven guns: where the
+    bore crosses the line of sight, and the screen angle between the barrel and the tracer (M63 measure);
+  - live play (Xvfb, headed Chromium) firing the Odin while strafing and the Sheriff, frames 40-90 ms after the press.
+- Found:
+  - the bob and strafe motion move the gun sideways and roll it about the bore but never turn it, so running and
+    strafing add at most 0.7 degrees to the rest angle (Odin 5.9 -> 6.3) and the bore still meets the line of
+    sight 6.6-8.9 m out; the live tracers leave along the barrel while strafing;
+  - turning trails the gun by design (springy lag up to 0.036 rad): 3 rad/s adds up to 3 degrees, a 10 rad/s flick
+    up to 5 (Odin 10.7 degrees for the length of the flick). Cosmetic and momentary, left as is.
+- Fixed: nothing.
+- Test: `hip-bore-moving-1306` (all 20 guns, running and both strafes: under 1.5 degrees over rest and crossing past
+  5 m). Turning the bob into yaw (6 x the side bob) fails all 20.
+
+## Open (after M64)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
+- The Sheriff's shot kick lifts the gun steeply in the first 40-90 ms (seen live in M64); not yet measured against
+  the hand and the screen edge.
