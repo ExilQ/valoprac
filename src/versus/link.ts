@@ -10,6 +10,11 @@
  * states arrive and how much that wobbles, and aims the delay at 1.5 intervals
  * plus 2 wobbles (45 to 150 ms). It starts at INTERPOLATION_DELAY and glides
  * there slowly, so the other player never jumps.
+ *
+ * Quick match: a link made without a room code waits in the relay's line until
+ * the relay pairs it with another player (status searching, then paired). A
+ * quick-match room ends when either player leaves (status left), and the relay
+ * gives up after a while when nobody comes (status timeout).
  */
 import {parsePeerMessage,parseRelayMessage,STATE_RATE,VERSUS_PROTOCOL,type DiedMessage,type GoMessage,type PeerMessage,type Role,type ShotMessage,type StateMessage,
   type VersusMap} from './protocol';
@@ -31,12 +36,16 @@ const EXTRAPOLATION_LIMIT=100;
 export const PRESENCE_TIMEOUT=1500;
 const BUFFER=24;
 
-export type LinkStatus='connecting'|'waiting'|'paired'|'full'|'closed'|'error';
+export type LinkStatus='connecting'|'searching'|'waiting'|'paired'|'full'|'left'|'timeout'|'closed'|'error';
+/** Statuses that end a link for good: the lobby offers a new room or search. */
+export const ENDED_STATUSES:readonly LinkStatus[]=['full','left','timeout','closed','error'];
 export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;
   /** Off the ground: the sender's flag, or (an older peer) a fast vertical speed. */
   air:boolean;}
 /** What the simulation side of a match reads from the link. */
-export interface VersusFeed {readonly role:Role;sample(now:number):RemoteSample|null;present(now:number):boolean;}
+export interface VersusFeed {readonly role:Role;sample(now:number):RemoteSample|null;present(now:number):boolean;
+  /** Quick match: the other player left and cannot come back. */
+  gone?():boolean;}
 export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;}
 interface Received {at:number;state:StateMessage}
 type SocketLike=Pick<WebSocket,'send'|'close'|'readyState'>&{onopen:((e:Event)=>void)|null;onmessage:((e:MessageEvent)=>void)|null;onclose:((e:CloseEvent)=>void)|null;
@@ -52,6 +61,10 @@ export const VERSUS_RELAY_URL:string=import.meta.env.VITE_VERSUS_URL||'wss://ver
 export function versusSocketURL(code:string,base:string=VERSUS_RELAY_URL){
   return `${base.replace(/\/+$/,'')}/api/versus?room=${code}`;
 }
+/** Quick match: the relay's waiting line for this protocol version. */
+export function versusQueueURL(base:string=VERSUS_RELAY_URL){
+  return `${base.replace(/\/+$/,'')}/api/versus?queue=1&v=${VERSUS_PROTOCOL}`;
+}
 
 export class VersusLink implements VersusFeed {
   status:LinkStatus='connecting';role:Role='host';peer=false;
@@ -65,17 +78,24 @@ export class VersusLink implements VersusFeed {
   private interval=1000/STATE_RATE;private jitter=0;private delay=INTERPOLATION_DELAY;
   private lastArrival:number|null=null;private lastSample:number|null=null;
   private timer:ReturnType<typeof setInterval>|null=null;private socket:SocketLike;
-  constructor(readonly code:string,socket?:SocketLike,private readonly now:()=>number=()=>performance.now()){
-    this.socket=socket??new WebSocket(versusSocketURL(code));
+  /** Quick match: no room code; the relay picks the other player. */
+  readonly quick:boolean;
+  constructor(readonly code:string|null,socket?:SocketLike,private readonly now:()=>number=()=>performance.now()){
+    this.quick=code===null;
+    this.socket=socket??new WebSocket(code===null?versusQueueURL():versusSocketURL(code));
     this.socket.onopen=()=>{this.timer??=setInterval(()=>this.tick(),1000/STATE_RATE);};
     this.socket.onmessage=e=>this.receive(e.data);
-    this.socket.onclose=()=>{if(this.status!=='full')this.set('closed');this.stopTimer();};
+    this.socket.onclose=()=>{if(this.status!=='full'&&this.status!=='left'&&this.status!=='timeout')this.set('closed');this.stopTimer();};
     this.socket.onerror=()=>{if(this.status==='connecting')this.set('error');};
   }
   receive(data:unknown){
     const relay=parseRelayMessage(data);
-    if(relay){if(relay.t==='hello'){this.role=relay.role;this.peer=relay.peer;this.set(relay.peer?'paired':'waiting');}
+    if(relay){if(relay.t==='queued')this.set('searching');
+      else if(relay.t==='timeout')this.set('timeout');
+      else if(relay.t==='hello'){this.role=relay.role;this.peer=relay.peer;this.set(relay.peer?'paired':'waiting');}
       else if(relay.t==='peer'){this.peer=relay.present;if(!relay.present){this.states=[];this.lastArrival=null;}
+        // A quick-match room cannot be rejoined: the match is over.
+        if(!relay.present&&this.quick){this.set('left');return;}
         // A guest who reopens the invite during a match goes straight to the arena.
         if(relay.present&&this.role==='host'&&this.started)this.send({t:'go',map:this.started,v:VERSUS_PROTOCOL});
         this.set(relay.present?'paired':'waiting');}
@@ -113,6 +133,7 @@ export class VersusLink implements VersusFeed {
     const step=Math.max(0,Math.min(100,now-last))*DELAY_GLIDE,target=this.targetDelay();
     this.delay=this.delay<target?Math.min(target,this.delay+step):Math.max(target,this.delay-step);
   }
+  gone(){return this.status==='left';}
   present(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1;}
   sample(now=this.now()):RemoteSample|null{
     const list=this.states;if(!this.peer||!list.length)return null;

@@ -55,8 +55,11 @@ export interface DiedMessage {t:'k';l:number;}
 /** Host: the match starts on this map. */
 export interface GoMessage {t:'go';map:VersusMap;v:number;}
 export type PeerMessage=StateMessage|ShotMessage|DiedMessage|GoMessage;
-/** From the relay itself. */
-export type RelayMessage={t:'hello';role:Role;peer:boolean}|{t:'peer';present:boolean}|{t:'full'};
+/**
+ * From the relay itself. Quick match adds `queued` (waiting for an opponent), `timeout` (nobody
+ * came) and `open` on hello (a quick-match room, which ends when either player leaves).
+ */
+export type RelayMessage={t:'hello';role:Role;peer:boolean;open?:boolean}|{t:'peer';present:boolean}|{t:'full'}|{t:'queued'}|{t:'timeout'};
 
 export function isRoomCode(value:unknown):value is string{
   return typeof value==='string'&&value.length===ROOM_CODE_LENGTH&&[...value].every(c=>ROOM_ALPHABET.includes(c));
@@ -96,9 +99,11 @@ export function parsePeerMessage(raw:unknown):PeerMessage|null{
 export function parseRelayMessage(raw:unknown):RelayMessage|null{
   if(typeof raw!=='string'||raw.length>MAX_MESSAGE_LENGTH)return null;
   try{const m=JSON.parse(raw) as Record<string,unknown>;
-    if(m?.t==='hello'&&(m.role==='host'||m.role==='guest')&&typeof m.peer==='boolean')return {t:'hello',role:m.role,peer:m.peer};
+    if(m?.t==='hello'&&(m.role==='host'||m.role==='guest')&&typeof m.peer==='boolean')return {t:'hello',role:m.role,peer:m.peer,...(m.open===true?{open:true}:{})};
     if(m?.t==='peer'&&typeof m.present==='boolean')return {t:'peer',present:m.present};
-    if(m?.t==='full')return {t:'full'};}catch{/* not a relay message */}
+    if(m?.t==='full')return {t:'full'};
+    if(m?.t==='queued')return {t:'queued'};
+    if(m?.t==='timeout')return {t:'timeout'};}catch{/* not a relay message */}
   return null;
 }
 /** Hit zone names on the wire. */
