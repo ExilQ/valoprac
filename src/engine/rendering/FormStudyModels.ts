@@ -4,6 +4,7 @@ import {SUPPORT_THUMB_LIE,createArms} from './ViewmodelArms';
 import {createMuzzleEffect,type MuzzleEffectSpec} from './MuzzleEffects';
 import {SurfaceMaterialLibrary} from './SurfaceMaterials';
 import {fetchGlb} from './glbFetch';
+import {sharedTextures,type SharedTextureCache} from './sharedTextures';
 import type {WeaponVisual} from './WeaponView';
 
 /**
@@ -174,14 +175,16 @@ export function prepareFormStudy(id:FormStudyId,gltf:GltfLike):FormStudyTemplate
 const templates=new Map<FormStudyId,FormStudyTemplate>();
 export const formStudyTemplate=(id:string)=>isFormStudyId(id)?templates.get(id)??null:null;
 export function registerFormStudy(template:FormStudyTemplate){templates.set(template.id,template);}
-export function clearFormStudy(){templates.clear();}
+export function clearFormStudy(){templates.clear();textures.clear();}
+/** VWE 5.1: Ash and Slate share six images; the build moves them into shared files and both rifles use one texture each. */
+const textures:SharedTextureCache=new Map();
 
 /** Fetch and prepare one rifle (browser only). Resolves to null if the file cannot be loaded. */
 export async function loadFormStudy(id:FormStudyId,base='/'):Promise<FormStudyTemplate|null>{
   const known=templates.get(id);if(known)return known;
   try{
     const {GLTFLoader}=await import('three/examples/jsm/loaders/GLTFLoader.js');
-    const url=base+FORM_STUDY[id].file,gltf=await new GLTFLoader().parseAsync(await fetchGlb(url),url.slice(0,url.lastIndexOf('/')+1));
+    const url=base+FORM_STUDY[id].file,gltf=await new GLTFLoader().register(sharedTextures(textures)).parseAsync(await fetchGlb(url),url.slice(0,url.lastIndexOf('/')+1));
     const template=prepareFormStudy(id,gltf);registerFormStudy(template);return template;
   }catch(error){console.warn(`FORM STUDY ${FORM_STUDY[id].name} not loaded; the built-in model stays.`,error);return null;}
 }

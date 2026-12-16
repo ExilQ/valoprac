@@ -21,14 +21,22 @@ const loadTexture=(url:string,colorSpace:THREE.ColorSpace,anisotropy:number)=>ne
 });
 
 /**
+ * VWE 5.2: each PNG map has a lossless WebP copy beside it (tools/body-textures/webp_body_maps.py): the same
+ * pixels in about 28% fewer bytes. The copy is loaded first and the PNG only if the copy fails.
+ */
+export const bodyMapWebp=(name:string)=>name.endsWith('.png')?`${name.slice(0,-4)}.webp`:null;
+
+/**
  * Loads the maps of one level (files next to the asset, versioned by its source hash so a rebake is
  * never served from an old cache); null if any of them fails.
  */
 export async function loadBodyLevelMaps(files:BodyTextureFiles,appearance:BodyAppearanceKey,base:string,version:string,anisotropy=4):Promise<BodyLevelMaps|null>{
   const url=(name:string)=>`${base}${name}?v=${encodeURIComponent(version)}`;
+  const map=(name:string,colorSpace:THREE.ColorSpace)=>{const webp=bodyMapWebp(name),png=()=>loadTexture(url(name),colorSpace,anisotropy);
+    return webp?loadTexture(url(webp),colorSpace,anisotropy).catch(png):png();};
   try{
-    const [albedo,normal,orm]=await Promise.all([loadTexture(url(files.albedo[appearance]),THREE.SRGBColorSpace,anisotropy),
-      loadTexture(url(files.normal),THREE.NoColorSpace,anisotropy),loadTexture(url(files.orm),THREE.NoColorSpace,anisotropy)]);
+    const [albedo,normal,orm]=await Promise.all([map(files.albedo[appearance],THREE.SRGBColorSpace),
+      map(files.normal,THREE.NoColorSpace),map(files.orm,THREE.NoColorSpace)]);
     return {albedo,normal,orm};
   }catch{return null;}
 }

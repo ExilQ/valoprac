@@ -6,6 +6,7 @@ const files={
  '/index.html':{body:`<!doctype html><html><head><script>${theme}</script><script type="application/ld+json">{"@type":"WebSite"}</script><script type="module" src="/assets/app-abcd1234.js"></script></head><body><div id="root"></div></body></html>`,type:'text/html; charset=utf-8'},
  '/training/index.html':{body:`<!doctype html><script>${theme}</script><div id="root"></div>`,type:'text/html; charset=utf-8'},
  '/assets/app-abcd1234.js':{body:'console.log(1)',type:'application/javascript'},
+ '/models/form-study/textures/0123456789abcdef01234567.jpg':{body:'jpg',type:'image/jpeg'},
  '/release.json':{body:'{"version":"12.0.26"}',type:'application/json'},
  '/downloads/valoprac-source.zip':{body:'PK',type:'application/zip'},
 };
@@ -29,6 +30,7 @@ test('only the homepage is indexable; hashed assets are immutable and crawlable'
  assert.match((await request('/')).headers.get('x-robots-tag'),/^index/);
  for(const p of ['/training','/release.json'])assert.match((await request(p)).headers.get('x-robots-tag'),/noindex/);
  const js=await request('/assets/app-abcd1234.js');assert.equal(js.headers.get('cache-control'),'public, max-age=31536000, immutable');assert.equal(js.headers.get('x-robots-tag'),null);
+ const image=await request('/models/form-study/textures/0123456789abcdef01234567.jpg');assert.equal(image.headers.get('cache-control'),'public, max-age=31536000, immutable');
  assert.equal((await request('/release.json')).headers.get('cache-control'),'no-store');
  assert.match((await request('/downloads/valoprac-source.zip')).headers.get('content-disposition'),/attachment/);
 });

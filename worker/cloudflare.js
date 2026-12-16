@@ -34,6 +34,8 @@ function plain(status,body,method,extra={}){
  return new Response(method==='HEAD'?null:body,{status,headers});
 }
 
+// Hashed bundles, and the rifle images that VWE 5.1 names after their bytes (a new image is a new address).
+const immutablePath=path=>path.startsWith('/assets/')||path.startsWith('/models/form-study/textures/');
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
@@ -58,7 +60,7 @@ export default {
   let full=null;const current=async()=>full??=await env.ASSETS.fetch(new Request(url.href,{method:'GET'}));
   if(asset.status===304&&!headers.get('content-type')){const type=(await current()).headers.get('content-type');if(type)headers.set('Content-Type',type);}
   const type=(headers.get('content-type')??'').toLowerCase(),html=type.startsWith('text/html');
-  headers.set('Cache-Control',path.startsWith('/assets/')?'public, max-age=31536000, immutable':html?HTML_CACHE:type.includes('json')?'no-store':'public, max-age=86400');
+  headers.set('Cache-Control',immutablePath(path)?'public, max-age=31536000, immutable':html?HTML_CACHE:type.includes('json')?'no-store':'public, max-age=86400');
   if(html||/^(?:text\/plain|application\/(?:json|xml|pdf|zip))/.test(type))headers.set('X-Robots-Tag',html&&(path==='/'||path==='/en/')?'index, follow, max-image-preview:large':'noindex, follow');
   if(path.endsWith('.zip'))headers.set('Content-Disposition','attachment; filename="valoprac-source.zip"');
   if(html){

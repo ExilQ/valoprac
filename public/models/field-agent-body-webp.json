@@ -1,0 +1,133 @@
+{
+ "lossless": true,
+ "maps": {
+  "field-agent-body-0-agent.png": {
+   "png": "ba2a761100c9da89ebba1d14c877537eb6dcb5f691f545e1a150396f03e067fe",
+   "webp": "1fcb22de03033de2429fdf5c5032c61af894cbb8fc6bb673e4b432c86b603fb1",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "field-agent-body-0-bot.png": {
+   "png": "445dcf336caf1f222d856aaa16931f6ad6d85fd349fd974ef4b84333b517e0c6",
+   "webp": "77cd4c3abc7e8c55172220ba10b39bfe49653be59edc708a8cbbcc54d61f260d",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "field-agent-body-0-normal.png": {
+   "png": "767b78aa14255c4f08f141cbcbd9207bc3709419f88b87dfecc9a17927ccf7e3",
+   "webp": "0cec464ee1e535dce6cb2c7b259648484bc50e08d34a21063031515000338548",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "field-agent-body-0-orm.png": {
+   "png": "48f7444fb035f9da048ec7182cffddaa02791182fb4cb477faef997e14d4c94f",
+   "webp": "e6c7abc46058481f4dcccf53025a4615399e5f13cbdbccb777d1444d45ea8d33",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "field-agent-body-1-agent.png": {
+   "png": "93814e3f22e7a8f56ddacf216649bf0c46b025562c3951c80fae905d300a86a0",
+   "webp": "e741ead40ef20ddd6d9883e18f800a90f3765f9f2ca9f0de4f00858eac6f48ad",
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  "field-agent-body-1-bot.png": {
+   "png": "9c670de70dd0aeec07d36de710bed8fbf5c5fcdd267946d152eaaf12922cfe2a",
+   "webp": "2b4623b9e28a43cafccdf17950ec5b1df98923de1793ec78444a5809a65b884e",
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  "field-agent-body-1-normal.png": {
+   "png": "6e8e124f43b9759f04c2e3395395f63d4eb355ad60cb1dcddf151582b92df17e",
+   "webp": "f24161c2c0418590e7c1514cdbfb81a7b4ce013ddc60c5d04045b01a3a5e2af4",
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  "field-agent-body-1-orm.png": {
+   "png": "c9d3e12d00e2ced4ef4e82e4f7ec22d2034e4785c87345bfafc84d97b1c1b7d4",
+   "webp": "907a7afefb58cefcf5899b2030e8065a0e7e2e45a62cbd1aa2f1af259acd6198",
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  "field-agent-body-2-agent.png": {
+   "png": "f21a9af81671bbe8845bb604560a9da2a6d909772a312d71e94a3817a6b9bf20",
+   "webp": "88534579723df7b18e6c915c1f435838c1647867c9233f223c2474d62ec08f51",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "field-agent-body-2-bot.png": {
+   "png": "dd5255f47f32c707abcdb579182da404db1c68a0b43dc3c109cfd8309568467d",
+   "webp": "16d2bb465d9c5a654914537e8389199738f7ab0d65043ca84f20ad538f15ac3e",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "field-agent-body-2-normal.png": {
+   "png": "916b69468de2dc5622ec3cd18fb8a2a2d1b216a2254e6e7703abaf6f4cbfa25d",
+   "webp": "c0f4118108ccff21164acd6cc08e48534e2efe64489db6b216ceba19ca8842fb",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "field-agent-body-2-orm.png": {
+   "png": "0429a247c714e418a259fe00187aa50b57dc35c21d9669123937385ef17b74f1",
+   "webp": "306728656631b907e47a02c0252ca40efe7dbabaaae2de40974facc4aa24c0b0",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "field-agent-body-3-agent.png": {
+   "png": "ea6dc8800492b59a2414faa48d9a6641d7f4e8467e48b7b18a7b00499a3aa528",
+   "webp": "01c3c3140db78d7fd2971de0034b22e3eb82c3fd138e1351f802c501d2b0091b",
+   "size": [
+    256,
+    256
+   ]
+  },
+  "field-agent-body-3-bot.png": {
+   "png": "438fd92acc57813ec59c9102b6cccac355c7e38514aac311330140c5dcba1487",
+   "webp": "500d6d847a02a7f108cc29b102cbf66daca4b7f9474943035d12d92795fdee05",
+   "size": [
+    256,
+    256
+   ]
+  },
+  "field-agent-body-3-normal.png": {
+   "png": "5fbab181d2fa97d09afec494843defa721703538246ff5750c45f811cf17126c",
+   "webp": "67a4a2a442d6fabda646c0229c7fab6ce2d091bbed952ca5a12ec3dcc9e9c5bc",
+   "size": [
+    256,
+    256
+   ]
+  },
+  "field-agent-body-3-orm.png": {
+   "png": "40447417ab3dcc70e327d68e4276d6bef2cb4cf0fc24f0274bf5ffef9c649631",
+   "webp": "d4a4fe2ae69bcf68523ed05d39aaa054450138189ffc5de3f03f191a0037c7ae",
+   "size": [
+    256,
+    256
+   ]
+  }
+ }
+}
