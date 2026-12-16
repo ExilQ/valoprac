@@ -124,7 +124,7 @@ export class Exercises {
   * it), facing the player. No new state: a run is set by its options and the random stream. */
  private showEntry(ctx:ExerciseContext,target:ExerciseContext['targets'][number]){
   if(this.options.kind!=='exposure'||!this.options.map)return;
-  const entries=entryLayout(this.options.map).entries,spots=entries[this.rng.next()<.5?0:1];
+  const entries=entryLayout(this.options.map,this.options.doors).entries,spots=entries[this.rng.next()<.5?0:1];
   const spot=spots[Math.min(spots.length-1,Math.floor(this.rng.next()*spots.length))];
   target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
   const p=ctx.movement.position;target.lookYaw=Math.atan2(p.x-spot.x,p.z-spot.z);

@@ -603,6 +603,28 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   raised landing), 16 of 16 aimed shots killed, no angle panel; an idle run ends on 0 of 40.
 - Test: exposure-doors-1306 (fails on the old code).
 
+## C33 — Exposure task between the right two doors
+- Checked: first, a warm-up crossing behind the doors (a 6.1 m crossing lane along the room behind each door, the part
+  seen from the C32 stand at head and chest height, 0.1 m steps): the doors are seen at 27-44 degrees, so the part of a
+  room in sight is a slanted wedge, and a lane across it only fits 1-2.5 m behind the door (2.2-2.5 m in sight); deeper
+  lanes end at the room's side wall in plain view, and tower has no lane at all (ramps and steps behind both doors). Not
+  added. Then, from the back of the corridor halfway between the second and third doors, the same spot search as C32
+  for all three rooms, and live play (Xvfb, headed Chromium) on Tower entry and Two-storey site with the C32 script.
+- Found: a map run only stood between the first two doors, where the third room shows a sliver 61-69 degrees aside
+  (4-6 spots, outside the 103-degree view), so it never took a target: the raised third rooms of tower (2.4 m) and
+  multi (1.2 m) and mid's level third room were never trained.
+- Added (exposure task, new `doors` option, only with a map): the place select lists each focused map twice, between
+  its left two doors (C32, stored without the key, so those runs keep their options, bests and replay checks) and
+  between its right two doors. The right pair stands at 1.5 room widths with rooms two and three as the left and right
+  entries; the rest is as C32 (one draw for the door, one for the spot, no new replay state).
+- Result: 43-73 spots per door per map, 27-44 degrees from the start view, 7.7-18.2 m; raised spots on the third room's
+  landing: tower 11, multi 14 (mid's middle room 11 on the left). A 60 s run shows 62 targets on every map (28 left, 34
+  right, none in room one); a 0.3 s scripted reaction kills 60, all headshots, and the replay verifies. Live: 16 of 16
+  shots killed with a headshot on the two maps (four in room two and four in room three on each), each target in view
+  before turning, including the raised landings.
+- Test: `exposure-right-doors-1306` (validation; start and spots for all six maps; a scripted run per map with its
+  replay; fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -611,6 +633,6 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
-- Only the exposure task runs on a map (C32); the warm-up crossing and the flash cue still use the free range. A map
-  run uses the first two doors; the third room shows only far outside the view from there.
+- Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
+  behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
 - A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.

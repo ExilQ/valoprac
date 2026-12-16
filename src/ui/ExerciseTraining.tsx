@@ -12,7 +12,7 @@ import './exerciseTraining.css';
 const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
  warmup:'각을 잡고 지나가는 표적을 실제 3D 조준과 사격으로 제거하세요. 점수는 제거 수 하나로 비교합니다.',
  flash:'신호가 나타나면 마우스로 시야를 돌리세요. 실제 회전 시작과 기준 각도 도달 시점을 기록합니다. 측면·위쪽·아래쪽 신호는 신호에서 멀어지는 각도로 판정합니다.',
- exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 넓은 배치는 표적이 좌우 60°까지 흩어져 매번 크게 돌려야 합니다. 집중 전술 맵을 고르면 두 문 사이 복도 끝에서 시작하고, 표적이 왼쪽 또는 오른쪽 문 너머 방에 무작위로 나타납니다. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
+ exposure:'사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 넓은 배치는 표적이 좌우 60°까지 흩어져 매번 크게 돌려야 합니다. 집중 전술 맵을 고르면 고른 두 문 사이 복도 끝에서 시작하고, 표적이 왼쪽 또는 오른쪽 문 너머 방에 무작위로 나타납니다. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.'};
 /** 13.06: exposure target distance bands (EXPOSURE_DISTANCES). */
 const DISTANCE_LABELS:Record<ExposureDistance,string>={close:'가까이 · 8–15m',standard:'기본 · 17–28m',long:'멀리 · 26–32m'};
 /** 13.06: warm-up crossing lane distances (WARMUP_DISTANCES). */
@@ -21,9 +21,11 @@ const WARMUP_DISTANCE_LABELS:Record<ExposureDistance,string>={close:'가까이 �
 const SIZE_LABELS:Record<ExerciseTargetSize,string>={small:'작게 · 0.7배',standard:'기본 · 1배',large:'크게 · 1.4배'};
 /** 13.07: exposure target spread (EXPOSURE_WIDE). */
 const SPREAD_LABELS:Record<ExposureSpread,string>={lane:'사선 · 정면 ±23°',wide:'넓게 · 좌우 60° · 7–10m'};
-/** 13.11: where an exposure run takes place: the free range or one of the focused maps (ExposureOptions.map). */
-type ExposurePlace='range'|ExposureMap;
-const PLACE_LABELS:Record<ExposurePlace,string>={range:'사격장',...Object.fromEntries(LEVEL_IDS.map(id=>[id,`${LEVEL_SPECS[id].title} · 두 문 사이`]))} as Record<ExposurePlace,string>;
+/** 13.11: where an exposure run takes place: the free range or one of the focused maps (ExposureOptions.map), between
+ * its first two doors or (C33, ':right') its second and third (ExposureOptions.doors). */
+type ExposurePlace='range'|ExposureMap|`${ExposureMap}:right`;
+const PLACE_LABELS:Record<ExposurePlace,string>={range:'사격장',...Object.fromEntries(LEVEL_IDS.flatMap(id=>[[id,`${LEVEL_SPECS[id].title} · 왼쪽 두 문 사이`],
+ [`${id}:right`,`${LEVEL_SPECS[id].title} · 오른쪽 두 문 사이`]]))} as Record<ExposurePlace,string>;
 /** 13.07: flash cue directions (FlashCueDirection). */
 export const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정면',side:'측면 · 좌우 60°',above:'위쪽 · 40°',below:'아래쪽 · 40°',mixed:'무작위 · 정면·좌우·위',
  all:'전체 무작위 · 정면·좌우·위·아래',behind:'앞뒤 판단 · 정면이면 돌리고 뒤쪽이면 버티기'};
@@ -42,7 +44,8 @@ export function exerciseOptions(kind:ExerciseKind,{window,turn,exposure,distance
  if(kind==='warmup')return{...DEFAULT_WARMUP_OPTIONS,...extras,...(pace==='standard'?{}:{pace}),...(motion==='straight'?{}:{motion})};
  // The wide arc has its own distance, so it leaves the band out.
  // A map run uses the map's own rooms, so it takes neither the band nor the wide arc.
- if(kind==='exposure'&&place!=='range')return{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...(size==='standard'?{}:{size}),map:place};
+ if(kind==='exposure'&&place!=='range'){const [map,doors]=place.split(':') as [ExposureMap,string|undefined];
+  return{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...(size==='standard'?{}:{size}),map,...(doors==='right'?{doors:'right' as const}:{})};}
  if(kind==='exposure')return spread==='wide'?{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...(size==='standard'?{}:{size}),spread}
   :{...DEFAULT_EXPOSURE_OPTIONS,exposureSeconds:exposure,...extras};
  return{...DEFAULT_FLASH_OPTIONS,responseWindowSeconds:window,turnThresholdDegrees:turn,...(cue==='front'?{}:{cueDirection:cue})};

@@ -74,7 +74,14 @@ export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;ex
  spread?:'wide';
  /** 13.11: runs on a focused map instead of the free range: the player stands at the middle door and each
   * target shows in one of the map's three rooms (EXPOSURE_ENTRIES); left out for the free range (earlier runs). */
- map?:ExposureMap;}
+ map?:ExposureMap;
+ /** 13.11 (C33): 'right' stands between the second and third doors, so targets show behind those two rooms; left
+  * out for the first two doors (EXPOSURE_ENTRIES). Only with `map`. */
+ doors?:ExposureDoors;}
+/** 13.11 (C33): which pair of a map's three doors a map exposure run stands between (EXPOSURE_ENTRIES). From either
+ * pair the third room shows only a sliver 61-69 degrees aside, outside the view, so the right pair is the only way to
+ * train on the third room. */
+export type ExposureDoors='left'|'right';
 /** 13.11: the focused tactical maps (three rooms behind three doors) an exposure run can use. */
 export type ExposureMap=typeof LEVEL_IDS[number];
 /** 13.11: the free range's tasks all ran on the open range, so none trained a split between two real doors. On a
@@ -119,7 +126,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
  const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']
-  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread','map']:[...base,'distance','size','pace','motion'];
+  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread','map','doors']:[...base,'distance','size','pace','motion'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
@@ -145,8 +152,11 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(o.map!==undefined&&(typeof o.map!=='string'||!(LEVEL_IDS as readonly string[]).includes(o.map)))throw new ExerciseValidationError('훈련 장소는 사격장 또는 집중 전술 맵 중 하나여야 합니다.');
   if(o.map!==undefined&&(spread==='wide'||(o.distance??'standard')!=='standard'))
    throw new ExerciseValidationError('맵 입구 배치는 맵의 방 거리를 쓰므로 넓은 배치·거리 옵션과 함께 쓸 수 없습니다.');
+  // The first two doors are stored without the key, so C32's map runs keep their options and replay checks.
+  if(o.doors!==undefined&&(o.doors!=='right'||o.map===undefined))throw new ExerciseValidationError('문 위치는 집중 전술 맵에서 오른쪽 두 문만 고를 수 있습니다.');
   return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize),
-   ...(spread==='wide'?{spread}:{}),...(o.map===undefined?{}:{map:o.map as ExposureMap})};}
+   ...(spread==='wide'?{spread}:{}),...(o.map===undefined?{}:{map:o.map as ExposureMap}),
+   ...(o.doors===undefined?{}:{doors:'right' as const})};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  // The front cue is stored without the key, so earlier runs keep their options and replay checks.

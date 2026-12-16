@@ -2,7 +2,7 @@ import {square} from '../math/deterministic';
 import {bindMathMode,CURRENT_MATH_MODE,enterPortableMath,exitPortableMath,type MathMode} from '../math/deterministic';
 import {validateSessionOptions,type SimulationOptions} from '../../training/platform/SessionOptions';
 import {Exercises} from '../../training/exercises/Exercises';
-import {entryLayout,exerciseMap} from '../../training/exercises/entries';
+import {exerciseEntries,exerciseMap} from '../../training/exercises/entries';
 import {compileScenario,selectScenarioPlacements} from '../../training/scenarios/compile';
 import {crossesEntryGate} from '../../training/scenarios/entryGate';
 import type {CompiledScenario} from '../../training/scenarios/types';
@@ -139,8 +139,8 @@ class SimulationCore {
     if(this.level){this.yaw=this.level.entryYaw??0;
       this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
       this.movement.previous.copy(this.movement.position);}
-    // 13.11: a map exposure run starts in front of the middle door, looking into the middle room.
-    const entries=this.options.exercise?.kind==='exposure'&&this.options.exercise.map?entryLayout(this.options.exercise.map):null;
+    // 13.11: a map exposure run starts at the back of the corridor between its two doors (entryLayout).
+    const entries=this.options.exercise?exerciseEntries(this.options.exercise):null;
     if(entries){this.yaw=entries.yaw;this.movement.position.set(entries.stand.x,entries.stand.y,entries.stand.z);this.movement.previous.copy(this.movement.position);}
     this.tap=new TapDrill(settings.drill,usesDistinctBrakingDrills(this.characterGeometry));
     const profiles:Partial<Record<WeaponId,WeaponProfile>>={...weaponProfilesFor(usesCurrentWeapons(rules)),...(usesArsenalRules(rules)?ARSENAL_WEAPONS:{})};
