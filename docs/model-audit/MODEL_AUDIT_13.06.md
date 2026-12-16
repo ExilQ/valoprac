@@ -1267,3 +1267,35 @@ hand closed at rest).
   queries cast against the same triangles, so fingers there need a new body version (M49 note).
 - Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
   for example in a future inspect pose (M50).
+
+## M62 — Third-person gun proportions against first person
+- Checked:
+  - overall size of the four defender guns (rifleA, rifleB, Operator, Sheriff) against their first-person models,
+    and the Sheriff part by part (frame, barrel, muzzle, sights);
+  - side and three-quarter renders of a defender aiming and holding each gun (bot probe), first-person side views
+    with the gloves hidden.
+- Found:
+  - the rifles and the Operator are within 4 % of first-person length (1014 / 1006, 1039 / 1023, 1294 / 1332 mm);
+    their height is lower by design (shorter magazine and sight tower) and reads the same at range;
+  - the Sheriff was 319 mm long against 490 mm in first person (65 %). Its barrel was a 24 mm rod ending 135 mm past
+    the frame, while the first-person barrel is a 36 mm square shroud with a muzzle cap 272 mm out. Beside the
+    rifles the defender's revolver read as a thin toy.
+- Fixed: the third-person Sheriff barrel is a 34 mm slab shroud flush with the frame top, ending with a dark muzzle
+  cap 190 mm past the frame; the front post moved onto the shroud. The gun is now 362 mm (74 %), in line with the
+  smaller third-person frame. Holds, crouch, floating-part, winding and normal checks are unchanged.
+- Test: `defender-gun-proportions-1306` (each defender gun at least 72 % of its first-person length; the Sheriff
+  barrel at least 30 mm tall at z .18 and reaching 170 mm past the frame nose). The old model fails both.
+
+## Open (after M62)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).

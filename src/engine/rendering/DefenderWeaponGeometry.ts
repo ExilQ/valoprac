@@ -29,9 +29,12 @@ export function defenderWeaponGeometry(id:WeaponId){
  const steel=0x5d6c73,polymer=0x2b3b42,dark=0x161e22,edge=0xa9b4b6;
  if(id==='sheriff'){
   profile([[-.035,.025],[.11,.025],[.13,.002],[.08,-.035],[-.03,-.03]],.036,steel);
-  profile([[-.032,-.02],[.006,-.025],[.021,-.107],[-.025,-.12],[-.052,-.08]],.032,dark);tube(.012,.15,.012,.19,steel);tube(.03,.062,-.004,.045,edge);
-  // The front post stands on the barrel and the rear sight on the frame (13.09 M40: both floated 6-12 mm over them).
-  add(new T.BoxGeometry(.006,.025,.012),dark,0,.0355,.255);add(new T.BoxGeometry(.014,.018,.01),dark,0,.034,-.02);
+  profile([[-.032,-.02],[.006,-.025],[.021,-.107],[-.025,-.12],[-.052,-.08]],.032,dark);tube(.03,.062,-.004,.045,edge);
+  // 13.13 audit M62: a slab shroud flush with the frame top and a muzzle cap, scaled from the first-person
+  // barrel (36 mm square, 272 mm past the frame): 34 mm tall, muzzle 190 mm out. The old 24 mm rod stopped 135 mm out.
+  profile([[.1,.025],[.3,.025],[.3,-.008],[.1,-.01]],.025,steel);tube(.013,.02,.008,.31,dark);
+  // The front post stands on the shroud and the rear sight on the frame (13.09 M40: both floated 6-12 mm over them).
+  add(new T.BoxGeometry(.006,.025,.012),dark,0,.0375,.285);add(new T.BoxGeometry(.014,.018,.01),dark,0,.034,-.02);
  }else{
   const operator=id==='operator';
   // Upper receiver with a chamfered nose, lower receiver and fore-end.
