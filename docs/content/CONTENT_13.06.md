@@ -625,6 +625,11 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: `exposure-right-doors-1306` (validation; start and spots for all six maps; a scripted run per map with its
   replay; fails on the old code).
 
+## Release 13.11
+- Collected C29-C33 with audit rounds M50-M55 into patch 13.11 ("Door entries and cleaner hands"): exposure task on
+  the focused maps (left or right door pair), fresh spots for precision targets, the released counter-strafe tap, and
+  the wide-swing and repeat-strafe checks. Earlier runs, bests and replays keep their checksums.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

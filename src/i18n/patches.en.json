@@ -1,4 +1,17 @@
 {
+  "13.11": {
+    "title": "Door entries and cleaner hands",
+    "description": "The exposure task moves onto the focused maps, the braking drills now check the motion they name, precision targets return at fresh spots, and the gloves and agent models lose their shading faults.",
+    "changes": [
+      "The exposure task can run on any focused map, between its left or right pair of doors, with targets appearing behind either door.",
+      "Headshot precision targets come back at a new spot after each kill instead of near the one they fell from.",
+      "A short counter-strafe tap now counts as that brake even when it is released before the stop.",
+      "The wide-swing drill counts only real runs of 1.5 m or more, and the repeat-strafe drill asks for the other side each time.",
+      "The palm now bends smoothly toward the knuckles, removing the folded band and jagged outline on both gloves.",
+      "The rifle's side panels, the Sheriff's cylinder and the agent's chest and body panels no longer flicker or light from the wrong side.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
+    ]
+  },
   "13.10": {
     "title": "Mid-range duels and flash reads",
     "description": "A pillar duel hall at mid range, duel bots that come looking for a hidden player, new flash-task directions and a warm-up feint, and a firing hand that presses the trigger and stays on the grip.",
