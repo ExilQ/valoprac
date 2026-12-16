@@ -8,6 +8,7 @@ import {saveDrill} from '../training/scenarios/library';
 import type {ReplayRecording} from '../engine/replay/types';
 import type {Vec3} from '../engine/types';
 import {useApp} from '../app/store';
+import {useLocaleState} from '../i18n/locale';
 import {DEFENDER_STYLE_LABELS,playerTempoFromReplays,type DefenderStyle} from '../training/scenarios/defenderPolicy';
 import {ScenarioMotionEditor} from './ScenarioMotionEditor';
 import type {RecordedMotion} from '../training/scenarios/recordedMotion';
@@ -30,6 +31,8 @@ const labels={x:'X',y:'높이',z:'Z'} as const;
 const coordinateValue=(value:number)=>{const snap=Math.round(value*1e6)/1e6;return Math.abs(value-snap)<1e-12?snap:value;};
 export interface ScenarioEditorProps {onStart:(definition:ScenarioDefinition)=>void;initialScenario?:ScenarioDefinition;}
 export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
+ // 13.13 (C48): the defender count is written whole per language; "수비수 3명" read "Defender 3 people".
+ const english=useLocaleState().locale==='en';
  const history=useApp(state=>state.history);
  const [motionTime,setMotionTime]=useState(0);
  const [mapView,setMapView]=useState<'plan'|'blockout'|'materials'>('plan');
@@ -114,7 +117,7 @@ export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
   place({x,y:point.y,z},which);
  }}/><p className="field-note">시작점이나 수비수를 잡아 옮기세요. 표식을 선택한 뒤 방향키로 0.25m, Shift와 방향키로 1m 이동할 수 있습니다.</p></>:<Suspense fallback={<p role="status">3D 편집기를 불러오는 중입니다.</p>}><ScenarioMapPreview definition={definition}
    selected={selected} motionTime={motionTime} detailed={mapView==='materials'} onPlace={place} onSelect={select}/></Suspense>}
- <div className="scenario-readout"><span>수비수 {definition.bots.length}명</span>{audit.geometry&&<><span>경로 표본 {audit.geometry.routeSamples}개</span><span>동시 위협 최대 {audit.geometry.maxSimultaneousThreats}개</span></>}</div><p className={`scenario-status ${audit.error?'invalid':''}`}
+ <div className="scenario-readout"><span>{english?`${definition.bots.length} ${definition.bots.length===1?'defender':'defenders'}`:`수비수 ${definition.bots.length}명`}</span>{audit.geometry&&<><span>경로 표본 {audit.geometry.routeSamples}개</span><span>동시 위협 최대 {audit.geometry.maxSimultaneousThreats}개</span></>}</div><p className={`scenario-status ${audit.error?'invalid':''}`}
    role="status">{audit.error||'엄폐·바닥·진입 사선 검증 통과'}</p><button type="submit" className="primary-button" disabled={!audit.valid}>이 배치로 훈련 시작</button></div>
  <div><div className="scenario-editor-fields"><label>전술 경로<select aria-label="편집 전술 경로" value={definition.routeId} onChange={e=>{setDefinition(createScenario(e.target.value as ScenarioRouteId));
    setSelected(0);setMessage('');}}>{SCENARIO_ROUTES.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label><label>시나리오 이름<input aria-label="시나리오 이름" value={definition.title}

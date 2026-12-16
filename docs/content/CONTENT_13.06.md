@@ -898,6 +898,21 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   every cue over the floor; scoring for the three players and replay; both earlier checksums pinned).
   flash-cue-directions-1306 and flash-side-cue-1306 now use another invalid direction name and list the new threshold.
 
+## C48 — Count lines translated piece by piece in English
+- Checked: result and readout lines that build a sentence around several counts, rendered in English through the real
+  translation path (warm-up results, scenario editor, footstep and shot-timeline panels, buy-menu alternate-fire
+  labels); the warm-up result in live play (Xvfb, headed Chromium, English, one minute) and the editor readout with
+  one and two defenders.
+- Found: two lines read as word-for-word glosses: the warm-up result "Fire 30 shots · accuracy 50.0% · escaped
+  targets 22" and the editor readout "Defender 3 people". The other panels and every real alternate-fire label read
+  correctly.
+- Fixed: both lines are written whole for each language: "30 shots fired · 50.0% accuracy · 22 targets escaped" and
+  "1 defender" / "3 defenders"; the Korean lines are unchanged.
+- Result: live, the result reads "37 shots fired · 2.7% accuracy · 28 targets escaped" and the readout "1 defender",
+  then "2 defenders" after adding one.
+- Test: english-count-lines-1306 (both lines in Korean and English, no "Fire … shots", "items" or "people"); both
+  cases fail on the old code.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

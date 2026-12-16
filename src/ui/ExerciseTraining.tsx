@@ -112,11 +112,13 @@ export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cu
   const line=en?`${turn}° ${away?'from the cue':'turned'} · ${left} s left`:`${away?'신호에서 ':''}${turn}°${away?'':' 회전'} · 남은 ${left}초`;
   return <aside className="flash-turn-cue" role="status"><b>{flashCueTitle(cue)}</b><span>{line}</span></aside>;}
 export function ExerciseResults({session,onRetry,onDetails,onExit}:{session:SessionData;onRetry:()=>void;onDetails?:()=>void;onExit:()=>void}){
- const report=session.exercise,[best,setBest]=useState<{score:number|null;improved:boolean;saved:boolean}>({score:null,improved:false,saved:true});
+ const english=useLocaleState().locale==='en',report=session.exercise,[best,setBest]=useState<{score:number|null;improved:boolean;saved:boolean}>({score:null,improved:false,saved:true});
  useEffect(()=>{setBest(recordExerciseBest(session));},[session.id]);if(!report)return null;
  const flash=report.flash,warmup=report.warmup,exposure=report.exposure,ms=(v:number|null)=>v===null?'—':Math.round(v*1000)+'ms';
  return <section className="exercise-results"><p className="eyebrow">{report.completed?'60초 훈련 완료':'훈련 조기 종료'}</p><h2>{EXERCISE_TITLES[report.kind]}</h2><div className="exercise-score"><strong>{report.score}</strong><span>{SCORE_LABEL[report.kind]}</span></div><p>같은 버전·시드·무기·이동 물리·과제 설정의 최고 기록 <b>{best.score??'—'}</b>{best.improved?' · 새 기록':''}</p>
-  {warmup&&<p>발사 {warmup.shots}발 · 명중률 {warmup.hitAccuracy.toFixed(1)}% · 지나간 표적 {warmup.escaped}개</p>}
+  {/* 13.13 (C48): written whole per language; piece by piece it read "Fire 30 shots · accuracy 50.0% · …". */}
+  {warmup&&<p>{english?`${warmup.shots} shots fired · ${warmup.hitAccuracy.toFixed(1)}% accuracy · ${warmup.escaped} targets escaped`
+   :`발사 ${warmup.shots}발 · 명중률 ${warmup.hitAccuracy.toFixed(1)}% · 지나간 표적 ${warmup.escaped}개`}</p>}
   {flash&&<div className="exercise-result-metrics"><span>성공률 <b>{flash.successRate.toFixed(1)}%</b></span><span>회전 시작 평균 <b>{flash.meanOnsetSeconds===null?'—':Math.round(flash.meanOnsetSeconds*1000)+'ms'}</b></span><span>기준 도달 평균 <b>{flash.meanCompletionSeconds===null?'—':Math.round(flash.meanCompletionSeconds*1000)+'ms'}</b></span></div>}
   {exposure&&<div className="exercise-result-metrics"><span>제거 <b>{exposure.eliminations}/{exposure.appearances}</b></span>
    <span>평균 제거 시간 <b>{ms(exposure.meanKillSeconds)}</b></span><span>최단 제거 <b>{ms(exposure.fastestKillSeconds)}</b></span><span>명중률 <b>{exposure.hitAccuracy.toFixed(1)}%</b></span></div>}
