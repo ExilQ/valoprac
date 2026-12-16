@@ -31,7 +31,7 @@ function ExerciseTrendSection({sessions}:{sessions:SessionData[]}){const [task,s
   return <section className="data-card history-trend"><div className="history-chart-heading"><h3>1분 과제 점수 추이</h3><div><label>과제
    <select aria-label="1분 과제" value={task} onChange={e=>setTask(e.target.value as ExerciseKind)}>
     {EXERCISE_KINDS.map(k=><option key={k} value={k}>{EXERCISE_TITLES[k]}</option>)}</select></label></div></div>
-   <ExerciseTrend points={exerciseTrend(sessions,task)} label={SCORE_LABEL[task]}/></section>;}
+   <ExerciseTrend points={exerciseTrend(sessions,task)} label={SCORE_LABEL[task]} byWeapon={task!=='flash'}/></section>;}
 export function History(){const history=useApp(s=>s.history),refresh=useApp(s=>s.refreshHistory);
   const [replays,setReplays]=useState(false),[selected,setSelected]=useState<SessionData|null>(null),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState(''),[mode,setMode]=useState<Mode>('precision'),[runtime,setRuntime]=useState<'all'|'browser'|'unreal'>('all');
   const deleteDialog=useRef<HTMLDialogElement>(null);

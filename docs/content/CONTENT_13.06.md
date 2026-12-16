@@ -695,6 +695,22 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   6 of 6 release brakes counted with the new line; the left-tap drill showed the tap line.
 - Test: braking-release-wording-1306 (the version gate, both lines, the tap drills, the English entry).
 
+## C37 — The one-minute task trend keeps one weapon
+- Checked:
+  - which runs the history's one-minute task score trend joins (C4): the newest run's task settings, any weapon;
+  - the warm-up and exposure scores per weapon with one scripted aim (head after 0.3 s, one shot per target,
+    60 s each, free range): exposure 58 Vandal, 47 Sheriff, 43 Classic, 52 Spectre, 25 Odin, 9 Judge, none with the
+    unscoped Operator; warm-up 69, 51, 52, 68, 38, 15 and none. The flash task's score (avoided cues) takes no shot;
+  - live (Xvfb, headed Chromium): three exposure runs, Vandal then Sheriff twice, then the statistics page.
+- Found: the trend mixed weapons, so a weapon change drew a rise or a fall the player did not make (Vandal 58 then
+  Sheriff 46 and 45 read as a 13-kill drop). The personal best is already kept per weapon.
+- Fixed: the warm-up and exposure trends keep the newest run's weapon as well as its settings, and the chart's
+  footer names that weapon. The flash trend still joins every weapon.
+- Result: live, the exposure trend shows the two Sheriff runs (46, 45) under "최근 2회 · 제거 · 셰리프"; the Vandal
+  run is left out. Saved sessions and replays are unchanged.
+- Test: exercise-trend-weapon-1306 (the weapon filter, the flash trend across weapons, the footer; fails on the old
+  code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
