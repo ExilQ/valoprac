@@ -118,7 +118,11 @@ export class BotMovementController {
   private push?:number;
   /** field-agent-9 duels: where a pushed hold's walk back behind cover was blocked; it hides there instead. */
   private homeAt?:number;
-  constructor(readonly style:BotMovementStyle,lineHold=false,clearing=false,pushing=false){if(lineHold)this.lineHold=true;if(clearing)this.widen=0;if(pushing)this.push=0;}
+  /** 13.13 (C40) duels: a push walk that runs into a wall makes the bot hide where it stopped (usesDuelPushMemory). */
+  private blockedHome?:true;
+  // 13.13 (C40): `widen` starts a duel life at a remembered peek width; `blockedHome` as above (usesDuelPushMemory).
+  constructor(readonly style:BotMovementStyle,lineHold=false,clearing=false,pushing=false,widen=0,blockedHome=false){if(lineHold)this.lineHold=true;
+    if(clearing)this.widen=widen;if(pushing)this.push=0;if(blockedHome)this.blockedHome=true;}
   /** How far the hold has moved forward (diagnostics and tests). */
   get pushed(){return this.push??0;}
   /** Extra reach the next peek has from clearing (diagnostics and tests). */
@@ -274,7 +278,9 @@ export class BotMovementController {
     if(ny!==null&&world.standing({x:nx,y:ny,z:nz})){body.position.set(nx,ny,nz);}
     else{body.velocity.set(0,0,0);if(this.moving){this.moving=false;this.segmentEnds=t+s.stop[0];}this.dir=-this.dir;
       // A pushed hold that runs into a wall stays where the bot stopped.
-      if(this.push!==undefined&&this.phase!=='fight'){if(wishForward>0)this.push=Math.max(0,forward);
+      // 13.13 (C40): it also hides there, so its next peek starts from the blocked lane and reaches past the wall;
+      // walking back to the old cover, every later push walk ran into the same wall and the round never ended.
+      if(this.push!==undefined&&this.phase!=='fight'){if(wishForward>0){this.push=Math.max(0,forward);if(this.blockedHome)this.homeAt=lateral;}
         // and one whose walk back behind cover is blocked at that depth hides where it stopped.
         else if(this.phase!=='peek'&&wishLateral)this.homeAt=lateral;}}
   }

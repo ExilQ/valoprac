@@ -65,6 +65,11 @@ export function usesTapReleaseBraking(version:CharacterGeometryVersion){return v
  * change and comes back (or a shot hits it then). Up to field-agent-10 a head still under the crosshair at the change
  * counted at once, as a 0-8 ms 'reacquisition', and a crosshair that then slid off and back was not timed. */
 export function usesTrackingReacquire(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.13 (C40): in a duel, a bot that has had to push its hold to find the player starts every later life with its peeks
+ * at full width (CLEAR_PUSH_FROM), so the first fruitless peek already moves the hold, and a push walk that runs into a
+ * wall hides where it stopped. Up to field-agent-10 every life widened from the style's peek again: a player behind
+ * their own wall waited ~48 s per round in the 18 m arena. */
+export function usesDuelPushMemory(version:CharacterGeometryVersion){return usesTrackingReacquire(version);}
 /** 13.12 (C36): the key-release drill's success line names a release brake; up to field-agent-10 it read as a tap brake
  * ('톡브레이킹 헤드샷 성공') for every drill. The line is part of the replay checksum (TapDrill.last). */
 export function usesReleaseBrakeWording(version:CharacterGeometryVersion){return usesTrackingReacquire(version);}

@@ -1,5 +1,5 @@
 import {square} from '../math/deterministic';
-import {usesBodyFacing,usesClearingPeek,usesClearingPush,usesLineHold,usesWeaponHold} from '../targets/characterProfile';
+import {usesBodyFacing,usesClearingPeek,usesClearingPush,usesDuelPushMemory,usesLineHold,usesWeaponHold} from '../targets/characterProfile';
 import {isDuelMap} from '../../config/mapCourses';
 import {poseWeaponHold} from '../targets/weaponHold';
 import {VALORANT_REFERENCE} from '../../config/valorantReference';
@@ -26,7 +26,7 @@ import {SeededRandom} from '../simulation/random';
 import {CURRENT_SIMULATION_RULES,usesCurrentWeapons,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
 import {staticBroadphaseFor} from '../collision/StaticBroadphase';
 import {damageAt,weaponProfilesFor} from '../../config/weapons';
-import {BotMovementController,chooseStyle,type BotMovementStyleId} from './botMovementStyles';
+import {BotMovementController,chooseStyle,CLEAR_PUSH_FROM,type BotMovementStyleId} from './botMovementStyles';
 
 export type DefenderState='holding'|'listening'|'alert'|'tracking'|'firing'|'recovering'|'repositioning'|'re-peeking'|'returning'|'eliminated';
 export interface PlayerBody {position:Vec3;velocity:Vec3;eyeHeight:number;crouch:number;grounded:boolean;yaw:number;pitch:number;scoped?:boolean;}
@@ -235,7 +235,11 @@ export function intersectPlayerBody(ray:Ray,p:PlayerBody,out:Vector3){
 }
 
 export class DefenderAI {
- memories:Memory[]=[];shots:DefenderShot[]=[];health=150;death:DefenderDeath|null=null;onShot:((s:DefenderShot)=>void)|null=null;perceptionUpdates=0;
+ memories:Memory[]=[];
+ /** 13.13 (C40): per bot, whether it has had to push its hold in this duel (usesDuelPushMemory). The replay checksum
+  * serializes this object, so it stays unset (and out of the JSON) for earlier versions and other maps. */
+ private pushedBefore?:boolean[];
+ shots:DefenderShot[]=[];health=150;death:DefenderDeath|null=null;onShot:((s:DefenderShot)=>void)|null=null;perceptionUpdates=0;
  onFootstep:((event:DefenderFootstep)=>void)|null=null;private footstepSequence=0;
  report:PeekReport={health:150,deaths:0,clears:0,baits:0,recoveryExploits:0,heardEvents:0,enemyShots:0,exposure:0,maxVisibleFraction:0,distance:0,peakSpeed:0,episodes:[],lastDeath:null,path:[],currentTime:0,observedRecoveryUntil:0,visibilityMethod:'Nine yawed human-body samples; approximate coverage, not projected body area',operator:{scopedShots:0,scopedHits:0,unscopedShots:0,unscopedHits:0,scopeTransitionSum:0,holdingSeconds:0,firstShots:0,firstHits:0}};
  private rules:SimulationRulesId=CURRENT_SIMULATION_RULES;
@@ -292,6 +296,10 @@ export class DefenderAI {
   this.report.observedRecoveryUntil=0;
   this.usedBaits.clear();
   this.usedRecoveries.clear();
+  // 13.13 (C40): a duel bot that has had to push its hold starts every later round at full peek width. It keeps that
+  // through a short round (the player caught on the way to their spot), which says nothing about where they hide.
+  if(isDuelMap(this.settings.practiceMap))for(const t of this.targets)if(usesDuelPushMemory(t.characterGeometry))
+   (this.pushedBefore??=[])[t.id]=!!this.pushedBefore?.[t.id]||(this.memories[t.id]?.style?.pushed??0)>0;
   this.memories=this.targets.map((t,i)=>this.newMemory(t,i));
  }
  private newMemory(t:Target,i:number):Memory{
@@ -584,7 +592,8 @@ export class DefenderAI {
   const choice=this.settings.botMovement;
   if(!choice||choice==='off'||this.sectors[t.id]?.motion||this.policy)return null;
   const style=chooseStyle(choice,m.rng);if(style)m.style=new BotMovementController(style,usesLineHold(t.characterGeometry),
-   usesClearingPeek(t.characterGeometry)&&isDuelMap(this.settings.practiceMap),usesClearingPush(t.characterGeometry)&&isDuelMap(this.settings.practiceMap));
+   usesClearingPeek(t.characterGeometry)&&isDuelMap(this.settings.practiceMap),usesClearingPush(t.characterGeometry)&&isDuelMap(this.settings.practiceMap),
+   this.pushedBefore?.[t.id]?CLEAR_PUSH_FROM:0,usesDuelPushMemory(t.characterGeometry));
   return m.style??null;
  }
  /** Style of a bot, for the HUD and death replay. */

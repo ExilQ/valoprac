@@ -758,11 +758,33 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: exercise-english-1306 (setups, flash HUD and floor plan rendered in English, drill prompts, signs and option
   errors; two of three cases fail on the old code).
 
+## C40 — A duel bot remembers that it had to push
+- Checked:
+  - live (Xvfb, headed Chromium, English interface): every training-tool tab and the main pages with the list of
+    untranslated text, which stayed empty (nothing to fix after C38 and C39);
+  - rounds in 90 s for a silent player standing -2 to +2 m from the spawn in all three duel arenas (beginner and
+    expert), and the bot's peek width and push depth through each life; live duels in the 18 m arena (110 and 150 s)
+    stepping 2 m right at every round start and firing only with the bot's head in sight.
+- Found:
+  - every new life widened the bot's peeks from the style's own reach again (four peeks, ~24 s) before the first
+    push, so each round against a player behind their wall cost ~48 s in the 18 m arena: one round in 90 s;
+  - in a later life the bot walked back to its first cover after each push and walked the next push from the same
+    lane, into the same wall at 5.9 m, every cycle: the round never ended.
+- Fixed (field-agent-11, unreleased): a bot that has had to push in this duel starts every later life at full peek
+  width, so its first fruitless peek already moves the hold; a push walk that runs into a wall hides where it stopped,
+  and the next peek starts from that lane. Field-agent-10 and earlier replays keep their pace and checksums.
+- Result: +2 m in the 18 m arena: 2 rounds in 90 s (first at 43.6 s, then 24.5 s later) instead of one at 49.0 s;
+  +1.6 m 1 to 3 rounds; the close arena +2 m 3 to 5; the pillar hall 4-8 to 7-12 at every offset. Offsets the bot
+  sees from its hold (-2 m, +1.2 m in the 18 m arena) are identical round for round. Live: after the first push
+  (43 s) the next rounds came 22, 14 and 30 s apart.
+- Test: duel-push-memory-1306 (second round within 30 s, the second life starts at full width, more rounds in the
+  close arena, field-agent-10 unchanged; the first two cases fail on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
-- A pushed duel bot still needs about 35-50 s to reach a player behind their own wall (C28); a faster push overshoots
-  in the 18 m arena.
+- A duel bot's first push in a duel still needs about 35-45 s to reach a player behind their own wall (C28, C40); a
+  faster push overshoots in the 18 m arena. Later rounds come 14-30 s apart.
 - The full mix (front, sides, above, below) does not draw a cue behind; behind cues are their own setting (C27).
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed
   in the full mix, C23); their labels now read in the view's frame.
