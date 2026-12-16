@@ -1538,3 +1538,46 @@ hand closed at rest).
   first-person sight towers and long magazines are not carried over (M62).
 - Reload: the Bucky, Marshal, Outlaw and Sheriff load nothing that shows; the support hand opens under the gun with
   no round in it (M70). A round in the hand would need its own reach and clearance checks.
+
+## M72 — The defender hold at steep aim pitch (guard, no defect within reach)
+- Checked:
+  - the aim pitch defenders reach on all 13 tactical routes, walked in learning mode (-0.38 on the stairs route to
+    0.17 on the split-level route; the hold tests pinned -0.3 to 0.3);
+  - both gloves against the grip and fore-end for the four defender guns at pose 0.6 and 1, pitch -1.0 to 0.8;
+  - the held gun against every body part at pitch -0.9 to 0.6;
+  - the forearm-to-barrel angle and the elbow height for the rifle and the Sheriff;
+  - side, front-below and three-quarter renders of the rifle, operator and Sheriff holds at pitch -0.8 to 0.5.
+    Live play from below a raised defender was tried on the crossfire route, but the run ended on the exposure rule
+    before the defender aimed.
+- Found:
+  - within +/-0.8 rad the firing glove stays 0.9-1.8 mm from the grip and the support glove 0.4-5.4 mm from the
+    fore-end on every gun; only at -1.0 (57 degrees down) does the support glove fall 9-13 mm short;
+  - the butt stays 10-13 mm into the chest (the shoulder pocket) at every pitch; nothing reaches the head;
+  - not fixed, because the arms are hit boxes:
+    - the Sheriff turns about its grip, so the elbows stay put and the wrist takes the whole pitch (the barrel is
+      42 degrees off the forearm at 0 and 75 degrees at -0.8; the rifle's 25 to 42);
+    - aimed guns sit 31-38 cm under the eye.
+    Raising the arms or swinging the pistol arms with the aim moves the arm hit boxes, so either needs a new body
+    version (see Open).
+- Fixed: nothing.
+- Result: a guard test pins the hold to +/-0.8 rad. With one grasp pass instead of three, 4 of its 5 cases fail.
+- Test: defender-steep-aim-1306.
+
+## Open (after M72)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
+- Reload: the Bucky, Marshal, Outlaw and Sheriff load nothing that shows; the support hand opens under the gun with
+  no round in it (M70). A round in the hand would need its own reach and clearance checks.
+- Third person: the Sheriff hold turns about the grip, so the arms do not follow the aim pitch (wrist +33 degrees at
+  -0.8); aimed guns sit 31-38 cm under the eye and the head does not follow the pitch (M72). Each moves the arm or
+  head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
