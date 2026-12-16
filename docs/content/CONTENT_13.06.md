@@ -786,6 +786,31 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   the grip, trigger, knife, thumb, hip-bore and third-person Sheriff fixes. Earlier runs, bests and replays keep their
   checksums.
 
+## C42 — Tactical routes for the crouch and crossfire bays
+- Checked: which of the research lab's eight bays have a tactical route (B, F and G only), and for each unused bay
+  where a route through it first shows its defender, standing (eye 1.64 m) and crouched (1.12 m), with the route
+  validator's exposure, spawn and simultaneous-threat checks. Live play (Xvfb, headed Chromium, English): the route
+  list, both new routes started, crouch-walking bay D and the HUD line on bay H.
+- Found:
+  - bay D's pier is 1.35 m tall: standing, its defender sees the player in the doorway (sample 9 of 289); crouched,
+    only at the pier's end (sample 172). A route there trains entering crouched, which no route did;
+  - bay E's route would first show its defender at the same point as the sniper-jamb route (sample 160 of 289) and
+    added nothing new; bays A and C repeat B's layout with a different pier;
+  - bay H's floor and 1.2 m defenders are seen together, so the validator refuses it as a sequential route; routes
+    had no way to start under the crossfire rule;
+  - the research routes' facing was set to 0 only for bay B and to 180 degrees otherwise, so a bay on the -z side
+    (D) would start facing away from its door.
+- Added: "Crouched peek over low cover" (bay D) and "Floor and raised crossfire" (bay H, the first route that starts
+  under the crossfire rule); a route can now carry its exposure rule, and research routes face into their bay from
+  the entry side (B and F unchanged). The in-game angle line reads "crossfire, cut off one line at a time" for a
+  crossfire scenario instead of "clear them in sequence". English titles, objectives and the HUD line are in the
+  catalogue. Live: crouched, the bay D defender did not fire until the player passed the pier's end; standing in the
+  doorway it is in view.
+- Test: research-bay-routes-1306 (bay D seen standing within 20 samples and crouched only after 150; bay H under
+  crossfire with two simultaneous threats and refused as sequential; every research route faces into its bay; earlier
+  routes stay sequential). scenario-geometry now allows a crossfire route its own number of simultaneous threats.
+  The release checks now expect 11 routes (22 recorded route replays, all passing with one hit each).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -797,3 +822,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
 - A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.
+- Research-lab bays A, C and E have no route; their layouts repeat bay B with a different pier, so a route would
+  need its own approach (for example a jump over bay E's 1.95 m box) to add anything (C42).

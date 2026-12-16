@@ -17350,6 +17350,31 @@
       "id": "msg_a4522946550d",
       "source": "무작위 산포는 이상적 보정에도 남습니다. 최근 80개 벽 탄착과 최근 연사 4묶음의 보정 궤적을 표시합니다.",
       "en": "Random spread remains even with ideal compensation. Shows the last 80 wall impacts and the compensation paths of the last 4 bursts."
+    },
+    {
+      "id": "msg_ee29a9a8ec81",
+      "source": "낮은 엄폐 앉기 피킹",
+      "en": "Crouched peek over low cover"
+    },
+    {
+      "id": "msg_5aa61e6e1693",
+      "source": "문간부터 앉아서 1.35m 낮은 벽을 따라가고, 벽 끝에서 머리만 드러내 수비각을 확인하세요.",
+      "en": "Crouch from the doorway, follow the 1.35 m low wall, and check the angle with only your head showing at its end."
+    },
+    {
+      "id": "msg_37777fcd8603",
+      "source": "바닥과 상단의 교차 사선",
+      "en": "Floor and raised crossfire"
+    },
+    {
+      "id": "msg_14014c1a66c7",
+      "source": "바닥 수비각과 1.2m 상단 수비각이 같은 구역을 지키므로, 한쪽을 상대하는 동안 다른 쪽 사선에서 벗어나세요.",
+      "en": "The floor defender and the 1.2 m raised defender cover the same ground, so stay out of one line while you fight the other."
+    },
+    {
+      "id": "msg_4ad7151280ba",
+      "source": "개 방어각 · 교차 사선, 한쪽씩 끊어 상대",
+      "en": "defensive angles · crossfire, cut off one line at a time"
     }
   ]
 }

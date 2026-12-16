@@ -12,7 +12,7 @@ function researchRoute(id: ScenarioRouteId, bay: string, title: string, objectiv
  const defender=COMPLEX_LEVEL.angles.find(angle=>angle.id===zone.angles[0])!;
  return {
   id, title, objective, description: `전술 피킹 연구실 ${bay} 구역`, template:'complex',
-  route:clone(zone.route), spawn:clone(zone.entry), yaw:bay==='B'?0:Math.PI,
+  route:clone(zone.route), spawn:clone(zone.entry), yaw:zone.entry.z<0?0:Math.PI,
   primaryBots:[bot(defender.id,defender.position,defender.weapon??'operator',defender.alternatives)],
   difficulty:'고급', recommended:'rifleA', verticalMeters:zone.vertical, sectorCount:1,
  };
@@ -43,11 +43,18 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
   '하단 수비각을 먼저 정리한 뒤 경사로를 오르며 조준을 2.4m 상단 높이로 올리세요.',[0,1],10,2.4,'고급'),
  levelRoute('tiered-rooms','multi','높이가 다른 두 방','원본 복층 거점의 하단 방과 1.2m 상단 방',
   '바닥 높이 수비각 뒤 1.2m 상단 수비각으로 넘어갈 때 머리 높이를 다시 맞추세요.',[0,2],22,1.2,'보통'),
+ // 13.13 (C42): two more research-lab bays. Bay D's pier is 1.35 m tall, so a standing player is seen from the
+ // doorway while a crouched one stays hidden to the pier's end; bay H's floor and raised defenders cover the same
+ // ground, so it is the first route played under the crossfire rule.
+ researchRoute('crouch-cover','D','낮은 엄폐 앉기 피킹','문간부터 앉아서 1.35m 낮은 벽을 따라가고, 벽 끝에서 머리만 드러내 수비각을 확인하세요.'),
+ {...researchRoute('crossfire-bay','H','바닥과 상단의 교차 사선','바닥 수비각과 1.2m 상단 수비각이 같은 구역을 지키므로, 한쪽을 상대하는 동안 다른 쪽 사선에서 벗어나세요.'),
+  primaryBots:COMPLEX_LEVEL.angles.filter(a=>PEEK_ZONES.find(z=>z.id==='H')!.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),
+  sectorCount:2,verticalMeters:1.2,exposurePolicy:'crossfire'},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{
  const route=scenarioRoute(routeId);
- return{schema:1,id:`route-${routeId}`,title:route.title,template:route.template,routeId,seed:1947,player:{position:clone(route.spawn),yaw:route.yaw,pitch:0,weapon:route.recommended},bots:clone(route.primaryBots),rules:{difficulty:route.difficulty==='입문'?'beginner':route.difficulty==='고급'?'advanced':'normal',combatMode:'gunfight',duration:null,exposureLimit:3,randomSpawns:false,infiniteReserve:true,autoReload:true,exposurePolicy:'sequential'}};
+ return{schema:1,id:`route-${routeId}`,title:route.title,template:route.template,routeId,seed:1947,player:{position:clone(route.spawn),yaw:route.yaw,pitch:0,weapon:route.recommended},bots:clone(route.primaryBots),rules:{difficulty:route.difficulty==='입문'?'beginner':route.difficulty==='고급'?'advanced':'normal',combatMode:'gunfight',duration:null,exposureLimit:3,randomSpawns:false,infiniteReserve:true,autoReload:true,exposurePolicy:route.exposurePolicy??'sequential'}};
 }
 
 export function createHeadlineScenario():ScenarioDefinition {

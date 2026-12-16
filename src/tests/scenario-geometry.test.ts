@@ -8,7 +8,9 @@ import {emptyInput} from '../engine/types';
 describe('Original tactical routes have real traversable cover and sightlines',()=>{
  for(const route of SCENARIO_ROUTES)it(`${route.id}: validates cover, exposure progression and actual manual-controller traversal`,()=>{
   const def=validateScenario(createScenario(route.id)),plan=compileScenario(def),geometry=plan.geometry,level=scenarioLevel(def),m=new Movement(undefined,level.obstacles);m.reset(plan.spawn,0,true);
-  expect(geometry.spawnThreats).toEqual([]);expect(geometry.maxSimultaneousThreats).toBeLessThanOrEqual(1);expect(geometry.revealed).toHaveLength(def.bots.length);
+  expect(geometry.spawnThreats).toEqual([]);
+  // 13.13 (C42): a crossfire route may show its defenders together; a sequential one never does.
+  expect(geometry.maxSimultaneousThreats).toBeLessThanOrEqual(def.rules.exposurePolicy==='crossfire'?def.bots.length:1);expect(geometry.revealed).toHaveLength(def.bots.length);
   let tick=0;for(const destination of plan.route.slice(1)){while(Math.hypot(destination.x-m.position.x,destination.z-m.position.z)>.08&&tick<4000){const dx=destination.x-m.position.x,dz=destination.z-m.position.z;m.step({...emptyInput(),forward:1},Math.atan2(-dx,-dz),1/120,++tick/120);}expect(tick).toBeLessThan(4000);}
   expect(Math.abs(m.position.y-plan.route.at(-1)!.y)).toBeLessThan(.06);expect(m.grounded).toBe(true);
  });
