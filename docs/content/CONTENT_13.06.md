@@ -630,6 +630,31 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   the focused maps (left or right door pair), fresh spots for precision targets, the released counter-strafe tap, and
   the wide-swing and repeat-strafe checks. Earlier runs, bests and replays keep their checksums.
 
+## C34 — Spray analysis reads each burst on its own
+- Checked: the spray-control mode's analysis (wall spread, repeat-burst consistency, the numbered impact plot and the
+  mouse compensation chart) in the simulation: rifleA, rifleB and Sheriff, bursts of 5, 10 and 20 shots at the wall
+  centre, and seven-shot bursts alternating between the wall and the fixed target's chest; the recorded recoil of each
+  shot against the ideal path; live play (Xvfb, headed Chromium): six 0.6 s bursts with and without pulling down,
+  the result page's spray card with the pattern-based path on.
+- Found:
+  - bursts were split on wall impacts only, so a burst whose first shot hit the target folded its wall tail into the
+    burst before it (or opened a burst on its fourth shot): three wall bursts read 0.280 m of repeat-burst error
+    instead of their own 0.185 m;
+  - impacts were numbered by magazine round, so the second shot of the third burst read "14" and numbers repeated
+    after a reload;
+  - the compensation chart joined the session's first 30 shots into one line, drawing a jump back to zero between
+    bursts, and showed the first bursts while the impact plot showed the latest;
+  - the pattern-based path added each shot's own kick: it sat one kick ahead (0.2 degrees off on the first shot,
+    where the player's compensation is always zero), because a shot flies before its own kick.
+- Fixed (analysis only; no simulation, replay or checksum change): bursts are split on every shot and a burst counts
+  only if it starts on the wall, with each shot compared at its place in the burst; impacts are numbered within
+  their burst; the chart draws the latest four bursts as separate paths; the ideal path undoes the kicks before each
+  shot, with each kick's side read from the next shot.
+- Result: the alternating run reads the wall bursts' own error; with no randomness the ideal path matches the
+  recorded recoil to 1e-6 degrees. Live: impacts are numbered 1-9 within each burst, every path starts at the
+  origin, and pulling down cut the vertical spread from 4.2 m to 1.7 m on the same card.
+- Test: `spray-bursts-1306` (fails on the old code: burst split, path count and start, impact numbers).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

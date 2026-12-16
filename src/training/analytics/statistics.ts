@@ -1,4 +1,5 @@
 import {square} from '../../engine/math/deterministic';
+import {sprayBursts} from './sprayBursts';
 import type { KillEvent, ShotEvent, SessionSummary, DirectionResponse } from '../../engine/types';
 const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
 const deviation=(v:number[])=>{const m=mean(v);return Math.sqrt(mean(v.map(x=>square((x-m)))));};
@@ -11,10 +12,11 @@ export function summarize(shots:ShotEvent[],kills:KillEvent[],reactions:Directio
   const wall=shots.filter(s=>s.hit==='wall'&&s.impact.z<=-29.9&&Math.abs(s.impact.x)<12);
   const xs=wall.map(s=>s.impact.x),ys=wall.map(s=>s.impact.y),centerX=mean(xs),centerY=mean(ys);
   const angular=shots.filter(s=>s.angularError!==null).map(s=>s.angularError!);
-  // Compare repeated bursts by ordinal, after translating each burst's first impact.
-  const bursts:ShotEvent[][]=[];for(const s of wall){if(s.firstShot||!bursts.length)bursts.push([]);bursts[bursts.length-1].push(s);}
-  const valid=bursts.filter(b=>b.length>=3);const residuals:number[]=[];
-  for(let i=1;i<30;i++){const pts=valid.filter(b=>b.length>i).map(b=>[b[i].impact.x-b[0].impact.x,b[i].impact.y-b[0].impact.y]);
+  // Compare repeated bursts by ordinal, after translating each burst's first impact. C34: bursts are split on
+  // every shot (a burst whose first shot left the wall is not folded into the one before it), a burst counts
+  // only if its first shot is on the wall, and shot i is compared only where it hit the wall.
+  const onWall=new Set(wall),valid=sprayBursts(shots).filter(b=>b.length>=3&&onWall.has(b[0])),residuals:number[]=[];
+  for(let i=1;i<30;i++){const pts=valid.filter(b=>b.length>i&&onWall.has(b[i])).map(b=>[b[i].impact.x-b[0].impact.x,b[i].impact.y-b[0].impact.y]);
     if(pts.length>1){const mx=mean(pts.map(p=>p[0])),my=mean(pts.map(p=>p[1]));
     for(const p of pts)residuals.push(Math.hypot(p[0]-mx,p[1]-my));}}
   return {shots:shots.length,heads,bodies,limbs,misses:shots.length-heads-bodies-limbs,eliminations:kills.length,
