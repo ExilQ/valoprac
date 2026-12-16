@@ -41,7 +41,7 @@ export async function setLocale(next:Locale){
  loading=true;publish();try{await loadEnglish();if(current!==epoch)return;locale='en';loading=false;remember(locale);documentLanguage();publish();}
  catch{if(current!==epoch)return;loading=false;error='언어 파일을 불러오지 못했습니다. 다시 선택하세요.';publish();}
 }
-const HANGUL=/[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+const HANGUL=/[가-힣ㄱ-ㅎㅏ-ㅣ]/,COUNTER=new Set(['개','개 항목']);
 /** Known source fragments handle legacy composed labels. The split leaves the
  * fewest Hangul characters untranslated; ties keep the longest fragment at each
  * position, so a leading "· 감도" cannot swallow the start of "감도 탐색". Unknown
@@ -66,6 +66,9 @@ export function translateText(value:string):string{
  // where a translated fragment meets other text: fragments such as "p95",
  // "1v1" or "2.5x" and untranslated input keep their own spelling.
  let output='',joined=false;for(let index=0;index<n;){const end=choice[index],piece=text[index]??value.slice(index,end),translated=text[index]!==undefined;
+  // 13.13 (C46): a bare counter after a labelled count ("지나간 표적 22개") reads "escaped targets 22",
+  // not "escaped targets 22 items"; a count with no label in front keeps "22 items".
+  if(translated&&COUNTER.has(value.slice(index,end))&&/[A-Za-z)][ :]+\d[\d.,]*$/.test(output)){joined=false;index=end;continue;}
   // 13.13 (C44): D and x stay glued only as units ("3D", "2x"); a word that starts with them is spaced
   // ("3 defensive angles", which read "3defensive angles").
   if(output&&(translated||joined)){const a=output[output.length-1],b=piece[0];

@@ -861,6 +861,21 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   before a stop; the mixed checksum pinned and a separate personal best; replay verifies). The motion-list pin in
   exercise-warmup-reverse-1306 now includes it.
 
+## C46 — Labelled counts read "22 items" in English
+- Checked: every interface line that puts a Korean counter (개) after a number, rendered in English with a sample count
+  (28 forms across results, the scenario editor, routes, spray analysis and diagnostics); the warm-up result line in
+  live play (Xvfb, headed Chromium, English, one straight run).
+- Found: a label, then a count, then the counter read as "noun 22 items": "escaped targets 22 items" on the warm-up
+  result, "Wall impacts 18 items" on spray analysis, "Route samples 240 items" and "Maximum simultaneous threats 4
+  items" in the scenario editor, and "defensive angles 3 items" on the route list. A count with nothing in front
+  ("7 items") and counted phrases ("3 defensive angles", "25 targets/min") were right.
+- Fixed: the translation drops a bare counter when a label and its number stand in front of it; a count with no label
+  keeps "items".
+- Result: the eight labelled lines read "escaped targets 22", "Wall impacts 18" and so on; the other 20 forms are
+  unchanged. Live: the result line reads "Fire 0 shots · accuracy 0.0% · escaped targets 28".
+- Test: counter-after-label-1306 (the warm-up line as rendered from its JSX children, four other labelled counts, and
+  unlabelled and counted phrases kept); two of its three cases fail on the old code.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
