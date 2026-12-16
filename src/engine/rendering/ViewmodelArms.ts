@@ -301,15 +301,21 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   const lieAlong=(along:number,from:number,lie:ThumbLie,length:number,marks:number[],clearance:number)=>{
    const onPart=(at:number,deg:number)=>{const [lift,,hit]=surfaceHit(at-THUMB_TIP_REACH,deg),here=surfaceHit(along,deg)[0];
     return hit&&lift>here*.7&&lift<here*1.4;};
-   const out:T.Vector3[]=[];let previous=onSurface(along,from,clearance),walked=0,a=along;
-   for(let u=0,k=0;out.length<marks.length&&k<400;k++){
-    const nextU=u+.02,tryA=along-lie.forward*nextU,deg=from+(lie.to-from)*Math.min(1,nextU);
-    if(onPart(tryA,deg)&&tryA-THUMB_TIP_REACH>=(lie.front??-Infinity))a=tryA;
-    const next=onSurface(a,deg,clearance);
-    u=nextU;const step=next.distanceTo(previous);if(step<1e-6&&u>1)break;
-    while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
-    walked+=step;previous=next;
-   }
+   const walk=(length:number)=>{const out:T.Vector3[]=[];let previous=onSurface(along,from,clearance),walked=0,a=along;
+    for(let u=0,k=0;out.length<marks.length&&k<400;k++){
+     const nextU=u+.02,tryA=along-lie.forward*nextU,deg=from+(lie.to-from)*Math.min(1,nextU);
+     if(onPart(tryA,deg)&&tryA-THUMB_TIP_REACH>=(lie.front??-Infinity))a=tryA;
+     const next=onSurface(a,deg,clearance);
+     u=nextU;const step=next.distanceTo(previous);if(step<1e-6&&u>1)break;
+     while(out.length<marks.length&&walked+step>=marks[out.length]*length)out.push(previous.clone().lerp(next,(marks[out.length]*length-walked)/step));
+     walked+=step;previous=next;
+    }
+    return {out,walked,a,previous};};
+   // 13.13 (M59): a path that ends before the thumb's length (a short fore-end: the run stops at its front and the
+   // turn is done) spaces the joints over the length it has, as a finger does (fingerPath's walk). The last joint
+   // repeated the end point, so the tip was a stub the ring spline curled round (Spectre: 43 degrees, 75 mm2 folded).
+   let first=walk(length);if(first.out.length<marks.length)first=walk(first.walked*(1-1e-6));
+   const {out,a,previous}=first;
    while(out.length<marks.length)out.push(previous.clone());
    return along-a<lie.forward*.5?undefined:out;
   };

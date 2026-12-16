@@ -1168,10 +1168,36 @@ hand closed at rest).
 - Test: `knife-finger-fold-1306` (all six skins, closed and opening stages; fails on the old code for the tanto
   and karambit).
 
-## Open (after M58)
+## M59 — The support thumb's tip on a short fore-end
+- Checked:
+  - inside-out faces, ring-centre turns and ring step lengths along the support thumb of all 20 guns (bind pose);
+  - the thumb's last-joint angle to the barrel, gun parts inside the support glove and the share of thumb
+    vertices within 3 mm of the gun, before and after;
+  - close-ups of the Spectre support hand from two sides before and after, and live first-person play with the
+    Spectre and Judge (Xvfb, headed Chromium).
+- Found:
+  - the thumb's lie-along walk stops at the fore-end's front. On seven guns (rifleA, rifleB, Operator, Spectre,
+    Bulldog, Judge, Stinger) it ended before the thumb's length, and the joints it had not reached repeated the end
+    point: the tip ring steps fell to 3.5-5.5 mm after 10-14 mm ones (25-45 % of the middle steps);
+  - the ring spline curled round that stub: on the Spectre it turned 43 degrees there and folded 75 mm2 of the thumb
+    inside out under the handguard (Judge 2 mm2); close-ups showed a pinched hook at the thumb tip.
+- Fixed (`ViewmodelArms`, `lieAlong`): a walk that ends short is run again over the length it reached, so the
+  joints are spaced along it, as the finger paths already do. Two other fixes were tried and dropped: spreading the
+  turn over the reachable run raised the Spectre's last-joint angle to 55.4 degrees (over the M23 limit), and
+  easing the forward stop only reduced the fold to 61 mm2.
+- Result:
+  - folds: 0 mm2 on every support thumb (Spectre was 75, Judge 2); the Spectre tip turn is 26 degrees (was 43);
+  - tip steps are 54-99 % of the middle ones (Spectre 5.4-5.6 mm). Last-joint angles rise 1-5 degrees, all under
+    55 (Spectre 51.5, Judge 46.0, rifleA 41.2);
+  - gun parts inside the support glove are unchanged (counts and worst depths identical); thumb vertices within
+    3 mm of the gun are similar (Spectre 4.0 -> 3.3 %);
+  - close-ups show a straight, rounded thumb tip; live play shows the same.
+- Test: `support-thumb-stub-1306` (fold on all 20 guns; tip spacing on five guns; fails on the old code for the
+  Spectre fold and the spacing on rifleA, Operator, Spectre, Judge and Stinger).
+
+## Open (after M59)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
-- Spectre support thumb: 75 mm2 of inside-out faces under the handguard (M58).
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
