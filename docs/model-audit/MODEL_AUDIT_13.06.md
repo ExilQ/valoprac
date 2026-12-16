@@ -1417,7 +1417,26 @@ hand closed at rest).
 - Test: `hip-crosshair-clearance-1306` (all 20 guns, rest and shot: over 45 px at 4:3 and 60 px at 16:9). Moving the
   Sheriff's hip 50 mm toward the centre fails it (22 px).
 
-## Open (after M66)
+## M67 — Where the draw starts
+- Checked: the first frame of the draw (weapon swap) for all 20 guns, gloves included, at 4:3, 16:9 and 21:9: the
+  highest vertex in front of the camera and inside the view's width, the share of the rest view's pixels already on
+  screen in close renders, and every 60 fps frame of the rise; live play (Xvfb, headed Chromium, 4:3) with the draw
+  held at 0, 5, 10 and 20 % on swaps to the Classic and the Vandal, before and after the change.
+- Found: the draw is designed to rise from below the screen, but its start drop is shared (200 mm, 160 mm for pistols,
+  230 mm for heavies) while the guns sit at different heights at the hip. In the first frame at 4:3 every gun but the
+  Bucky was already partly in view: a quarter of a pistol (25-27 % of its rest pixels), a third of the Sheriff (35 %),
+  the Vandal and Phantom sights (10-12 %), the Outlaw and Shorty (11-14 %). At 16:9 the pistols, Vandal, Phantom and
+  Sheriff showed too. The old gun leaves at once, so the new one appeared out of nothing; live, the Classic and its hand
+  were in view the instant 2 was pressed.
+- Fixed: each gun gets its own extra start drop (`DRAW_START_DROP`, 70-200 mm: what it needs at 4:3, the tallest
+  view, plus 15 mm for the walk bob), passed to `drawPose`. Only the start moves; the rise still ends at the same
+  fraction of the equip time, the rest pose, the rack timing and the sound are unchanged.
+- Result: every gun is out of view in the first frame at 4:3, 16:9 and 21:9 (with 10 mm of bob added), rises every
+  frame and comes into view before a fifth of its draw. Live: nothing on screen at 0 %, the Classic's muzzle and the
+  Vandal's barrel come up from the bottom edge at 5 %.
+- Test: draw-start-hidden-1306 (all 20 guns fail on the old code).
+
+## Open (after M67)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.

@@ -29,6 +29,14 @@ export const VIEWMODEL_HIP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{x:numb
  sheriff:{x:.1,y:-.082,z:-.66,yaw:.013,roll:.08,pitch:0},
  operator:{x:.2,y:-.13,z:-.7,yaw:.03,roll:.1,pitch:.03},
 };
+/** 13.13 audit M67: extra start drop (m) of the draw per gun. The shared drop (200 mm, 160 for pistols) left part of
+ * every gun but the Bucky on screen in the draw's first frame at 4:3 (a quarter of a pistol, a third of the Sheriff,
+ * the rifle sights), so the gun appeared out of nothing instead of rising from below. Each value is what that gun
+ * needs at 4:3 (the tallest view) plus 15 mm for the walk bob. */
+export const DRAW_START_DROP:Readonly<Partial<Record<WeaponId,number>>>={
+ rifleA:.19,rifleB:.19,sheriff:.2,operator:.135,classic:.18,shorty:.145,frenzy:.18,ghost:.18,bandit:.18,stinger:.07,
+ spectre:.085,bucky:.07,judge:.08,bulldog:.075,guardian:.075,warden:.085,marshal:.11,outlaw:.155,ares:.11,odin:.12
+};
 export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,reload:number,time:number,speed:number,swayX:number,swayY:number,out:{position:{set:(x:number,y:number,z:number)=>unknown};rotation:{set:(x:number,y:number,z:number)=>unknown}}){
  const b=id==='sheriff'?0:ads;
  // Small pace-coupled motion, damped toward zero at the sight plane. Cosmetic only.
@@ -43,7 +51,7 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
   // The long precision rifle is shouldered farther from the projection plane.
   // Its stock stays outside the camera near field without scaling the mesh or
   // changing the gameplay camera, zoom, trajectory or authored hand anatomy.
-  const h=VIEWMODEL_HIP.operator,d=drawPose('bolt',1-equip);
+  const h=VIEWMODEL_HIP.operator,d=drawPose('bolt',1-equip,DRAW_START_DROP.operator);
   out.position.set(h.x*(1-b)-swayX*.45*(1-b)+d.x,h.y+(-.175-h.y)*b-swayY*.45*(1-b)+bob+d.y,h.z+(-.94-h.z)*b+kick*.028+d.z);
   out.rotation.set(kick*.044-reload*.15+h.pitch*(1-b)+d.pitch,h.yaw*(1-b)+d.yaw,-reload*.35+h.roll*(1-b)+d.roll);return;
  }
@@ -51,7 +59,7 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
  // Arsenal weapons centre their own sight line (low iron sights, ring optics).
  const a=own?VIEWMODEL_ADS:arsenalAds(id as ArsenalId);
  // Weapon swap: an original draw motion timed to the weapon's equip time.
- const d=drawPose(drawStyle(id),1-equip);
+ const d=drawPose(drawStyle(id),1-equip,DRAW_START_DROP[id]??0);
  // 13.13 audit M65: the Sheriff's own kick is a third of what it was (.29 rad and 68 mm). It dates from before the
  // 12.53 recoil springs, which flip the Sheriff harder than any other gun, and together they snapped it up 15 degrees in
  // one frame (17 at the peak, above the crosshair) and settled over 270 ms. It now peaks at 8.4 degrees after 25 ms.

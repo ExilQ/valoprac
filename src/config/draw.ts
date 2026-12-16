@@ -35,13 +35,14 @@ export interface DrawPose {x:number;y:number;z:number;pitch:number;yaw:number;ro
  action:number}
 const REST:DrawPose={x:0,y:0,z:0,pitch:0,yaw:0,roll:0,action:0};
 
-/** Viewmodel offset for draw progress `p` (0 = swap pressed, 1 = ready). */
-export function drawPose(style:DrawStyle,p:number):DrawPose{
+/** Viewmodel offset for draw progress `p` (0 = swap pressed, 1 = ready). `drop` (m) lowers the start further for a
+ * gun that sits high at the hip, so its first frame is still below the screen (13.13 audit M67). */
+export function drawPose(style:DrawStyle,p:number,drop=0):DrawPose{
  if(!(p<1))return REST;
  const x=clamp01(p),raise=RAISE_END[style],rack=RACK_AT[style],e=settle(x/raise),u=1-e;
  const heavy=style==='heavy'||style==='bolt'?1.15:style==='pistol'||style==='revolver'?.8:1;
  // Rise from below the frame, muzzle low and turned out, canted on its side.
- const pose:DrawPose={x:.05*u*heavy,y:-.2*u*heavy,z:.04*u,pitch:-.62*u,yaw:-.28*u,roll:.55*u,action:0};
+ const pose:DrawPose={x:.05*u*heavy,y:-(.2*heavy+drop)*u,z:.04*u,pitch:-.62*u,yaw:-.28*u,roll:.55*u,action:0};
  // Present the working side, work the action once, then settle.
  const show=bump(raise*.8,.94,x),hit=bump(rack-.015,rack+.07,x);
  switch(style){
