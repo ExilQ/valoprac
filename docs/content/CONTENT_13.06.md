@@ -737,6 +737,27 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: duel-analysis-english-1306 (group sizes, the follow-up count, the Korean default, the English report and HUD;
   three of four cases fail on the old code).
 
+## C39 — The one-minute tasks read in English
+- Checked:
+  - live (Xvfb, headed Chromium, English interface): the warm-up, flash and exposure tasks and a tactical route,
+    each played and ended, with the page's list of text the English catalog could not translate; then the exposure
+    spot list and a flash run with side cues;
+  - every Korean string literal added to the interface, training and map code since 13.05 (329), translated with the
+    English catalog; the patch-note history and the duel text (C38) left aside.
+- Found:
+  - the exposure task's map spots (C32, C33) stayed Korean: all twelve "<map> · 왼쪽/오른쪽 두 문 사이", "사격장", the
+    spot label, and the description, which C32 extended past the catalogued sentence;
+  - the flash HUD for side, above and below cues read "From the cue 42° · 남은 0.40 s": the angle sits after its phrase
+    in Korean, so piece-by-piece translation mixed the line;
+  - the braking drill's prompts were garbled ("반대쪽으Seek to한 뒤 제동하세요", "1.5m 이상 넓게 Move한 뒤"), and the map
+    signs, the floor plan's loading label, three exposure option errors and the spray plot's note were untranslated.
+- Fixed: the flash HUD line is written per language ("42° from the cue · 0.40 s left"); 17 catalog entries cover the
+  rest. The Korean text is unchanged.
+- Result: live, the spot list reads "Long Corridor · between the right doors" and so on, side cues show "60° from the
+  cue · 0.79 s left", and the missing-translation list stays empty through the runs.
+- Test: exercise-english-1306 (setups, flash HUD and floor plan rendered in English, drill prompts, signs and option
+  errors; two of three cases fail on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

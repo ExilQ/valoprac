@@ -7,6 +7,7 @@ import {clearExerciseBests,recordExerciseBest} from '../training/exercises/perso
 import {LEVEL_IDS,LEVEL_SPECS} from '../config/tactical';
 import {SessionReplay} from './SessionReplay';
 import {EXERCISE_TITLES,SCORE_LABEL} from './exerciseLabels';
+import {useLocaleState} from '../i18n/locale';
 import './exerciseTraining.css';
 
 const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
@@ -101,9 +102,13 @@ export function flashCueTitle(cue:Pick<FlashCue,'initialDirection'|'sourceDirect
  // Right of the start view is +x when looking down -z.
  const onRight=s.x*right.x+s.z*right.z>0;
  return onRight?'오른쪽 신호 · 왼쪽으로 돌리세요':'왼쪽 신호 · 오른쪽으로 돌리세요';}
-export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cue=report?.flash?.active;
+export function ExerciseHUD({report}:{report:ExerciseReport|undefined}){const cue=report?.flash?.active,en=useLocaleState().locale==='en';
   if(!cue)return null;
-  return <aside className="flash-turn-cue" role="status"><b>{flashCueTitle(cue)}</b><span>{cue.sourceDirection&&!cue.hold?'신호에서 ':''}{cue.maximumTurnDegrees.toFixed(0)}°{cue.sourceDirection&&!cue.hold?'':' 회전'} · 남은 {Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2)}초</span></aside>;}
+  // 13.13 (C39): "신호에서 42°" puts the angle after its phrase; translated piece by piece it read "From the cue 42° · 남은".
+  // Each language now writes the whole line.
+  const turn=cue.maximumTurnDegrees.toFixed(0),left=Math.max(0,cue.deadline-cue.cueTime-(report!.elapsedSeconds-cue.cueTime)).toFixed(2),away=cue.sourceDirection&&!cue.hold;
+  const line=en?`${turn}° ${away?'from the cue':'turned'} · ${left} s left`:`${away?'신호에서 ':''}${turn}°${away?'':' 회전'} · 남은 ${left}초`;
+  return <aside className="flash-turn-cue" role="status"><b>{flashCueTitle(cue)}</b><span>{line}</span></aside>;}
 export function ExerciseResults({session,onRetry,onDetails,onExit}:{session:SessionData;onRetry:()=>void;onDetails?:()=>void;onExit:()=>void}){
  const report=session.exercise,[best,setBest]=useState<{score:number|null;improved:boolean;saved:boolean}>({score:null,improved:false,saved:true});
  useEffect(()=>{setBest(recordExerciseBest(session));},[session.id]);if(!report)return null;

@@ -17265,6 +17265,91 @@
       "id": "msg_771b40560497",
       "source": "결투 점수",
       "en": "Duel score"
+    },
+    {
+      "id": "msg_a4b94923c83c",
+      "source": "사선 곳곳에 멈춘 표적이 잠깐 나타났다가 사라집니다. 노출 시간 안에 제거하세요. 넓은 배치는 표적이 좌우 60°까지 흩어져 매번 크게 돌려야 합니다. 집중 전술 맵을 고르면 고른 두 문 사이 복도 끝에서 시작하고, 표적이 왼쪽 또는 오른쪽 문 너머 방에 무작위로 나타납니다. 점수는 제거 수, 기록은 제거까지 걸린 시간입니다.",
+      "en": "A still target appears briefly at a new spot in the lane and then hides. Eliminate it within the exposure time. The wide spread scatters targets up to 60° to either side, so each one needs a large turn. On a focused tactical map you start at the end of the corridor between the chosen two doors, and targets appear at random in the room beyond the left or right door. The score is eliminations; each kill time is recorded."
+    },
+    {
+      "id": "msg_17afb08eedf8",
+      "source": "사격장",
+      "en": "Firing range"
+    },
+    {
+      "id": "msg_7e347953f155",
+      "source": "왼쪽 두 문 사이",
+      "en": "between the left doors"
+    },
+    {
+      "id": "msg_20e5303f7608",
+      "source": "오른쪽 두 문 사이",
+      "en": "between the right doors"
+    },
+    {
+      "id": "msg_a505e4d698d1",
+      "source": "노출 훈련 장소",
+      "en": "Exposure training spot"
+    },
+    {
+      "id": "msg_66602652478e",
+      "source": "훈련 장소",
+      "en": "Training spot"
+    },
+    {
+      "id": "msg_9ae7ed9851a2",
+      "source": "플래시 신호 방향",
+      "en": "Flash cue direction"
+    },
+    {
+      "id": "msg_2d74f4da1c8c",
+      "source": "평면도를 불러오는 중",
+      "en": "Loading the floor plan"
+    },
+    {
+      "id": "msg_438dd5379dec",
+      "source": "평면도를 불러오지 못했습니다",
+      "en": "Could not load the floor plan"
+    },
+    {
+      "id": "msg_441301bbab7f",
+      "source": "이번에는 반대쪽으로 이동한 뒤 제동하세요.",
+      "en": "This time, move the other way before braking."
+    },
+    {
+      "id": "msg_dcad604002fd",
+      "source": "1.5m 이상 넓게 이동한 뒤 제동하세요.",
+      "en": "Move at least 1.5 m wide before braking."
+    },
+    {
+      "id": "msg_a95352db8c79",
+      "source": "VALOPRAC  /  전술 훈련 시설",
+      "en": "VALOPRAC  /  Tactical Training Facility"
+    },
+    {
+      "id": "msg_e198e9fe2a83",
+      "source": "VALOPRAC  /  전술 훈련 단지",
+      "en": "VALOPRAC  /  Tactical Training Complex"
+    },
+    {
+      "id": "msg_8d53f9866327",
+      "source": "훈련 장소는 사격장 또는 집중 전술 맵 중 하나여야 합니다.",
+      "en": "The training spot must be the firing range or one of the focused tactical maps."
+    },
+    {
+      "id": "msg_f2664ddff4fe",
+      "source": "맵 입구 배치는 맵의 방 거리를 쓰므로 넓은 배치·거리 옵션과 함께 쓸 수 없습니다.",
+      "en": "Map entry placement uses the map's room distances, so it cannot be combined with the wide spread or distance options."
+    },
+    {
+      "id": "msg_d4b12344db6b",
+      "source": "문 위치는 집중 전술 맵에서 오른쪽 두 문만 고를 수 있습니다.",
+      "en": "Only the right doors can be chosen as the door position, and only on a focused tactical map."
+    },
+    {
+      "id": "msg_a4522946550d",
+      "source": "무작위 산포는 이상적 보정에도 남습니다. 최근 80개 벽 탄착과 최근 연사 4묶음의 보정 궤적을 표시합니다.",
+      "en": "Random spread remains even with ideal compensation. Shows the last 80 wall impacts and the compensation paths of the last 4 bursts."
     }
   ]
 }
