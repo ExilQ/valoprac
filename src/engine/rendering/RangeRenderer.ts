@@ -26,7 +26,7 @@ import {architecturalBox,type BoxFinish} from './ArchitecturalBox';
 import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
-import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,viewmodelVerticalFov} from './viewmodel';
+import {magazineRest,poseViewmodel,RELOAD_MAGAZINE_DROP,reloadProgress,viewmodelVerticalFov} from './viewmodel';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
 import type { Settings, ShotEvent, WeaponId } from '../types';
@@ -1099,7 +1099,7 @@ export class RangeRenderer {
       const swayX=THREE.MathUtils.clamp((s.viewYaw-this.previousViewYaw)*2,-0.04,0.04),swayY=THREE.MathUtils.clamp((s.viewPitch-this.previousViewPitch)*2,-0.04,0.04);
       this.adsBlend=s.previousAdsAmount+(s.adsAmount-s.previousAdsAmount)*alpha;
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
-      const w=s.weapon,reload=w.reloadingUntil===null?0:THREE.MathUtils.clamp((s.time-w.reloadStarted)/w.profile.reloadTime,0,1),reloadPose=Math.sin(reload*Math.PI),
+      const w=s.weapon,reload=reloadProgress(w,s.time),reloadPose=Math.sin(reload*Math.PI),
         equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
       // 12.59: bob and sway come from ViewmodelMotion (springs, distance-timed steps, landing dip);
       // the base pose keeps only aim, kick, equip and reload.

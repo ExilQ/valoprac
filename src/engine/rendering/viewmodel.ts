@@ -67,6 +67,14 @@ export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,re
  out.rotation.set(kick*(id==='sheriff'?.1:.03)*(1-b*.7)-reload*.17+((h as {pitch?:number}).pitch??0)*(1-b)+d.pitch,h.yaw*(1-b)+d.yaw,-reload*.44+h.roll*(1-b)+d.roll);
 }
 
+/** 13.13 audit M69: how far a reload has run, over the reload the weapon is running. Round-by-round reloads (Bucky,
+ * Marshal) and the Outlaw's one-round reload are shorter than the profile's full reload time; timed against that, the
+ * pose ended part-way and snapped back in one frame (up to 24 degrees of roll and a 172 mm magazine jump). */
+export function reloadProgress(w:{reloadingUntil:number|null;reloadStarted:number},time:number):number{
+ if(w.reloadingUntil===null)return 0;const span=w.reloadingUntil-w.reloadStarted;
+ return span>0?Math.min(1,Math.max(0,(time-w.reloadStarted)/span)):0;
+}
+
 /** How far (metres) a magazine drops at the middle of a reload. */
 export const RELOAD_MAGAZINE_DROP=.18;
 /** The height a viewmodel's magazine group was built at, kept on first use so

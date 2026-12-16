@@ -1453,7 +1453,24 @@ hand closed at rest).
   Live: nothing on screen at 0 and 10 %; the karambit's tip comes up at 20 %.
 - Test: knife-draw-start-hidden-1306 (all six skins fail on the old code).
 
-## Open (after M68)
+## M69 — The reload pose at the end of short reloads
+- Checked: the first-person reload pose frame by frame (60 Hz) on all 20 guns and every missing-round count, as the
+  renderer computes it; the end of a Bucky reload (one round) and an Outlaw reload (one round) in live play (Xvfb,
+  headed Chromium), recording the gun's roll each rendered frame, before and after the fix.
+- Found: the renderer timed every reload against the profile's full reload time. Round-by-round reloads (Bucky and
+  Marshal, 0.5 s a round against 2.5 s) and the Outlaw's one-round reload (2.3 s against 3.8 s) end sooner, so the pose
+  stopped part-way and snapped back to rest in one frame: 0.57-0.96 of the full pose, up to 24 degrees of roll, 6 degrees
+  of pitch and a 172 mm magazine jump. Live: the old Outlaw rolled 24.1 degrees and the old Bucky 14.0 degrees in one
+  frame at the end. The other 17 guns change at most 0.06 of the pose per frame.
+- Fixed: the reload pose runs over the reload the weapon is actually running (reloadProgress), so a one-round load
+  dips and rises within its 0.5 s.
+- Result: on every gun and count the pose now moves at most 0.105 of its range per 60 Hz frame and is at rest when the
+  reload ends. Live: the largest frame-to-frame roll is 4.4 degrees on the Outlaw and 9.6 degrees on the Bucky (a
+  0.5 s dip at the Xvfb frame rate of about 30 fps), with no snap at the end.
+- Test: reload-pose-continuity-1306 (every gun and missing count stays under 0.12 of the pose per frame; the short
+  reloads run the whole pose and end at rest; the renderer uses the same progress). On the old code it fails.
+
+## Open (after M69)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
