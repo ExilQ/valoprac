@@ -62,6 +62,11 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
   description:'전술 피킹 연구실 A 구역 뒷문',
   ...(()=>{const x=PEEK_ZONES.find(z=>z.id==='A')!.center.x,spawn=p(x-2,-42.5);
    return{spawn,yaw:Math.PI,watch:clone(PEEK_ZONES.find(z=>z.id==='A')!.entry),route:[clone(spawn),p(x+7,-41.5),p(x+7,-36),p(x+5.5,-33.5)]};})()},
+ // 13.13 (C50): bay C's 2.2 m box, 6-9 m short of its Sheriff, shades a 1.5 m lane behind it. From the door the
+ // player has to cross about 4.5 m of open floor to reach that lane: run across it and the Sheriff gets one shot,
+ // walk and it gets two or three. From the lane a stopped peek past the box meets it at under 10 m.
+  {...researchRoute('crate-dash','C','전방 상자 돌파','문 안쪽의 열린 구간을 뛰어서 건너 보안관 앞 2.2m 상자 뒤에 붙고, 멈춘 채 상자 옆으로 나가 교전하세요. 걸어서 건너면 먼저 맞습니다.'),
+  route:(()=>{const e=PEEK_ZONES.find(z=>z.id==='C')!.entry,x=e.x+9.5;return[clone(e),p(x-6,-6.5),p(x-6,-9.5),p(x+1.4,-9.5),p(x+2.1,-13.4),p(x+4.2,-13.4)];})()},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{

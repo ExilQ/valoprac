@@ -933,6 +933,26 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   start; a walk clears it unseen, a run is heard and loses); all three fail on the old code. research-bay-routes-1306
   leaves the rear flank to it.
 
+## C50 — A dash to the forward crate for bay C
+- Checked: bay C of the research lab, the last bay without a route. Measured the Sheriff's view of the bay with all
+  nine body samples from each of its five aim positions, played the new route in the simulation (run and walk
+  crossings, three seeds and three difficulties) and live in headed Chromium.
+- Found: bay C repeats bay B's pier, but its 2.2 m box, 6-9 m short of the Sheriff, shades a lane about 1.5 m wide.
+  From the door the player has to cross about 4.5 m of open floor to reach that lane, so the bay can teach crossing
+  an open angle quickly, which no route did.
+- Added: route "Dash to the forward crate" (전방 상자 돌파). It goes from the door across the open floor into the lane,
+  down to the box, then out past the box.
+  - Simulation:
+    - running across draws one shot from the Sheriff and costs at most 55 health;
+    - walking across draws two or three shots and leaves 40-95 health;
+    - behind the box the Sheriff sees nothing;
+    - a stopped peek past the box clears it with a headshot in all 18 runs.
+  - Live:
+    - running across drew one shot, which missed, and the peek cleared the Sheriff at full health;
+    - walking across was killed by one Sheriff headshot at the middle of the crossing.
+- Test: crate-dash-route-1306 (fails on the old code: the route does not exist). The release and build checks now
+  expect 14 routes and 28 runs.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -942,5 +962,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- Research-lab bay C has no route; its layout repeats bay B with a different pier, so a route would need its own
-  approach to add anything (C42, C43; bay A got the rear flank in C49).
+- Every research-lab bay now has a route (bay A in C49, bay C in C50). Only bay A's rear door is used; the other
+  bays' rear doors could carry second routes.
