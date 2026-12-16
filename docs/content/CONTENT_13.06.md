@@ -913,6 +913,26 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: english-count-lines-1306 (both lines in Korean and English, no "Fire … shots", "items" or "people"); both
   cases fail on the old code.
 
+## C49 — A silent rear-door flank for bay A
+- Checked: bay A's rear door against its rifle (view cone 80 degrees either side of its facing, footsteps heard by
+  radius); the route validator; walking and running the route in simulation (seeds 1947, 7319 and 42; normal,
+  advanced and expert); live play (Xvfb, headed Chromium, English) walking with Shift and running.
+- Found: bay A had no route, and every route sent the player through a front door. Scenario defenders also always
+  faced the player's start, so a first try from the rear corridor met the rifle face on: walking, it saw the player
+  at 3.2 s and won every time; no route could train a quiet flank.
+- Added: "Silent rear-door flank" (뒷문 무음 우회). It starts in the rear corridor beside bay A's rear door, out of the
+  rifle's line, walks through the door and ends 3.8 m behind the rifle. A route can now name the point its defenders
+  hold; this one holds bay A's front door, and every other route still faces the player's start. English title,
+  objective and description are in the catalogue; the release checks expect 13 routes (26 replays).
+- Result: the validator sees no threat at the start and first shows the rifle through the rear door (sample 85 of
+  176). Walking, the rifle never leaves its hold and a shot from behind clears it on every seed and difficulty;
+  running, it hears the first steps (0.5 s), turns to the rear door and fires first. Live: walking, the rifle's back
+  showed through the door, it held the front door to the end and one shot cleared it; running, seven footsteps were
+  heard, it turned and the run ended at the door.
+- Test: rear-flank-route-1306 (start, facing and reveal; defenders hold the named point while other routes face the
+  start; a walk clears it unseen, a run is heard and loses); all three fail on the old code. research-bay-routes-1306
+  leaves the rear flank to it.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -922,5 +942,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- Research-lab bays A and C have no route; their layouts repeat bay B with a different pier, so a route would need
-  its own approach to add anything (C42, C43).
+- Research-lab bay C has no route; its layout repeats bay B with a different pier, so a route would need its own
+  approach to add anything (C42, C43; bay A got the rear flank in C49).

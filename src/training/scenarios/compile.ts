@@ -12,9 +12,11 @@ const distinct=(rows:readonly Vec3[])=>rows.filter((p,i)=>rows.findIndex(q=>Math
 export function selectScenarioPlacements(def:ScenarioDefinition,attempt:number):AngleSector[]{
  if(!Number.isSafeInteger(attempt)||attempt<0||attempt>1_000_000)throw new Error('시나리오 재시도 번호가 올바르지 않습니다.');
  const rng=new SeededRandom(def.seed^Math.imul(attempt+1,0x45d9f3b));
+ // 13.13 (C49): a route can name the point its defenders hold (bay A's front door for the rear flank).
+ const watch=scenarioRoute(def.routeId).watch??def.player.position;
  return def.bots.map((bot,index)=>{
   const anchors=distinct([bot.position,...bot.alternatives]),selected=copy(anchors[def.rules.randomSpawns?Math.floor(rng.next()*anchors.length):0]),navigation=bot.movement==='reposition'?distinct([selected,...anchors]):[copy(selected)];
-  return{id:bot.id,label:`${def.title} · 수비수 ${index+1}`,position:selected,jitter:0,radius:.7,zoneId:def.routeId,weapon:bot.weapon,facingYaw:Math.atan2(def.player.position.x-selected.x,def.player.position.z-selected.z),navigation,alternatives:navigation.map(copy),...(bot.motion?{motion:bot.motion}:{})};
+  return{id:bot.id,label:`${def.title} · 수비수 ${index+1}`,position:selected,jitter:0,radius:.7,zoneId:def.routeId,weapon:bot.weapon,facingYaw:Math.atan2(watch.x-selected.x,watch.z-selected.z),navigation,alternatives:navigation.map(copy),...(bot.motion?{motion:bot.motion}:{})};
  });
 }
 export function compileScenario(raw:ScenarioDefinition):CompiledScenario{

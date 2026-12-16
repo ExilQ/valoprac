@@ -8,9 +8,9 @@ export const SCENARIO_CODE_PREFIX='VP-S1.';
 export const MAX_SCENARIO_BYTES=24_000;
 export const MAX_SCENARIO_BOTS=12;
 export const SCENARIO_ROUTE_IDS=['long-lane','close-corner','off-angle','vertical','sequential','sniper-jamb','ramp-approach',
- 'split-level','tiered-rooms','crouch-cover','crossfire-bay','jump-scout'] as const;
+ 'split-level','tiered-rooms','crouch-cover','crossfire-bay','jump-scout','rear-flank'] as const;
 export type ScenarioRouteId=typeof SCENARIO_ROUTE_IDS[number];
-export const SCENARIO_ROUTE_TITLES:Record<ScenarioRouteId,string>={'long-lane':'깊은 회랑','close-corner':'좁은 코너 진입','off-angle':'엄폐 옆 오프앵글',vertical:'계단 위 수비각',sequential:'세 개의 분리 사선','sniper-jamb':'저격수 문틀 피킹','ramp-approach':'경사로 상단 진입','split-level':'하단 뒤 상단 경사로','tiered-rooms':'높이가 다른 두 방','crouch-cover':'낮은 엄폐 앉기 피킹','crossfire-bay':'바닥과 상단의 교차 사선','jump-scout':'상자 뒤 점프 정찰'};
+export const SCENARIO_ROUTE_TITLES:Record<ScenarioRouteId,string>={'long-lane':'깊은 회랑','close-corner':'좁은 코너 진입','off-angle':'엄폐 옆 오프앵글',vertical:'계단 위 수비각',sequential:'세 개의 분리 사선','sniper-jamb':'저격수 문틀 피킹','ramp-approach':'경사로 상단 진입','split-level':'하단 뒤 상단 경사로','tiered-rooms':'높이가 다른 두 방','crouch-cover':'낮은 엄폐 앉기 피킹','crossfire-bay':'바닥과 상단의 교차 사선','jump-scout':'상자 뒤 점프 정찰','rear-flank':'뒷문 무음 우회'};
 export type ScenarioTemplate='long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex';
 export interface ScenarioBot {
  id:string;position:Vec3;weapon:WeaponId;movement:'hold'|'reposition';alternatives:Vec3[];motion?:RecordedMotion;
@@ -25,6 +25,8 @@ export interface ScenarioRoute {
  primaryBots:ScenarioBot[];difficulty:'입문'|'보통'|'고급';recommended:WeaponId;verticalMeters:number;sectorCount:number;
  /** 13.13 (C42): a route whose defenders cover the same ground starts under the crossfire rule. */
  exposurePolicy?:'crossfire';
+ /** 13.13 (C49): the point the defenders hold; without it they face the player's start. */
+ watch?:Vec3;
 }
 export interface ScenarioGeometryReport {
  routeId:ScenarioRouteId;routeSamples:number;maxSimultaneousThreats:number;newlyExposed:{index:number;bots:string[]}[];revealed:string[];spawnThreats:string[];navigationSamples:number;

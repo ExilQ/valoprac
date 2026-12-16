@@ -17405,6 +17405,21 @@
       "id": "msg_eb0d29f25e9e",
       "source": "신호 방향은 정면·측면·위쪽·아래쪽·무작위·전체 무작위·앞뒤 판단·전방위 중 하나여야 합니다.",
       "en": "The cue direction must be front, side, above, below, random, full mix, front or behind, or all around."
+    },
+    {
+      "id": "msg_3d04b907c81f",
+      "source": "뒷문 무음 우회",
+      "en": "Silent rear-door flank"
+    },
+    {
+      "id": "msg_1587e82d5d12",
+      "source": "뒷문 복도에서 걸어서 들어가 정문을 지키는 수비수의 등 뒤를 잡으세요. 뛰면 발소리를 듣고 돌아섭니다.",
+      "en": "Walk in from the rear corridor and take the defender watching the front door from behind. Run, and it hears you and turns."
+    },
+    {
+      "id": "msg_5cf01a5c24fb",
+      "source": "전술 피킹 연구실 A 구역 뒷문",
+      "en": "Tactical peeking lab, bay A rear door"
     }
   ]
 }

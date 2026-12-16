@@ -39,7 +39,8 @@ describe('C42 research-lab bay routes',()=>{
   expect(()=>validateScenario(sequential)).toThrow(/동시에/);
  });
  it('research routes face into their bay and the earlier routes keep their rules',()=>{
-  for(const route of SCENARIO_ROUTES.filter(r=>r.template==='complex')){
+  // C49: the rear flank starts in the rear corridor and has its own test (rear-flank-route-1306).
+  for(const route of SCENARIO_ROUTES.filter(r=>r.template==='complex'&&!r.watch)){
    const zone=PEEK_ZONES.find(z=>z.route.length&&z.entry.x===route.spawn.x&&z.entry.z===route.spawn.z)!;
    const forward={x:-Math.sin(route.yaw),z:-Math.cos(route.yaw)};
    expect(forward.z*Math.sign(zone.center.z-zone.entry.z),route.id).toBeGreaterThan(.99);

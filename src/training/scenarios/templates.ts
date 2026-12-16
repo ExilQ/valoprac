@@ -55,6 +55,13 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
  // then swings out past it.
  {...researchRoute('jump-scout','E','상자 뒤 점프 정찰','상자 뒤 통로에서 점프로 저격수 위치를 먼저 확인하고, 착지한 뒤 상자 옆으로 나가 교전하세요.'),
   route:(()=>{const e=PEEK_ZONES.find(z=>z.id==='E')!.entry,x=e.x+9.5;return[clone(e),p(x-6,6.5),p(x-6,9.5),p(x-2,11.5),p(x-2,21),p(x-.5,22.4),p(x+2.2,22.4)];})()},
+  // 13.13 (C49): bay A's rifle holds the front door and sees 80 degrees either side, so its back is open to the rear
+ // door. The route starts in the rear corridor beside that door, out of the defender's line, walks in and ends three
+ // metres behind it. Footsteps carry: a run is heard and the defender turns; a walk reaches its back unseen.
+ {...researchRoute('rear-flank','A','뒷문 무음 우회','뒷문 복도에서 걸어서 들어가 정문을 지키는 수비수의 등 뒤를 잡으세요. 뛰면 발소리를 듣고 돌아섭니다.'),
+  description:'전술 피킹 연구실 A 구역 뒷문',
+  ...(()=>{const x=PEEK_ZONES.find(z=>z.id==='A')!.center.x,spawn=p(x-2,-42.5);
+   return{spawn,yaw:Math.PI,watch:clone(PEEK_ZONES.find(z=>z.id==='A')!.entry),route:[clone(spawn),p(x+7,-41.5),p(x+7,-36),p(x+5.5,-33.5)]};})()},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{
