@@ -6,8 +6,13 @@ import {drawPose,drawStyle} from '../../config/draw';
 export const VIEWMODEL_HFOV=72;
 /** Vertical viewmodel FOV in degrees. Screens wider than 16:9 keep the 16:9
  * vertical view (Hor+) so the hands stay on screen on ultrawide monitors;
- * narrower screens keep the 72-degree horizontal view as before. */
-export const viewmodelVerticalFov=(aspect:number)=>2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/Math.min(aspect,16/9))*180/Math.PI;
+ * screens from 4:3 to 16:9 keep the 72-degree horizontal view as before.
+ * 13.13 audit M71: windows narrower than 4:3 keep the 4:3 vertical view and trim the sides. Keeping 72 degrees across
+ * grew the view downward (72 degrees tall at 1:1), so the draw began on screen and the reload showed what sits below
+ * the frame at 4:3. */
+export const VIEWMODEL_MIN_ASPECT=4/3;
+export const viewmodelVerticalFov=(aspect:number)=>
+ 2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/Math.min(Math.max(aspect,VIEWMODEL_MIN_ASPECT),16/9))*180/Math.PI;
 export const VIEWMODEL_ADS={x:0,y:-.16,z:-.80};
 /** Knife arm placement (fist centre at rest) in the viewmodel camera. */
 export const KNIFE_VIEW_ROOT={x:.17,y:-.15,z:-.46} as const;

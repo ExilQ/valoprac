@@ -1505,3 +1505,36 @@ hand closed at rest).
   first-person sight towers and long magazines are not carried over (M62).
 - Reload: the Bucky, Marshal, Outlaw and Sheriff load nothing that shows; the support hand opens under the gun with
   no round in it (M70). A round in the hand would need its own reach and clearance checks.
+
+## M71 — The viewmodel in windows narrower than 4:3
+- Checked: the viewmodel camera's vertical view below 4:3 (the default "native" aspect follows the window, so a square
+  window beside another one or a 5:4 monitor is narrower than 4:3); the first draw frame of all 20 guns at aspects
+  0.75 to 16:9; both hands at the hip at 1:1, 5:4 and 4:3 with a 4:3 floor; live play (Xvfb, headed Chromium, a
+  900 x 900 window) with the Spectre and Stinger at rest, mid-draw and through the reload, before and after.
+- Found: below 4:3 the camera kept its 72-degree horizontal view, so the view grew downward (72 degrees tall at 1:1
+  against 53 at 4:3). The first draw frame's top stood at NDC -0.78 at 1:1 and -0.93 at 1.2 on every gun (below -1
+  only from about 1.27 up), so the gun began on screen; live at 1:1 the viewmodel filled the lower right half and the
+  reload showed the magazine and support wrist that 4:3 keeps below the frame (M38).
+- Fixed: windows narrower than 4:3 keep the 4:3 vertical view and trim the sides, as the fixed 4:3 setting does for
+  the world. 4:3 to 16:9 and wider are unchanged.
+- Result: at 1:1 and 5:4 every gun and knife draw starts below the frame; both hands stay on screen at the hip on all
+  20 guns (firing index at x 0.32-0.71, firing palm at most 0.99 at 1:1). Live at 1:1 the gun keeps its 4:3 size with
+  the right edge trimmed, and the reload stays low.
+- Test: narrow-window-viewmodel-1306 (the 4:3 floor and unchanged views from 4:3 up; first draw frames of every gun
+  and knife below the frame at 1:1 and 5:4; both hands on screen); all 22 cases fail on the old code.
+
+## Open (after M71)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
+- Reload: the Bucky, Marshal, Outlaw and Sheriff load nothing that shows; the support hand opens under the gun with
+  no round in it (M70). A round in the hand would need its own reach and clearance checks.
