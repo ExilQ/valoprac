@@ -17430,6 +17430,21 @@
       "id": "msg_b751afa6f921",
       "source": "문 안쪽의 열린 구간을 뛰어서 건너 보안관 앞 2.2m 상자 뒤에 붙고, 멈춘 채 상자 옆으로 나가 교전하세요. 걸어서 건너면 먼저 맞습니다.",
       "en": "Run across the open floor inside the door to the 2.2 m crate in front of the Sheriff, then stop and step out past the crate to fight. Walk across, and it shoots first."
+    },
+    {
+      "id": "msg_d984b5aae7f4",
+      "source": "후방 통로 세 칸 소탕",
+      "en": "Rear-aisle sweep of three cells"
+    },
+    {
+      "id": "msg_94d6b6d8a2c2",
+      "source": "뒷문으로 걸어 들어가 등진 세 수비수를 한 칸씩 처치하세요. 총소리를 들은 수비수는 2초쯤 뒤를 돌아보니, 쏜 뒤에는 멈춰서 기다렸다가 다음 칸으로 가세요.",
+      "en": "Walk in through the rear door and take the three defenders from behind, one cell at a time. A shot turns the others toward you for about two seconds, so after each kill, hold still and wait before moving on."
+    },
+    {
+      "id": "msg_4c65e91a0e1b",
+      "source": "전술 피킹 연구실 G 구역 뒷문",
+      "en": "Tactical peeking lab, bay G rear door"
     }
   ]
 }

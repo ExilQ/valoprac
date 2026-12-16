@@ -953,6 +953,28 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: crate-dash-route-1306 (fails on the old code: the route does not exist). The release and build checks now
   expect 14 routes and 28 runs.
 
+## C51 — A rear-aisle sweep of bay G's three cells
+- Checked: bay G from its rear door. Its three rifles hold the front apertures with their backs to the rear aisle,
+  and every shot is heard across the bay (60 m, or 40 m for the suppressed rifle, both wider than the bay). Played the
+  sweep in the simulation (moving on 0.5 s after each kill against waiting 3.5 s, five seeds, normal and advanced) and
+  live in headed Chromium.
+- Found: after a kill the other two rifles turn toward the shot within 0.7 s. They turn back to the front once their
+  alert lapses (2.2 s). A first try shot from the aisle, where a turned rifle in the next cell could still see the
+  player: live, the player was killed even while waiting. Shooting from inside each cell, 2.5 m behind its rifle, puts
+  the dividers between the player and the other cells.
+- Added: route "Rear-aisle sweep of three cells" (후방 통로 세 칸 소탕). It walks in through the rear door, then for each
+  cell goes from the aisle into the cell and shoots from behind the rifle. It starts under the crossfire rule.
+  - Simulation:
+    - moving on 0.5 s after each kill: killed by the next rifle in all 10 runs, after one kill;
+    - waiting 3.5 s: all three cleared without a death in all 10 runs.
+  - Live:
+    - waiting 3.5 s cleared all three at full health;
+    - moving on at once was killed in the aisle by the turned middle rifle;
+    - a 0.2 s pause plus the script's own delays survived, because the walk outlasted the alert.
+- Test: cell-sweep-route-1306. It covers the route shape, the rifles turning to the shot and back, and rushing
+  against waiting. It fails on the old code because the route does not exist. The release and build checks now
+  expect 15 routes and 30 runs.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -962,5 +984,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- Every research-lab bay now has a route (bay A in C49, bay C in C50). Only bay A's rear door is used; the other
-  bays' rear doors could carry second routes.
+- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A and G use their rear doors (C49, C51);
+  the other bays' rear doors could carry second routes.

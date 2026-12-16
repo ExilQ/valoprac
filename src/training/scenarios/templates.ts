@@ -67,6 +67,14 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
  // walk and it gets two or three. From the lane a stopped peek past the box meets it at under 10 m.
   {...researchRoute('crate-dash','C','전방 상자 돌파','문 안쪽의 열린 구간을 뛰어서 건너 보안관 앞 2.2m 상자 뒤에 붙고, 멈춘 채 상자 옆으로 나가 교전하세요. 걸어서 건너면 먼저 맞습니다.'),
   route:(()=>{const e=PEEK_ZONES.find(z=>z.id==='C')!.entry,x=e.x+9.5;return[clone(e),p(x-6,-6.5),p(x-6,-9.5),p(x+1.4,-9.5),p(x+2.1,-13.4),p(x+4.2,-13.4)];})()},
+ // 13.13 (C51): bay G's three rifles hold the front apertures with their backs to the rear aisle. The route walks in
+ // through the rear door and clears the cells one at a time from inside each cell, where the dividers hide it from the
+ // other cells. Every shot is heard: the other rifles turn to the aisle for about two seconds, then back to the front. Moving on at once walks into a turned rifle; waiting
+ // out the turn finds the next back again.
+  {...researchRoute('cell-sweep','G','후방 통로 세 칸 소탕','뒷문으로 걸어 들어가 등진 세 수비수를 한 칸씩 처치하세요. 총소리를 들은 수비수는 2초쯤 뒤를 돌아보니, 쏜 뒤에는 멈춰서 기다렸다가 다음 칸으로 가세요.'),description:'전술 피킹 연구실 G 구역 뒷문',
+  primaryBots:COMPLEX_LEVEL.angles.filter(a=>g.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),sectorCount:3,exposurePolicy:'crossfire',
+  spawn:p(g.exit.x-5,42),yaw:0,watch:clone(g.entry),route:[p(g.exit.x-5,42),p(g.exit.x,41),
+   ...[8,0,-8].flatMap(u=>[p(g.center.x+u-.5,35.5),p(g.center.x+u+.5,32.5)])]},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{
