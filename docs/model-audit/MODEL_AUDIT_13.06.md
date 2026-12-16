@@ -1299,3 +1299,41 @@ hand closed at rest).
   for example in a future inspect pose (M50).
 - Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
   first-person sight towers and long magazines are not carried over (M62).
+
+## M63 — Where the hip bore points
+- Checked:
+  - the bore line of all 20 guns in the hip pose at rest (16:9): where it crosses the line of sight, where it points
+    at 20 m, and on screen the angle between the barrel and the player's tracer, which is drawn from the muzzle's
+    screen position to the crosshair; live play (Xvfb, headed Chromium) with the Vandal, Sheriff, Spectre and Odin,
+    with the barrel line and the tracer's path drawn over the frames, before and after the change;
+  - the first-person lengths M62 compared against, with hidden parts left out.
+- Found:
+  - the hip yaw (.16 rad on the rifles, .09-.1 on the long arsenal guns, .07 on the pistols) turned every barrel
+    across the line of sight 1.9-2.9 m in front of the camera. At 20 m the rifles pointed 8.3 degrees left of the
+    crosshair, the others 3.6-5.0; on screen the Vandal aimed at the target group left of the crosshair;
+  - every hip shot's tracer therefore left the muzzle 8-23 degrees off the barrel's line (22.5 on the rifles, 14.8
+    on the Sheriff, 17-20 on the heavy guns);
+  - M62's first-person lengths included the hidden muzzle-flash cone (70-80 mm past the muzzle). Visible lengths:
+    Sheriff 433 mm (barrel 201 mm past the frame, not 272), rifles 934-949, Operator 1227. The M62 conclusion
+    stands: the old third-person Sheriff was 74 % of first person, now 86 %; the rifles and Operator are 5-10 % longer.
+- Fixed: the hip yaw is .03 on the rifles, the Operator and the long arsenal guns and .013 on the pistols, so the
+  bore meets the line of sight about 8 m out. The tracer now leaves the barrel at 0.8-5.9 degrees; the muzzle moves
+  10-60 px right at 1280 x 720 and both gloves stay on screen (the framing, near-plane and hand checks pass
+  unchanged). ADS is unchanged (the yaw blends out). The M62 test measures visible parts only (80-112 %).
+- Test: `hip-bore-convergence-1306` (every gun's bore crosses the line of sight more than 5 m out, the tracer leaves
+  the barrel at under 7 degrees, the muzzle stays right of centre; all 20 fail on the old yaw).
+
+## Open (after M63)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
+- The hip bore meets the line of sight about 8 m out; while moving, the sway and bob turn it a little more (M63).

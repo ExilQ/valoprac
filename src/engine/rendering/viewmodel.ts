@@ -14,17 +14,20 @@ export const KNIFE_VIEW_ROOT={x:.17,y:-.15,z:-.46} as const;
 /** Hip framing (12.46): weapon in the lower-right third with both hands on
  * screen; the firing hand's knuckles sit just above the bottom edge and the
  * support hand is visible on the fore-end (docs/VIEWMODEL_12.46.md).
- * `yaw` turns the muzzle slightly toward the crosshair, `roll` cants the top inward. */
+ * `yaw` turns the muzzle slightly toward the crosshair, `roll` cants the top inward.
+ * 13.13 audit M63: the yaw is small enough that the bore meets the line of sight about 8 m out. At .07-.16 it crossed
+ * 1.9-2.9 m out and pointed 4-8 degrees left of the crosshair, so the tracer, drawn from the muzzle to the crosshair,
+ * left the barrel at 8-23 degrees on screen. */
 export const VIEWMODEL_HIP:Record<'rifleA'|'rifleB'|'sheriff'|'operator',{x:number;y:number;z:number;yaw:number;roll:number;pitch:number}>={
  // 12.63: rifles sit 4 cm farther out with the muzzle raised 3° (rear lowered),
  // the way shooters frame a hip rifle: the near stock, which filled the
  // lower-right quarter as one flat slab, now drops mostly below the frame.
- rifleA:{x:.2,y:-.118,z:-.62,yaw:.16,roll:.1,pitch:.02},
- rifleB:{x:.2,y:-.118,z:-.62,yaw:.16,roll:.1,pitch:.02},
+ rifleA:{x:.2,y:-.118,z:-.62,yaw:.03,roll:.1,pitch:.02},
+ rifleB:{x:.2,y:-.118,z:-.62,yaw:.03,roll:.1,pitch:.02},
  // 13.06: pistols sit farther out and a little higher so both gloves of the
  // two-handed hold show at 16:9 (only the knuckle tops did, under the HUD).
- sheriff:{x:.1,y:-.082,z:-.66,yaw:.07,roll:.08,pitch:0},
- operator:{x:.2,y:-.13,z:-.7,yaw:.09,roll:.1,pitch:.03},
+ sheriff:{x:.1,y:-.082,z:-.66,yaw:.013,roll:.08,pitch:0},
+ operator:{x:.2,y:-.13,z:-.7,yaw:.03,roll:.1,pitch:.03},
 };
 export function poseViewmodel(id:WeaponId,ads:number,kick:number,equip:number,reload:number,time:number,speed:number,swayX:number,swayY:number,out:{position:{set:(x:number,y:number,z:number)=>unknown};rotation:{set:(x:number,y:number,z:number)=>unknown}}){
  const b=id==='sheriff'?0:ads;

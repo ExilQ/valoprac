@@ -102,10 +102,11 @@ export const isScopedArsenal=(id:ArsenalId)=>LAYOUTS[id].layout.type==='long'&&(
 /** Hip framing by weapon type (see viewmodel.ts VIEWMODEL_HIP for the originals). */
 export function arsenalHip(id:ArsenalId){
  const l=LAYOUTS[id].layout;
- // 13.06: framed like the Sheriff (see VIEWMODEL_HIP): both gloves on screen.
- if(l.type==='pistol')return {x:.1,y:-.075,z:-.64,yaw:.07,roll:.08};
+ // 13.06: framed like the Sheriff (see VIEWMODEL_HIP): both gloves on screen. 13.13 audit M63: the yaw
+ // points the bore at the crosshair about 8 m out (it crossed the line of sight 2-3 m out).
+ if(l.type==='pistol')return {x:.1,y:-.075,z:-.64,yaw:.013,roll:.08};
  const heavy=id==='ares'||id==='odin'||id==='marshal'||id==='outlaw';
- return heavy?{x:.2,y:-.13,z:-.68,yaw:.09,roll:.1}:{x:.19,y:-.122,z:-.58,yaw:.1,roll:.1};
+ return heavy?{x:.2,y:-.13,z:-.68,yaw:.03,roll:.1}:{x:.19,y:-.122,z:-.58,yaw:.03,roll:.1};
 }
 
 /** Hand placement derived from the layout (same conventions as ViewmodelArms GRIPS). */
