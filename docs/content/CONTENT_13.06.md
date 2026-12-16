@@ -676,6 +676,25 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   unchanged, the version; fails on the old code). The version tests now expect field-agent-11; the body hash test
   counts the field-agent-11 body (the same as field-agent-10).
 
+## C36 — The key-release drill names the brake it counted
+- Checked:
+  - the tracking mode's accuracy and RMS error with the crosshair on the head 0-100 ms late and 0.3-2 degrees off
+    (four movement patterns, 60 s each): 100 % and 0.09-0.10 degrees on time, falling steadily with lag and offset
+    (25 ms: 23-39 %, 0.51-0.54 degrees). No defect;
+  - the braking mode's drills with key-release and tap brakes (40-tick runs to alternating sides, a shot once nearly
+    still, crosshair on the nearest head), in the simulation and live (Xvfb, headed Chromium, the release and the
+    left-tap drill, six attempts each).
+- Found: the drills score as named (the moving-target drill, in the tap-braking set, counts tap brakes only), but a
+  counted key-release brake read "톡브레이킹 헤드샷 성공", the tap-brake line every drill shows, in the drill box and
+  its English text. The release drill counts a brake only when no key is tapped.
+- Fixed (field-agent-11, unreleased): the release drill's success line is "키 해제 제동 헤드샷 성공" ("Release-braking
+  headshot successful"). The line is part of the replay checksum, so field-agent-10 runs keep the old line. Counts
+  are unchanged.
+- Result: simulation: release brakes in the release drill read the new line (counts identical to field-agent-10);
+  the left-tap and moving-target drills keep the tap line; a tap in the release drill is still turned down. Live:
+  6 of 6 release brakes counted with the new line; the left-tap drill showed the tap line.
+- Test: braking-release-wording-1306 (the version gate, both lines, the tap drills, the English entry).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

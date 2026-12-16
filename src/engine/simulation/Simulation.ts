@@ -30,7 +30,7 @@ import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReferenc
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
 import {TRAINING_RULES} from './trainingRules';
-import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesBodyFacing,usesFreshPrecisionSpots,usesTapReleaseBraking,usesDistinctBrakingDrills,type CharacterGeometryVersion} from '../targets/characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesBodyFacing,usesFreshPrecisionSpots,usesTapReleaseBraking,usesDistinctBrakingDrills,usesReleaseBrakeWording,type CharacterGeometryVersion} from '../targets/characterProfile';
 import {footstepProfile} from '../../config/footsteps';
 import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
@@ -142,7 +142,7 @@ class SimulationCore {
     // 13.11: a map exposure run starts at the back of the corridor between its two doors (entryLayout).
     const entries=this.options.exercise?exerciseEntries(this.options.exercise):null;
     if(entries){this.yaw=entries.yaw;this.movement.position.set(entries.stand.x,entries.stand.y,entries.stand.z);this.movement.previous.copy(this.movement.position);}
-    this.tap=new TapDrill(settings.drill,usesDistinctBrakingDrills(this.characterGeometry));
+    this.tap=new TapDrill(settings.drill,usesDistinctBrakingDrills(this.characterGeometry),usesReleaseBrakeWording(this.characterGeometry));
     const profiles:Partial<Record<WeaponId,WeaponProfile>>={...weaponProfilesFor(usesCurrentWeapons(rules)),...(usesArsenalRules(rules)?ARSENAL_WEAPONS:{})};
       this.weapons=Object.fromEntries((usesArsenalRules(rules)?ARSENAL_EQUIP_ORDER:EQUIP_ORDER).map((id,i)=>[id,new Weapon(profiles[id]!,settings.seed+i*907)])) as Record<WeaponId,Weapon>;
         this.weapon=this.weapons[weaponId];this.configureAmmo();this.rng=new SeededRandom(settings.seed^0xF91);
@@ -734,7 +734,7 @@ class SimulationCore {
     this.duel!.sample({time:this.time,weapon:this.weaponId,eye:{x:this.duelEye.x,y:this.duelEye.y,z:this.duelEye.z},view:{x:this.duelView.x,y:this.duelView.y,z:this.duelView.z},
       playerSpeed:Math.hypot(m.velocity.x,m.velocity.z),reloading:this.weapon.reloadingUntil!==null,bot,sees,health:this.defenders?.health??150});
   }
-  resetStatistics(){this.tap=new TapDrill(this.settings.drill,usesDistinctBrakingDrills(this.characterGeometry));
+  resetStatistics(){this.tap=new TapDrill(this.settings.drill,usesDistinctBrakingDrills(this.characterGeometry),usesReleaseBrakeWording(this.characterGeometry));
     this.stats=new LifetimeStats();
     for(const key of Object.keys(this.operatorStats) as (keyof typeof this.operatorStats)[])this.operatorStats[key]=0;
     this.operatorLastShot=null;

@@ -4722,6 +4722,11 @@
       "en": "Tap-braking headshot successful"
     },
     {
+      "id": "msg_05996e36ae8e",
+      "source": "키 해제 제동 헤드샷 성공",
+      "en": "Release-braking headshot successful"
+    },
+    {
       "id": "msg_ea07fa081b11",
       "source": "시간 제한 없이, 나의 리듬으로",
       "en": "No time limit. Find your rhythm."

@@ -61,12 +61,15 @@ export function usesChestPanelRelief(version:CharacterGeometryVersion){return ve
  * braking episode (Braking.update). Up to field-agent-9 that release started a new 'neutral' episode, so taps of up
  * to ~85 ms failed the tap drills and the braking time was measured from the tap's release. */
 export function usesTapReleaseBraking(version:CharacterGeometryVersion){return version===FRESH_SPOTS_FIELD_GEOMETRY||usesTrackingReacquire(version);}
-/** 13.11: the wide-swing drill needs a 1.5 m run and the repeat drill alternates sides (TapDrill). Up to field-agent-9
- * both scored exactly like any opposite-key brake. */
 /** 13.12 (C35): a target's direction change counts as a reaction only once the crosshair has left its head after the
  * change and comes back (or a shot hits it then). Up to field-agent-10 a head still under the crosshair at the change
  * counted at once, as a 0-8 ms 'reacquisition', and a crosshair that then slid off and back was not timed. */
 export function usesTrackingReacquire(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.12 (C36): the key-release drill's success line names a release brake; up to field-agent-10 it read as a tap brake
+ * ('톡브레이킹 헤드샷 성공') for every drill. The line is part of the replay checksum (TapDrill.last). */
+export function usesReleaseBrakeWording(version:CharacterGeometryVersion){return usesTrackingReacquire(version);}
+/** 13.11: the wide-swing drill needs a 1.5 m run and the repeat drill alternates sides (TapDrill). Up to field-agent-9
+ * both scored exactly like any opposite-key brake. */
 export function usesDistinctBrakingDrills(version:CharacterGeometryVersion){return version===FRESH_SPOTS_FIELD_GEOMETRY||usesTrackingReacquire(version);}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
