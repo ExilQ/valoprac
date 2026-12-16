@@ -1,6 +1,6 @@
 {
  "repository": "ExilQ/VWE-physics",
- "commit": "dc20a6be745d87c54f7e86b6784e1d614da7700c",
+ "commit": "029161fe7fe277c45971720b3005fcc7acd25341",
  "files": {
   "THIRD_PARTY_NOTICES.md": "9050ef570773e579339d3f5e6afb11f5d30b4c1cae450c1929f40a4cbc464ddf",
   "src/ballistics/ballistics.ts": "887150745859672afdd0b1f62519422608d78f51d0d6e05f4a0c034ef3b2fe55",
@@ -10,7 +10,8 @@
   "src/config/reference.ts": "66914a973290627d5bb910591bdccbf764583cd4188984fc19c3b9ef514d1d36",
   "src/config/surfaces.ts": "66b58d601d4b77eabf399bd33a444a32b001e40ecfbf586ecb3f5d38dde1a534",
   "src/config/training.ts": "e52a3f961346905319bacd208482bcd07fa5b9c7f88a1f5885b89a35701c72f1",
-  "src/index.ts": "5080e4390d54309e885c5d69a21d3ce8373f10f29ac9f3781dd097adcaa9be1b",
+  "src/index.ts": "c2826f622c5a1e7d2a7ff0c8bcabe1cbfce2770767b929e456c85af12220ef77",
+  "src/input/InputCommandBuffer.ts": "e353d55263dd93390e30edb32326ba9bb65a9b8f2d74d48de8f2278f1e5363ad",
   "src/math/box3.ts": "bd0a717d3de68e2e40dbacc24e405259a310132aabed617a32e8fb0be40b581c",
   "src/math/mathlib.ts": "12aceb72fc054cb86bef9d816cfb93c3ee609afbdaf09a5335ffb5c99b9212ec",
   "src/math/portable.ts": "c0f869b10cf1dac22baa10244a5d40f64aae60e54a3e95e1b735884e688b61bb",
@@ -24,6 +25,7 @@
   "src/movement/solvers.ts": "57f5389f384636814f743e43dd69616bcc48dab8c0b7e3f07f327bc8147b8def",
   "src/rules.ts": "a0ad2d6daf7750b163f995b772e8adb0a7061a46be21d891e59308618c08bd8f",
   "src/step/FixedStepper.ts": "6c49a42026aa9003842379ae8aafc68266815bbd5d21a403dfcb5b4114c2a41e",
+  "src/step/random.ts": "f89568cb0568fabb82d1b4487bcac0b57cf6b1284edbdcd4c9ff1f481c85d0a7",
   "src/world/World.ts": "07090b252559b5054cde5abbe038b53bf2a84c7d5619c3badb5aeea3e79e5af0",
   "src/world/broadphase.ts": "057718634a1e7331efa75bf21581865352c6fe73a2e0d3ce3f9a7f3ff1d01345",
   "src/world/obstacle.ts": "1bc996e894994847039daa305b36f78afd349adb27718d264aa500022b93e1cc",
