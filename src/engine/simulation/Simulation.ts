@@ -512,7 +512,7 @@ class SimulationCore {
     if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);
     this.lastShotAt=this.time;
     if(!m.accurate)this.lastEarlyAt=this.time;
-    if(t){if(!t.reactionRecorded&&this.time-t.changeAt>=0&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});
+    if(t){if(!t.reactionRecorded&&t.reactionLost!==false&&this.time-t.changeAt>=0&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});
       if(this.reactions.length>256)this.reactions.shift();
       t.reactionRecorded=true;}
       this.lastHitAt=this.time;
@@ -642,7 +642,10 @@ class SimulationCore {
     const hit=castShot(this.ray,this.targets,this.hit,this.obstacles,frame),onHead=hit.zone==='head';
     for(const t of this.targets){if(!headPositionInFrame(t,frame,this.targetPoint))continue;this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();
       const angle=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1));nearestError=Math.min(nearestError,angle/DEG);
-      if(onHead&&hit.target===t&&!t.reactionRecorded&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});
+      // C35 (field-agent-11): a head still under the crosshair after the change is not a reaction; it is timed from the
+      // change once the crosshair has left it and comes back (reactionLost stays undefined in earlier versions).
+      const held=onHead&&hit.target===t;if(!held&&t.reactionLost===false&&!t.reactionRecorded)t.reactionLost=true;
+      if(held&&!t.reactionRecorded&&t.reactionLost!==false&&this.time-t.changeAt<2){this.reactions.push({targetId:t.id,changeTime:t.changeAt,latency:this.time-t.changeAt});
         t.reactionRecorded=true;
         if(this.reactions.length>256)this.reactions.shift();}
     }

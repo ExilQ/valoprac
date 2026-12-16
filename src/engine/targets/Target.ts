@@ -1,6 +1,6 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
 import {intersectCharacterPart} from './CharacterShape';
-import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesSpanReturn,usesDistinctStrafes,usesTrackingReacquire,usesDirectionalGait,usesTailoredRig,type CharacterGeometryVersion} from './characterProfile';
 import {gaitAdvance,gaitPose} from './gait';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
@@ -49,6 +49,9 @@ export class Target {
   declare mixCentre?:number;
   /** field-agent-6 mixed movement: turns left before the next sub-pattern. */
   declare mixTurns?:number;
+  /** 13.12 (C35, field-agent-11 only): false from a direction change until the crosshair has been off this head;
+   * a reaction is timed only once it is true again (usesTrackingReacquire). */
+  declare reactionLost?:boolean;
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
   /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
    * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
@@ -109,6 +112,8 @@ export class Target {
     this.crouch=0;
     this.changeAt=this.behavior==='appearing'?time:-100;
     this.reactionRecorded=this.behavior!=='appearing';
+    // An appearing target is new: acquiring it is the reaction, with nothing to lose first.
+    if(usesTrackingReacquire(this.characterGeometry))this.reactionLost=true;
     this.updatePose(time);}
   eliminate(time:number){this.active=false;this.deadAt=time;}
   step(time:number,dt:number){
@@ -130,6 +135,7 @@ export class Target {
       if(distinct&&pattern==='wide'&&atEdge)this.holdUntil=time+this.rng.range(...WIDE_SWING_HOLD);
       this.changeAt=time;
       this.reactionRecorded=false;
+      if(usesTrackingReacquire(this.characterGeometry))this.reactionLost=false;
       if(['random','reactive','mixed'].includes(this.behavior))this.directionZ=this.rng.range(-.6,.6);
       if(this.mixTurns===undefined){if(this.behavior==='mixed')this.phase=this.rng.range(0,6);}
       else if(--this.mixTurns<=0){this.mixTurns=MIXED_TURNS;this.phase=this.rng.range(0,6);

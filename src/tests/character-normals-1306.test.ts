@@ -32,7 +32,9 @@ describe('M54: body panels are not lit from behind',()=>{
    const g=characterPartSourceGeometry(part,version),pos=g.getAttribute('position'),color=g.getAttribute('color'),idx=g.index!.array;
    for(const i of idx)hash.update(`${pos.getX(i)},${pos.getY(i)},${pos.getZ(i)},${color.getX(i)},${color.getY(i)},${color.getZ(i)};`);
    triangles+=idx.length/3;hash.update(JSON.stringify(g.userData.hitRegions));}
-  expect(triangles).toBe(27563);
-  expect(hash.digest('hex')).toBe('d4a9d80b30fd9626038946afae44109ee0353e6bf15a4780cd4b98ab311e1287');
+  // C35 added field-agent-11 (the field-agent-10 body; only the reaction timing differs): one more body in the list.
+  // Without it the hash is d4a9d80b..., as before.
+  expect(triangles).toBe(30446);
+  expect(hash.digest('hex')).toBe('9c72035b7b064da89250e33c2b9377299385bd3055a917166275355d2e7ce420');
  });
 });

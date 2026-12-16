@@ -655,6 +655,27 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   origin, and pulling down cut the vertical spread from 4.2 m to 1.7 m on the same card.
 - Test: `spray-bursts-1306` (fails on the old code: burst split, path count and start, impact numbers).
 
+## C35 — Direction-change reactions time the head regained
+- Checked: the tracking mode's direction-change reactions (the "방향 전환 반응 분포" card and the "가장 빠른 머리 재획득"
+  highlight) with a scripted crosshair on the first target's head as it was 0, 25, 50, 75 and 100 ms earlier, 60 s on
+  the strafe, random, short and reactive patterns; live play (Xvfb, headed Chromium) in the tracking mode with the
+  crosshair driven onto the head every tick and 30 ms late, on the old and new code.
+- Found: the card says it times how long the player takes to aim at the head again after a change, but a head still
+  under the crosshair at the change was recorded on the next tick as a 0-8 ms reaction. A perfect tracker logged every
+  change at 0 ms; 25 ms behind, 10-21 of 65-81 changes read 0 ms, and a crosshair that slid off just after the change
+  was never timed (that change was already recorded). The fastest-reacquisition highlight then showed 0 ms. Live, the
+  old code logged 10 of 14 reactions at 0 ms with the crosshair 30 ms late.
+- Fixed (field-agent-11, unreleased): a change is timed once the crosshair has left that head after the change and
+  comes back (or a shot hits the target then); a head held through the change is no reaction. An appearing target
+  still counts from its appearance. field-agent-10 replays keep the old timing and checksums (the new per-target flag
+  is set only in field-agent-11); the precision respawn, tap release and braking drills carry on from field-agent-10.
+- Result: a perfect tracker logs no reactions and no highlight; 25 ms behind, no reaction reads 0 ms and the median is
+  25-33 ms; 100 ms behind, the timings are identical to before. Live: 14-15 reactions per 15 s at 8-292 ms, none at
+  0 ms, on the card's distribution.
+- Test: `tracking-reacquire-1306` (three patterns held through, two patterns 25 ms behind, the late crosshair
+  unchanged, the version; fails on the old code). The version tests now expect field-agent-11; the body hash test
+  counts the field-agent-11 body (the same as field-agent-10).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

@@ -19,13 +19,15 @@ export const CLEARING_FIELD_GEOMETRY='field-agent-8';
 export const PUSH_FIELD_GEOMETRY='field-agent-9';
 /** 13.11: a headshot-precision target that falls comes back at a fresh spot in the lane; the left chest panel stands
  * off the undershirt (usesChestPanelRelief). */
-export const FIELD_CHARACTER_GEOMETRY='field-agent-10';
+export const FRESH_SPOTS_FIELD_GEOMETRY='field-agent-10';
+/** 13.12: same body; a direction-change reaction is the head regained after losing it (usesTrackingReacquire). */
+export const FIELD_CHARACTER_GEOMETRY='field-agent-11';
 export type CharacterGeometryVersion=typeof LEGACY_CHARACTER_GEOMETRY|typeof PREVIOUS_FIELD_GEOMETRY|typeof TAILORED_FIELD_GEOMETRY|typeof CLOCK_GAIT_FIELD_GEOMETRY
  |typeof WORLD_GAIT_FIELD_GEOMETRY|typeof FACING_FIELD_GEOMETRY|typeof WEAPON_HOLD_FIELD_GEOMETRY|typeof LINE_HOLD_FIELD_GEOMETRY|typeof CLEARING_FIELD_GEOMETRY
- |typeof PUSH_FIELD_GEOMETRY|typeof FIELD_CHARACTER_GEOMETRY;
+ |typeof PUSH_FIELD_GEOMETRY|typeof FRESH_SPOTS_FIELD_GEOMETRY|typeof FIELD_CHARACTER_GEOMETRY;
 /** Every version a replay header may name besides the legacy one. */
 export const FIELD_GEOMETRY_VERSIONS:readonly CharacterGeometryVersion[]=[PREVIOUS_FIELD_GEOMETRY,TAILORED_FIELD_GEOMETRY,CLOCK_GAIT_FIELD_GEOMETRY,WORLD_GAIT_FIELD_GEOMETRY,FACING_FIELD_GEOMETRY,WEAPON_HOLD_FIELD_GEOMETRY,LINE_HOLD_FIELD_GEOMETRY,
- CLEARING_FIELD_GEOMETRY,PUSH_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
+ CLEARING_FIELD_GEOMETRY,PUSH_FIELD_GEOMETRY,FRESH_SPOTS_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY];
 /** The field-agent-3 body (agent panels, proportions) is shared by 3 to 10. */
 export function usesAgentBody(version:CharacterGeometryVersion){return version===CLOCK_GAIT_FIELD_GEOMETRY||usesDirectionalGait(version);}
 export function usesDirectionalGait(version:CharacterGeometryVersion){return version===WORLD_GAIT_FIELD_GEOMETRY||usesBodyFacing(version);}
@@ -50,18 +52,22 @@ export function usesClearingPush(version:CharacterGeometryVersion){return versio
 /** 13.11: in the headshot-precision mode a target that falls respawns at a fresh spot in the lane (PRECISION_RESPAWN in
  * Simulation), away from where it fell and from the other targets. Up to field-agent-9 each of the five targets came
  * back within 0.7 m of its own fixed spot (a median 1.1 degrees from where it fell), so the mode drilled five spots. */
-export function usesFreshPrecisionSpots(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesFreshPrecisionSpots(version:CharacterGeometryVersion){return version===FRESH_SPOTS_FIELD_GEOMETRY||usesTrackingReacquire(version);}
 /** 13.11 (audit M51): the agent torso's left chest panel lay in the undershirt panel's plane (z .471) while its mirror
  * stood .003 proud, so the undershirt's edge showed through it as a dashed line. From field-agent-10 both stand at .474.
  * Hit queries cast against these triangles, so earlier bodies keep the flush panel. */
-export function usesChestPanelRelief(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesChestPanelRelief(version:CharacterGeometryVersion){return version===FRESH_SPOTS_FIELD_GEOMETRY||usesTrackingReacquire(version);}
 /** 13.11: releasing a short counter-strafe tap before the speed falls under the accuracy threshold continues the
  * braking episode (Braking.update). Up to field-agent-9 that release started a new 'neutral' episode, so taps of up
  * to ~85 ms failed the tap drills and the braking time was measured from the tap's release. */
-export function usesTapReleaseBraking(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesTapReleaseBraking(version:CharacterGeometryVersion){return version===FRESH_SPOTS_FIELD_GEOMETRY||usesTrackingReacquire(version);}
 /** 13.11: the wide-swing drill needs a 1.5 m run and the repeat drill alternates sides (TapDrill). Up to field-agent-9
  * both scored exactly like any opposite-key brake. */
-export function usesDistinctBrakingDrills(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.12 (C35): a target's direction change counts as a reaction only once the crosshair has left its head after the
+ * change and comes back (or a shot hits it then). Up to field-agent-10 a head still under the crosshair at the change
+ * counted at once, as a 0-8 ms 'reacquisition', and a crosshair that then slid off and back was not timed. */
+export function usesTrackingReacquire(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+export function usesDistinctBrakingDrills(version:CharacterGeometryVersion){return version===FRESH_SPOTS_FIELD_GEOMETRY||usesTrackingReacquire(version);}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true

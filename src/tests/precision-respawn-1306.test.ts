@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {Simulation,PRECISION_RESPAWN} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS} from '../config/settings';
 import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
-import {FIELD_CHARACTER_GEOMETRY,PUSH_FIELD_GEOMETRY,usesFreshPrecisionSpots,type CharacterGeometryVersion} from '../engine/targets/characterProfile';
+import {FIELD_CHARACTER_GEOMETRY,FRESH_SPOTS_FIELD_GEOMETRY,PUSH_FIELD_GEOMETRY,usesFreshPrecisionSpots,type CharacterGeometryVersion} from '../engine/targets/characterProfile';
 import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
 import {ENVIRONMENT} from '../engine/collision/environment';
@@ -33,8 +33,8 @@ function respawns(version:CharacterGeometryVersion,seed:number){
 
 describe('C29: a fallen precision target comes back at a fresh spot',()=>{
  it('is the current version; field-agent-9 replays keep the fixed spots',()=>{
-  expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-10');
-  expect(usesFreshPrecisionSpots(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesFreshPrecisionSpots(PUSH_FIELD_GEOMETRY)).toBe(false);
+  expect(FRESH_SPOTS_FIELD_GEOMETRY).toBe('field-agent-10');expect(FIELD_CHARACTER_GEOMETRY).toBe('field-agent-11');
+  expect(usesFreshPrecisionSpots(FRESH_SPOTS_FIELD_GEOMETRY)&&usesFreshPrecisionSpots(FIELD_CHARACTER_GEOMETRY)).toBe(true);expect(usesFreshPrecisionSpots(PUSH_FIELD_GEOMETRY)).toBe(false);
  });
  for(const seed of [1947,7,90210])it(`seed ${seed}: each respawn needs a flick and no target hides another`,()=>{
   const now=respawns(FIELD_CHARACTER_GEOMETRY,seed),old=respawns(PUSH_FIELD_GEOMETRY,seed);
