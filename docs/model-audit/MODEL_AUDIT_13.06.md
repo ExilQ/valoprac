@@ -997,7 +997,30 @@ hand closed at rest).
 - Result: no part shows more than 2 % of its seen area from inside (the cylinder showed 100 %).
 - Test: `viewmodel-winding-1306` (fails on the old cylinder); the scan is in `src/tests/helpers/winding.ts`.
 
-## Open (after M52)
+## M53 — Shading normals against their faces (guard; the palm fold stays open)
+- Checked:
+  - every mesh of the 20 first-person guns (gloves included, in their bind pose), the six knife skins, the four
+    third-person guns and the eleven body parts: faces with a vertex normal more than 90 degrees from the face, which
+    the renderer lights from behind;
+  - where the glove faces sit (skin bones, ring numbers, ring-to-ring advance) and close-ups of both hands on rifleA,
+    and the first-person view on rifleA, the Classic and the Odin, before and after a trial fix.
+- Found:
+  - gun parts, knives and third-person guns: none;
+  - gloves: on every gun, both hands, the palm loft folds where it turns toward the knuckle line (`palmAt`): its 42 mm
+    wide ring there reaches 9-13 mm behind the previous ring's plane, so a band of faces turns inside out (vertex
+    normals down to -1.0 against the face; 600-1,040 mm2 of faces per hand). It shows as a ragged bright band across
+    the wrist side of the palm in close-ups;
+  - body parts: the torso, head and limbs have smaller patches (worst -0.73), not yet looked at on screen.
+- Tried: turning the folding rings toward each other until every edge runs forward (worst normal -0.45, a fifth of
+  the area). Close-ups traded the bright band for a hard crease on the back of the hand and a shard at the index base;
+  the first-person view looked the same either way (the firing palm is behind the gun). Not kept.
+- Result: no change; the fold needs a palm reshaped around the turn, not a frame fix.
+- Test: `viewmodel-normals-1306` (guard: gun parts, knives and third-person guns at zero; gloves under 1,300 mm2).
+
+## Open (after M53)
+- The palm fold at `palmAt` (M53): reshape the palm's turn toward the knuckle line (an extra authored ring or a
+  narrower ring there), then tighten the glove limit in `viewmodel-normals-1306`.
+- Body parts lit from behind in small patches (M53): check the torso (worst -0.64) and limbs on screen.
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
