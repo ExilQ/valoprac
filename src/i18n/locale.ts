@@ -66,7 +66,10 @@ export function translateText(value:string):string{
  // where a translated fragment meets other text: fragments such as "p95",
  // "1v1" or "2.5x" and untranslated input keep their own spelling.
  let output='',joined=false;for(let index=0;index<n;){const end=choice[index],piece=text[index]??value.slice(index,end),translated=text[index]!==undefined;
-  if(output&&(translated||joined)){const a=output[output.length-1],b=piece[0];if(/[A-Za-z]/.test(a)&&/\d/.test(b)||/\d/.test(a)&&/[A-CE-WYZa-ce-wyz]/.test(b))output+=' ';}
+  // 13.13 (C44): D and x stay glued only as units ("3D", "2x"); a word that starts with them is spaced
+  // ("3 defensive angles", which read "3defensive angles").
+  if(output&&(translated||joined)){const a=output[output.length-1],b=piece[0];
+   if(/[A-Za-z]/.test(a)&&/\d/.test(b)||/\d/.test(a)&&(/[A-CE-WYZa-ce-wyz]/.test(b)||/^[DXdx][A-Za-z]/.test(piece)))output+=' ';}
   output+=piece;joined=translated;index=end;}
  if(HANGUL.test(output)&&missing.size<2000)missing.add(value.slice(0,1000));
  return output;

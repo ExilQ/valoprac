@@ -825,6 +825,25 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: research-bay-routes-1306 (the lane hides a standing player all the way, the jump's top shows the operator,
   the swing out comes in the last tenth of the route).
 
+## C44 — The wallbang range, and counts glued to the next word in English
+- Checked: the wallbang range's three samples (wood 16 cm, steel plate 16 cm, reinforced 28 cm) for all 20 guns
+  from behind each sample (0-1.8 m off its centre, 9-10 m to the defender) and from the doorway; a live run (Xvfb,
+  headed Chromium, English) that peeks each defender from the side, steps back behind the sample and fires through it.
+- Found: the range works as labelled. Every gun passes wood and plate and stops on the reinforced wall; a stronger
+  penetration class keeps more damage (a Vandal head through wood 144, through plate 103; an Operator 238 and 197;
+  a Classic 63 and 29), and the readout names the material, the 0.16 / 0.28 m path and the damage. Behind a
+  sample the shot meets it at under 10 degrees, so the angle barely changes the path (a low-class weapon would stop on
+  the plate past about 10 degrees).
+  - The live run showed "3defensive angles · use cover to clear them in sequence" in the angle panel. The number
+    spacing for English kept D and x glued for units ("3D", "2x") and so glued every count in front of a word that
+    starts with D: the panel line of every tactical map and route, the crossfire line (C42), the death replay's
+    "3defensive angle" and "2defender's actual ballistic hit", and about 130 other phrases after a number.
+- Fixed: D and x stay glued only as a unit; a word that starts with them is spaced ("3 defensive angles", "3 DPI").
+  "2x", "1.25x Sensitivity" and "3D" read as before. Korean is unchanged.
+- Test: number-word-spacing-1306 (the panel lines, the death replay labels, the panel line as rendered from a number
+  and a text child, units kept glued, and no catalogue phrase glued to a count; three of its four checks fail on the
+  old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
