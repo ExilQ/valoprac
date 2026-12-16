@@ -557,6 +557,28 @@ taps (30-120 ms) counted as successful tap-brake head shots.
 Test: `tap-release-braking-1306` (both drills, taps of 2-16 ticks with and without neutral ticks; field-agent-9
 keeps the restart; a held reverse key still starts a new episode).
 
+## C31 — The wide-swing and repeat-strafe drills check what they name
+
+Checked: the braking mode's other drills in the simulation (runs of 20-120 ticks to either side, the same side
+three times, then the other side) and live in headed Chromium (repeat: A, A, D; wide: a 0.2 s jiggle, a 0.7 s run).
+
+Found: the wide swing ("와이드 스윙 → 제동 → 헤드샷") and the repeat drill ("반복 좌우 스트레이핑") ran the same
+scoring as any opposite-key brake: a valid release over 2 m/s, a tap, an accurate head shot. Speed cannot tell a
+wide swing apart (full run speed takes about 0.3 s), so a 0.25 s shoulder jiggle (0.66 m) passed the wide swing,
+and three strafes to the same side passed the repeat drill.
+
+Fixed (field-agent-10): the braking record keeps how far the run went, from the keys being pressed (or pressed the
+other way) to the release. The wide swing counts runs of 1.5 m or more (about 0.4 s of running) and says how far to
+go; the repeat drill asks for the other side than the last attempt and counts a same-side run as a wrong
+direction. The run start and the last side are private fields, outside the replay checksum, so field-agent-9
+replays keep the old scoring and hash as before.
+
+Result: wide swing: runs of 4.7 m and 2.0 m count, 1.3 m, 1.1 m, 0.7 m and 0.3 m do not. Repeat: left, left,
+right, right, left, right counts 1, 0, 1, 0, 1, 1. Live: the repeat drill turned down the second A strafe ("이번에는
+반대쪽으로 이동한 뒤 제동하세요") and the wide swing the 0.44 m jiggle; the 3.1 m runs counted.
+
+Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).

@@ -59,6 +59,9 @@ export function usesChestPanelRelief(version:CharacterGeometryVersion){return ve
  * braking episode (Braking.update). Up to field-agent-9 that release started a new 'neutral' episode, so taps of up
  * to ~85 ms failed the tap drills and the braking time was measured from the tap's release. */
 export function usesTapReleaseBraking(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
+/** 13.11: the wide-swing drill needs a 1.5 m run and the repeat drill alternates sides (TapDrill). Up to field-agent-9
+ * both scored exactly like any opposite-key brake. */
+export function usesDistinctBrakingDrills(version:CharacterGeometryVersion){return version===FIELD_CHARACTER_GEOMETRY;}
 
 /** 13.06: a target outside its strafe span turns only while it heads away from its anchor.
  * Up to field-agent-5 the test was its velocity along its own direction, which stays true
