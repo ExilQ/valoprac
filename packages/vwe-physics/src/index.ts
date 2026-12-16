@@ -21,3 +21,5 @@ export type {MoveInput} from './movement/input';
 export {obstacleRayInterval,traceBallisticRay,type BallisticTrace,type BallisticTarget,type PenetrationSegment,type HitZone} from './ballistics/ballistics';
 export {castShot,castWeaponShot,emptyHit,type ShotTarget,type HitResult} from './ballistics/shot';
 export {FixedStepper,DEFAULT_MAX_TICKS_PER_FRAME,type FixedStepperOptions} from './step/FixedStepper';
+export {SeededRandom} from './step/random';
+export {InputCommandBuffer,type MovementAxes,type MovementInputSample} from './input/InputCommandBuffer';
