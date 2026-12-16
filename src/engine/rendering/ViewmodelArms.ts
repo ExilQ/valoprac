@@ -78,6 +78,8 @@ const PALM_END_LIFT=.007;
 /** 13.11 (M55): how far (metres) the firing and support palms' turn toward the knuckles is lifted off the grip at its
  * middle, so the turned rings' edges stay out of the grip's side panels and the handguard. */
 export const PALM_TURN_LIFT=[.004,.0025] as const;
+/** 13.13 (M60): weights of the neighbouring ring tangents a palm ring faces (centred on the ring). */
+export const PALM_RING_SMOOTH=[1,2,3,2,1];
 /** 13.06: how far (metres, down the grip) the trigger finger's middle joint may drop to clear the receiver. */
 const INDEX_DROP_STEPS=[.001,.002,.003,.004,.005,.006,.008,.01];
 /** 13.10 (M47): trigger travel (metres) at the index pad on a shot; the blade turns on its top pin. */
@@ -402,6 +404,14 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     for(const phi of FINGERTIP_DOME){const c=Math.cos(phi);points.push(points[last].clone().addScaledVector(tip,Math.sin(phi)*reach));radii.push([a*c,b*c]);bonePairs.push(bonePairs[last]);}}
    const start=positions.length/3,indexStart=indices.length;
    const frames=ringFrames(points,flat);
+   // 13.13 (M60): the palm's curve slows into the knuckle line, so its last sideways turn fell between two rings 6 mm
+   // apart; the 84 mm wide ring's inner edge stepped behind the ring before it (10-40 mm2 folded inside out on 14 support
+   // palms and the Odin's firing palm). Palm rings face a weighted mean of their neighbours' tangents (PALM_RING_SMOOTH),
+   // which spreads the turn over five rings.
+   if(flat){const raw=frames.map(f=>f.tangent.clone()),half=(PALM_RING_SMOOTH.length-1)/2,last=points.length-1;
+    for(let r=0;r<points.length;r++){const tangent=new T.Vector3();
+     PALM_RING_SMOOTH.forEach((weight,i)=>tangent.addScaledVector(raw[Math.min(last,Math.max(0,r+i-half))],weight));
+     tangent.normalize();frames[r]={tangent,u:flat.clone().addScaledVector(tangent,-flat.dot(tangent)).normalize()};}}
    for(let r=0;r<points.length;r++){
     const {tangent,u}=frames[r],w=new T.Vector3().crossVectors(tangent,u).normalize();
     for(let j=0;j<n;j++){const a=j/n*Math.PI*2,d=w.clone().multiplyScalar(Math.cos(a)*radii[r][0]).addScaledVector(u,Math.sin(a)*radii[r][1]);

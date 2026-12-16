@@ -1195,8 +1195,37 @@ hand closed at rest).
 - Test: `support-thumb-stub-1306` (fold on all 20 guns; tip spacing on five guns; fails on the old code for the
   Spectre fold and the spacing on rifleA, Operator, Spectre, Judge and Stinger).
 
-## Open (after M59)
+## M60 — Palm rings across the turn into the knuckles
+- Checked:
+  - inside-out faces per loft on both gloves of all 20 guns (bind pose), and along the palm loft: ring steps and how
+    far each ring's two wide edges advance past the previous ring's plane;
+  - where the folded faces sit (root space after the first-person pose) and close-ups aimed at them on the Operator
+    and Spectre (hands only), first-person views of five guns before and after, gun parts inside both gloves, and how
+    far the palm's vertices move;
+  - live first-person play with the Operator and Stinger (Xvfb, headed Chromium).
+- Found:
+  - after M55 the palm loft still folded 10-40 mm2 on 14 support palms (Spectre 40, Stinger 36, Operator 34) and on
+    the Odin's firing palm (17). The folds sit at the knuckle end, under the handguard on its far side;
+  - the palm's quadratic curve slows into the knuckle line (ring steps fall from 17 to 5.6 mm). Its last sideways
+    turn of about 40 degrees fell between two rings 6 mm apart, so the 84 mm wide ring's inner edge stopped
+    advancing or stepped back (Spectre -1.9 mm). The firing palm turns the other way and kept 1.1 mm;
+  - not this fold: the Operator's support hand shows small shards where the palm's end meets the finger bases, from
+    below with the gun hidden; they stay after the fix (new Open item).
+- Tried: sampling the curve once more before its end (more folds: 13-26 mm2 on most firing palms); limiting each
+  ring's turn so its edges stay ahead (the lag built up at the last rings, which then folded up to 84 mm2).
+- Fixed (`ViewmodelArms`, `PALM_RING_SMOOTH`): palm rings face a weighted mean (1, 2, 3, 2, 1) of the tangents of
+  the five rings around them, which spreads the turn over them. The path and ring sizes are unchanged.
+- Result:
+  - folds: 0 on every palm, both hands, all 20 guns; every other loft is unchanged;
+  - palm vertices move at most 2.2-3.1 mm, at the ring edges. Gun parts inside the gloves: the same on 10 of 12 guns
+    measured, Spectre support 16 -> 18 points over 1 mm (worst 2.2 mm as before), rifleB firing 10 -> 8;
+  - first person: 11-33 pixels change per gun, on the palm outlines; close-ups and live play look the same.
+- Test: `palm-ring-turn-1306` (both palms of all 20 guns under 3 mm2; fails on the old code for 15 guns).
+
+## Open (after M60)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- Support hand, seen from below with the gun hidden: small shards where the palm's end meets the finger bases
+  (Operator, M60); hidden under the handguard in play.
 - Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
