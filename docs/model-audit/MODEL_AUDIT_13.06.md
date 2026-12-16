@@ -1233,3 +1233,37 @@ hand closed at rest).
   queries cast against the same triangles, so fingers there need a new body version (M49 note).
 - Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
   for example in a future inspect pose (M50).
+
+## M61 — The palm's end against the finger bases (guard, no defect in play)
+- Checked:
+  - the palm loft's end cap on both gloves of all 20 guns: how much of it lies outside every finger, thumb and
+    knuckle-ridge tube (bind pose), and a map of where; close-ups of the Operator's support hand with the gun hidden;
+  - how much of the cap is in view: points on it cast from the viewmodel camera (16:9, also 4:3 at rest) against the
+    gun and both gloves at rest, aimed, mid-draw (0.3, 0.6), through the reload (0.1-0.9), on a shot's kick and in the
+    pump/bolt stroke (0.3, 0.6), 20 guns; first-person renders of the worst case; live play with the Operator, Spectre
+    and Shorty (Xvfb, headed Chromium).
+- Found:
+  - the palm ends in a flat lid 82 x 34 mm across the knuckle line. The finger bases (10.5 mm round) and the knuckle
+    ridge cover its back half, but its palm-side half stands 6-7 mm past them: 25-65 % of the lid (300-800 mm2) on
+    every glove. That is the M60 item: with the gun hidden it reads as a ledge with saw-tooth edges where the finger
+    bases cut it;
+  - it faces the grip or the fore-end. In view: nothing at rest (all 20 guns, both aspects), aimed, through the
+    reload, on the kick or in the actions; at most 1-3 mm2 on a pistol's support hand mid-draw, where the hands are
+    small and seen from behind. Live play shows none of it;
+  - thinning the lid toward the finger thickness (17 to 10 mm half-thick) still left 230-260 mm2 outside the fingers,
+    because each finger tube starts with its own flat cap at the knuckle.
+- Fixed: nothing (out of view in every pose measured).
+- Test: `palm-end-hidden-1306` (guard: less than 5 mm2 of either palm lid in view on six guns over seven poses; a
+  100 x 70 mm lid fails it).
+
+## Open (after M61)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
