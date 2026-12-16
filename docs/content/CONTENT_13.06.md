@@ -844,6 +844,23 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   and a text child, units kept glued, and no catalogue phrase glued to a count; three of its four checks fail on the
   old code).
 
+## C45 — A shuffled warm-up that includes the feint
+- Checked: each mixed warm-up crossing classified by its velocity turns and standing pauses (8 seeds at slow,
+  standard and fast pace, 478 crossings); the same for the new setting and the mixed run's 60 s checksum before and
+  after; a full minute in live play (Xvfb, headed Chromium, English) with the new setting.
+- Found: the mixed run draws straight, stop, turn back or chain, never the feint (C25). In 478 mixed crossings no target
+  that turned back stopped after it, and every stop came before any turn. So once a mixed target turned, the player
+  knew it would run on; the open item from C25.
+- Added: a shuffled motion ("Shuffled · one of all five each time, the reverse-order chain included") that draws each
+  crossing from all five motions with equal chances. The mixed run keeps its draw and checksum (it was released), and
+  the shuffled run has its own personal best and replays.
+- Result: over 8 seeds and three paces the shuffled run's 473 crossings split 27 % straight, 16 % stop, 17 % turn
+  back, 22 % chain and 18 % feint; the mixed run is unchanged crossing for crossing. Live: the select lists it after the mixed run; the minute ran 22
+  crossings (6 straight, 6 stop, 5 turn back, 1 chain, 4 feint).
+- Test: exercise-warmup-shuffle-1306 (validation and label; all five motions drawn while the mixed run never turns
+  before a stop; the mixed checksum pinned and a separate personal best; replay verifies). The motion-list pin in
+  exercise-warmup-reverse-1306 now includes it.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -854,6 +871,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.
 - Research-lab bays A and C have no route; their layouts repeat bay B with a different pier, so a route would need
   its own approach to add anything (C42, C43).

@@ -16,12 +16,13 @@ export interface WarmupOptions {schema:1;kind:'warmup';durationSeconds:60;
   * crossing (WARMUP_MIXED); left out for a straight crossing (earlier runs).
   * 13.10: 'feint' is the chain in the other order (a chain always stopped first, so its stop was a cue for the
   * turn): it turns back on the near half (WARMUP_REVERSE's distance), turns again where the step back ends, then
-  * stops once on the far half (WARMUP_STOP's hold); both points lie WARMUP_CHAIN's offsets from the middle. */
- motion?:'stop'|'reverse'|'chain'|'mixed'|'feint';}
+  * stops once on the far half (WARMUP_STOP's hold); both points lie WARMUP_CHAIN's offsets from the middle.
+  * 13.13 (C45): 'shuffle' draws one of all five motions for each crossing (WARMUP_SHUFFLE), the feint included. */
+ motion?:'stop'|'reverse'|'chain'|'mixed'|'feint'|'shuffle';}
 /** 13.07: every warm-up crossing ran straight across at one speed. A stopping crossing brakes once at a
  * random point within `span` metres of the lane's middle, holds for minimumSeconds-maximumSeconds and runs on,
  * like a strafe that stops to shoot. */
-export type WarmupMotion='straight'|'stop'|'reverse'|'chain'|'mixed'|'feint';
+export type WarmupMotion='straight'|'stop'|'reverse'|'chain'|'mixed'|'feint'|'shuffle';
 export const WARMUP_STOP={span:1.2,minimumSeconds:.35,maximumSeconds:.6} as const;
 /** 13.09: a reversing crossing turns once at a random point within `span` metres of the lane's middle, runs back
  * minimumMeters-maximumMeters past that point (a counter-strafe), then turns again and runs on across. */
@@ -34,6 +35,10 @@ export const WARMUP_CHAIN={minimumOffset:.2,maximumOffset:1.1,minimumSettle:.35,
 /** 13.09: a mixed run draws each crossing's motion from these, with equal chances, so the next change cannot be
  * read from the last crossing. */
 export const WARMUP_MIXED=['straight','stop','reverse','chain'] as const;
+/** 13.13 (C45): a mixed run never drew the feint, so a crossing that turned first never stopped after it and a stop
+ * always came before any turn. A shuffled run draws each crossing's motion from all five with equal chances; the
+ * mixed run keeps its draw (and its recorded checksums). */
+export const WARMUP_SHUFFLE=['straight','stop','reverse','chain','feint'] as const;
 /** 13.07: every warm-up crossing ran at 0.7 of the run speed (3.8 m/s). Slow crosses at 0.45 (2.4 m/s),
  * fast at the full run speed (5.4 m/s), as a full-speed strafe. Standard is EXERCISE_PROTOCOL's own value. */
 export type WarmupPace='slow'|'standard'|'fast';
@@ -138,8 +143,8 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
   if(o.kind==='warmup'){const pace=o.pace===undefined?'standard':o.pace;
    if(typeof pace!=='string'||!Object.hasOwn(WARMUP_PACES,pace))throw new ExerciseValidationError('표적 속도는 느리게·기본·빠르게 중 하나여야 합니다.');
    const motion=o.motion===undefined?'straight':o.motion;
-   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse'&&motion!=='chain'&&motion!=='mixed'&&motion!=='feint')
-    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서·되돌아감과 멈춤 연속 중 하나여야 합니다.');
+   if(motion!=='straight'&&motion!=='stop'&&motion!=='reverse'&&motion!=='chain'&&motion!=='mixed'&&motion!=='feint'&&motion!=='shuffle')
+    throw new ExerciseValidationError('표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서·되돌아감과 멈춤 연속·모두 섞어서 중 하나여야 합니다.');
    return{...DEFAULT_WARMUP_OPTIONS,...extras(distance as ExposureDistance,size as ExerciseTargetSize),...(pace==='standard'?{}:{pace:pace as 'slow'|'fast'}),
     ...(motion==='straight'?{}:{motion})};}}
  if(o.kind==='exposure'){const window=o.exposureSeconds??DEFAULT_EXPOSURE_OPTIONS.exposureSeconds;

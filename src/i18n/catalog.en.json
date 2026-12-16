@@ -17385,6 +17385,16 @@
       "id": "msg_40574d6cec23",
       "source": "상자 뒤 통로에서 점프로 저격수 위치를 먼저 확인하고, 착지한 뒤 상자 옆으로 나가 교전하세요.",
       "en": "From the lane behind the box, jump to spot the sniper first, then land and swing out past the box to fight."
+    },
+    {
+      "id": "msg_7bbeebf70625",
+      "source": "표적 움직임은 그대로·한 번 멈춤·한 번 되돌아감·멈춤과 되돌아감 연속·섞어서·되돌아감과 멈춤 연속·모두 섞어서 중 하나여야 합니다.",
+      "en": "Target motion must be straight, stop once, turn back once, chain a stop and a turn back, mixed, a turn back then a stop, or shuffled."
+    },
+    {
+      "id": "msg_f2c5a3994e94",
+      "source": "모두 섞어서 · 반대 순서 연속까지 다섯 가지 중 하나",
+      "en": "Shuffled · one of all five each time, the reverse-order chain included"
     }
   ]
 }

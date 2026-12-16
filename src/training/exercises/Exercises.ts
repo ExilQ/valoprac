@@ -1,5 +1,5 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,WARMUP_SHUFFLE,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
  FLASH_BEHIND_HOLD_DEGREES,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
@@ -33,7 +33,7 @@ export class Exercises {
  // 13.07 warm-up stop: where the current crossing brakes (null once it has) and how long it holds.
  private stopX:number|null=null;private stopHold=0;private turnX:number|null=null;private returnX:number|null=null;private turnBack=0;private settle=0;
  /** The motion of the crossing on the lane (a mixed run draws it per crossing). */
- private crossing:typeof WARMUP_MIXED[number]|'feint'='straight';
+ private crossing:typeof WARMUP_SHUFFLE[number]='straight';
  private nextCueAt=0;private nextCueId=1;private active:FlashCue|null=null;private events:FlashCue[]=[];
  constructor(options:ExerciseOptions,seed:number){this.options=validateExerciseOptions(options);this.rng=new SeededRandom(seed^0xE1C15E);}
  get completed(){return this.done;}
@@ -69,8 +69,10 @@ export class Exercises {
   // other motion redraws its own at the next spawn, so only a mixed run can meet a stale one).
   this.stopX=null;this.turnX=null;this.returnX=null;
   // A mixed run draws this crossing's motion; the other runs draw nothing here.
-  const motion=this.options.kind!=='warmup'?'straight':this.options.motion!=='mixed'?this.options.motion??'straight'
-   :WARMUP_MIXED[Math.min(WARMUP_MIXED.length-1,Math.floor(this.rng.next()*WARMUP_MIXED.length))];
+  // 13.13 (C45): a shuffled run draws from all five motions the same way.
+  const draw=(from:readonly (typeof WARMUP_SHUFFLE)[number][])=>from[Math.min(from.length-1,Math.floor(this.rng.next()*from.length))];
+  const motion=this.options.kind!=='warmup'?'straight':this.options.motion==='mixed'?draw(WARMUP_MIXED)
+   :this.options.motion==='shuffle'?draw(WARMUP_SHUFFLE):this.options.motion??'straight';
   this.crossing=motion;
   // The stop is drawn only for stopping crossings, so straight runs keep their random stream.
   if(motion==='stop'){const s=WARMUP_STOP;target.holdUntil=-1;
@@ -269,7 +271,7 @@ export class Exercises {
    turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
   ...(this.options.kind==='warmup'&&this.options.motion==='feint'?{warmup:{stopX:this.stopX,stopHold:this.stopHold,turnX:this.turnX,
    turnBack:this.turnBack,returnX:this.returnX}}:{}),
-  ...(this.options.kind==='warmup'&&this.options.motion==='mixed'?{warmup:{crossing:this.crossing,stopX:this.stopX,stopHold:this.stopHold,
+  ...(this.options.kind==='warmup'&&(this.options.motion==='mixed'||this.options.motion==='shuffle')?{warmup:{crossing:this.crossing,stopX:this.stopX,stopHold:this.stopHold,
    turnX:this.turnX,turnBack:this.turnBack,returnX:this.returnX,settle:this.settle}}:{}),
   ...(this.options.kind==='exposure'?{exposure:{shownAt:this.shownAt,lastX:this.lastX,killSeconds:[...this.killSeconds],
    // 13.07: only the wide arc adds its last bearing, so lane runs keep their recorded checksums.

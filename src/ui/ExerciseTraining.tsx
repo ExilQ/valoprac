@@ -34,7 +34,8 @@ export const CUE_DIRECTION_LABELS:Record<FlashCueDirection,string>={front:'정�
 const PACE_LABELS:Record<WarmupPace,string>={slow:'느리게 · 2.4m/s',standard:'기본 · 3.8m/s',fast:'빠르게 · 5.4m/s 달리기'};
 /** 13.07: warm-up crossing motion (WARMUP_STOP). */
 export const MOTION_LABELS:Record<WarmupMotion,string>={straight:'그대로 지나감',stop:'중간에 한 번 멈춤 · 0.35–0.6초',reverse:'중간에 한 번 되돌아감 · 0.6–1m',
- chain:'멈춤 → 되돌아감 → 잠깐 정지 연속',feint:'되돌아감 → 멈춤 연속 · 연속의 반대 순서',mixed:'섞어서 · 매번 그대로·멈춤·되돌아감·연속 중 하나'};
+ chain:'멈춤 → 되돌아감 → 잠깐 정지 연속',feint:'되돌아감 → 멈춤 연속 · 연속의 반대 순서',mixed:'섞어서 · 매번 그대로·멈춤·되돌아감·연속 중 하나',
+ shuffle:'모두 섞어서 · 반대 순서 연속까지 다섯 가지 중 하나'};
 export type ExerciseChoices={window:number;turn:number;exposure:number;distance:ExposureDistance;size:ExerciseTargetSize;cue:FlashCueDirection;spread:ExposureSpread;
  pace:WarmupPace;motion:WarmupMotion;
  /** 13.11: left out (or 'range') for the free range. */
