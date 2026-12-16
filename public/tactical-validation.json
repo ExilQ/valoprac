@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.10",
   "patchLabel": "13.10",
-  "generatedAt": "2026-12-16T04:20:45.495Z",
+  "generatedAt": "2026-12-16T05:01:31.482Z",
   "tests": {
-    "application": 2512,
+    "application": 2532,
     "broker": 29,
     "hosting": 42,
     "passed": true,
@@ -21,7 +21,7 @@
       "weapon": "rifleA",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.05416666666666667,
+      "maxCoverage": 0.053125,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -39,7 +39,7 @@
       "weapon": "rifleB",
       "headSamples": 243,
       "blocked": 0,
-      "maxCoverage": 0.057291666666666664,
+      "maxCoverage": 0.05625,
       "aspectRatios": [
         "16:9",
         "16:10",
@@ -58,36 +58,36 @@
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 125,
       "events": 125,
-      "elapsedMs": 2.8993920000000344,
+      "elapsedMs": 2.5545720000000074,
       "dropped": 0,
-      "callbackP95": 0.027339999999981046,
+      "callbackP95": 0.02348600000004808,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 500,
       "events": 500,
-      "elapsedMs": 9.076183000000015,
+      "elapsedMs": 4.249652999999967,
       "dropped": 0,
-      "callbackP95": 0.009391999999991185,
+      "callbackP95": 0.007807999999954518,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 1000,
       "events": 1000,
-      "elapsedMs": 7.075640000000021,
+      "elapsedMs": 6.532698000000039,
       "dropped": 0,
-      "callbackP95": 0.0058680000000208565,
+      "callbackP95": 0.0050420000000030996,
       "physicalDeviceTest": false
     },
     {
       "benchmark": "input-delivery-cpu",
       "syntheticHz": 4000,
       "events": 4000,
-      "elapsedMs": 30.23680300000001,
+      "elapsedMs": 27.098044000000016,
       "dropped": 0,
-      "callbackP95": 0.0037899999999808642,
+      "callbackP95": 0.0036759999999844695,
       "physicalDeviceTest": false
     }
   ],

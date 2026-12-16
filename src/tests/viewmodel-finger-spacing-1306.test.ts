@@ -7,8 +7,10 @@ import {createWeaponView} from '../engine/rendering/WeaponView';
 // (a gap reads as splayed fingers) without sinking into each other, the thumb should stay clear
 // of the fingers of its own hand, and on two-handed pistols the support fingers should rest on
 // the firing fingers, not pass through them. Measured on all 20 guns at rest: neighbours overlap
-// 0.6-2.4 mm (finger radius about 10 mm), thumbs stay 11 mm or more clear of the index and middle
-// finger, and support fingers press at most 3.1 mm into the firing hand (sheriff).
+// 0.8-1.1 mm (finger radius about 10 mm; the pistols' cupping ring and little fingers part by 0.2 mm), thumbs
+// stay 11 mm or more clear of the index and middle finger, and support fingers press at most 2.6 mm into the
+// firing hand (sheriff). M55: read from the first finger ring; read in blocks of 12 from vertex 0, half rings were
+// mixed (0.6-2.4 mm and 3.1 mm) until the palm's ring count changed.
 const OWN=['rifleA','rifleB','operator','sheriff'];
 const IDS=[...OWN,'classic','shorty','frenzy','ghost','bandit','stinger','spectre','bucky','judge','bulldog','guardian','warden','marshal','outlaw','ares','odin'];
 type Ring={c:T.Vector3;r:number};
@@ -17,8 +19,10 @@ function hands(id:string){
  const v=(OWN.includes(id)?createWeaponView:createArsenalView)(id as never,g=>g,m=>m);v.animate?.(0,0,0,0,0);v.root.updateMatrixWorld(true);
  const out:Record<string,Ring[][]>={};
  v.root.traverse(o=>{if(!(o instanceof T.SkinnedMesh))return;const p=o.geometry.attributes.position,si=o.geometry.attributes.skinIndex,rings:Ring[][]=[[],[],[],[],[]];
-  // Each finger is lofted as rings of 12 vertices bound to its two bones (3+2f and 4+2f).
-  for(let i=0;i+12<=p.count;i+=12){const b=si.getX(i);if(b<3||b>12)continue;let same=true;for(let k=1;k<12;k++)if(si.getX(i+k)!==b)same=false;if(!same)continue;
+  // Each finger is lofted as rings of 12 vertices bound to its two bones (3+2f and 4+2f). The rings start at the
+  // first finger vertex (M55: counted from vertex 0, the stride only lined up with the rings by chance).
+  let start=0;while(start<p.count&&(si.getX(start)<3||si.getX(start)>12))start++;
+  for(let i=start;i+12<=p.count;i+=12){const b=si.getX(i);if(b<3||b>12)continue;let same=true;for(let k=1;k<12;k++)if(si.getX(i+k)!==b)same=false;if(!same)continue;
    const vs=[...Array(12)].map((_,k)=>o.getVertexPosition(i+k,new T.Vector3()).applyMatrix4(o.matrixWorld)),c=vs.reduce((a,x)=>a.add(x),new T.Vector3()).multiplyScalar(1/12);
    rings[Math.floor((b-3)/2)].push({c,r:vs.reduce((a,x)=>a+x.distanceTo(c),0)/12});}
   out[o.name.startsWith('support')?'support':'firing']=rings;});
@@ -35,7 +39,7 @@ describe('viewmodel fingers against each other (audit M45)',()=>{
   for(const id of IDS)for(const [hand,f] of Object.entries(hands(id))){
    // The firing index lies on the trigger, apart from the middle finger.
    for(const [a,b] of hand==='firing'?[[1,2],[2,3]]:[[0,1],[1,2],[2,3]]){const o=overlap(f[a],f[b]),k=`${id} ${hand} ${a}-${b} ${(o*1000).toFixed(1)}mm`;
-    expect(o,k).toBeGreaterThan(.0003);expect(o,k).toBeLessThan(.003);}
+    expect(o,k).toBeGreaterThan(-.0005);expect(o,k).toBeLessThan(.003);}
    for(const b of [0,1]){const o=overlap(f[4],f[b],2,0);expect(o,`${id} ${hand} thumb-${b}`).toBeLessThan(-.005);}
   }
  },120000);

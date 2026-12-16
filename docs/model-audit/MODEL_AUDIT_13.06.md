@@ -1033,10 +1033,53 @@ hand closed at rest).
   No live run: the change only touches these slivers, which a bot at play distance draws in a few pixels.
 - Test: `character-normals-1306` (fails on the old code for all ten versions; pins the triangle digest).
 
-## Open (after M54)
-- The palm fold at `palmAt` (M53): reshape the palm's turn toward the knuckle line (an extra authored ring or a
-  narrower ring there), then tighten the glove limit in `viewmodel-normals-1306`.
-- Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
+## M55 — The palm's turn toward the knuckles
+- Checked: on all 20 first-person guns, both gloves:
+  - the palm loft's authored path (wrist, palm centre `palmAt`, knuckle line) and its turn;
+  - inside-out faces on the palm loft alone and on the whole glove;
+  - palm and wrist vertices inside the gun (fpen, bones 1-2), gun points inside each glove (gunin), and the gap
+    from the palm's grip-facing side to the gun (rays along each vertex normal);
+  - hand-only close-ups of rifleA (back and palm of both hands), first-person views at rest of rifleA, Classic, Odin,
+    Spectre and Marshal, before and after, and live play (Xvfb, headed Chromium) with the default rifle.
+- Found:
+  - the palm runs up the grip to `palmAt` and turns 67-84 degrees there toward the knuckle line, over 31-50 mm, with
+    84 mm wide rings, so the rings fold back through each other at the turn;
+  - inside-out faces on the palm loft: 613-779 mm2 on every firing palm and 288-774 mm2 on every support palm;
+  - on screen this was the ragged band M53 saw, plus a shard at the knuckles on the back of the firing hand and an
+    angular, octagon-like outline on both palms; the support palm shows it under the handguard in the first-person
+    view (rifleA, Marshal).
+- Tried: a plain quadratic curve through the turn. The folds went, but the curve cut the corner toward the grip:
+  firing palms went 2-4.8 mm into the grip's side panels (from 0-2.3).
+- Fixed (`ViewmodelArms`, `PALM_TURN_LIFT`):
+  - the palm follows a quadratic curve with `palmAt` as its control point, and is never lower over the grip (along
+    the palm normal) than the old path;
+  - mid-way it is lifted at most 4 mm (firing) or 2.5 mm (support), where the turned rings' wide edges dip toward
+    the grip.
+- Result:
+  - inside-out palm faces: 0 on every firing palm (Odin 17 mm2) and 0-40 mm2 on support palms. Whole gloves: at
+    most 384 mm2, the rest at the finger bases;
+  - contacts are as before or better on every gun:
+    - palm vertices in the gun: at most 1.0 mm (firing; was up to 2.3) and unchanged on the support side (Stinger
+      5.0 mm at the wrist, M38; Spectre 1.7);
+    - gun points in the gloves: the same or fewer (Spectre support 22 points at 3.1 mm, now 18 at 2.2);
+    - the firing palm's closest tenth sits 1.5-3.9 mm off the grip (was 1.4-4.6). The support palm sits 0.5-1.8 mm
+      further off the handguard (closest tenth 2.6-7.1 mm on the rifles; the pistols' support palm cups the firing
+      hand).
+  - Close-ups: smooth back and palm outlines, no shard. First person: 420-3,500 pixels change per gun, all on the
+    palms' outlines. Live: the support palm under the handguard is smooth.
+- Also found: `viewmodel-finger-spacing-1306` (M45) read finger rings in blocks of 12 from vertex 0. The palm's ring
+  count put the fingers off that stride, so it mixed half rings: 0.6-2.4 mm between neighbours and 3.1 mm into the
+  firing hand. The new count lines them up by chance, and the same fingers then read 0.8-1.1 mm and 2.6 mm, with a
+  0.2 mm gap between the cupping ring and little fingers on the pistols. These are the same fingers, and both the old
+  and new palm code give the same values when read from the first finger ring. The test now starts there and allows
+  a gap up to 0.5 mm.
+- Test:
+  - `palm-turn-1306`: under 60 mm2 per palm. All 40 hands fail on the old code;
+  - `viewmodel-normals-1306`: the glove limit is now 450 mm2, down from 1,300.
+
+## Open (after M55)
+- Inside-out faces at the finger bases (M55): up to 380 mm2 per firing glove where the finger lofts start.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
 - Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit

@@ -9,7 +9,8 @@ import {defenderWeaponGeometry} from '../engine/rendering/DefenderWeaponGeometry
 // Audit M53 (guard). A vertex normal turned away from its own face lights that face from behind: dark where it
 // should be lit, bright in shadow. The guns, knives and third-person guns have none. The gloves have a small band
 // where the palm loft turns toward the knuckle line (palmAt): its rings there cut back through the ring
-// before them (faces up to 1,040 mm2 per hand, behind the gun in the first-person view). It must not grow.
+// before them (faces up to 1,040 mm2 per hand, behind the gun in the first-person view). M55 bent the palm through
+// the turn (palm-turn-1306); what is left (up to 390 mm2 on a firing glove) sits at the finger bases.
 /** Area (m2) of faces with a vertex normal more than `limit` (cosine) away from the face. */
 function lightsFromBehind(geometry:BufferGeometry,limit:number){
  const position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal'),index=geometry.index;if(!normal)return 0;
@@ -23,7 +24,7 @@ function parts(root:Object3D){const rigid:Mesh[]=[],gloves:Mesh[]=[];
  root.traverse(o=>{if(!(o instanceof Mesh))return;(o instanceof SkinnedMesh||/^knife (finger|palm|thumb)/.test(o.name)?gloves:rigid).push(o);});return {rigid,gloves};}
 const gun=(id:(typeof ALL_GUNS)[number])=>{const g=new Group();g.add((isArsenal(id)?createArsenalView(id,x=>x,m=>m):createWeaponView(id,x=>x,m=>m)).root);return g;};
 // Cap rims meet their caps at right angles, so a normal just past 90 degrees (cosine -0.05) is not a defect.
-const RIM=-.05,GLOVE_MAX_MM2=1300;
+const RIM=-.05,GLOVE_MAX_MM2=450;
 
 describe('M53: shading normals face out of their faces',()=>{
  for(const id of ALL_GUNS)it(`${id}: no gun part is lit from behind; the gloves stay under ${GLOVE_MAX_MM2} mm2`,()=>{

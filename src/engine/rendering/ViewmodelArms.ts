@@ -75,6 +75,9 @@ const PALM_SEAT_ALONG=[-.036,-.018,0,.018,.036],PALM_SEAT_ACROSS=[-.012,0,.012],
 const TRIGGER_PAD_STEPS=[.001,.002,.003,.004,.005,.006,.007,.008,.009,.01,.012];
 /** How far a seated (or cupping) palm ends above the knuckle line, so its edge clears the part too. */
 const PALM_END_LIFT=.007;
+/** 13.11 (M55): how far (metres) the firing and support palms' turn toward the knuckles is lifted off the grip at its
+ * middle, so the turned rings' edges stay out of the grip's side panels and the handguard. */
+export const PALM_TURN_LIFT=[.004,.0025] as const;
 /** 13.06: how far (metres, down the grip) the trigger finger's middle joint may drop to clear the receiver. */
 const INDEX_DROP_STEPS=[.001,.002,.003,.004,.005,.006,.008,.01];
 /** 13.10 (M47): trigger travel (metres) at the index pad on a shot; the blade turns on its top pin. */
@@ -390,7 +393,15 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // A cupping palm turns with the knuckles around the firing fingers: kept flat
   // across `side`, its wide edge cut into the fingertips under the knuckle line.
   const palmFlat=cupping?palmAt.clone().add(palmEnd).multiplyScalar(.5).sub(center).projectOnPlane(axis).normalize():side;
-  loft([at(.9),wristAt,wristAt.clone().lerp(palmAt,.55),palmAt,palmEnd],[[.016,.015],[.022,.018],[.035,.02],[.042,.021],[.041,.017]],[1,1,1,2,2],1,palmFlat);
+  // 13.11 (M55): the palm runs up the grip to palmAt and turns 70-84 degrees there toward the knuckle line. Lofted
+  // through palmAt, its 84 mm wide rings folded back through each other at the turn (inside-out faces, a ragged
+  // band and shards on the palm's outline). It now follows a quadratic curve with palmAt as its control point,
+  // never lower over the grip (along palmFlat) than the old path, and lifted at most PALM_TURN_LIFT mid-way, where
+  // the turned rings' wide edges dip toward the grip's sides.
+  const height=(p:T.Vector3)=>p.dot(palmFlat),path=(t:number)=>t<.5?wristAt.clone().lerp(palmAt,2*t):palmAt.clone().lerp(palmEnd,2*t-1);
+  const bend=(t:number)=>{const b=wristAt.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(palmAt,2*t*(1-t)).addScaledVector(palmEnd,t*t);
+   return b.addScaledVector(palmFlat,Math.max(0,height(path(t))-height(b))+PALM_TURN_LIFT[support?1:0]*4*t*(1-t));};
+  loft([at(.9),wristAt,bend(.3),bend(.55),bend(.8),palmEnd],[[.016,.015],[.022,.018],[.033,.02],[.04,.021],[.042,.02],[.041,.017]],[1,1,1,2,2,2],1,palmFlat);
   // The firing palm is a stop for the cupping fingers too (they ran into it).
   if(!support)for(const [a,b] of [[wristAt.clone().lerp(palmAt,.55),palmAt],[palmAt,knuckleMid]]){const width=new T.Vector3().crossVectors(b.clone().sub(a).normalize(),side).normalize();
    for(let s=0;s<=1;s+=.25)for(const k of [-.026,0,.026])handSpheres.push({center:a.clone().lerp(b,s).addScaledVector(width,k),radius:.019});}
