@@ -811,6 +811,20 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   routes stay sequential). scenario-geometry now allows a crossfire route its own number of simultaneous threats.
   The release checks now expect 11 routes (22 recorded route replays, all passing with one hit each).
 
+## C43 — A jump-scout route for bay E
+- Checked: a sight grid of bay E (0.5 m cells, standing eye 1.64 m and a jump's top at 2.8 m, the VALORANT jump of
+  1.16 m) against its operator; the route validator; live play (Xvfb, headed Chromium, English) standing and
+  mid-jump at the end of the lane.
+- Found: the bay's 1.95 m box shades a lane 2-3 m wide from the pier's end back to the door. Standing anywhere in it
+  the player is hidden; at a jump's top the operator shows over the box. C42 left bay E out because a route around the
+  pier repeated the sniper-jamb route; this lane is the approach that bay was built for, and no route used it.
+- Added: "Jump scout behind the box" (bay E): through the door, down the lane behind the box, then out past its side.
+  The validator sees the operator only on that last swing (sample 250 of 259). Live: standing at the lane's end the
+  view is the box; 230 ms into a jump (1.02 m up) the operator is in view and the HUD logs a 0.29 s peek, with no
+  hit taken. English title and objective are in the catalogue; the release checks expect 12 routes (24 replays).
+- Test: research-bay-routes-1306 (the lane hides a standing player all the way, the jump's top shows the operator,
+  the swing out comes in the last tenth of the route).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -822,5 +836,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
 - A mixed warm-up run does not draw the feint (C25), so the released mixed setting keeps its checksums.
-- Research-lab bays A, C and E have no route; their layouts repeat bay B with a different pier, so a route would
-  need its own approach (for example a jump over bay E's 1.95 m box) to add anything (C42).
+- Research-lab bays A and C have no route; their layouts repeat bay B with a different pier, so a route would need
+  its own approach to add anything (C42, C43).

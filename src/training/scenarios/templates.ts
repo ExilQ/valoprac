@@ -50,6 +50,11 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
  {...researchRoute('crossfire-bay','H','바닥과 상단의 교차 사선','바닥 수비각과 1.2m 상단 수비각이 같은 구역을 지키므로, 한쪽을 상대하는 동안 다른 쪽 사선에서 벗어나세요.'),
   primaryBots:COMPLEX_LEVEL.angles.filter(a=>PEEK_ZONES.find(z=>z.id==='H')!.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),
   sectorCount:2,verticalMeters:1.2,exposurePolicy:'crossfire'},
+ // 13.13 (C43): bay E's 1.95 m box shades a lane from its operator: standing there the player is hidden, at the top of
+ // a jump (eye 2.8 m) they see it over the box. The route enters the lane through the door, ends behind the box, and only
+ // then swings out past it.
+ {...researchRoute('jump-scout','E','상자 뒤 점프 정찰','상자 뒤 통로에서 점프로 저격수 위치를 먼저 확인하고, 착지한 뒤 상자 옆으로 나가 교전하세요.'),
+  route:(()=>{const e=PEEK_ZONES.find(z=>z.id==='E')!.entry,x=e.x+9.5;return[clone(e),p(x-6,6.5),p(x-6,9.5),p(x-2,11.5),p(x-2,21),p(x-.5,22.4),p(x+2.2,22.4)];})()},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{
