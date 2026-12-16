@@ -1077,8 +1077,49 @@ hand closed at rest).
   - `palm-turn-1306`: under 60 mm2 per palm. All 40 hands fail on the old code;
   - `viewmodel-normals-1306`: the glove limit is now 450 mm2, down from 1,300.
 
-## Open (after M55)
-- Inside-out faces at the finger bases (M55): up to 380 mm2 per firing glove where the finger lofts start.
+## M56 — Finger bases on the firing hand
+- Checked: on all 20 first-person guns, both gloves, at rest:
+  - inside-out faces per loft (sleeve, cuff, palm, knuckle ridge, each finger, thumb) and the rings they sit on;
+  - each firing finger's authored path in grip coordinates (along, angle, distance from the grip axis), the turn at
+    every joint, and each ring's nearest distance to the gun;
+  - side effects: glove vertices in the gun (fpen), outer-segment contact (M43), thumb-to-finger clearance (M45), the
+    two-handed pistol hold, and the bolt hand through its stroke;
+  - close-ups of rifleA (both sides), the Marshal and the Classic, before and after, and live play (Xvfb, headed
+    Chromium) with the default rifle.
+- Found:
+  - the firing palm leaves spheres so the cupping hand's fingers stop on it, and the firing hand's own fingers met
+    them too. Every middle, ring and little finger left its knuckle 25 mm outward onto them (first curl mark 21-28 mm
+    off the grip), then bent 93-110 degrees back down onto the grip;
+  - at that bend the rings folded inside out: 36-67 mm2 per finger, plus the thumb on the Operator (169) and the
+    Marshal (142). The fingers also stood off the grip by the knuckles, as the bulge in the close-ups shows.
+- Fixed (`ViewmodelArms`):
+  - a palm's spheres no longer stop its own fingers;
+  - the thumb's path is found first, and a firing finger stops 28 mm (centre to centre) short of it
+    (`FINGER_THUMB_CLEAR`). Wrapping the grip itself, the middle fingertip had reached the thumb tip and gone up to
+    4.6 mm into it;
+  - the bolt hand's fingers open sooner on the way to the knob (`KNOB_FINGER_EASE` 0.2, was 0.5): flush on the grip,
+    they cut 4-5 mm into it at the start of the stroke;
+  - two-handed pistols (Sheriff, Classic, Shorty, Frenzy, Ghost, Bandit) keep the old path. Their cupping hand covers
+    the finger bases and rests on them: with the new path the Classic's support little finger hung 14 mm off the firing
+    hand, and the firing ring fingertip went 6.5 mm into the support palm.
+- Result (the 14 guns without a cupping hand):
+  - finger-base folds 0 and thumb folds 0; each glove's remaining folds are the trigger pad's hook (37-52 mm2);
+  - firing fingers: the worst ring is 3.5-8.9 mm from the gun (was 22-28 mm) and the mean 1.3-3.2 mm (was 5.6-10.3);
+  - thumbs clear the index and middle finger by 6.2 mm or more;
+  - outer segments within 0-2.3 mm of the gun (contact share 5.6-15 %, was 11-18 %, since they now reach round the
+    grip's far corner);
+  - glove vertices in the gun: at most 1.1 mm, single vertices, as before.
+  - Close-ups: the fingers wrap the grip without the bulge at the knuckles, and the thumb sits clear above the middle
+    fingertip. Live play shows the default rifle as before (the firing hand is behind the gun).
+- Tests:
+  - new `finger-base-1306`: no folds on the middle, ring and little finger or the thumb, and every curl ring within
+    9.5 mm of the gun; fails on the old code for all 14 guns;
+  - `viewmodel-little-finger-grip-1306`: share above 5 % and a new nearest-gap check under 2.5 mm;
+  - `viewmodel-normals-1306`: glove limit down from 450 to 260 mm2 (pistols up to 251).
+
+## Open (after M56)
+- The trigger pad's hook folds on every firing glove (37-95 mm2): the pad turns 67-84 degrees over its last 10 mm.
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

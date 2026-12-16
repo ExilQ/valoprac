@@ -18,7 +18,7 @@ function contact(id:string){
  v.root.traverseVisible(o=>{if(o instanceof T.SkinnedMesh)rigs.push(o);else if(o instanceof T.Mesh)parts.push(o);});
  const rig=rigs.find(r=>r.name.startsWith('dominant'))!;rig.skeleton.update();
  const pos=rig.geometry.attributes.position as T.BufferAttribute,si=rig.geometry.attributes.skinIndex as T.BufferAttribute,sw=rig.geometry.attributes.skinWeight as T.BufferAttribute;
- const shares:number[]=[];
+ const shares:number[]=[],gaps:number[]=[];
  for(const f of [1,2,3]){const joint=4+f*2,verts:T.Vector3[]=[];
   for(let i=0;i<pos.count;i++){let w=0;for(let k=0;k<4;k++)if(si.getComponent(i,k)===joint)w+=sw.getComponent(i,k);
    if(w>=.5){const p=new T.Vector3();rig.getVertexPosition(i,p);verts.push(p.applyMatrix4(rig.matrixWorld));}}
@@ -28,14 +28,17 @@ function contact(id:string){
    for(let i=0;i<n;i+=3){const t=new T.Triangle(...[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(p,ix?ix.getX(i+k):i+k).applyMatrix4(m.matrixWorld)) as [T.Vector3,T.Vector3,T.Vector3]);
     if(box.setFromPoints([t.a,t.b,t.c]).intersectsSphere(sphere))tris.push(t);}}
   const cp=new T.Vector3();
+  let gap=Infinity;for(const p of verts)for(const t of tris){t.closestPointToPoint(p,cp);gap=Math.min(gap,cp.distanceTo(p));}gaps.push(gap);
   shares.push(verts.filter(p=>tris.some(t=>{t.closestPointToPoint(p,cp);return cp.distanceTo(p)<.004;})).length/verts.length);}
  for(const r of rigs)r.skeleton.dispose();
- return shares;
+ return {shares,gaps};
 }
 describe('13.06 audit M43: firing fingers on the grip',()=>{
  for(const id of GUNS)it(`${id}: middle, ring and little finger each rest on the gun`,()=>{
-  const [middle,ring,little]=contact(id);
-  // Measured 10-18 % on every gun after the fix; the little finger under the old short grips had 1 %.
-  expect(middle,`${id} middle`).toBeGreaterThan(.07);expect(ring,`${id} ring`).toBeGreaterThan(.07);expect(little,`${id} little`).toBeGreaterThan(.07);
+  const {shares:[middle,ring,little],gaps}=contact(id);
+  // Measured 10-18 % on every gun after the fix; the little finger under the old short grips had 1 %. M56: the fingers
+  // now wrap the grip itself and their outer segments reach round its far corner (5.6-15 %, nearest 0-2.3 mm).
+  expect(middle,`${id} middle`).toBeGreaterThan(.05);expect(ring,`${id} ring`).toBeGreaterThan(.05);expect(little,`${id} little`).toBeGreaterThan(.05);
+  for(const [f,gap] of gaps.entries())expect(gap,`${id} finger ${f+1} gap`).toBeLessThan(.0025);
  },30000);
 });

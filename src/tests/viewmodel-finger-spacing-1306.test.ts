@@ -10,7 +10,7 @@ import {createWeaponView} from '../engine/rendering/WeaponView';
 // 0.8-1.1 mm (finger radius about 10 mm; the pistols' cupping ring and little fingers part by 0.2 mm), thumbs
 // stay 11 mm or more clear of the index and middle finger, and support fingers press at most 2.6 mm into the
 // firing hand (sheriff). M55: read from the first finger ring; read in blocks of 12 from vertex 0, half rings were
-// mixed (0.6-2.4 mm and 3.1 mm) until the palm's ring count changed.
+// mixed (0.6-2.4 mm and 3.1 mm) until the palm's ring count changed. M56: a firing finger stops short of its thumb.
 const OWN=['rifleA','rifleB','operator','sheriff'];
 const IDS=[...OWN,'classic','shorty','frenzy','ghost','bandit','stinger','spectre','bucky','judge','bulldog','guardian','warden','marshal','outlaw','ares','odin'];
 type Ring={c:T.Vector3;r:number};
