@@ -71,6 +71,8 @@ jobs:
       - name: Deploy to Cloudflare
         run: |
           set -euo pipefail
+          # An empty account id would override the token's own account.
+          [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] || unset CLOUDFLARE_ACCOUNT_ID
           message="production ${GITHUB_SHA::7}"
           for attempt in 1 2 3; do
             pnpm exec wrangler deploy --message "$message" && exit 0
