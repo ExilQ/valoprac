@@ -1403,3 +1403,30 @@ hand closed at rest).
   for example in a future inspect pose (M50).
 - Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
   first-person sight towers and long magazines are not carried over (M62).
+
+## M66 — How close the hip view comes to the crosshair (guard, no defect)
+- Checked: in M65's live frames the Sheriff's revolver stood tall in the middle of the view. Every gun at the hip, with
+  its gloves, projected through the viewmodel camera at 4:3, 16:9 and 21:9, at rest and early in a shot's kick: the
+  on-screen top edge, the share of the screen covered and the nearest visible vertex to the crosshair (on a 720 px tall
+  screen); live play (Xvfb, headed Chromium) at 4:3 with the Sheriff and the Shorty.
+- Found: no gun comes near the crosshair. The nearest visible part is 57-138 px from it at 4:3 and 77-184 px at 16:9
+  and 21:9 (the vertical field is fixed from 16:9 up); an early kick brings it at most 15 px closer (Sheriff 52 px at
+  4:3). A head at 20 m is about 15 px tall. The pistols cover 3.6-4.9 % of a 16:9 screen and the rifles 13 %; the
+  Sheriff's tall look is its rear end seen in perspective, with its top edge level with the crosshair 70 px to the right.
+- Fixed: nothing.
+- Test: `hip-crosshair-clearance-1306` (all 20 guns, rest and shot: over 45 px at 4:3 and 60 px at 16:9). Moving the
+  Sheriff's hip 50 mm toward the centre fails it (22 px).
+
+## Open (after M66)
+- Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
+- The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
+  pose or a closer camera would need finger roots that start inside the palm.
+- Hidden support contacts under 3.1 mm (M26, M38): finger bases on the vents (the Spectre palm is 2.2 mm after M55).
+- Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
+- Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
+- Third person: the fists are solid, so a close look shows no fingers round the grip or the magazine well. Hit
+  queries cast against the same triangles, so fingers there need a new body version (M49 note).
+- Coplanar end caps on muzzle-facing faces (Odin 2,781 mm2, Judge, Spectre, Ares, Ghost) only show from the front,
+  for example in a future inspect pose (M50).
+- Third person: defender guns are lower than first person (rifle 243 vs 397 mm, Sheriff 170 vs 260 mm); the
+  first-person sight towers and long magazines are not carried over (M62).
