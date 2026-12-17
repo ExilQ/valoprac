@@ -17692,6 +17692,61 @@
       "en": "Skipped frames"
     },
     {
+      "id": "msg_dd0c5cb040fb",
+      "source": "쉬움",
+      "en": "Easy"
+    },
+    {
+      "id": "msg_fac94f696643",
+      "source": "어려움",
+      "en": "Hard"
+    },
+    {
+      "id": "msg_92cdef3c5bc0",
+      "source": "중지",
+      "en": "Stop"
+    },
+    {
+      "id": "msg_f2d9be16cbee",
+      "source": "좌우 이동",
+      "en": "Strafe"
+    },
+    {
+      "id": "msg_4634e78f2c1d",
+      "source": "켬",
+      "en": "On"
+    },
+    {
+      "id": "msg_ac7c0be84f5e",
+      "source": "끔",
+      "en": "Off"
+    },
+    {
+      "id": "msg_5ce662bae561",
+      "source": "무한 탄창",
+      "en": "Infinite magazine"
+    },
+    {
+      "id": "msg_7539b85b48f8",
+      "source": "다시 놓기",
+      "en": "Reset"
+    },
+    {
+      "id": "msg_727333ab0740",
+      "source": "완료",
+      "en": "done"
+    },
+    {
+      "id": "msg_223ed54b42f6",
+      "source": "플릭 30",
+      "en": "Flick 30"
+    },
+    {
+      "id": "msg_18a19b25ae80",
+      "source": "버튼을 쏘면 바뀝니다",
+      "en": "Shoot a button to change it"
+    },
+    {
       "id": "msg_ab2b3dc83594",
       "source": "훈련마다 새 시드 사용",
       "en": "New seed every session"

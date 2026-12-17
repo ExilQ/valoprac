@@ -72,6 +72,7 @@ import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCa
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
 import {cameraVerticalFov} from './projection';
 import {subscribeLocale,translateText} from '../../i18n/locale';
+import {RangeConsoleView} from './RangeConsoleView';
 const nextFrame=()=>new Promise<void>(resolve=>{if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>resolve());else setTimeout(resolve,16);});
 interface Impact {mesh:THREE.Mesh;shot:ShotEvent|null}
 export interface ShaderPreparationReport {revision:number;milliseconds:number;programs:number;method:'parallel'|'synchronous';disposed:boolean;}
@@ -100,6 +101,8 @@ function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
 const FILL_FOLD=.35;
 export class RangeRenderer {
   private localizedSigns:(()=>void)[]=[];
+  /** 13.14: painted face of the free range's settings console. */
+  private consoleView:RangeConsoleView|null=null;
   private unsubscribeLocale:(()=>void)|undefined;
   recordFrames=true;
   /** Viewer-only camera. It never writes back into the authoritative movement,
@@ -224,6 +227,7 @@ export class RangeRenderer {
     const fill=this.fillLight=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.startFormStudyLoad();this.buildImpacts();this.buildShells();
+    if(simulation.rangeConsole){this.consoleView=new RangeConsoleView();this.scene.add(this.consoleView.mesh);}
     // Targets, bots, decals and shells stay out of the High/Ultra reflection capture
     // (static architecture merged later by batchStaticArchitecture stays in).
     this.captureDynamic=this.scene.children.filter(child=>!beforeDynamic.has(child));
@@ -240,7 +244,7 @@ export class RangeRenderer {
     // initialization succeeds so failed attempts do not retain the renderer.
     this.unsubscribeLocale=subscribeLocale(()=>{
       this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));
-      for(const paint of this.localizedSigns)paint();this.needsDraw=true;
+      for(const paint of this.localizedSigns)paint();this.consoleView?.invalidate();this.needsDraw=true;
     });
   }
   get canvas(){return this.renderer.domElement;}
@@ -1264,6 +1268,7 @@ export class RangeRenderer {
     const profiler=this.profiler,prepareStart=profiler?.now()??0;
     if(this.entryMarker)this.entryMarker.visible=!this.simulation.targets[0].enabled;
     this.renderer.info.reset();const s=this.simulation,m=s.movement;
+    if(this.consoleView&&s.rangeConsole)this.consoleView.update(s.rangeConsole.snapshot(s.settings,s.time));
     if(preview){if(s.practiceMap==='complex'){
       const zone=zoneForScenario(this.settings.peekScenario)??PEEK_ZONES[0],sign=Math.sign(zone.center.z);
       // Preview the selected real bay, including rear-facing zones. The old
@@ -1462,7 +1467,7 @@ export class RangeRenderer {
     this.simpleMaterials.dispose();this.simpleViewmodel.dispose();
     this.mounted=false;
     this.unsubscribeLocale?.();
-    this.localizedSigns.length=0;
+    this.localizedSigns.length=0;this.consoleView?.dispose();this.consoleView=null;
     this.observer.disconnect();
     this.disposeComposer();
     this.tracerField.dispose();
