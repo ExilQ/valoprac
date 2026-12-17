@@ -148,7 +148,9 @@ describe('quick match lobby',()=>{
  });
  it('shows the background search in the pause menu and the training HUD in English without missing text',async()=>{
   await setLocale('en');clearMissingTranslations();const made=fake();
-  const render=()=>renderToStaticMarkup(h('div',null,h(QuickMatchPanel),h(QuickMatchBadge,{cancel:true})));
+  // Server rendering reads the store's initial state, so copy the live one in first, as lobby() does.
+  const render=()=>{Object.assign(useVersus.getInitialState(),useVersus.getState());
+   return renderToStaticMarkup(h('div',null,h(QuickMatchPanel),h(QuickMatchBadge,{cancel:true})));};
   const html=[render()];
   useVersus.getState().findMatch();html.push(render());
   useVersus.getState().link!.receive('{"t":"queued"}');html.push(render());
@@ -163,7 +165,7 @@ describe('quick match lobby',()=>{
   expect(html[2]).toContain('Searching for a match');expect(html[2]).toContain('Cancel search');
   expect(html[3]).toContain('Opponent found');expect(html[3]).toContain('until you enter the arena');expect(html[3]).not.toContain('Cancel search');
   expect(html[4]).toContain('in a 1:1 room');expect(html[4]).not.toContain('Searching for a match');
-  expect(html[5]).toContain("isn't available");
+  expect(html[5]).toContain('during a 1:1 match');expect(html[5]).toContain('role="alert"');
   expect(html[6]).toContain('during a 1:1 match');expect(html[6]).not.toContain('Searching for a match');
  });
 });
