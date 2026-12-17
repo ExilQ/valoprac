@@ -17470,6 +17470,21 @@
       "id": "msg_c1e9507fab63",
       "source": "14m 안팎에서 1.2m 단상 위의 봇과 맞붙는 결투장입니다. 조준을 단상 높이에 맞추고, 위에서는 낮은 상자 뒤에 앉아도 보인다는 점을 익힙니다.",
       "en": "A duel hall where the bot holds a 1.2 m deck about 14 m away. Practise aiming up at the deck's height, and learn that a low crate no longer hides a crouched player from above."
+    },
+    {
+      "id": "msg_7939749a98d5",
+      "source": "저격수 등 뒤 칼 처치",
+      "en": "Knife behind the sniper"
+    },
+    {
+      "id": "msg_7522b08bac2f",
+      "source": "뒷문으로 걸어 들어가 오퍼레이터 저격수의 등 바로 뒤에 붙어 칼로 찌르세요(보조 사격). 등 뒤에서 찌르면 한 번에 쓰러지고, 베기는 두 번 맞혀야 합니다. 옆으로 돌아 들어가면 저격수 눈에 띄어 먼저 맞을 수 있고, 뛰면 발소리를 듣고 돌아섭니다.",
+      "en": "Walk in through the rear door, close in right behind the Operator sniper and stab (secondary fire). A stab in the back drops him at once; slashes take two hits. Circling round to his side puts you in his sight and he may fire first, and running lets him hear you and turn."
+    },
+    {
+      "id": "msg_2f33fefd52f9",
+      "source": "전술 피킹 연구실 B 구역 뒷문",
+      "en": "Tactical peeking lab, bay B rear door"
     }
   ]
 }

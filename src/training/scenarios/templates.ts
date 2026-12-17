@@ -7,7 +7,7 @@ const p=(x:number,z:number,y=0):Vec3=>({x,y,z});
 const clone=<T,>(v:T):T=>structuredClone(v);
 function bot(id:string,position:Vec3,weapon:ScenarioBot['weapon'],alternatives?:Vec3[]):ScenarioBot{return{id,position:clone(position),weapon,movement:'hold',alternatives:clone(alternatives??[])};}
 const g=PEEK_ZONES.find(z=>z.id==='G')!;
-const h=PEEK_ZONES.find(z=>z.id==='H')!;
+const h=PEEK_ZONES.find(z=>z.id==='H')!,b=PEEK_ZONES.find(z=>z.id==='B')!;
 function researchRoute(id: ScenarioRouteId, bay: string, title: string, objective: string): ScenarioRoute {
  const zone=PEEK_ZONES.find(item=>item.id===bay)!;
  const defender=COMPLEX_LEVEL.angles.find(angle=>angle.id===zone.angles[0])!;
@@ -85,6 +85,11 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
   description:'전술 피킹 연구실 H 구역 뒷문',
   primaryBots:COMPLEX_LEVEL.angles.filter(a=>h.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),sectorCount:2,verticalMeters:1.2,exposurePolicy:'crossfire',
   spawn:p(h.exit.x-5,42.5),yaw:0,watch:clone(h.entry),route:[p(h.exit.x-5,42.5),p(h.exit.x,42,.17),p(h.exit.x,36,1.2),p(h.exit.x-1,33,1.2)]},
+  // 13.13 (C55): bay B's Operator holds the front door 4 m inside the rear door. A stab in the back deals 75 x 2 = 150
+  // and ends him; a slash deals 100 in the back, so it takes two. From his side he sees the player and can fire first.
+  {...researchRoute('knife-rear','B','저격수 등 뒤 칼 처치','뒷문으로 걸어 들어가 오퍼레이터 저격수의 등 바로 뒤에 붙어 칼로 찌르세요(보조 사격). 등 뒤에서 찌르면 한 번에 쓰러지고, 베기는 두 번 맞혀야 합니다. 옆으로 돌아 들어가면 저격수 눈에 띄어 먼저 맞을 수 있고, 뛰면 발소리를 듣고 돌아섭니다.'),
+  description:'전술 피킹 연구실 B 구역 뒷문',recommended:'knife',difficulty:'보통',
+  spawn:p(b.exit.x-5,-42.5),yaw:Math.PI,watch:clone(b.entry),route:[p(b.exit.x-5,-42.5),p(b.exit.x,-42),p(b.exit.x,-37),p(b.exit.x-2.6,-35.3)]},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{

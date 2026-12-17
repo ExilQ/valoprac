@@ -1040,6 +1040,34 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   the crate seen over from the deck; rounds, gaps and contact distances with the bot kept on the deck; replay; the
   setup). It fails on the old code because the arena does not exist.
 
+## C55 — Knife behind the sniper in bay B
+- Checked:
+  - bay B's rear door (the Open item on second routes for B-F): its Operator holds the front door 4 m inside the rear
+    door, with his back to it;
+  - the knife against him from behind, in a unit run (3 seeds, normal and advanced): one stab, slashes, a run in,
+    and a stab from 1.3 m to his side;
+  - live (Xvfb, headed Chromium, English interface): the route row in the training tool, then a walk in with a stab,
+    a walk in with slashes, and a run in.
+- Found:
+  - no route trained the knife, and a scenario could not start with it: the validator accepted only the four guns
+    for the player;
+  - from behind, a stab deals 75 x 2 = 150 and ends him, and a slash deals 100, so it takes two;
+  - a knife hit tells the struck bot nothing: after a 100 slash in the back he kept holding the front door, and a
+    second slash 1.1 s later still found his back.
+- Added: the route "Knife behind the sniper" (bay B rear door). It starts with the knife, walks in through the rear
+  door to 1.3 m behind the Operator, and asks for a stab. The objective says what the run showed: a stab in the back
+  drops him, slashes take two, his side puts the player in his sight, and a run is heard. The scenario validator
+  and editor now offer the knife for the player; bots still carry guns.
+- Result:
+  - unit run, every seed and both levels: one stab of 150, at full health and with no shot from him;
+  - two slashes of 100 also win;
+  - a run is heard at the door and he fires first every time;
+  - from his side the stab deals 75, he fires each time, and in one seed of three he kills the player first.
+  - Live: walking in, one stab of 150 cleared him at full health; two slashes of 100 cleared him at full health; a
+    run in died at the rear door to his first shot.
+- Test: knife-rear-route-1306 (the route, the knife for the player only, the stab, the slashes, the run and the side;
+  it fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -1051,5 +1079,8 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A, G and H use their rear doors (C49, C51,
-  C53); the rear doors of B-F could carry second routes (F's rear ramp reaches its sniper's platform).
+- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A, B, G and H use their rear doors (C49,
+  C55, C51, C53); the rear doors of C-F could carry second routes (F's rear ramp reaches its sniper's platform).
+- A knife hit tells the struck bot nothing (C55): a bot slashed for 100 in the back keeps its hold, so two slashes win
+  as surely as a stab. Making it turn changes how replays play out, so it needs a new field-agent version; best after
+  production is merged so the version names do not clash.

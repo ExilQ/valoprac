@@ -126,7 +126,7 @@ export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
          onChange={e=>update(d=>{d.rules.difficulty=e.target.value as typeof d.rules.difficulty;})}>{[['beginner','입문'],['normal','보통'],['advanced','고급'],['expert',
            '전문가']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
  <h3>시작 위치와 무기</h3><div className="scenario-editor-fields"><label>내 무기<select aria-label="시나리오 내 무기" value={definition.player.weapon}
-   onChange={e=>update(d=>{d.player.weapon=e.target.value as typeof d.player.weapon;})}>{WEAPON_ORDER.map(id=><option key={id}
+   onChange={e=>update(d=>{d.player.weapon=e.target.value as typeof d.player.weapon;})}>{[...WEAPON_ORDER,'knife' as const].map(id=><option key={id}
      value={id}>{ALL_WEAPONS[id].name}</option>)}</select></label><button type="button" className="secondary-button" aria-pressed={selected==='player'}
        onClick={()=>setSelected('player')}>시작 위치 선택</button></div><div className="scenario-coordinate-row">{(['x','y',
          'z']as const).map(axis=><label key={axis}>시작 {labels[axis]}<input aria-label={`시작 ${labels[axis]}`} type="number" step=".1" value={coordinateValue(definition.player.position[axis])}
