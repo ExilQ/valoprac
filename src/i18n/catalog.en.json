@@ -17760,6 +17760,46 @@
       "id": "msg_7c3b1ace09af",
       "source": "피해량 모드는 발로란트처럼 헤드샷도 피해량만 줍니다(밴달은 헤드샷 1발, 클래식은 거리에 따라 2~3발). 엄폐물 피킹은 지정 위치의 표적 1개를 사용합니다.",
       "en": "Damage mode works like VALORANT: a headshot only deals its damage (one Vandal headshot, two or three with the Classic depending on range). Cover peeking uses one target at a set position."
+    },
+    {
+      "id": "msg_7b2330342b76",
+      "source": "뒤 결투장으로 이동합니다.",
+      "en": "until you enter the arena."
+    },
+    {
+      "id": "msg_27fc267c2f3a",
+      "source": "자동찾기 서버에 연결하는 중…",
+      "en": "Connecting to the quick match server…"
+    },
+    {
+      "id": "msg_efe7c86cfa82",
+      "source": "자동찾기 중",
+      "en": "Searching for a match"
+    },
+    {
+      "id": "msg_b9b9f7a2b901",
+      "source": "1:1 자동찾기",
+      "en": "1:1 quick match"
+    },
+    {
+      "id": "msg_1afed8f0f369",
+      "source": "1:1 대결 중에는 자동찾기를 할 수 없습니다.",
+      "en": "Quick match isn't available during a 1:1 match."
+    },
+    {
+      "id": "msg_ed9890d4742f",
+      "source": "1:1 방에 있는 동안에는 자동찾기를 할 수 없습니다. 방에서 나가면 찾을 수 있습니다.",
+      "en": "Quick match isn't available while you're in a 1:1 room. Leave the room to search."
+    },
+    {
+      "id": "msg_c53fe5f5244e",
+      "source": "훈련을 계속하면서 다른 사람을 찾습니다. 상대를 찾으면 바로 결투장으로 이동합니다.",
+      "en": "Keep training while it looks for someone. Once an opponent is found, you go straight to the arena."
+    },
+    {
+      "id": "msg_9c77d8e9c124",
+      "source": "찾는 동안 다른 훈련을 해도 됩니다. 상대를 찾으면 바로 결투장으로 이동합니다.",
+      "en": "You can do other training while it searches. Once an opponent is found, you go straight to the arena."
     }
   ]
 }

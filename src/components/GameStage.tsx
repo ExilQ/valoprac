@@ -24,6 +24,7 @@ import { SettingsPanel } from '../ui/SettingsPanel';
 import { Crosshair } from './Crosshair';
 import {BuyMenu} from '../ui/BuyMenu';
 import {PauseMenu} from '../ui/PauseMenu';
+import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
 import '../ui/trainingBrief.css';
 import {freshSeed} from '../engine/freshSeed';
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
@@ -90,6 +91,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       <PatchNotes/><ExerciseHUD report={telemetry.exercise}/>
       <DamageOverlay runtime={runtime.current} health={telemetry.health}/>
       <GameHUD runtime={runtime.current} settings={settings} telemetry={telemetry} mode={mode} weapon={weapon}/>
+      <QuickMatchBadge/>
       {weapon==='operator'&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} state={telemetry.operatorState} zoomBinding={settings.operatorZoomBinding}/>}
       {weapon!=='operator'&&weapon!=='knife'&&ALL_WEAPONS[weapon].alt?.scope&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} fixed={{name:ALL_WEAPONS[weapon].name,
         zoom:ALL_WEAPONS[weapon].adsZoom}}/>}
@@ -114,7 +116,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
         onResume={()=>resume()} onResumeLocked={()=>resume(true)} onShop={()=>setShop(true)} onRestart={()=>{setReview(null);if(runtime.current?.restartSession())useApp.setState({result:null,
           locked:false,paused:true});}}
         onFinish={()=>runtime.current?.finish()} onExit={menu} onInspect={()=>setInspectHud(true)} onDiagnostics={saveDiagnostics}
-        overview={<div className="pause-view-panel"><GraphicsNotice/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
+        overview={<div className="pause-view-panel"><GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
           <MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>
