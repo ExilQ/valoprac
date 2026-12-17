@@ -1,4 +1,14 @@
 {
+  "13.16": {
+    "title": "Growth outlook on the AI coach card",
+    "description": "The AI coach card now shows whether each skill is still growing, has stalled or is slipping.",
+    "changes": [
+      "A new 'Growth' section on the AI coach card shows up to two skills, stalled ones first.",
+      "When a skill has stayed at the same level for many sessions, the coach says so and suggests switching to a different drill instead of repeating the same practice.",
+      "A rising skill shows about how many more sessions it needs to reach the next goal; a slipping one is called out early.",
+      "The outlook is worked out only in your browser from your saved sessions and sends nothing to a server. It is shown in the Korean interface."
+    ]
+  },
   "13.15": {
     "title": "1:1 quick match while you train",
     "description": "1:1 quick match finds an opponent without a room code, and you can keep training while it searches.",

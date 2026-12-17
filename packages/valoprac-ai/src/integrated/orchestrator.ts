@@ -9,6 +9,7 @@ import { suggestNext, type Suggestion } from '../assist/suggest.ts';
 import { TipMonitor, type Tip, type TipOptions, type TipState } from '../assist/tips.ts';
 import { detectFatigue, renderFatigue } from '../coach/fatigue.ts';
 import { renderWeekly, weeklySummary, type WeeklySummary } from '../coach/weekly.ts';
+import { skillOutlooks, type SkillOutlook } from '../coach/outlook.ts';
 import { cleanDuelDetail, renderDuelReview, reviewDuels, type DuelDetail, type DuelRecord, type DuelReview } from '../coach/duels.ts';
 import { BotBrain } from '../bot/brain.ts';
 import { PlayerHabits, type HabitSnapshot } from '../bot/habits.ts';
@@ -289,6 +290,11 @@ export class ValopracAI {
   /** The last 7 days against the player's own previous weeks. */
   weekly(): WeeklySummary {
     return weeklySummary(this.sessions, this.now(), { achievements: this.milestones.log, duels: this.duels, utcOffsetMinutes: this.utcOffset });
+  }
+
+  /** Where each skill is heading: sessions to the goal at the current pace, plateaus with a drill to switch to. */
+  outlook(): SkillOutlook[] {
+    return skillOutlooks(this.sessions);
   }
 
   /** Recurring causes of recent losses against bots; null until there are enough detailed losses. */
