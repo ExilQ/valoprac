@@ -13,6 +13,14 @@ export class Vec3 implements Vec3Like {
  clone(){return new Vec3(this.x,this.y,this.z);}
  add(v:Vec3Like){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this;}
  sub(v:Vec3Like){this.x-=v.x;this.y-=v.y;this.z-=v.z;return this;}
+ addVectors(a:Vec3Like,b:Vec3Like){this.x=a.x+b.x;this.y=a.y+b.y;this.z=a.z+b.z;return this;}
+ subVectors(a:Vec3Like,b:Vec3Like){this.x=a.x-b.x;this.y=a.y-b.y;this.z=a.z-b.z;return this;}
+ min(v:Vec3Like){this.x=Math.min(this.x,v.x);this.y=Math.min(this.y,v.y);this.z=Math.min(this.z,v.z);return this;}
+ max(v:Vec3Like){this.x=Math.max(this.x,v.x);this.y=Math.max(this.y,v.y);this.z=Math.max(this.z,v.z);return this;}
+ cross(v:Vec3Like){return this.crossVectors(this,v);}
+ /** Reads every component first, so `a` or `b` may be this vector. */
+ crossVectors(a:Vec3Like,b:Vec3Like){const ax=a.x,ay=a.y,az=a.z,bx=b.x,by=b.y,bz=b.z;
+  this.x=ay*bz-az*by;this.y=az*bx-ax*bz;this.z=ax*by-ay*bx;return this;}
  addScaledVector(v:Vec3Like,s:number){this.x+=v.x*s;this.y+=v.y*s;this.z+=v.z*s;return this;}
  multiplyScalar(s:number){this.x*=s;this.y*=s;this.z*=s;return this;}
  divideScalar(s:number){return this.multiplyScalar(1/s);}

@@ -1,4 +1,5 @@
 import {Vec3,type Vec3Like} from './vec3';
+const edge1=new Vec3(),edge2=new Vec3(),normal=new Vec3(),diff=new Vec3();
 import type {Box3} from './box3';
 /**
  * Ray with origin and direction. `intersectBox` is the three.js r180 slab test
@@ -27,5 +28,23 @@ export class Ray {
   if(tzmax<tmax||tmax!==tmax)tmax=tzmax;
   if(tmax<0)return null;
   return this.at(tmin>=0?tmin:tmax,target);
+ }
+ /** three.js r180 Moller-Trumbore test, expression for expression. With
+  * backfaceCulling a triangle is hit only from its front (counter-clockwise) side. */
+ intersectTriangle(a:Vec3Like,b:Vec3Like,c:Vec3Like,backfaceCulling:boolean,target:Vec3):Vec3|null{
+  edge1.subVectors(b,a);edge2.subVectors(c,a);normal.crossVectors(edge1,edge2);
+  let DdN=this.direction.dot(normal),sign:number;
+  if(DdN>0){if(backfaceCulling)return null;sign=1;}
+  else if(DdN<0){sign=-1;DdN=-DdN;}
+  else return null;
+  diff.subVectors(this.origin,a);
+  const DdQxE2=sign*this.direction.dot(edge2.crossVectors(diff,edge2));
+  if(DdQxE2<0)return null;
+  const DdE1xQ=sign*this.direction.dot(edge1.cross(diff));
+  if(DdE1xQ<0)return null;
+  if(DdQxE2+DdE1xQ>DdN)return null;
+  const QdN=-sign*diff.dot(normal);
+  if(QdN<0)return null;
+  return this.at(QdN/DdN,target);
  }
 }
