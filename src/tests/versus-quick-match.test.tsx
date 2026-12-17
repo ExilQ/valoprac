@@ -7,7 +7,8 @@ import {VERSUS_RELAY_URL,VersusLink,versusQueueURL} from '../versus/link';
 import {activeVersusLink} from '../versus/active';
 import {VersusOpponent} from '../versus/opponent';
 import {parseRelayMessage,VERSUS_MAPS,VERSUS_PROTOCOL} from '../versus/protocol';
-import {AUTO_START_MS,setVersusLinkFactory,useVersus} from '../versus/store';
+import {AUTO_START_MS,ONLINE_BUSY_ERROR,REQUEUE_DELAY_MS,SEARCH_LIMIT_MS,onlineBusy,setVersusLinkFactory,useVersus} from '../versus/store';
+import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
 import {VersusLobby} from '../ui/VersusLobby';
 import {DuelHud} from '../ui/DuelReport';
 
@@ -82,7 +83,8 @@ describe('quick match lobby',()=>{
   useVersus.setState({searchSince:Date.now()-45000});html.push(lobby());
   link.receive('{"t":"hello","role":"guest","peer":true,"open":true}');html.push(lobby());
   link.receive('{"t":"peer","present":false}');html.push(lobby());
-  useVersus.getState().findMatch();useVersus.getState().link!.receive('{"t":"timeout"}');html.push(lobby());
+  // The relay's queue timeout only ends the search once it has run for the whole limit.
+  useVersus.getState().findMatch();useVersus.setState({searchSince:Date.now()-SEARCH_LIMIT_MS});useVersus.getState().link!.receive('{"t":"timeout"}');html.push(lobby());
   expect(missingTranslations()).toEqual([]);
   expect(html[0]).toContain('Quick match');expect(html[0]).toContain('Create room');
   expect(html[2]).toContain('Looking for an opponent');expect(html[2]).toContain('Cancel search');
@@ -112,6 +114,56 @@ describe('quick match lobby',()=>{
   host.receive('{"t":"hello","role":"host","peer":true,"open":true}');host.receive('{"t":"peer","present":false}');
   vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[0].socket.sent).toEqual([]);expect(useVersus.getState().notice).toContain('상대가 나갔습니다');
   useVersus.getState().findMatch();useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');
-  vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[1].socket.sent).toEqual([]);expect(useVersus.getState().startsAt).toBeNull();
+  // The guest sees the same countdown but never sends the start itself.
+  expect(useVersus.getState().startsAt).not.toBeNull();vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[1].socket.sent).toEqual([]);
+ });
+
+ it('keeps searching across the relay timeout, with the same clock, until the limit',()=>{
+  vi.useFakeTimers();const made=fake();
+  useVersus.getState().findMatch();const since=Date.now()-60_000;useVersus.setState({searchSince:since});
+  useVersus.getState().link!.receive('{"t":"queued"}');useVersus.getState().link!.receive('{"t":"timeout"}');made[0].socket.onclose?.();
+  expect(useVersus.getState().status).toBe('searching');expect(useVersus.getState().notice).toBe('');expect(made).toHaveLength(1);
+  vi.advanceTimersByTime(REQUEUE_DELAY_MS);
+  expect(made).toHaveLength(2);expect(made[1].code).toBeNull();expect(made[0].socket.readyState).toBe(3);
+  expect(useVersus.getState().searchSince).toBe(since);expect(useVersus.getState().quick).toBe(true);
+  // Cancelling during the pause stops the next ask.
+  useVersus.getState().link!.receive('{"t":"timeout"}');useVersus.getState().leave();vi.advanceTimersByTime(REQUEUE_DELAY_MS*4);expect(made).toHaveLength(2);
+ });
+ it('keeps the search when the player goes to train or leaves a training, and pressing again does not restart it',()=>{
+  const made=fake();useVersus.getState().findMatch();useVersus.getState().link!.receive('{"t":"queued"}');
+  useApp.setState({screen:'training'});useApp.setState({screen:'menu'});useApp.setState({screen:'training'});
+  expect(useVersus.getState().status).toBe('searching');expect(made[0].socket.readyState).toBe(1);
+  useVersus.getState().findMatch();expect(made).toHaveLength(1);
+ });
+ it('refuses a quick match while a 1:1 room is open or a match is on',()=>{
+  const made=fake();useVersus.getState().create();useVersus.getState().link!.receive('{"t":"hello","role":"host","peer":false}');
+  expect(onlineBusy(useVersus.getState())).toBe(true);
+  useVersus.getState().findMatch();expect(made).toHaveLength(1);expect(useVersus.getState().error).toBe(ONLINE_BUSY_ERROR);expect(useVersus.getState().quick).toBe(false);
+  useVersus.getState().leave();expect(onlineBusy(useVersus.getState())).toBe(false);
+  useVersus.getState().findMatch();const quick=useVersus.getState().link!;expect(onlineBusy(useVersus.getState())).toBe(false);
+  quick.receive('{"t":"hello","role":"guest","peer":true,"open":true}');quick.receive('{"t":"go","map":"duel","v":1}');
+  expect(onlineBusy(useVersus.getState())).toBe(true);useVersus.getState().findMatch();expect(made).toHaveLength(2);
+  // Once the opponent has left, the match is over and a new search may start.
+  quick.receive('{"t":"peer","present":false}');expect(onlineBusy(useVersus.getState())).toBe(false);
+ });
+ it('shows the background search in the pause menu and the training HUD in English without missing text',async()=>{
+  await setLocale('en');clearMissingTranslations();const made=fake();
+  const render=()=>renderToStaticMarkup(h('div',null,h(QuickMatchPanel),h(QuickMatchBadge,{cancel:true})));
+  const html=[render()];
+  useVersus.getState().findMatch();html.push(render());
+  useVersus.getState().link!.receive('{"t":"queued"}');html.push(render());
+  useVersus.getState().link!.receive('{"t":"hello","role":"host","peer":true,"open":true}');html.push(render());
+  useVersus.getState().leave();useVersus.getState().create();useVersus.getState().link!.receive('{"t":"hello","role":"host","peer":false}');html.push(render());
+  useVersus.getState().findMatch();html.push(render());
+  useVersus.getState().leave();useVersus.getState().findMatch();
+  useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');useVersus.getState().link!.receive('{"t":"go","map":"duel","v":1}');html.push(render());
+  expect(missingTranslations()).toEqual([]);expect(made).toHaveLength(3);
+  expect(html[0]).toContain('Quick match');expect(html[0]).toContain('Keep training');expect(html[0]).not.toContain('Searching for a match');
+  expect(html[1]).toContain('Connecting to the quick match server');
+  expect(html[2]).toContain('Searching for a match');expect(html[2]).toContain('Cancel search');
+  expect(html[3]).toContain('Opponent found');expect(html[3]).toContain('until you enter the arena');expect(html[3]).not.toContain('Cancel search');
+  expect(html[4]).toContain('in a 1:1 room');expect(html[4]).not.toContain('Searching for a match');
+  expect(html[5]).toContain("isn't available");
+  expect(html[6]).toContain('during a 1:1 match');expect(html[6]).not.toContain('Searching for a match');
  });
 });

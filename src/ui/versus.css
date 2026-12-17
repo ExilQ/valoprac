@@ -12,3 +12,14 @@
 .duel-hud .versus-status{display:block;font-size:.85em;opacity:.85}
 .versus-card .versus-quick-label{font-family:inherit;font-size:1.1em;letter-spacing:0}
 .versus-card .versus-clock{font-variant-numeric:tabular-nums;opacity:.8}
+/* Quick match in the background: a badge on the training HUD and the screens, and a pause menu section. */
+.quick-match-badge{display:flex;align-items:center;gap:8px;width:fit-content;font-size:12px;padding:7px 12px;border-radius:999px;color:#d7efe2;background:#0f1a17d9;
+ border:1px solid #a5e9c540;pointer-events:none}
+.quick-match-badge.found{color:#142c23;background:#abe8c8;border-color:#abe8c8}
+.quick-match-badge .versus-clock{font-variant-numeric:tabular-nums;font-weight:600}
+.quick-match-badge button{pointer-events:auto;min-height:0;padding:3px 10px;font-size:11px}
+.game-stage>.quick-match-badge{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:6}
+.main-shell>.quick-match-badge{margin:15px 49px 0}
+.pause-quick-match{display:grid;gap:8px;justify-items:start}
+.pause-quick-match h3{display:flex;align-items:center;gap:6px;font-size:13px}
+.pause-quick-match .versus-clock{font-variant-numeric:tabular-nums;font-weight:600}
