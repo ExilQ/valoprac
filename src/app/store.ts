@@ -6,6 +6,7 @@ import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '.
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
+import { coachAfterSave } from '../training/coach/coachHook';
 export type Screen='menu'|'training'|'results';
 export interface GraphicsObservation {kind:string;renderer:string;reason:string;recommendLow:boolean;}
 interface AppState {
@@ -50,6 +51,7 @@ export const useApp=create<AppState>((set,get)=>({
     set({screen:'training',mode:'free',weapon:scenario?.player.weapon??weapon??get().weapon,sessionOptions:structuredClone(options),paused:true,locked:false,result:null,notice:''});},
   finish:async(session,keepTraining=false)=>{if(!keepTraining)navigate('/results.html');
     set({screen:keepTraining?'training':'results',result:session,locked:false,paused:true});
+    void coachAfterSave(session,get().history);
     try{await saveSession(session);
     await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
