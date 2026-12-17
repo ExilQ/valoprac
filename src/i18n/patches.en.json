@@ -1,4 +1,16 @@
 {
+  "13.13": {
+    "title": "Bots that go down, a different session every time, and weightier jumps",
+    "description": "Fixes bots that never went down from body shots, bots that moved with the same timing and paths every session, air direction that changed too easily, and missed bunny hops that cost no speed.",
+    "changes": [
+      "Free practice now defaults to damage mode (150 health). Before, only headshots counted, so any number of body shots left the bot standing. Profiles still on headshot-only move to damage once; choosing headshot-only again is kept.",
+      "In damage mode a headshot deals its damage, as in VALORANT: a Vandal headshot takes a bot down in one, a Classic in two or three depending on range.",
+      "Every start and restart draws a new seed, so bot timings and paths differ each session. Turn off 'New seed every training' in settings to keep a fixed seed. Challenge links and exercises keep their set seed.",
+      "Air control follows Unreal's stock falling movement. A strafe key bends a jump by about 34 degrees (nearly 90 before), and letting go keeps the speed.",
+      "Landing without a timely hop slows you to about three quarters of your speed, which recovers over 0.3 s. A hop chained on landing is not slowed.",
+      "Earlier runs, personal bests and replays keep their original behaviour."
+    ]
+  },
   "13.12": {
     "title": "Normal-sized 1v1 opponents and smoother gun switches",
     "description": "Fixes a 1v1 opponent that looked hugely stretched away from the map centre, a frozen picture after the first switch to a gun, and the stall on the first switch to the sidearm.",

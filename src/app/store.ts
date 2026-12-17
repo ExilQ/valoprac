@@ -18,6 +18,8 @@ interface AppState {
   secondaryWeapon:GunId;
   settings:Settings;
   sessionOptions:SimulationOptions;
+  /** 13.13: a challenge replays its sender's seed, so the next training keeps settings.seed. */
+  seedPinned:boolean;
   locked:boolean;
   paused:boolean;
   history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
@@ -32,7 +34,7 @@ interface AppState {
 export const useApp=create<AppState>((set,get)=>({
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
     persistSettings(settings);set({settings});},
-  screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},locked:false,paused:true,history:[],result:null,
+  screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,history:[],result:null,
     notice:'',activeTab:'training',
   updateSettings:patch=>{const settings=sanitizeSettings({...get().settings,...patch});Object.assign(settings,automaticGraphicsPatch(settings,get().graphics?.recommendLow??false,
     get().graphics?.kind));const saved=persistSettings(settings);set({settings,...(!saved?{notice:'설정을 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.'}:{})});},
@@ -50,6 +52,6 @@ export const useApp=create<AppState>((set,get)=>({
     set({screen:keepTraining?'training':'results',result:session,locked:false,paused:true});
     try{await saveSession(session);
     await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
-  menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{}});},
+  menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory()});}catch{set({notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));

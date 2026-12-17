@@ -17680,6 +17680,21 @@
       "id": "msg_66cd75bfe262",
       "source": "건너뛴 프레임",
       "en": "Skipped frames"
+    },
+    {
+      "id": "msg_ab2b3dc83594",
+      "source": "훈련마다 새 시드 사용",
+      "en": "New seed every session"
+    },
+    {
+      "id": "msg_a70f27953266",
+      "source": "켜 두면 훈련마다 봇 움직임과 산포가 달라집니다. 끄면 같은 시드와 동일한 입력이 같은 산포와 배치를 만듭니다. 도전 링크와 연습 과제는 정해진 시드를 씁니다.",
+      "en": "When on, bot movement and spread change every session. When off, the same seed and identical inputs reproduce spread and layouts. Challenge links and drills use their fixed seed."
+    },
+    {
+      "id": "msg_7c3b1ace09af",
+      "source": "피해량 모드는 발로란트처럼 헤드샷도 피해량만 줍니다(밴달은 헤드샷 1발, 클래식은 거리에 따라 2~3발). 엄폐물 피킹은 지정 위치의 표적 1개를 사용합니다.",
+      "en": "Damage mode works like VALORANT: a headshot only deals its damage (one Vandal headshot, two or three with the Classic depending on range). Cover peeking uses one target at a set position."
     }
   ]
 }

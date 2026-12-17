@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "release": "13.0.12",
-  "patchLabel": "13.12",
-  "generatedAt": "2026-12-17T07:36:14.634Z",
+  "release": "13.0.13",
+  "patchLabel": "13.13",
+  "generatedAt": "2026-12-17T08:39:04.509Z",
   "calibration": "dual-movement-1.4.0-provisional",
   "historicalBrowserCaptureRelease": "9.0.0",
   "tests": {
-    "application": 2552,
+    "application": 2555,
     "hosting": 46,
     "passed": true,
     "renderSchedules": [
@@ -26,32 +26,32 @@
         "scenario": "A",
         "airDuration": 0.18,
         "displacement": [
-          -0.6508414064840228,
+          -0.08946576629433102,
           0.8904500000000009,
-          -0.6619173377074907
+          -0.9847136812955068
         ],
         "velocity": [
-          -5.1252409204422165,
+          -0.929019083939379,
           2.9824166666666736,
-          -1.70056035100923
+          -5.31948527036935
         ],
-        "headingRadians": -1.2504254551026586
+        "headingRadians": -0.17290075285143439
       },
       {
         "profile": "valorant",
         "scenario": "B",
         "airDuration": 0.18,
         "displacement": [
-          0.6508414064840228,
+          0.08946576629433102,
           0.8904500000000009,
-          -0.6619173377074907
+          -0.9847136812955068
         ],
         "velocity": [
-          5.1252409204422165,
+          0.929019083939379,
           2.9824166666666736,
-          -1.70056035100923
+          -5.31948527036935
         ],
-        "headingRadians": 1.2504254551026586
+        "headingRadians": 0.17290075285143439
       },
       {
         "profile": "valorant",
@@ -60,17 +60,17 @@
         "yawChangeRadians": 0.65,
         "airDuration": 0.2,
         "position": [
-          -0.7713290281940205,
+          -0.10249270986356702,
           0.9941232638888898,
-          -3.687450878667483
+          -4.1909522744419805
         ],
         "velocity": [
-          -5.3909863463395675,
+          -0.948992862816949,
           2.6415833333333403,
-          0.3118753173632207
+          -5.06586254669916
         ],
-        "headingRadians": -1.628583171281153,
-        "positionDifferenceFromFixedYaw": 0.1393422431181329
+        "headingRadians": -0.18518464001200946,
+        "positionDifferenceFromFixedYaw": 0.017995990902264968
       },
       {
         "profile": "valorant",
@@ -79,32 +79,32 @@
         "yawChangeRadians": -0.65,
         "airDuration": 0.2,
         "position": [
-          0.7713290281940205,
+          0.10249270986356702,
           0.9941232638888898,
-          -3.687450878667483
+          -4.1909522744419805
         ],
         "velocity": [
-          5.3909863463395675,
+          0.948992862816949,
           2.6415833333333403,
-          0.3118753173632207
+          -5.06586254669916
         ],
-        "headingRadians": 1.628583171281153,
-        "positionDifferenceFromFixedYaw": 0.1393422431181329
+        "headingRadians": 0.18518464001200946,
+        "positionDifferenceFromFixedYaw": 0.017995990902264968
       },
       {
         "profile": "valorant",
         "scenario": "D",
-        "beforeLateralVelocity": -4.442442900785017,
-        "afterLateralVelocity": 1.1421955210418266,
+        "beforeLateralVelocity": -0.5947832883137029,
+        "afterLateralVelocity": 0.17321671168629713,
         "position": [
-          -0.4242153397393763,
+          -0.06566414882249348,
           1.1247843750000015,
-          -3.9154186008282603
+          -4.569073174251144
         ],
         "velocity": [
-          1.1421955210418266,
+          0.17321671168629713,
           1.278250000000007,
-          -1.1596229247845165
+          -5.367143825159035
         ]
       },
       {
@@ -251,15 +251,15 @@
         "profile": "valorant",
         "scenario": "G",
         "position": [
-          -3.507427162503137,
+          -0.600892835826631,
           0,
-          -4.745157731085021
+          -7.048524362137109
         ],
-        "landingHeadingRadians": -1.2504254551026586,
+        "landingHeadingRadians": -0.17290075285143439,
         "airTime": 0.675,
-        "landingSpeed": 5.4,
-        "afterLanding": 2.5949592894937643,
-        "stopSeconds": 0.1
+        "landingSpeed": 5.400000000000004,
+        "afterLanding": 2.594959289493765,
+        "stopSeconds": 0.08333333333333333
       },
       {
         "profile": "counterStrike",

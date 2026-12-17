@@ -2,14 +2,14 @@ import {CROUCH_REFERENCE,CS2_REFERENCE,VALORANT_REFERENCE} from '../config/refer
 import {RECOVERY_GROUND_ACCELERATION} from '../config/consistency';
 import {Vec3,type Vec3Like} from '../math/vec3';
 import {PORTABLE_MATH_LIB,type MathLib} from '../math/mathlib';
-import {CS2_PHYSICS,MOVEMENT,MOVEMENT_PHYSICS_VERSION,AIR_STEERING_MOVEMENT_PHYSICS_VERSION,VALORANT_BUNNY_HOP,MATERIALS_MOVEMENT_PHYSICS_VERSION,LEGACY_MOVEMENT_PHYSICS_VERSION,VALORANT_PHYSICS,resolveMovementPhysics,type MovementProfile,type MovementPhysicsProfile,type MovementPhysicsSettings} from '../config/movement';
+import {CS2_PHYSICS,MOVEMENT,MOVEMENT_PHYSICS_VERSION,AIR_STEERING_MOVEMENT_PHYSICS_VERSION,VALORANT_BUNNY_HOP,VALORANT_AIR_RESISTANCE,MATERIALS_MOVEMENT_PHYSICS_VERSION,LEGACY_MOVEMENT_PHYSICS_VERSION,VALORANT_PHYSICS,resolveMovementPhysics,type MovementProfile,type MovementPhysicsProfile,type MovementPhysicsSettings} from '../config/movement';
 import type {MoveInput} from './input';
 import type {Obstacle} from '../world/obstacle';
 import {CollisionController,type HorizontalCollisionOptions} from './CollisionController';
-import {CURRENT_SIMULATION_RULES,usesBunnyHopCalibration,usesTrainingRules,usesAudioRules,usesConsistencyRules,usesRecoveryAcceleration,usesReferenceRules,usesBrakingRules,usesAirControlRules,type SimulationRulesId} from '../rules';
+import {CURRENT_SIMULATION_RULES,usesBunnyHopCalibration,usesTrainingRules,usesAudioRules,usesConsistencyRules,usesRecoveryAcceleration,usesReferenceRules,usesBrakingRules,usesAirControlRules,usesResistedAirRules,type SimulationRulesId} from '../rules';
 import {TRAINING_RULES} from '../config/training';
 import {JumpController} from './JumpController';
-import {type WishMovement,wishMovement,solveGroundMovement,solveAirMovement,steerTacticalAir,steerUnrealAir,limitContactSpeed,landingRetention} from './solvers';
+import {type WishMovement,wishMovement,solveGroundMovement,solveAirMovement,steerTacticalAir,steerUnrealAir,steerResistedAir,resistedLandingRetention,limitContactSpeed,landingRetention} from './solvers';
 
 export interface HopEvent {kind:'jump'|'chain'|'land'|'missed';time:number;speed:number;inputTimingMs:number|null;groundContactSeconds:number;position:Vec3Like;}
 export interface HopSnapshot {jumps:number;
@@ -143,6 +143,17 @@ export class Movement {
   * official deadzone, 27.5% of the held weapon's run speed. */
  get accuracyLimit(){return usesReferenceRules(this.rules)&&this.profile.id==='valorant'?VALORANT_REFERENCE.deadzone*(this.weaponContext?.runSpeed??this.weaponSpeedReference):this.profile.accuracyVelocityThreshold;}
  get accurate(){return this.grounded&&this.speed<=this.accuracyLimit;}
+ /** gameplay-v16 landings (VALORANT profile): a missed hop slows the body. */
+ private get resistedLandings(){return usesResistedAirRules(this.rules)&&this.profile.airModel==='tactical';}
+ /** Share of the top speed allowed now: the landing's retention, recovering linearly over
+  * VALORANT_AIR_RESISTANCE.landing.recoverySeconds from the end of the jump buffer. Derived from the
+  * last landing (no extra state), and 1 once the body has jumped again. */
+ private landingRecovery(time:number){
+  if(!(this.lastLanding>this.lastTakeoff))return 1;
+  const elapsed=time-(this.lastLanding+this.buffer);if(elapsed<-EPS)return 1;
+  const start=resistedLandingRetention(this.landingImpact),recovery=VALORANT_AIR_RESISTANCE.landing.recoverySeconds;
+  return Math.min(1,start+(1-start)*Math.max(0,elapsed)/recovery);
+ }
  private get buffer(){return Math.max(0,Math.min(.14,this.profile.jumpBufferSeconds??.08));}
  private bodyHeight(){return this.crouch>.5?1.35:1.85;}
  /** Profile changes are controlled horizontal resets at the current position.
@@ -237,10 +248,14 @@ export class Movement {
   const requestTime=this.jumps.requestedAt;
   this.launch(requestTime>=time-dt-EPS&&requestTime<=time?requestTime:time);
   if(this.grounded){
-   if(this.landingPenaltyPending&&time-this.lastLanding>=p.landingWindow/2-EPS){const retention=landingRetention(p,this.landingImpact);
+   const resisted=this.resistedLandings;
+   if(this.landingPenaltyPending&&time-this.lastLanding>=(resisted?this.buffer:p.landingWindow/2)-EPS){
+     const retention=resisted?resistedLandingRetention(this.landingImpact):landingRetention(p,this.landingImpact);
      this.velocity.x*=retention;
      this.velocity.z*=retention;
      this.landingPenaltyPending=false;}
+   // gameplay-v16: after a missed hop the top speed climbs back from the landing's retention.
+   if(resisted)wish.speed*=this.landingRecovery(time);
    solveGroundMovement(this.m,this.velocity,wish,p,dt);this.airAcceleration.set(0,0,0);
   }else{
    if(!this.takeoff)this.recordTakeoff(time,'fall');
@@ -248,7 +263,7 @@ export class Movement {
    if(p.airModel==='tactical'&&(this.rules==='air-steering-v4'||usesBunnyHopCalibration(this.rules))){
     const run=this.hopRunningSpeed(takeoff),diagonal=run>0&&!input.walk&&!input.crouch&&!this.weaponContext?.ads
      ?Math.sign(side)*Math.max(0,Math.min(forward,Math.abs(side))):0;
-    const steer=usesAirControlRules(this.rules)?steerUnrealAir:steerTacticalAir;
+    const steer=usesResistedAirRules(this.rules)?steerResistedAir:usesAirControlRules(this.rules)?steerUnrealAir:steerTacticalAir;
     steer(this.m,this.velocity,wish,p,dt,this.airAcceleration,takeoff.speedCap,diagonal,run,usesConsistencyRules(this.rules)?this.capScale(takeoff.weaponRunSpeed):1);
    }else solveAirMovement(this.m,this.velocity,wish,p,dt,this.airAcceleration,takeoff.speedCap);
   }
@@ -280,7 +295,7 @@ export class Movement {
       this.landingSpeed=this.m.hypot2(this.velocity.x,this.velocity.z);
       this.groundContact=0;
       this.landingImpact=impact;
-      this.landingPenaltyPending=p.preset==='cs2';
+      this.landingPenaltyPending=p.preset==='cs2'||this.resistedLandings;
       this.landingSerial++;
       this.lastLandingImpactSpeed=impact;
       this.lastLandingTime=contactTime;

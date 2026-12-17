@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graphicsPreset:'medium',shadowQuality:'medium',textureQuality:'medium',postProcessing:true,ambientOcclusion:false,effectsQuality:'medium',premiumTheme:true,
   firingVolume:0.85,handlingVolume:0.65,feedbackVolume:0.7,
   targetCount:5,targetSize:1,targetSpeed:1,targetDistance:20,spawnInterval:0.6,eliminationRule:'head',infiniteReserve:true,autoReload:true,infiniteMagazine:false,botRespawn:true,botRespawnDelay:3,practiceHud:true,recoilAnalysis:false,analysisWall:false,
-  sensitivity:0.35,degreesPerCount:0.07,dpi:800,fov:103,duration:60,seed:1947,
+  sensitivity:0.35,degreesPerCount:0.07,dpi:800,fov:103,duration:60,seed:1947,randomSeed:true,
   crosshairColor:'#e8fcf3',crosshairThickness:2,crosshairGap:5,crosshairLength:7,
   crosshairAdvanced:defaultCrosshairAdvanced(),
   dynamicCrosshair:true,brakingHud:true,idealCompensation:false,volume:0.35,
@@ -103,6 +103,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const used=new Set(Object.values(s.bindings));
   const desired=typeof o.operatorZoomBinding==='string'&&/^Key[A-Z]$/.test(o.operatorZoomBinding)?o.operatorZoomBinding:'KeyV';
   s.operatorZoomBinding=!used.has(desired)?desired:['KeyV','KeyN','KeyM',...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>`Key${c}`)].find(key=>!used.has(key))!;
+  if(typeof o.randomSeed==='boolean')s.randomSeed=o.randomSeed;
   if(revision<1&&o.stepStationaryDecay===1.4)s.stepStationaryDecay=3.5;
   s.movementTools=sanitizeMovementTools(o.movementTools,[...Object.values(s.bindings),s.operatorZoomBinding]);
   s.targetCount=Math.round(s.targetCount);s.seed=Math.round(s.seed);s.duration=Math.round(s.duration);return s;
@@ -157,6 +158,17 @@ export const GRAPHICS_PRESETS_1222:Record<Quality,Partial<Settings>>={
 };
 const PREVIOUS_GRAPHICS_PRESETS=[LEGACY_GRAPHICS_PRESETS,GRAPHICS_PRESETS_1222] as const;
 const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v3';
+const KILL_RULE_MIGRATION_KEY='valoprac-kill-rule-v16';
+/**
+ * 13.13, load-only like upgradeGraphicsPreset: free practice used to default to
+ * headshot-only, so body shots never removed a bot. New profiles and profiles
+ * still on headshot-only move once to damage mode; a later choice of
+ * headshot-only is kept. DEFAULT_SETTINGS keeps 'head' because replay headers
+ * and recorded fixtures are validated against it.
+ */
+export function upgradeEliminationRule(settings:Settings):Settings{
+  return settings.eliminationRule==='head'?{...settings,eliminationRule:'damage'}:settings;
+}
 /**
  * Application start-up only (store initialisation). loadSettings stays a pure
  * round-trip of the stored profile. New profiles and untouched old preset
@@ -165,11 +177,12 @@ const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v3';
 export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setItem'>):Settings{
   const settings=loadSettings(storage);
   try{
-    const target=storage??localStorage;if(target.getItem(GRAPHICS_MIGRATION_KEY)==='1')return settings;
-    const upgraded=upgradeGraphicsPreset(settings);target.setItem(GRAPHICS_MIGRATION_KEY,'1');
+    const target=storage??localStorage;let upgraded=settings;
+    if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);target.setItem(GRAPHICS_MIGRATION_KEY,'1');}
+    if(target.getItem(KILL_RULE_MIGRATION_KEY)!=='1'){upgraded=upgradeEliminationRule(upgraded);target.setItem(KILL_RULE_MIGRATION_KEY,'1');}
     if(upgraded!==settings&&target.getItem(SETTINGS_KEY)!==null)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
-  }catch{return upgradeGraphicsPreset(settings);}
+  }catch{return upgradeEliminationRule(upgradeGraphicsPreset(settings));}
 }
 /**
  * One-time, load-only upgrade (never inside sanitizeSettings, so replay

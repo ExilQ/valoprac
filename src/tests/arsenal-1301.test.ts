@@ -24,7 +24,7 @@ const arsenal=(weapon:string)=>{const s=new Simulation('free',weapon as never,{.
 
 describe('13.01 arsenal: every VALORANT firearm',()=>{
  it('adds the sixteen missing firearms with the official shop values',()=>{
-  expect(CURRENT_SIMULATION_RULES).toBe('air-control-v15');
+  expect(CURRENT_SIMULATION_RULES).toBe('gameplay-v16');
   expect(ALL_GUNS).toHaveLength(20);expect(ARSENAL_IDS).toHaveLength(16);
   expect(SIDEARMS).toEqual(['sheriff','classic','shorty','frenzy','ghost','bandit']);
   expect(PRIMARY_WEAPONS).toHaveLength(14);
@@ -98,7 +98,7 @@ describe('13.01 arsenal: every VALORANT firearm',()=>{
    if(n===240)s.switchWeapon('classic');if(n===420)s.switchWeapon('bulldog');if(n===600)s.switchWeapon('odin');
    s.step(DT,input({fire:n%50<20,firePresses:n%50===0?1:0,ads:n>=420&&n<600,scopePresses:n>=240&&n<420&&n%60===30?1:0,strafe:n%200<60?1:0}));
   }
-  const record=recorder.finish()!;expect(record.header.simulationRules).toBe('air-control-v15');
+  const record=recorder.finish()!;expect(record.header.simulationRules).toBe('gameplay-v16');
   expect(()=>validateReplay(record)).not.toThrow();
   expect((await new ReplayPlayer(record).verify()).passed).toBe(true);
  });

@@ -5,7 +5,7 @@ import {Movement} from '../engine/movement/Movement';
 import {steerUnrealAir,wishMovement} from '../engine/movement/MovementSolvers';
 import {replayCompatibility,replayRulesFor} from '../engine/replay/integrity';
 import {FIXED_DT as dt} from '../engine/simulation/FixedClock';
-import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,usesAirControlRules,type SimulationRulesId} from '../engine/simulation/rules';
+import {ARSENAL_SIMULATION_RULES,AIR_CONTROL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,usesAirControlRules,type SimulationRulesId} from '../engine/simulation/rules';
 import {emptyInput,type InputState} from '../engine/types';
 
 // air-control-v15: VALORANT air control follows Unreal's falling movement. Before, a
@@ -26,19 +26,21 @@ function flight(rules:SimulationRulesId,air:Partial<InputState>,yaw=0):Flight{
 const heading=(p:{vx:number;vz:number})=>Math.atan2(p.vx,-p.vz)*180/Math.PI;
 
 describe('air-control-v15: VALORANT air control',()=>{
- it('is the current ruleset and older replays keep the earlier air steering',()=>{
-  expect(CURRENT_SIMULATION_RULES).toBe('air-control-v15');
-  expect(usesAirControlRules(CURRENT_SIMULATION_RULES)).toBe(true);
+ it('stays replayable and older replays keep the earlier air steering',()=>{
+  expect(CURRENT_SIMULATION_RULES).toBe('gameplay-v16');expect(AIR_CONTROL_SIMULATION_RULES).toBe('air-control-v15');
+  expect(usesAirControlRules(AIR_CONTROL_SIMULATION_RULES)).toBe(true);expect(usesAirControlRules(CURRENT_SIMULATION_RULES)).toBe(false);
   expect(usesAirControlRules(ARSENAL_SIMULATION_RULES)).toBe(false);
   const old=replayCompatibility(ARSENAL_SIMULATION_RULES);
   expect(old.simulationVersion).toBe('valoprac-replay-simulation-14');
   expect(replayRulesFor(old as never)).toBe(ARSENAL_SIMULATION_RULES);
-  expect(replayCompatibility().simulationVersion).toBe('valoprac-replay-simulation-15');
+  expect(replayCompatibility(AIR_CONTROL_SIMULATION_RULES).simulationVersion).toBe('valoprac-replay-simulation-15');
+  expect(replayRulesFor(replayCompatibility(AIR_CONTROL_SIMULATION_RULES) as never)).toBe(AIR_CONTROL_SIMULATION_RULES);
+  expect(replayCompatibility().simulationVersion).toBe('valoprac-replay-simulation-16');
   expect(replayCompatibility().calibrationFingerprint).not.toBe(old.calibrationFingerprint);
  });
 
  it('an opposite key stops a running jump and carries it back before landing (jump peek)',()=>{
-  const before=flight(ARSENAL_SIMULATION_RULES,{forward:-1}),after=flight(CURRENT_SIMULATION_RULES,{forward:-1});
+  const before=flight(ARSENAL_SIMULATION_RULES,{forward:-1}),after=flight(AIR_CONTROL_SIMULATION_RULES,{forward:-1});
   expect(before.landed&&after.landed).toBe(true);
   const stop=(f:Flight)=>f.path.find(p=>p.vz>=0)?.t??Infinity;
   // Old: half-strength braking cannot even stop 5.4 m/s within the 0.68 s flight.
@@ -52,7 +54,7 @@ describe('air-control-v15: VALORANT air control',()=>{
  });
 
  it('a side key turns the motion without losing speed',()=>{
-  const before=flight(ARSENAL_SIMULATION_RULES,{strafe:1}),after=flight(CURRENT_SIMULATION_RULES,{strafe:1});
+  const before=flight(ARSENAL_SIMULATION_RULES,{strafe:1}),after=flight(AIR_CONTROL_SIMULATION_RULES,{strafe:1});
   const run=VALORANT_PHYSICS.maxSpeed,minSpeed=Math.min(...after.path.map(p=>Math.hypot(p.vx,p.vz)));
   expect(heading(after.path.at(-1)!)).toBeGreaterThan(85);
   expect(minSpeed).toBeGreaterThan(.9*run);
@@ -64,7 +66,7 @@ describe('air-control-v15: VALORANT air control',()=>{
  });
 
  it('keeps momentum unchanged with no key held',()=>{
-  const f=flight(CURRENT_SIMULATION_RULES,{});
+  const f=flight(AIR_CONTROL_SIMULATION_RULES,{});
   for(const p of f.path){expect(p.vx).toBe(0);expect(p.vz).toBe(f.path[0].vz);}
  });
 
@@ -87,7 +89,7 @@ describe('air-control-v15: VALORANT air control',()=>{
  });
 
  it('is deterministic',()=>{
-  const a=flight(CURRENT_SIMULATION_RULES,{forward:1,strafe:-1},.4),b=flight(CURRENT_SIMULATION_RULES,{forward:1,strafe:-1},.4);
+  const a=flight(AIR_CONTROL_SIMULATION_RULES,{forward:1,strafe:-1},.4),b=flight(AIR_CONTROL_SIMULATION_RULES,{forward:1,strafe:-1},.4);
   expect(a.path).toEqual(b.path);
  });
 });

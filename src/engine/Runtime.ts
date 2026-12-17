@@ -271,10 +271,13 @@ export class Runtime {
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();
     return this.rebuildSession();
   }
+  /** Draws the seed of the next attempt; unset keeps the current one (exercises, scenarios, challenges). */
+  reseed?:()=>number;
   private rebuildSession():boolean {
     const old=this.simulation;
     let next:Simulation;
-    try{next=new Simulation(old.mode,old.weaponId,old.settings,old.options);}catch(error){this.onError(error instanceof Error?error.message:'훈련을 다시 준비하지 못했습니다.');return false;}
+    const settings=this.reseed?{...old.settings,seed:this.reseed()}:old.settings;
+    try{next=new Simulation(old.mode,old.weaponId,settings,old.options);}catch(error){this.onError(error instanceof Error?error.message:'훈련을 다시 준비하지 못했습니다.');return false;}
     if(next.practiceMap!==old.practiceMap||next.targets.length!==old.targets.length||next.targets.some((target,i)=>target.parts.length!==old.targets[i].parts.length))return false;
     this.audio.resetSession(next.time);this.unbindSimulation();this.simulation=next;this.renderer.simulation=next;next.renderedTargets.attach();
     this.finishNotified=false;this.replayState='preview';this.replayIssue=undefined;this.completedReplay=null;this.lastExerciseCue=0;this.clearMovementReview();
@@ -420,7 +423,9 @@ export class Runtime {
     const before=this.simulation.settings;
     const movementChanged=before.movementPhysics!==settings.movementPhysics||before.csMovementPreset!==settings.csMovementPreset||before.jumpBufferMs!==settings.jumpBufferMs||before.wheelJump!==settings.wheelJump;
     if(movementChanged){this.clearMovementReview();this.input.reset();this.clock=new FixedClock();this.previousTime=0;this.latency.clearPending();}
-    this.simulation.configure(settings);this.renderer.applySettings(settings);this.prepareGraphics();this.audio.levels(settings);this.publishTelemetry();
+    // The running session keeps the seed it started with; a new seed applies to the next training.
+    this.simulation.configure({...settings,seed:this.simulation.settings.seed});
+    this.renderer.applySettings(settings);this.prepareGraphics();this.audio.levels(settings);this.publishTelemetry();
   }
   retryTactical(){this.input.reset();
     this.audio.stop();
