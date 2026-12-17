@@ -32,6 +32,8 @@ interface LongLayout {
  shroud?:{from:number;to:number;r:number;vented?:boolean};
  muzzle:Muzzle;
  stock:'solid'|'skeleton'|'wire'|'thumbhole';
+ /** 13.13 audit M81: the solid stock's outline; left out for the panelled carbine stock. */
+ stockForm?:'sporter'|'cheek'|'heavy'|'buffer';
  magazine:{kind:Mag;length:number;width:number;z?:number};
  sight:Sight;frontSight?:number;
  action:'gas'|'blowback'|'pump'|'bolt'|'break'|'belt';
@@ -67,7 +69,8 @@ const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>
  spectre:{layout:{type:'long',receiver:[-.13,.11,.04,-.04,.052],foreEnd:[-.24,-.13,.026,-.026,.046],handguard:'tube',barrel:{end:-.26,r:.011},shroud:{from:-.24,to:-.44,r:.024},muzzle:'crown',
    stock:'skeleton',magazine:{kind:'curved',length:.16,width:.032},sight:'ring',action:'blowback',grip:.05},palette:{metal:0x526068,polymer:0x2f3a44,dark:0x1c2228,accent:0xa596d6}},
  // Shotguns: pump-action with a tube magazine; drum-fed automatic.
- bucky:{layout:{type:'long',receiver:[-.1,.12,.036,-.036,.05],foreEnd:[-.37,-.18,-.006,-.056,.052],handguard:'pump',barrel:{end:-.6,r:.016},muzzle:'choke',stock:'solid',magazine:{kind:'tube',
+ bucky:{layout:{type:'long',receiver:[-.1,.12,.036,-.036,.05],foreEnd:[-.37,-.18,-.006,-.056,.052],handguard:'pump',barrel:{end:-.6,r:.016},muzzle:'choke',stock:'solid',
+   stockForm:'sporter',magazine:{kind:'tube',
    length:.012,width:.012},sight:'iron',frontSight:-.57,action:'pump',grip:.06},palette:{metal:0x65655e,polymer:0x8a5f3c,dark:0x2a2622,accent:0xc29654}},
  judge:{layout:{type:'long',receiver:[-.14,.12,.046,-.05,.064],foreEnd:[-.3,-.14,.032,-.03,.056],handguard:'shield',barrel:{end:-.44,r:.017},shroud:{from:-.3,to:-.44,r:.028,vented:true},
    muzzle:'brake',stock:'thumbhole',magazine:{kind:'drum',length:.09,width:.05},sight:'iron',action:'gas',grip:.06},palette:{metal:0x5b6360,polymer:0x434e49,dark:0x232927,accent:0xc9a65a}},
@@ -82,12 +85,14 @@ const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>
  marshal:{layout:{type:'long',receiver:[-.14,.12,.032,-.034,.046],foreEnd:[-.4,-.14,.02,-.03,.044],handguard:'wood',barrel:{end:-.74,r:.01,fluted:true},muzzle:'brake',stock:'thumbhole',
    magazine:{kind:'none',length:0,width:0},sight:'scope',action:'bolt',grip:.07},palette:{metal:0x656e69,polymer:0x4c5f4f,dark:0x222a25,accent:0xa8c994}},
  outlaw:{layout:{type:'long',receiver:[-.15,.13,.045,-.045,.062],foreEnd:[-.42,-.15,.026,-.034,.058],handguard:'wood',barrel:{end:-.78,r:.013,double:true},muzzle:'crown',stock:'solid',
+   stockForm:'cheek',
    magazine:{kind:'none',length:0,width:0},sight:'scope',action:'break',grip:.07},palette:{metal:0x665d55,polymer:0x7a5638,dark:0x29221d,accent:0xd4a160}},
  // Heavy weapons: drum-fed light machine gun; belt-fed machine gun.
  ares:{layout:{type:'long',receiver:[-.18,.14,.05,-.05,.068],foreEnd:[-.4,-.18,.034,-.034,.06],handguard:'shield',barrel:{end:-.62,r:.014},shroud:{from:-.4,to:-.56,r:.026,vented:true},muzzle:'hider',
-   stock:'solid',magazine:{kind:'drum',length:.1,width:.06},sight:'ring',action:'gas',bipod:true,grip:.08},palette:{metal:0x5a6165,polymer:0x40494e,dark:0x1f2427,accent:0xc9875c}},
+   stock:'solid',stockForm:'heavy',magazine:{kind:'drum',length:.1,width:.06},sight:'ring',action:'gas',bipod:true,grip:.08},palette:{metal:0x5a6165,polymer:0x40494e,dark:0x1f2427,accent:0xc9875c}},
  odin:{layout:{type:'long',receiver:[-.2,.15,.056,-.058,.076],foreEnd:[-.44,-.2,.04,-.036,.066],handguard:'shield',barrel:{end:-.7,r:.016},shroud:{from:-.44,to:-.62,r:.03,vented:true},muzzle:'brake',
-   stock:'solid',magazine:{kind:'belt',length:.12,width:.07},sight:'ring',action:'belt',carry:true,bipod:true,grip:.09},palette:{metal:0x535b5d,polymer:0x3b4541,dark:0x1b201e,accent:0xd6bb68}},
+   stock:'solid',
+   stockForm:'buffer',magazine:{kind:'belt',length:.12,width:.07},sight:'ring',action:'belt',carry:true,bipod:true,grip:.09},palette:{metal:0x535b5d,polymer:0x3b4541,dark:0x1b201e,accent:0xd6bb68}},
 };
 
 const RAIL_HEIGHT=.009;
@@ -369,7 +374,27 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   // Stocks.
   const st=layout.stock;
   const butt=rt0-.104;
-  if(st==='solid'){
+  // 13.13 audit M81: six long guns shared one solid stock (outline, inlay and pad). Each form keeps the wrist where
+  // the firing hand's web meets it and stays under the panelled stock's comb, so the grip and the sight line hold.
+  const form=st==='solid'?layout.stockForm:undefined;
+  if(form==='sporter'||form==='cheek'){
+   // A sporting stock: the comb falls toward the heel and the toe runs back in one line from the panelled stock's wrist.
+   profile([[rb-.002,rt0-.006],[rb+.06,rt0-.012],[rb+.156,rt0-.03],[rb+.162,butt+.006],[rb+.148,butt-.002],
+    [rb+.07,Math.min(rbt-.01,butt+.03)],[rb+.02,rbt-.004],[rb-.002,rbt+.006]],.034,polymer).name='stock';
+   if(form==='cheek'){profile([[rb+.05,rt0-.011],[rb+.118,rt0-.023],[rb+.118,rt0-.046],[rb+.06,rt0-.04]],.039,dark);
+    profile([[rb+.156,rt0-.03],[rb+.166,rt0-.031],[rb+.17,butt+.006],[rb+.16,butt+.006]],.038,metal);}
+   else profile([[rb+.156,rt0-.03],[rb+.174,rt0-.032],[rb+.178,butt+.006],[rb+.162,butt+.006]],.04,rubber);
+  }else if(form==='heavy'||form==='buffer'){
+   // A machine-gun butt: a level comb, a square heel and a spur under the toe for the off hand to pull back on.
+   profile([[rb-.002,rt0-.006],[rb+.16,rt0-.012],[rb+.16,butt-.006],[rb+.118,butt-.006],[rb+.1,butt+.026],[rb+.03,rbt-.012],[rb+.012,rbt-.004],
+    [rb-.002,rbt+.006]],.04,polymer).name='stock';
+   if(form==='heavy'){profile([[rb+.1,butt+.026],[rb+.118,butt-.006],[rb+.112,butt-.04],[rb+.094,butt-.036]],.026,polymer);
+    for(const x of [-1,1])box(.002,.05,.07,x*.0205,rt0-.05,rb+.075,dark);
+    profile([[rb+.16,rt0-.012],[rb+.174,rt0-.012],[rb+.174,butt-.006],[rb+.16,butt-.006]],.044,rubber);}
+   else{tube(.017,rb+.165,rb+.186,rt0-.045,metal,root,0,16);tube(.012,rb+.186,rb+.194,rt0-.045,dark,root,0,16);
+    for(let i=0;i<4;i++)box(.0416,.004,.006,0,rt0-.03-i*.012,rb+.13,dark);
+    profile([[rb+.16,rt0-.012],[rb+.17,rt0-.012],[rb+.17,butt-.006],[rb+.16,butt-.006]],.046,rubber);}
+  }else if(st==='solid'){
    profile([[rb-.002,rt0-.006],[rb+.148,rt0-.014],[rb+.158,rt0-.016],[rb+.162,butt],[rb+.146,butt-.004],[rb+.07,Math.min(rbt-.01,butt+.03)],[rb+.02,rbt-.004],[rb-.002,rbt+.006]],.036,
      polymer).name='stock';
    profile([[rb+.05,rt0-.028],[rb+.12,rt0-.031],[rb+.12,butt+.02],[rb+.07,Math.min(rbt-.006,butt+.042)]],.0372,dark);

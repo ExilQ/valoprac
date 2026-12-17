@@ -1746,7 +1746,22 @@ hand closed at rest).
 - Test: `pistol-slides-1306` measures the front slide face width, the rib height, the flank windows and the rail on
   each pistol; it fails on the old shared slide.
 
-## Open (after M80)
+## M81 — One stock on six long guns
+- Checked: per-weapon detail of the long guns' stocks, with side renders of all eleven and a side-outline overlap
+  (2 mm cells) of every mesh behind the receiver, measured from the receiver's back and top.
+- Found: the pump shotgun, the carbine, the battle rifle, the double rifle and both machine guns carried one solid
+  stock (outline, dark inlay and pad), only shifted with the receiver; eight pairs of long guns had identical stock
+  outlines (IoU 1.000), including three from the skeleton, thumbhole and panelled forms.
+- Fixed: the shotgun has a sporting stock (falling comb, no inlay); the double rifle the same with a
+  cheek piece and a steel butt plate; the light machine gun a square butt with a spur under the toe and side
+  panels; the belt-fed gun a square butt with a recoil buffer and ribs. The wrist where the firing hand's web meets
+  the stock is unchanged, and nothing behind the receiver stands above the panelled stock's comb.
+- Result: identical pairs went from eight to three (Spectre and Guardian, Judge and Marshal, Bulldog and Warden).
+  The loop was stopped at the owner's request after this round, so those three stay open.
+- Test: `solid-stocks-1306` lists the long guns whose stock outlines overlap more than 85 % and keeps the new stocks
+  under the comb line; it fails on the old shared stock.
+
+## Open (after M81)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1773,3 +1788,5 @@ hand closed at rest).
 - Reload: the Sheriff's rounds appear in the swung-out cylinder at progress .75 with nothing in the support hand (M79,
   as M70). A reload cut short after the cases fall shows the spent chambers full again.
 - Third person: no reload motion shows at all (M80); adding one moves the hand hit geometry (new body version).
+- Stocks: the Spectre and Guardian (skeleton), the Judge and Marshal (thumbhole) and the Bulldog and Warden
+  (panelled) still share identical stock outlines (M81).
