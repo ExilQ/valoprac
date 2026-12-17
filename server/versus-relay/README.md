@@ -18,5 +18,21 @@ player, forwards text up to 1024 characters, drops a socket that sends more
 than 90 messages a second, and pings every 25 s to clear dead sockets. Rooms
 live in memory only.
 
+Quick match (open rooms): `/api/versus?queue=1&v=PROTOCOL` puts the player in a
+waiting line for that protocol version (`VERSUS_PROTOCOL` in
+`src/versus/protocol.ts`). The relay pairs the two who waited longest, the
+earlier one as host, in a room whose name is not a party code, so nobody else
+can join it. It sends `{t:'queued'}` while a player waits and
+`{t:'hello',role,peer:true,open:true}` when it pairs them.
+
+- Cancel: closing the socket leaves the line.
+- No opponent: after 120 s the relay sends `{t:'timeout'}` and closes with 4003.
+- Opponent leaves: the other player gets `{t:'peer',present:false}` and is
+  closed with 4002; a quick-match room cannot be rejoined.
+- Abuse limits: two sockets from one address are never paired with each other
+  (players on one network can use a party code), one address may have at most
+  2 players waiting, and the whole line holds at most 2000. The per-address
+  socket and connection-rate limits apply as for party rooms.
+
 Local run: `npm install && ALLOW_LOCAL_ORIGINS=1 npm start`, then start the
 site with `VITE_VERSUS_URL=ws://localhost:8080 pnpm dev`. Tests: `npm test`.

@@ -31,8 +31,8 @@ The workflow needs the repository secret `RELEASE_TOKEN`: a fine-grained persona
 access token for `ExilQ/valoprac` only, with **Contents** and **Workflows** set to
 read and write.
 
-Releases come only from `production`, the branch Cloudflare Workers Builds
-deploys to valoprac.trade, so a release and the site carry the same version. A
+Releases come only from `production`, the branch GitHub Actions (CI job
+`deploy`) deploys to valoprac.trade, so a release and the site carry the same version. A
 release is finished when CI passes and https://valoprac.trade/release.json shows
 the new version.
 

@@ -10,3 +10,5 @@
 .versus-card .versus-maps{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;margin-bottom:8px}
 .versus-card .versus-maps button{min-height:40px;margin:0}
 .duel-hud .versus-status{display:block;font-size:.85em;opacity:.85}
+.versus-card .versus-quick-label{font-family:inherit;font-size:1.1em;letter-spacing:0}
+.versus-card .versus-clock{font-variant-numeric:tabular-nums;opacity:.8}

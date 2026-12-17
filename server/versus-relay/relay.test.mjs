@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import http from 'node:http';import {once} from 'node:events';
 import {WebSocket} from 'ws';
-import {attachRelay,MESSAGE_BUDGET,MAX_SOCKETS_PER_ADDRESS,allowedOrigins} from './relay.js';
+import {attachRelay,MESSAGE_BUDGET,MAX_SOCKETS_PER_ADDRESS,MAX_QUEUED_PER_ADDRESS,CLOSE,ROOM_PATTERN,allowedOrigins} from './relay.js';
 // 13.10 real-time 1:1 relay on Railway: origin and room checks, roles, forwarding,
 // room size, leaving and the message budget.
 const ORIGIN='https://valoprac.trade';
@@ -15,6 +15,7 @@ async function start(options={}){
 /** Opens a socket and collects what it receives. */
 async function connect(url,origin=ORIGIN,headers={}){
  const ws=new WebSocket(url,{origin,headers});ws.received=[];
+ ws.closed=new Promise(resolve=>ws.once('close',code=>resolve(code)));
  ws.on('message',d=>ws.received.push(JSON.parse(d.toString())));
  ws.next=async()=>{while(!ws.received.length)await new Promise(r=>setTimeout(r,5));return ws.received.shift();};
  await new Promise((resolve,reject)=>{ws.once('open',resolve);ws.once('unexpected-response',(_,res)=>reject(Object.assign(new Error('rejected'),{status:res.statusCode})));ws.once('error',reject);});
@@ -102,5 +103,91 @@ test('the relay stops taking sockets at its overall limit',async()=>{
   assert.equal(await status(`${s.base}/api/versus?room=XYZ789`),503);
   first.close();await once(first,'close');await new Promise(r=>setTimeout(r,30));
   assert.equal(s.relay.open,0);assert.equal(await status(`${s.base}/api/versus?room=XYZ789`),101);
+ }finally{s.stop();}
+});
+
+// Quick match (open rooms): the relay pairs two waiting players by itself.
+const QUEUE='/api/versus?queue=1&v=1';
+const from=ip=>({'x-real-ip':ip});
+test('quick match pairs the two players who waited, the earlier one as host, in a room no code can reach',async()=>{
+ const s=await start();
+ try{
+  const first=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));
+  assert.deepEqual(await first.next(),{t:'queued'});assert.equal(s.relay.queued,1);
+  const second=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.2'));
+  assert.deepEqual(await first.next(),{t:'hello',role:'host',peer:true,open:true});
+  assert.deepEqual(await second.next(),{t:'hello',role:'guest',peer:true,open:true});
+  assert.equal(s.relay.queued,0);assert.equal(s.relay.rooms.size,1);
+  const [code]=[...s.relay.rooms.keys()];assert.match(code,/^open:/);assert.doesNotMatch(code,ROOM_PATTERN);
+  first.send('{"t":"s"}');assert.deepEqual(await second.next(),{t:'s'});
+  second.send('{"t":"k","l":1}');assert.deepEqual(await first.next(),{t:'k',l:1});
+  // A third player waits for someone new instead of entering the match.
+  const third=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.3'));
+  assert.deepEqual(await third.next(),{t:'queued'});
+  first.close();second.close();third.close();
+ }finally{s.stop();}
+});
+test('quick match never pairs a player with itself or with another protocol version',async()=>{
+ const s=await start();
+ try{
+  const a=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));await a.next();
+  const tab=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));assert.deepEqual(await tab.next(),{t:'queued'});
+  const newer=await connect(`${s.base}/api/versus?queue=1&v=2`,ORIGIN,from('203.0.113.2'));assert.deepEqual(await newer.next(),{t:'queued'});
+  assert.equal(s.relay.queued,3);assert.equal(s.relay.rooms.size,0);
+  const b=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.3'));
+  assert.deepEqual(await a.next(),{t:'hello',role:'host',peer:true,open:true});assert.equal((await b.next()).role,'guest');
+  assert.equal(s.relay.queued,2);
+  for(const ws of [a,tab,newer,b])ws.close();
+ }finally{s.stop();}
+});
+test('a player who stops searching leaves the queue and is never paired',async()=>{
+ const s=await start();
+ try{
+  const gone=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));await gone.next();
+  gone.close();await gone.closed;await new Promise(r=>setTimeout(r,30));
+  assert.equal(s.relay.queued,0);assert.equal(s.relay.open,0);
+  const next=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.2'));assert.deepEqual(await next.next(),{t:'queued'});
+  next.close();
+ }finally{s.stop();}
+});
+test('when a quick-match opponent leaves, the match ends for the other player too',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));await host.next();
+  const guest=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.2'));await host.next();await guest.next();
+  guest.close();
+  assert.deepEqual(await host.next(),{t:'peer',present:false});
+  assert.equal(await host.closed,CLOSE.opponentLeft);
+  await new Promise(r=>setTimeout(r,30));assert.equal(s.relay.rooms.size,0);assert.equal(s.relay.open,0);
+ }finally{s.stop();}
+});
+test('a player nobody meets is told so when the wait runs out',async()=>{
+ const s=await start({queueTimeout:60});
+ try{
+  const alone=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));assert.deepEqual(await alone.next(),{t:'queued'});
+  assert.deepEqual(await alone.next(),{t:'timeout'});
+  assert.equal(await alone.closed,CLOSE.noOpponent);assert.equal(s.relay.queued,0);
+ }finally{s.stop();}
+});
+test('quick match turns away bad versions, one address filling the queue, and a full queue',async()=>{
+ const s=await start({maxQueue:3}),open=[];
+ try{
+  assert.equal(await status(`${s.base}/api/versus?queue=1&v=x`),400);
+  assert.equal(await status(`${s.base}/api/versus?queue=1`),400);
+  for(let i=0;i<MAX_QUEUED_PER_ADDRESS;i++){const ws=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));await ws.next();open.push(ws);}
+  assert.equal(await status(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1')),429);
+  const other=await connect(`${s.base}/api/versus?queue=1&v=2`,ORIGIN,from('203.0.113.2'));await other.next();open.push(other);
+  assert.equal(s.relay.queued,3);
+  assert.equal(await status(`${s.base}/api/versus?queue=1&v=3`,ORIGIN,from('203.0.113.3')),503);
+  // Party codes still work while the queue is full.
+  assert.equal(await status(`${s.base}/api/versus?room=ABC234`,ORIGIN,from('203.0.113.3')),101);
+ }finally{for(const ws of open)ws.close();s.stop();}
+});
+test('a waiting player is not forwarded anywhere and still may not flood',async()=>{
+ const s=await start();
+ try{
+  const waiting=await connect(`${s.base}${QUEUE}`,ORIGIN,from('203.0.113.1'));await waiting.next();
+  for(let i=0;i<=MESSAGE_BUDGET+5;i++)waiting.send('{}');
+  assert.equal(await waiting.closed,CLOSE.flood);await new Promise(r=>setTimeout(r,30));assert.equal(s.relay.queued,0);
  }finally{s.stop();}
 });
