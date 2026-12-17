@@ -16267,6 +16267,16 @@
       "en": "Unreal-style filmic tone · map reflections 256px"
     },
     {
+      "id": "msg_b5bf5d27c5d3",
+      "source": "언리얼식 필름 톤",
+      "en": "Unreal-style filmic tone"
+    },
+    {
+      "id": "msg_fd01c8752b95",
+      "source": "언리얼식 필름 톤 · 맵 반사 64px",
+      "en": "Unreal-style filmic tone · map reflections 64px"
+    },
+    {
       "id": "msg_3b67169b3119",
       "source": "하늘 차폐 · 접지",
       "en": "Sky occlusion · grounding"

@@ -1,11 +1,27 @@
 import type {GraphicsPreset} from '../engine/types';
 
-/** 12.51 Unreal Engine 5 style lighting, High and Ultra only (see
- *  src/engine/rendering/UnrealLook.ts). Kept free of Three.js for the settings UI. */
-export interface UnrealLook {enabled:boolean;captureSize:number;vignette:number}
-export function unrealLookFor(preset:GraphicsPreset):UnrealLook{
-  if(preset==='ultra')return {enabled:true,captureSize:256,vignette:.25};
-  if(preset==='high')return {enabled:true,captureSize:128,vignette:.25};
-  return {enabled:false,captureSize:0,vignette:0};
+/** Unreal Engine 5 style look per preset (see src/engine/rendering/UnrealLook.ts).
+ *  12.51 gave it to High/Ultra only. VWE 7.1 moves the parts that cost nothing
+ *  per pixel beyond the tone curve down to Low and Medium:
+ *  - filmic: the UE Filmic tone curve replaces Neutral in the existing shaders
+ *    (no extra pass; about a dozen more ALU per pixel than Neutral).
+ *  - exposure: .85 where the arena capture brightens indirect light; Low has no
+ *    capture, so it keeps 1 (at .85 the walls and floor read darker than before).
+ *  - captureSize: arena reflection capture, rendered once at load (0 = studio probe).
+ *  - skyOcclusion / contactShadows / vignette stay High/Ultra until their own stages.
+ *  Minimum keeps nothing. Kept free of Three.js for the settings UI. */
+export interface UnrealLook {
+  /** True when any part of the look is on. */
+  enabled:boolean;filmic:boolean;
+  /** Exposure multiplier that goes with the filmic curve (1 without it). */
+  exposure:number;captureSize:number;skyOcclusion:boolean;contactShadows:boolean;vignette:number;
 }
-
+const OFF:UnrealLook={enabled:false,filmic:false,exposure:1,captureSize:0,skyOcclusion:false,contactShadows:false,vignette:0};
+export function unrealLookFor(preset:GraphicsPreset):UnrealLook{
+  const full=(captureSize:number):UnrealLook=>({enabled:true,filmic:true,exposure:.85,captureSize,skyOcclusion:true,contactShadows:true,vignette:.25});
+  if(preset==='ultra')return full(256);
+  if(preset==='high')return full(128);
+  if(preset==='medium')return {...OFF,enabled:true,filmic:true,exposure:.85,captureSize:64};
+  if(preset==='low')return {...OFF,enabled:true,filmic:true};
+  return OFF;
+}
