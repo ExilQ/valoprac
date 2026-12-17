@@ -21,7 +21,8 @@ export function unrealLookFor(preset:GraphicsPreset):UnrealLook{
   const full=(captureSize:number):UnrealLook=>({enabled:true,filmic:true,exposure:.85,captureSize,skyOcclusion:true,contactShadows:true,vignette:.25});
   if(preset==='ultra')return full(256);
   if(preset==='high')return full(128);
-  if(preset==='medium')return {...OFF,enabled:true,filmic:true,exposure:.85,captureSize:64};
-  if(preset==='low')return {...OFF,enabled:true,filmic:true};
+  // VWE 7.2: the baked sky light (wall-base shade, bounce, soft sun on Low) is one texture read.
+  if(preset==='medium')return {...OFF,enabled:true,filmic:true,exposure:.85,captureSize:64,skyOcclusion:true};
+  if(preset==='low')return {...OFF,enabled:true,filmic:true,skyOcclusion:true};
   return OFF;
 }

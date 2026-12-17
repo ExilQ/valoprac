@@ -41,7 +41,8 @@ describe('12.52 sky occlusion materials',()=>{
   it('patches the standard shader at the AO stage and only occludes indirect light',()=>{
     const shader={vertexShader:THREE.ShaderLib.physical.vertexShader,fragmentShader:THREE.ShaderLib.physical.fragmentShader};
     expect(patchSkyOcclusionShader(shader)).toBe(true);
-    expect(shader.vertexShader).toContain('vSkyAoWorld = ( modelMatrix * skyAoPosition ).xyz;');
+    expect(shader.vertexShader).toContain('vec3 skyAoWorld = ( modelMatrix * skyAoPosition ).xyz;');
+    expect(shader.vertexShader).toContain('vSkyAoMeta = vec2( skyAoNormal.y, skyAoWorld.y );');
     expect(shader.fragmentShader).toContain('reflectedLight.indirectDiffuse *= skyAo * grime;');
     expect(shader.fragmentShader).toContain('computeSpecularOcclusion( skyAoDotNV, skyAo, material.roughness )');
     expect(shader.fragmentShader).not.toMatch(/\.directDiffuse \*= skyAo/);
@@ -60,6 +61,21 @@ describe('12.52 sky occlusion materials',()=>{
     expect('VALOPRAC_SKY_AO' in defines(custom)).toBe(false);
     occlusion.apply([scene],false);expect('VALOPRAC_SKY_AO' in defines(wallMaterial)).toBe(false);
     expect(occlusion.texture.unpackAlignment).toBe(1);
+    occlusion.dispose();
+  });
+  it('VWE 7.2: shades floors from the baked sun channel only when asked (presets without a shadow map)',()=>{
+    const shader={vertexShader:THREE.ShaderLib.physical.vertexShader,fragmentShader:THREE.ShaderLib.physical.fragmentShader};
+    patchSkyOcclusionShader(shader);
+    const block=shader.fragmentShader.slice(shader.fragmentShader.indexOf('#ifdef VALOPRAC_BAKED_SUN'));
+    expect(block).toContain('reflectedLight.directDiffuse *= bakedSunShade;');
+    expect(block.indexOf('#endif')).toBeLessThan(block.indexOf('reflectedLight.indirectDiffuse *= skyAo'));
+    const occlusion=new SkyOcclusion([wall(-2,0,2,.4)],[-4,-4,8,8],new THREE.Vector3(0,1,-1),new THREE.Color(.1,.1,.1),.9);
+    expect(occlusion.uniforms.valopracSunShare.value).toBeCloseTo(.9);
+    const scene=new THREE.Scene(),floor=new THREE.MeshStandardMaterial();scene.add(new THREE.Mesh(new THREE.BoxGeometry(),floor));
+    const defines=()=>(floor as THREE.Material&{defines?:Record<string,unknown>}).defines??{};
+    occlusion.apply([scene],true);expect('VALOPRAC_BAKED_SUN' in defines()).toBe(false);
+    occlusion.apply([scene],true,new Set(),true);expect('VALOPRAC_BAKED_SUN' in defines()).toBe(true);expect(occlusion.bakedSunActive).toBe(true);
+    occlusion.apply([scene],false,new Set(),true);expect('VALOPRAC_BAKED_SUN' in defines()).toBe(false);expect('VALOPRAC_SKY_AO' in defines()).toBe(false);
     occlusion.dispose();
   });
 });

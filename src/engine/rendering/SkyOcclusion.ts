@@ -22,6 +22,10 @@ import type {Obstacle} from '../collision/environment';
  * bounced off the sunlit floor in front of them — the first indirect bounce
  * that Unreal's Lumen provides — fading out by 3 m above the floor.
  *
+ * VWE 7.2: without a shadow map (Low) the same sun channel shades the floor
+ * itself — soft 1.5 m-wide sun shadows from the boxes, scaling only the sun's
+ * share of the direct light (`sunShare`, the fill light stays).
+ *
  * Weathering: real wall bases and corners collect dirt where the sky is most
  * occluded (the AO-driven grime mask material artists use in Unreal). Surfaces
  * there are darkened by up to GRIME_DEPTH, broken up by world-space noise.
@@ -123,13 +127,17 @@ const PATCHED='valopracSkyOcclusion';
 
 /** Owns the baked texture and the shader patch shared by every static surface. */
 export class SkyOcclusion {
-  readonly texture:THREE.DataTexture;readonly bake:SkyOcclusionBake;
-  readonly uniforms={valopracSkyAo:{value:null as THREE.Texture|null},valopracSkyAoBounds:{value:new THREE.Vector4()},valopracSkyAoStep:{value:new THREE.Vector4()},valopracBounce:{value:new THREE.Vector3()}};
-  private readonly patched=new Set<THREE.Material>();private enabled=false;
+  readonly texture:THREE.DataTexture;readonly bake:SkyOcclusionBake;readonly sunShare:number;
+  readonly uniforms={valopracSkyAo:{value:null as THREE.Texture|null},valopracSkyAoBounds:{value:new THREE.Vector4()},valopracSkyAoStep:{value:new THREE.Vector4()},
+    valopracBounce:{value:new THREE.Vector3()},valopracSunShare:{value:0}};
+  private readonly patched=new Set<THREE.Material>();private enabled=false;private bakedSun=false;
+  /** Set when the GPU can read textures in the vertex stage (Low then reads walls per vertex). */
+  vertexFetch=false;
   /** `sun` points toward the sun. `bounce` is the irradiance a wall base receives
    *  from fully sunlit floor (linear RGB, already scaled by BOUNCE_SHARE). */
-  constructor(obstacles:readonly Obstacle[],bounds?:readonly number[]|null,sun?:THREE.Vector3|null,bounce?:THREE.Color|null){
-    const bake=this.bake=bakeSkyOcclusion(obstacles,bounds,sun);
+  /** `sunShare` is the sun's part of the direct light on an open floor (the rest is fill). */
+  constructor(obstacles:readonly Obstacle[],bounds?:readonly number[]|null,sun?:THREE.Vector3|null,bounce?:THREE.Color|null,sunShare=0){
+    const bake=this.bake=bakeSkyOcclusion(obstacles,bounds,sun);this.sunShare=this.uniforms.valopracSunShare.value=Math.min(1,Math.max(0,sunShare));
     if(bounce)this.uniforms.valopracBounce.value.set(bounce.r,bounce.g,bounce.b);
     const texture=this.texture=new THREE.DataTexture(bake.data,bake.width,bake.height,THREE.RGFormat,THREE.UnsignedByteType);
     texture.unpackAlignment=1;
@@ -143,16 +151,19 @@ export class SkyOcclusion {
     this.uniforms.valopracSkyAoStep.value.set(.3/w,.3/d,1.2/w,1.2/d);
   }
   get active(){return this.enabled;}
-  /** Patches (once) and toggles every eligible static surface under the roots. */
-  apply(roots:readonly THREE.Object3D[],enabled:boolean,skip:ReadonlySet<THREE.Object3D>=new Set()){
-    if(enabled===this.enabled&&!enabled)return;this.enabled=enabled;
+  get bakedSunActive(){return this.enabled&&this.bakedSun;}
+  /** Patches (once) and toggles every eligible static surface under the roots.
+   *  `bakedSun` shades floors from the baked sun channel (for presets without a shadow map). */
+  apply(roots:readonly THREE.Object3D[],enabled:boolean,skip:ReadonlySet<THREE.Object3D>=new Set(),bakedSun=false){
+    bakedSun=enabled&&bakedSun;
+    if(enabled===this.enabled&&bakedSun===this.bakedSun&&!enabled)return;this.enabled=enabled;this.bakedSun=bakedSun;
     // Skipped objects (targets, bots, effects) are pruned with their children.
     const visit=(object:THREE.Object3D)=>{if(skip.has(object))return;const mesh=object as THREE.Mesh;
-      if(mesh.isMesh)for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])this.toggle(material,enabled);
+      if(mesh.isMesh)for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])this.toggle(material,enabled,bakedSun);
       for(const child of object.children)visit(child);};
     for(const root of roots)visit(root);
   }
-  private toggle(material:THREE.Material,enabled:boolean){
+  private toggle(material:THREE.Material,enabled:boolean,bakedSun:boolean){
     const standard=material as THREE.MeshStandardMaterial&{defines?:Record<string,unknown>};
     if(!standard.isMeshStandardMaterial||material.transparent)return;
     if(!this.patched.has(material)){
@@ -166,9 +177,13 @@ export class SkyOcclusion {
       this.patched.add(material);
     }
     standard.defines??={};
-    const has='VALOPRAC_SKY_AO' in standard.defines;
-    if(enabled===has)return;
+    const has='VALOPRAC_SKY_AO' in standard.defines,hasSun='VALOPRAC_BAKED_SUN' in standard.defines,hasVertex='VALOPRAC_SKY_VERTEX' in standard.defines;
+    if(enabled===has&&bakedSun===hasSun&&(bakedSun&&this.vertexFetch)===hasVertex)return;
     if(enabled)standard.defines.VALOPRAC_SKY_AO='';else delete standard.defines.VALOPRAC_SKY_AO;
+    // Presets without a shadow map (Low) also take the one-read, noise-free path.
+    if(bakedSun){standard.defines.VALOPRAC_BAKED_SUN='';standard.defines.VALOPRAC_SKY_LITE='';}
+    else{delete standard.defines.VALOPRAC_BAKED_SUN;delete standard.defines.VALOPRAC_SKY_LITE;}
+    if(bakedSun&&this.vertexFetch)standard.defines.VALOPRAC_SKY_VERTEX='';else delete standard.defines.VALOPRAC_SKY_VERTEX;
     material.needsUpdate=true;
   }
   dispose(){this.texture.dispose();}
@@ -177,7 +192,18 @@ export class SkyOcclusion {
 /** Shader text changes; exported for tests. */
 export function patchSkyOcclusionShader(shader:{vertexShader:string;fragmentShader:string}){
   if(!shader.vertexShader.includes(VERTEX_HOOK)||!shader.fragmentShader.includes(FRAGMENT_HOOK))return false;
-  shader.vertexShader=shader.vertexShader.replace(VERTEX_DECL,`${VERTEX_DECL}\nvarying vec3 vSkyAoWorld;`).replace(VERTEX_HOOK,`${VERTEX_HOOK}
+  shader.vertexShader=shader.vertexShader.replace(VERTEX_DECL,`${VERTEX_DECL}
+#ifndef VALOPRAC_SKY_LITE
+	varying vec3 vSkyAoWorld;
+#endif
+varying vec4 vSkyAoUv;
+varying vec2 vSkyAoMeta;
+uniform vec4 valopracSkyAoBounds;
+uniform vec4 valopracSkyAoStep;
+#ifdef VALOPRAC_SKY_VERTEX
+	uniform sampler2D valopracSkyAo;
+	varying vec2 vSkyAoWall;
+#endif`).replace(VERTEX_HOOK,`${VERTEX_HOOK}
 	{
 		vec4 skyAoPosition = vec4( transformed, 1.0 );
 		#ifdef USE_BATCHING
@@ -186,47 +212,94 @@ export function patchSkyOcclusionShader(shader:{vertexShader:string;fragmentShad
 		#ifdef USE_INSTANCING
 			skyAoPosition = instanceMatrix * skyAoPosition;
 		#endif
-		vSkyAoWorld = ( modelMatrix * skyAoPosition ).xyz;
+		vec3 skyAoWorld = ( modelMatrix * skyAoPosition ).xyz;
+		#ifndef VALOPRAC_SKY_LITE
+			vSkyAoWorld = skyAoWorld;
+		#endif
+		// Texture coordinates are affine in world position on a flat face, so they are
+		// interpolated exactly: under a floor, or 30 cm / 1.2 m in front of a wall.
+		vec3 skyAoNormal = inverseTransformDirection( transformedNormal, viewMatrix );
+		vSkyAoMeta = vec2( skyAoNormal.y, skyAoWorld.y );
+		vec2 skyAoUv = ( skyAoWorld.xz - valopracSkyAoBounds.xy ) / valopracSkyAoBounds.zw;
+		vec2 skyAoFront = skyAoNormal.y > 0.5 ? vec2( 0.0 ) : skyAoNormal.xz;
+		vSkyAoUv = vec4( skyAoUv + skyAoFront * valopracSkyAoStep.xy, skyAoUv + skyAoFront * valopracSkyAoStep.zw );
+		#ifdef VALOPRAC_SKY_VERTEX
+			// Low: walls take the baked value per vertex, so only floors read it per pixel.
+			vSkyAoWall = texture2D( valopracSkyAo, vSkyAoUv.xy ).rg;
+		#endif
 	}`);
   shader.fragmentShader=shader.fragmentShader.replace(FRAGMENT_DECL,`${FRAGMENT_DECL}
-varying vec3 vSkyAoWorld;
+#ifndef VALOPRAC_SKY_LITE
+	varying vec3 vSkyAoWorld;
+#endif
+varying vec4 vSkyAoUv;
+varying vec2 vSkyAoMeta;
 uniform sampler2D valopracSkyAo;
-uniform vec4 valopracSkyAoBounds;
-uniform vec4 valopracSkyAoStep;
+#ifdef VALOPRAC_SKY_VERTEX
+	varying vec2 vSkyAoWall;
+#endif
 uniform vec3 valopracBounce;
-float skyAoHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+uniform float valopracSunShare;
+// Sine-free hash (Hoskins): cheaper than fract(sin()) on software rasterisers and mobile GPUs.
+float skyAoHash( vec2 p ) { vec3 p3 = fract( vec3( p.xyx ) * 0.1031 ); p3 += dot( p3, p3.yzx + 33.33 ); return fract( ( p3.x + p3.y ) * p3.z ); }
 float skyAoNoise( vec2 p ) {
 	vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
 	return mix( mix( skyAoHash( i ), skyAoHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( skyAoHash( i + vec2( 0.0, 1.0 ) ), skyAoHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }`).replace(FRAGMENT_HOOK,`${FRAGMENT_HOOK}
 	{
-		vec3 skyAoNormal = inverseTransformDirection( nonPerturbedNormal, viewMatrix );
-		vec2 skyAoUv = ( vSkyAoWorld.xz - valopracSkyAoBounds.xy ) / valopracSkyAoBounds.zw;
-		bool skyAoFloor = skyAoNormal.y > 0.5;
-		float skyAoFloorValue = texture2D( valopracSkyAo, skyAoFloor ? skyAoUv : skyAoUv + skyAoNormal.xz * valopracSkyAoStep.xy ).r;
+		bool skyAoFloor = vSkyAoMeta.x > 0.5, skyAoCeiling = vSkyAoMeta.x < -0.5;
+		float skyAoHeight = vSkyAoMeta.y;
+		// Nothing changes above 0.8 m on floors (cover tops) or 3 m on walls (bounce fade),
+		// or on ceilings: skip the lookup there.
+		if ( ! skyAoCeiling && skyAoHeight < ( skyAoFloor ? 0.8 : 3.0 ) ) {
+		// One read: sky value (r) and sunlit floor (g) under a floor, or 30 cm in front of a wall.
+		#ifdef VALOPRAC_SKY_VERTEX
+			vec2 skyAoTexel = skyAoFloor ? texture2D( valopracSkyAo, vSkyAoUv.xy ).rg : vSkyAoWall;
+		#else
+			vec2 skyAoTexel = texture2D( valopracSkyAo, vSkyAoUv.xy ).rg;
+		#endif
+		float skyAoFloorValue = skyAoTexel.r;
 		// Floors: full value at y = 0, open again 0.8 m up (cover tops). Walls: ${WALL_SHARE} of the
 		// floor value in front of them at the base, fading out by 1.6 m.
 		float skyAo = skyAoFloor
-			? mix( skyAoFloorValue, 1.0, smoothstep( 0.02, 0.8, vSkyAoWorld.y ) )
-			: mix( mix( 1.0, skyAoFloorValue, ${WALL_SHARE.toFixed(2)} ), 1.0, smoothstep( 0.0, 1.6, vSkyAoWorld.y ) );
-		if ( skyAoNormal.y < -0.5 ) skyAo = 1.0;
+			? mix( skyAoFloorValue, 1.0, smoothstep( 0.02, 0.8, skyAoHeight ) )
+			: mix( mix( 1.0, skyAoFloorValue, ${WALL_SHARE.toFixed(2)} ), 1.0, smoothstep( 0.0, 1.6, skyAoHeight ) );
+		if ( skyAoCeiling ) skyAo = 1.0;
 		// Weathering mask: occluded floor value, kept near the ground, broken by noise.
-		vec2 grimePlane = skyAoFloor ? vSkyAoWorld.xz : vec2( vSkyAoWorld.x + vSkyAoWorld.z, vSkyAoWorld.y );
-		float grimeNoise = skyAoNoise( grimePlane * 1.7 ) * 0.6 + skyAoNoise( grimePlane * 5.3 ) * 0.4;
-		float grimeReach = skyAoFloor ? 1.0 - smoothstep( 0.02, 0.3, vSkyAoWorld.y ) : 1.0 - smoothstep( 0.15, 0.55 + 0.35 * grimeNoise, vSkyAoWorld.y );
-		float grime = 1.0 - ${GRIME_DEPTH.toFixed(2)} * clamp( ( 1.0 - skyAoFloorValue ) * 1.8, 0.0, 1.0 ) * grimeReach * ( 0.45 + 0.55 * grimeNoise );
-		if ( skyAoNormal.y < -0.5 ) grime = 1.0;
+		#ifdef VALOPRAC_SKY_LITE
+			// Low: no separate weathering pass (the occlusion already darkens the same places).
+			float grime = 1.0;
+		#else
+			vec2 grimePlane = skyAoFloor ? vSkyAoWorld.xz : vec2( vSkyAoWorld.x + vSkyAoWorld.z, skyAoHeight );
+			float grimeNoise = skyAoNoise( grimePlane * 1.7 ) * 0.6 + skyAoNoise( grimePlane * 5.3 ) * 0.4;
+			float grimeReach = skyAoFloor ? 1.0 - smoothstep( 0.02, 0.3, skyAoHeight ) : 1.0 - smoothstep( 0.15, 0.55 + 0.35 * grimeNoise, skyAoHeight );
+			float grime = 1.0 - ${GRIME_DEPTH.toFixed(2)} * clamp( ( 1.0 - skyAoFloorValue ) * 1.8, 0.0, 1.0 ) * grimeReach * ( 0.45 + 0.55 * grimeNoise );
+		#endif
+		#ifdef VALOPRAC_BAKED_SUN
+			// Soft baked sun shadow on the floor (no shadow map), fading out with height.
+			float bakedSun = mix( skyAoTexel.g, 1.0, smoothstep( 0.02, 0.6, skyAoHeight ) );
+			if ( skyAoFloor ) {
+				float bakedSunShade = 1.0 - valopracSunShare * ( 1.0 - bakedSun );
+				reflectedLight.directDiffuse *= bakedSunShade;
+				reflectedLight.directSpecular *= bakedSunShade;
+			}
+		#endif
 		reflectedLight.directDiffuse *= grime;
 		reflectedLight.indirectDiffuse *= skyAo * grime;
 		// First bounce: sunlit floor in front of a wall lights its lower part.
-		if ( ! skyAoFloor && skyAoNormal.y > -0.5 ) {
-			float skyAoLit = texture2D( valopracSkyAo, skyAoUv + skyAoNormal.xz * valopracSkyAoStep.zw ).g;
-			reflectedLight.indirectDiffuse += valopracBounce * ( skyAoLit * ( 1.0 - smoothstep( 0.0, 3.0, vSkyAoWorld.y ) ) ) * BRDF_Lambert( material.diffuseColor );
+		if ( ! skyAoFloor && ! skyAoCeiling ) {
+			#ifdef VALOPRAC_SKY_LITE
+				float skyAoLit = skyAoTexel.g;
+			#else
+				float skyAoLit = texture2D( valopracSkyAo, vSkyAoUv.zw ).g;
+			#endif
+			reflectedLight.indirectDiffuse += valopracBounce * ( skyAoLit * ( 1.0 - smoothstep( 0.0, 3.0, skyAoHeight ) ) ) * BRDF_Lambert( material.diffuseColor );
 		}
 		#if defined( USE_ENVMAP ) && defined( STANDARD )
 			float skyAoDotNV = saturate( dot( geometryNormal, geometryViewDir ) );
 			reflectedLight.indirectSpecular *= computeSpecularOcclusion( skyAoDotNV, skyAo, material.roughness );
 		#endif
+		}
 	}`);
   return true;
 }
