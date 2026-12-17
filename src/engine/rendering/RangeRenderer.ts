@@ -38,6 +38,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
+import {poseMuzzleFlash} from './muzzleFlash';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -1139,9 +1140,8 @@ export class RangeRenderer {
         v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
         v.animateTrigger?.(triggerPress(s.time-w.lastShot,w.profile.fireRate,w.profile.fireMode==='auto'));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
-        v.muzzle.scale.setScalar(1-this.adsBlend*.5);
+        poseMuzzleFlash(v.muzzle,w.magazineShot,this.adsBlend);
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
-        v.muzzle.rotation.z=w.magazineShot*1.7;
         v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';
         this.knife.root.visible=knife;

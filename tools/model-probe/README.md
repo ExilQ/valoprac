@@ -38,6 +38,8 @@ xvfb-run -a -s "-screen 0 1920x1080x24" node tools/model-probe/mshot.cjs out.png
 Without an X server set `HEADLESS=1`. `python3 tools/model-probe/mgrid.py grid.png a.png b.png c.png d.png`
 tiles shots two per row. `luminance.py` / `luminance-error.py` compare renders (magenta is ignored).
 
+`flash=N` shows the muzzle flash posed for magazine shot N (with `ads`); `oldflash=1` adds the pre-M74 turn.
+
 Live play (Playwright, dev server on 4199): `gun-live.cjs lang tag gun...`,
 `knife-live.cjs lang skin tag [button]`, `preset-live.cjs preset skin gun...`.
 

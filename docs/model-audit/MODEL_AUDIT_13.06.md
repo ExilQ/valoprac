@@ -1605,7 +1605,30 @@ hand closed at rest).
 - Result: no floating part on any gun at any travel; the rest pose is unchanged.
 - Test: slide-rack-parts-1306 (on the old code the four slide pistols fail, and so does the sights check).
 
-## Open (after M73)
+## M74 — The muzzle flash's direction and seat
+- Checked:
+  - the flash at rest on all 20 guns: a ray down the flash axis against the gun, base against the muzzle face;
+  - the flash as the renderer poses it for magazine shots 0-30 at aim 0, 0.5 and 1 (tip direction, base position);
+  - live play (Xvfb headed Chromium, simulation frozen on the shot frame): Vandal, Bulldog and Classic, shots 1-4;
+    top-down close-ups of the Classic and Bulldog flash for shots 1-3 before and after.
+- Found:
+  - at rest every flash sits on its gun: the 16 arsenal guns on the muzzle face (0.0 mm), rifleA, rifleB, the
+    Operator and the Sheriff 8-15 mm inside the barrel (hidden by it);
+  - the per-shot turn (magazineShot x 1.7 rad) was written to rotation.z, which three.js applies before the
+    rotation.x that lays the cone along the bore, so it swung the cone's axis across the horizontal plane. Only shot
+    0 pointed forward, and the first shot of a magazine is shot 1: shot 1 pointed left, shot 2 back at the shooter
+    (its base 8 cm ahead of the muzzle), shot 3 forward-right. Live, the flash showed as a pale patch beside the
+    Vandal's muzzle and the Classic's slide;
+  - the aim shrink scaled the cone about its middle, so at full aim the base stood 20 mm ahead of the muzzle on the
+    arsenal guns (8-15 mm on the other four).
+- Fixed: `poseMuzzleFlash` (new `muzzleFlash.ts`, used by the renderer and the model probe's `flash=` view) turns
+  the cone about its own axis (rotation.y) and shrinks it about its base. Every shot now points down the bore from
+  where the model seats the flash; it still turns from shot to shot.
+- Result: on all 20 guns, every shot 0-30 at every aim: axis within 1e-9 of the bore, base unmoved. Live, the flash
+  no longer shows beside the gun.
+- Test: muzzle-flash-pose-1306 (21 of 22 cases fail with the old turn and shrink).
+
+## Open (after M74)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1623,3 +1646,5 @@ hand closed at rest).
 - Third person: the Sheriff hold turns about the grip, so the arms do not follow the aim pitch (wrist +33 degrees at
   -0.8); aimed guns sit 31-38 cm under the eye and the head does not follow the pitch (M72). Each moves the arm or
   head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
+- Muzzle flash: from behind at the hip the flash now lies along the line of sight, so it reads only as a small
+  disc at the muzzle (M74). Making it read more is a look decision, not a geometry defect.
