@@ -9,5 +9,5 @@ export function setActiveVersus(link:VersusLink|null){current=link;}
 /** The started match on `map`, if any; the runtime attaches it to a new duel session. */
 export function activeVersusLink(map:string){
   const link=current;
-  return link&&link.started===map&&link.status!=='closed'&&link.status!=='error'&&link.status!=='full'?link:null;
+  return link&&link.started===map&&!(['closed','error','full','left','timeout'] as const).some(s=>s===link.status)?link:null;
 }

@@ -49,7 +49,8 @@ export function DuelSetup(){
 export function DuelHud({live,versus}:{live:DuelLive;versus?:VersusLive}){
   return <section className="duel-hud" aria-label="결투 점수" aria-live="polite">
     <span className="duel-score"><b>{live.wins}</b><small>나</small><i>:</i><small>{versus?'상대':'봇'}</small><b>{live.losses}</b></span>
-    {versus&&(versus.opponentPaused||versus.waiting)&&<span className="versus-status">{versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
+    {versus&&(versus.opponentLeft||versus.opponentPaused||versus.waiting)&&<span className="versus-status">
+      {versus.opponentLeft?'상대가 나갔습니다. Esc로 끝내세요':versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
     <span className="duel-round">{live.between?(live.lastResult==='win'?'라운드 승리':'라운드 패배')+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
   </section>;
 }

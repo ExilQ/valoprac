@@ -17467,6 +17467,56 @@
       "en": "Opponent paused"
     },
     {
+      "id": "msg_6a9da2dd80f2",
+      "source": "자동찾기",
+      "en": "Quick match"
+    },
+    {
+      "id": "msg_58b4665eef09",
+      "source": "찾기 취소",
+      "en": "Cancel search"
+    },
+    {
+      "id": "msg_47aa031c9990",
+      "source": "상대를 찾는 중…",
+      "en": "Looking for an opponent…"
+    },
+    {
+      "id": "msg_bff6df178f17",
+      "source": "오래 걸리면 방을 만들어 친구를 초대해 보세요.",
+      "en": "If it takes a while, create a room and invite a friend."
+    },
+    {
+      "id": "msg_47bc17a814db",
+      "source": "상대를 찾았습니다.",
+      "en": "Opponent found."
+    },
+    {
+      "id": "msg_15d7a2c162d4",
+      "source": "곧 결투장으로 이동합니다.",
+      "en": "Entering the arena shortly."
+    },
+    {
+      "id": "msg_b4dbe739cff1",
+      "source": "자동찾기는 지금 찾고 있는 다른 사람과 바로 맞붙여 줍니다. 친구와 하려면 방을 만들어 코드를 보내세요.",
+      "en": "Quick match pairs you with someone else who is searching right now. To play a friend, create a room and send them the code."
+    },
+    {
+      "id": "msg_490735205822",
+      "source": "지금은 자동찾기로 기다리는 상대가 없습니다. 다시 찾거나 방을 만들어 친구를 초대하세요.",
+      "en": "Nobody else is searching right now. Search again, or create a room and invite a friend."
+    },
+    {
+      "id": "msg_509aea2bd6d9",
+      "source": "상대가 나갔습니다. 다시 찾을 수 있습니다.",
+      "en": "Your opponent left. You can search again."
+    },
+    {
+      "id": "msg_076d20acecc0",
+      "source": "상대가 나갔습니다. Esc로 끝내세요",
+      "en": "Your opponent left. Press Esc to finish"
+    },
+    {
       "id": "msg_771b40560497",
       "source": "결투 점수",
       "en": "Duel score"
