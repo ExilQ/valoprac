@@ -1,4 +1,14 @@
 {
+  "13.13": {
+    "title": "AI coach on the results screen",
+    "description": "After each session an AI coach explains it against your own recent records.",
+    "changes": [
+      "A new AI coach card on the results screen sums up the session in one line and compares headshot, first shot, braking, spray, tracking and reaction against your usual values.",
+      "It tells you when you reach a new milestone, names what needs practice most right now and, when it helps, suggests a short break.",
+      "On first use it learns from your saved sessions, so the first result already compares with your usual level.",
+      "The coach runs only in your browser and sends no records to a server. It is shown in the Korean interface."
+    ]
+  },
   "13.12": {
     "title": "Normal-sized 1v1 opponents and smoother gun switches",
     "description": "Fixes a 1v1 opponent that looked hugely stretched away from the map centre, a frozen picture after the first switch to a gun, and the stall on the first switch to the sidearm.",
