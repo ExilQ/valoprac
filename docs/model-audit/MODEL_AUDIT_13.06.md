@@ -1675,7 +1675,29 @@ hand closed at rest).
 - Test: case-flight-1306 (start on screen, the turn, world gravity, the carried velocity, the renderer's world scene).
   It fails on the old code; shell-ejection-1306 now expects the world scene.
 
-## Open (after M76)
+## M77 — Where the spent cases land
+- Checked: where a spent case goes after M76 (a unit model at eye heights 1.6 and 1.05 m, views level, 34 and
+  60 degrees down; crates 0.45, 0.9 and 1.2 m high; a wall 0.6 m to the right; Vandal in play, views 55 degrees down
+  and up, then turned 60 degrees right after the burst).
+- Found: nothing stopped a falling case.
+  - Standing, level: it reached the floor 0.65 s after the shot and spent its last 0.16 s under it, 0.92 m deep at
+    most; from a view 60 degrees down, 0.22 s and 1.32 m.
+  - Crouched and looking down: 0.35 s under the floor, 1.87 m deep.
+  - It flew through walls and crates, and it vanished 0.8 s after the shot, so a landed case never showed.
+- Fixed: stepCase moves a case by one frame. It lands on the floor or on the top of a crate, deck or ramp under it,
+  bounces at a third of its fall speed with half its slide, and rests on its side once the bounce is under 0.6 m/s.
+  A wall or a crate's side throws it back at 35 % of its speed, and a case thrown from inside a wall is let out. A case
+  now stays 1.5 s, and the pool holds 32, enough for the Stinger's 16 rounds a second.
+- Result: in the unit model no case goes below the floor in any of the six throws; each lands at 0.46-0.65 s and
+  rests at 0.68-0.97 s, 1.1-1.4 m to the right. Cases thrown onto the three crates rest on their tops, and a case
+  thrown at the wall never passes its face. Live, the lowest case in a four-round burst was 6 mm above the floor (its
+  radius) at every frame, three cases lay at rest on the floor 0.9 s after the burst, and turning towards them showed
+  them lying beside the shooter.
+- Test: case-landing-1306 (the floor at both heights and three pitches, the bounce, crate tops, the wall, a case
+  inside a wall, lifetime and pool, the renderer's call). It fails on the old code; case-flight-1306 now expects the
+  renderer's stepCase call.
+
+## Open (after M77)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1695,5 +1717,5 @@ hand closed at rest).
   head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
 - Muzzle flash: from behind at the hip the flash now lies along the line of sight, so it reads only as a small
   disc at the muzzle (M74). Making it read more is a look decision, not a geometry defect.
-- Cases: the break actions and the revolver drop nothing on reload (M75). Cases do not bounce off the floor and pass
-  through walls; they vanish 0.8 s after the shot (M76).
+- Cases: the break actions and the revolver drop nothing on reload (M75). A case lands only on boxes and ramps: it
+  does not roll, it ignores doors and moving parts, and on a ramp it rests level rather than along the slope (M77).

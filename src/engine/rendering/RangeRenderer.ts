@@ -39,7 +39,7 @@ import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {poseMuzzleFlash} from './muzzleFlash';
-import {CASE_GRAVITY,CASE_MESH,caseIntoWorld,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
+import {CASE_LIFETIME,CASE_MESH,CASE_POOL,caseIntoWorld,stepCase,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -128,7 +128,7 @@ export class RangeRenderer {
   private captureTarget:THREE.WebGLRenderTarget|null=null;private captureSize=0;private captureEnergy=1;private captureDynamic:THREE.Object3D[]|null=null;
   private baseExposure=1;private baseEnvironmentIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
-  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
+  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number;radius:number;rest:boolean}[]=[];private shellIndex=0;
   private strokeBefore:{id:string;sinceShot:number;bolt:number}={id:'',sinceShot:0,bolt:0};
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
@@ -634,11 +634,11 @@ export class RangeRenderer {
     this.weaponCamera.updateMatrixWorld();shell.mesh.position.applyMatrix4(this.weaponCamera.matrixWorldInverse);
     caseIntoWorld(shell.mesh.position,shell.velocity,this.weaponCamera.fov,this.camera,this.simulation.movement.velocity);
     const [radius,length]=caseSize(id);shell.mesh.scale.set(radius/CASE_MESH[0],length/CASE_MESH[1],radius/CASE_MESH[0]);
-    shell.until=this.simulation.time+0.8;shell.mesh.visible=true;this.invalidate();
+    shell.radius=radius;shell.rest=false;shell.until=this.simulation.time+CASE_LIFETIME;shell.mesh.visible=true;this.invalidate();
   }
   private buildShells(){
     const g=new THREE.CylinderGeometry(CASE_MESH[0],CASE_MESH[0],CASE_MESH[1],6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
-    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
+    for(let i=0;i<CASE_POOL;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0,radius:.006,rest:false});}
     this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
       'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
@@ -1178,8 +1178,9 @@ export class RangeRenderer {
       if(s.time>=shell.until){shell.mesh.visible=false;
       continue;}
       const dt=s.running?Math.min(elapsed,0.05):0;
-      shell.velocity.y-=CASE_GRAVITY*dt;
-      shell.mesh.position.addScaledVector(shell.velocity,dt);
+      // 13.13 audit M77: the case lands on the floor or a top, bounces off walls, and lies on its side at rest.
+      if(shell.rest||dt<=0)continue;
+      if(stepCase(shell.mesh.position,shell.velocity,dt,s.obstacles,shell.radius)){shell.rest=true;shell.mesh.rotation.set(Math.PI/2,0,shell.mesh.rotation.z);continue;}
       shell.mesh.rotation.x+=dt*12;
       shell.mesh.rotation.z+=dt*8;}
     for(const p of this.sparks){if(!p.mesh.visible)continue;

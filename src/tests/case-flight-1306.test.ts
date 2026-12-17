@@ -60,6 +60,7 @@ describe('M76 cases fly in the world',()=>{
   const src=readFileSync('src/engine/rendering/RangeRenderer.ts','utf8');
   expect(src).toMatch(/this\.scene\.add\(mesh\);this\.shells\.push/);expect(src).not.toMatch(/this\.weaponScene\.add\(mesh\);this\.shells\.push/);
   expect(src).toContain('caseIntoWorld(shell.mesh.position,shell.velocity,this.weaponCamera.fov,this.camera,this.simulation.movement.velocity)');
-  expect(src).toContain('shell.velocity.y-=CASE_GRAVITY*dt');
+  // 13.13 audit M77: stepCase applies the same world gravity before it checks the floor and the obstacles.
+  expect(src).toContain('stepCase(shell.mesh.position,shell.velocity,dt,s.obstacles,shell.radius)');
  });
 });
