@@ -1,5 +1,6 @@
 export * from './bot/index.ts';
 export * from './coach/index.ts';
+export * from './analysis/index.ts';
 export * from './integrated/index.ts';
 export * from './assist/index.ts';
 export * from './llm/index.ts';
