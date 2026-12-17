@@ -96,6 +96,8 @@ function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
     box.union(part.copy(child.geometry.boundingBox!).applyMatrix4(child.matrix));}
   const lip:[number,number]=box.isEmpty()?[0,0]:[box.max.y,box.min.z];magazine.userData.lip=lip;return lip;
 }
+/** Share of the fill light's irradiance an average surface keeps when it is folded into the sky light (Low). */
+const FILL_FOLD=.35;
 export class RangeRenderer {
   private localizedSigns:(()=>void)[]=[];
   private unsubscribeLocale:(()=>void)|undefined;
@@ -117,7 +119,8 @@ export class RangeRenderer {
   private readonly simpleViewmodel=new SimpleMaterialSwap({metalLift:VIEWMODEL_MINIMUM_FILL.metalLift});
   private readonly minimumFill=viewmodelMinimumFill();
   /** 12.52 baked sky occlusion (UE Distance Field AO equivalent), High/Ultra only. */
-  private skyOcclusion:SkyOcclusion|null=null;private simpleRecheck=0;
+  private skyOcclusion:SkyOcclusion|null=null;private fillLight:THREE.DirectionalLight|null=null;
+  private hemiLight:THREE.HemisphereLight|null=null;private readonly hemiSky=new THREE.Color();private simpleRecheck=0;
   /** 12.49 Minimum: dynamic resolution and a flat sky (the equirectangular sky
    * shades every pixel before any geometry; a clear colour costs nothing). */
   private readonly dynamicResolution=new DynamicResolution({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/60});
@@ -204,7 +207,7 @@ export class RangeRenderer {
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
     this.scene.environmentIntensity=this.baseEnvironmentIntensity=light.environmentIntensity;this.ensureEnvironment(settings.graphicsPreset);
     this.scene.fog=new THREE.Fog(light.horizon,light.fogNear,light.fogFar);this.camera.rotation.order='YXZ';this.scene.add(this.camera);
-    this.scene.add(new THREE.HemisphereLight(light.ambient,light.ground,light.ambientIntensity));
+    const hemi=this.hemiLight=new THREE.HemisphereLight(light.ambient,light.ground,light.ambientIntensity);this.hemiSky.copy(hemi.color);this.scene.add(hemi);
     const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);
     sun.position.set(-8,14,8);
     sun.target.position.set(0,0,-16);
@@ -218,7 +221,7 @@ export class RangeRenderer {
     sun.shadow.bias=-0.00025;
     sun.shadow.normalBias=0.025;
     sun.shadow.radius=2;
-    const fill=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
+    const fill=this.fillLight=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.startFormStudyLoad();this.buildImpacts();this.buildShells();
     // Targets, bots, decals and shells stay out of the High/Ultra reflection capture
@@ -409,7 +412,10 @@ export class RangeRenderer {
     // Irradiance at a wall base from a half-plane of sunlit floor: ½ · albedo · E · cos θ.
     const floor=new THREE.Color(arenaPalette(this.simulation.practiceMap).floor);
     const bounce=floor.multiply(this.sun.color).multiplyScalar(.5*this.sun.intensity*Math.max(0,toSun.y)*BOUNCE_SHARE);
-    return new SkyOcclusion(this.simulation.obstacles,this.simulation.level?.bounds,toSun,bounce);
+    // Sun's share of the direct light on an open floor (the fill light keeps the rest).
+    const fill=this.fillLight,up=new THREE.Vector3(0,1,0);
+    const sunUp=this.sun.intensity*Math.max(0,toSun.y),fillUp=fill?fill.intensity*Math.max(0,fill.position.clone().sub(fill.target.position).normalize().dot(up)):0;
+    return new SkyOcclusion(this.simulation.obstacles,this.simulation.level?.bounds,toSun,bounce,sunUp+fillUp>0?sunUp/(sunUp+fillUp):0);
   }
   /** Eye height at the middle of the playable area (the range: mid-lane). */
   private capturePosition(){const b=this.simulation.level?.bounds;return b?new THREE.Vector3(b[0]+b[2]/2,1.6,b[1]+b[3]/2):new THREE.Vector3(0,1.6,-12);}
@@ -1069,12 +1075,23 @@ export class RangeRenderer {
       this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});}
     else this.configureGpuResolution(settings);
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
-    const skyAo=look.skyOcclusion&&!!this.captureDynamic;
-    if(skyAo&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();}catch{this.skyOcclusion=null;}}
-    this.skyOcclusion?.apply([this.scene],skyAo,new Set(this.captureDynamic??[]));
+    this.applySkyLight(look.skyOcclusion&&!!this.captureDynamic,shadows);
     this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],minimum);this.minimumFill.visible=minimum;
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
+  }
+  /** Baked sky light on static surfaces (targets, bots and effects excluded).
+   *  VWE 7.2: without a shadow map (Low) floors also take the baked soft sun shadow,
+   *  and the weak fill light is folded into the sky light (one directional light
+   *  fewer per pixel pays for the baked lookup). */
+  private applySkyLight(on:boolean,shadows:boolean){
+    if(on&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();this.skyOcclusion.vertexFetch=this.renderer.capabilities.maxVertexTextures>0;}catch{this.skyOcclusion=null;}}
+    const occlusion=this.skyOcclusion,fold=on&&!shadows&&!!occlusion;
+    occlusion?.apply([this.scene],on,new Set(this.captureDynamic??[]),!shadows);
+    if(occlusion)occlusion.uniforms.valopracSunShare.value=fold?1:occlusion.sunShare;
+    const fill=this.fillLight,hemi=this.hemiLight;if(!fill||!hemi)return;
+    fill.visible=!fold;hemi.color.copy(this.hemiSky);
+    if(fold)hemi.color.add(fill.color.clone().multiplyScalar(fill.intensity*FILL_FOLD/Math.max(.01,hemi.intensity)));
   }
   private disposeComposer(){if(this.composer){
     // Three r180 GTAOPass.dispose leaves its AO and blend materials and the
