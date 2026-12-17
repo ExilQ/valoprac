@@ -177,10 +177,14 @@ export function upgradeEliminationRule(settings:Settings):Settings{
 export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setItem'>):Settings{
   const settings=loadSettings(storage);
   try{
-    const target=storage??localStorage;let upgraded=settings;
+    const target=storage??localStorage,raw=target.getItem(SETTINGS_KEY),saved=raw!==null;let upgraded=settings;
     if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);target.setItem(GRAPHICS_MIGRATION_KEY,'1');}
-    if(target.getItem(KILL_RULE_MIGRATION_KEY)!=='1'){upgraded=upgradeEliminationRule(upgraded);target.setItem(KILL_RULE_MIGRATION_KEY,'1');}
-    if(upgraded!==settings&&target.getItem(SETTINGS_KEY)!==null)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
+    // An unsaved new profile reads DEFAULT_SETTINGS' 'head' on every load, so it moves on every load.
+    // A profile saved by 13.13 or later (it has randomSeed) holds the player's own rule and is left alone.
+    if(target.getItem(KILL_RULE_MIGRATION_KEY)!=='1'){
+      if(!saved||!raw.includes('"randomSeed"'))upgraded=upgradeEliminationRule(upgraded);
+      if(saved)target.setItem(KILL_RULE_MIGRATION_KEY,'1');}
+    if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeGraphicsPreset(settings));}
 }

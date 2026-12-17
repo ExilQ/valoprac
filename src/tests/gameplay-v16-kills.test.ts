@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {Vector3} from 'three';
 import {Simulation} from '../engine/simulation/Simulation';
-import {DEFAULT_SETTINGS,SETTINGS_KEY,loadSettingsForApplication,upgradeEliminationRule} from '../config/settings';
+import {DEFAULT_SETTINGS,SETTINGS_KEY,loadSettingsForApplication,persistSettings,upgradeEliminationRule} from '../config/settings';
 import {emptyInput,type GunId,type Settings} from '../engine/types';
 import {DEFAULT_EXPOSURE_OPTIONS} from '../training/exercises/types';
 import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
@@ -55,7 +55,13 @@ describe('13.13 kill rule migration',()=>{
   expect(upgradeEliminationRule({...DEFAULT_SETTINGS,eliminationRule:'head'}).eliminationRule).toBe('damage');
   expect(upgradeEliminationRule({...DEFAULT_SETTINGS,eliminationRule:'any'}).eliminationRule).toBe('any');
   const fresh=store();expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');
-  const saved=store({[SETTINGS_KEY]:JSON.stringify({...DEFAULT_SETTINGS,eliminationRule:'head'})});
+  // A new profile keeps damage mode on the next load, before anything is saved.
+  expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');expect(fresh.items[SETTINGS_KEY]).toBeUndefined();
+  // Once saved, the player's own choice of headshot-only stays.
+  persistSettings({...DEFAULT_SETTINGS,eliminationRule:'head'},fresh);expect(loadSettingsForApplication(fresh).eliminationRule).toBe('head');
+  // A 13.12 profile (saved before randomSeed existed) moves once.
+  const {randomSeed:_,...before1313}=DEFAULT_SETTINGS;
+  const saved=store({[SETTINGS_KEY]:JSON.stringify({...before1313,eliminationRule:'head'})});
   expect(loadSettingsForApplication(saved).eliminationRule).toBe('damage');
   saved.items[SETTINGS_KEY]=JSON.stringify({...DEFAULT_SETTINGS,eliminationRule:'head'});
   expect(loadSettingsForApplication(saved).eliminationRule).toBe('head');
@@ -70,5 +76,13 @@ describe('13.13 seed of the next attempt',()=>{
   expect(nextAttemptSeed(777,{randomSeed:false,seed:123},draw)).toBe(123);
   // Exercises, scenarios and challenge links keep their seed.
   expect(nextAttemptSeed(5,{randomSeed:true,seed:9})).toBe(5);
+ });
+});
+
+describe('13.13 challenge seed pin',()=>{
+ it('ends when the player leaves for any menu tab',async()=>{
+  const {useApp}=await import('../app/store');
+  useApp.setState({seedPinned:true});useApp.getState().setTab('training');expect(useApp.getState().seedPinned).toBe(false);
+  useApp.setState({seedPinned:true});useApp.getState().menu();expect(useApp.getState().seedPinned).toBe(false);
  });
 });
