@@ -7,7 +7,7 @@ const p=(x:number,z:number,y=0):Vec3=>({x,y,z});
 const clone=<T,>(v:T):T=>structuredClone(v);
 function bot(id:string,position:Vec3,weapon:ScenarioBot['weapon'],alternatives?:Vec3[]):ScenarioBot{return{id,position:clone(position),weapon,movement:'hold',alternatives:clone(alternatives??[])};}
 const g=PEEK_ZONES.find(z=>z.id==='G')!;
-const h=PEEK_ZONES.find(z=>z.id==='H')!,b=PEEK_ZONES.find(z=>z.id==='B')!;
+const h=PEEK_ZONES.find(z=>z.id==='H')!,b=PEEK_ZONES.find(z=>z.id==='B')!,f=PEEK_ZONES.find(z=>z.id==='F')!;
 function researchRoute(id: ScenarioRouteId, bay: string, title: string, objective: string): ScenarioRoute {
  const zone=PEEK_ZONES.find(item=>item.id===bay)!;
  const defender=COMPLEX_LEVEL.angles.find(angle=>angle.id===zone.angles[0])!;
@@ -90,6 +90,12 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
   {...researchRoute('knife-rear','B','저격수 등 뒤 칼 처치','뒷문으로 걸어 들어가 오퍼레이터 저격수의 등 바로 뒤에 붙어 칼로 찌르세요(보조 사격). 등 뒤에서 찌르면 한 번에 쓰러지고, 베기는 두 번 맞혀야 합니다. 옆으로 돌아 들어가면 저격수 눈에 띄어 먼저 맞을 수 있고, 뛰면 발소리를 듣고 돌아섭니다.'),
   description:'전술 피킹 연구실 B 구역 뒷문',recommended:'knife',difficulty:'보통',
   spawn:p(b.exit.x-5,-42.5),yaw:Math.PI,watch:clone(b.entry),route:[p(b.exit.x-5,-42.5),p(b.exit.x,-42),p(b.exit.x,-37),p(b.exit.x-2.6,-35.3)]},
+  // 13.13 (C57): bay F's Operator holds the front door from its 2.4 m platform, back to the rear ramp. From the foot of
+ // the ramp, 14 m below and behind him, his head sits 10 degrees up and in plain view. A Sheriff head shot ends him
+ // at once; a body shot turns him. A run is heard and he fires about two seconds later; running up the ramp dies.
+  {...researchRoute('ramp-rear','F','뒷경사로 보안관 기습','뒷문 복도를 걸어 경사로 아래에 멈추고, 2.4m 상단에서 정문을 지키는 저격수의 머리를 보안관 한 발로 맞히세요. 몸통을 맞히면 돌아서서 쏘고, 뛰면 발소리를 듣고 2초 안에 돌아섭니다.'),
+  description:'전술 피킹 연구실 F 구역 뒷경사로',recommended:'sheriff',difficulty:'보통',verticalMeters:2.4,
+  spawn:p(f.exit.x-5,42.5),yaw:0,watch:clone(f.entry),route:[p(f.exit.x-5,42.5),p(f.exit.x-2.5,43.6),p(f.exit.x,43.6)]},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{

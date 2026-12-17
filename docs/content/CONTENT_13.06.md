@@ -1092,6 +1092,27 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: duel-long-hall-1306 (the arena list, the text, the distance, the sight lines, rounds and contact range at
   three offsets for normal and expert, and the replay); the other duel arena tests list the new hall.
 
+## C57 — Sheriff up bay F's rear ramp
+
+- Checked: the rear doors of bays C-F (Open). C, D and E put a single defender 4-15 m inside the rear door with its
+  back to it, so a rear route there repeats the bay A walk-in (C49). Bay F's rear ramp climbs through its taller rear
+  door to the 2.4 m platform behind the Operator. Measured in the simulation (six seeds, normal and advanced): the
+  Operator's head seen from along the rear corridor, the foot of the ramp and the top; rifle and Sheriff; head and
+  body shots; walking, running, and running up the ramp. Then live play (Xvfb, headed Chromium) with a script that
+  walks or runs the route and fires.
+- Found: with a rifle every walked approach wins, so it would teach nothing new. With the Sheriff it does: from the
+  foot of the ramp the head is in plain view 14.1 m away and 9.9 degrees up, and one head shot ends him; a body shot
+  turns him (two body runs of four live and 4 of 12 unit runs end with the player dead). A run is heard: he turns
+  and fires about two seconds later, and running up the ramp walks into his shot (5 of 6).
+- Added: the route "Sheriff up the rear ramp" (bay F rear ramp, Sheriff, normal). It walks the rear corridor and
+  stops at the foot of the ramp; the objective names the head shot, the body shot that turns him and the run.
+- Found live: the run header showed the route's Korean title in English. The listed title (`SCENARIO_ROUTE_TITLES`)
+  differed from the route's own, so the header took it for a custom name. Fixed, and a test now checks every route.
+- Result: unit, 12 of 12 head shots win at full health with no shot from him; live, one head shot cleared him both
+  times (pitch 9.9 degrees, health 150) and the header reads "Sheriff up the rear ramp".
+- Test: ramp-rear-route-1306 (the route and text, every route's listed title, the head shot, body shots, the run and
+  the run up the ramp; it fails on the old code).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -1103,8 +1124,9 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A, B, G and H use their rear doors (C49,
-  C55, C51, C53); the rear doors of C-F could carry second routes (F's rear ramp reaches its sniper's platform).
+- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A, B, F, G and H use their rear doors
+  (C49, C55, C57, C51, C53). The rear doors of C, D and E lead straight to a lone defender's back, so a route there
+  would repeat bay A's walk-in (C57).
 - A knife hit tells the struck bot nothing (C55): a bot slashed for 100 in the back keeps its hold, so two slashes win
   as surely as a stab. Making it turn changes how replays play out, so it needs a new field-agent version; best after
   production is merged so the version names do not clash.

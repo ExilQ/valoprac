@@ -17500,6 +17500,21 @@
       "id": "msg_55cd6bb745e6",
       "source": "약 27m",
       "en": "about 27 m"
+    },
+    {
+      "id": "msg_742556e0d081",
+      "source": "뒷경사로 보안관 기습",
+      "en": "Sheriff up the rear ramp"
+    },
+    {
+      "id": "msg_62432aa86453",
+      "source": "뒷문 복도를 걸어 경사로 아래에 멈추고, 2.4m 상단에서 정문을 지키는 저격수의 머리를 보안관 한 발로 맞히세요. 몸통을 맞히면 돌아서서 쏘고, 뛰면 발소리를 듣고 2초 안에 돌아섭니다.",
+      "en": "Walk the rear corridor, stop at the foot of the ramp, and put one Sheriff shot into the head of the sniper holding the front door from the 2.4 m platform. A body shot turns him and he fires; a run is heard, and he turns within about two seconds."
+    },
+    {
+      "id": "msg_1a05ea05620d",
+      "source": "전술 피킹 연구실 F 구역 뒷경사로",
+      "en": "Tactical peeking lab, bay F rear ramp"
     }
   ]
 }
