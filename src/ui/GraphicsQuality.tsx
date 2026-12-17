@@ -34,10 +34,14 @@ export function presetRows(){
     {label:'반사·바닥 접지 그림자',cells:PRESETS.map(q=>flat(q)?'끄기':q==='low'?'접지만':'켜기')},
     {label:'빛 번짐 · 주변광 차폐',cells:PRESETS.map(q=>flat(q)?'사용 안 함':'선택 사항')},
     // 12.51: Unreal Engine 5 style tone curve and arena reflection capture.
-    {label:'조명 · 색감',cells:PRESETS.map(q=>unrealLookFor(q).enabled?`언리얼식 필름 톤 · 맵 반사 ${unrealLookFor(q).captureSize}px`:'기본')},
+    {label:'조명 · 색감',cells:PRESETS.map(q=>lookLabel(unrealLookFor(q)))},
     // 12.52: baked sky occlusion, weathering, first bounce and contact shadows.
-    {label:'하늘 차폐 · 접지',cells:PRESETS.map(q=>unrealLookFor(q).enabled?'하늘 차폐 · 접촉 그림자 · 풍화':'끄기')},
+    {label:'하늘 차폐 · 접지',cells:PRESETS.map(q=>unrealLookFor(q).skyOcclusion?'하늘 차폐 · 접촉 그림자 · 풍화':'끄기')},
   ];
+}
+function lookLabel(look:ReturnType<typeof unrealLookFor>){
+  if(!look.filmic)return '기본';
+  return look.captureSize>0?`언리얼식 필름 톤 · 맵 반사 ${look.captureSize}px`:'언리얼식 필름 톤';
 }
 export function matchingPreset(s:Settings):GraphicsPreset|null{
   return PRESETS.find(q=>Object.entries(GRAPHICS_PRESETS[q]).every(([k,v])=>s[k as keyof Settings]===v))??null;
