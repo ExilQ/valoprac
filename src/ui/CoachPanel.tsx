@@ -3,9 +3,11 @@ import {Sparkles} from 'lucide-react';
 import type {SessionData} from '../engine/types';
 import {useLocale} from '../i18n/locale';
 import {coachAfterSave} from '../training/coach/coachHook';
-import type {CoachStanding,CoachView} from '../training/coach/aiCoach';
+import type {CoachOutlookState,CoachStanding,CoachView} from '../training/coach/aiCoach';
 
 const STANDING:Record<CoachStanding,string>={best:'최근 최고',better:'평소보다 좋음',usual:'평소 수준',worse:'평소보다 아쉬움',worst:'최근 가장 낮음',first:'첫 기록'};
+
+const OUTLOOK_MARK:Record<CoachOutlookState,string>={plateau:'⏸',declining:'↘',improving:'↗'};
 
 /** 13.13 results-screen card from the AI coach. The coach writes Korean only, so the card shows in Korean. */
 export function CoachPanel({session,history}:{session:SessionData;history:readonly SessionData[]}){
@@ -22,6 +24,10 @@ export function CoachPanel({session,history}:{session:SessionData;history:readon
     <div className="data-rows">{view.metrics.map(m=><span key={m.label} title={m.meaning}>
       {m.label}<b>{m.value} · {STANDING[m.standing]}{m.usual?` (평소 ${m.usual})`:''}</b></span>)}</div>
     {view.focus&&<p className="field-note">다음 연습 · {view.focus}</p>}
+    {view.outlook.length>0&&<div className="coach-outlook" aria-label="성장 흐름">
+      <p className="coach-outlook-title">성장 흐름</p>
+      {view.outlook.map(o=><p className={`coach-outlook-line coach-outlook-${o.state}`} key={o.text}>{OUTLOOK_MARK[o.state]} {o.text}</p>)}
+    </div>}
     {view.tip&&<p className="field-note">{view.tip}</p>}
     {view.metrics.some(m=>m.caution)&&<p className="field-note">기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.</p>}
   </section>;

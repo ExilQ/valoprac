@@ -66,6 +66,14 @@ describe('13.13 AI coach on the results screen',()=>{
     Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw new Error('blocked');}});
     expect(coachSession(session('d',2_000,40),history)?.metrics.length).toBeGreaterThan(0);
   });
+  it('13.16: adds a growth outlook, plateaus first, at most two lines',()=>{
+    const flat=Array.from({length:14},(_,i)=>session(`p-${i}`,1_000+i,20,80));
+    const view=coachSession(session('p-new',2_000,20,80),flat)!;
+    expect(view.outlook.length).toBeGreaterThan(0);expect(view.outlook.length).toBeLessThanOrEqual(2);
+    expect(view.outlook[0]!.state).toBe('plateau');expect(view.outlook[0]!.text).toContain('멈춰 있어요');
+    resetCoachForTests();store.clear();
+    expect(coachSession(session('few',2_000,40),history)!.outlook.every(o=>o.state!=='plateau')).toBe(true);
+  });
   it('runs once per session however many places ask',async()=>{
     const s=session('once',2_000,40);
     const first=coachAfterSave(s,history),second=coachAfterSave(s,history);

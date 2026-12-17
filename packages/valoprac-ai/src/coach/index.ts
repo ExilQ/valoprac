@@ -10,3 +10,4 @@ export * from './milestones.ts';
 export * from './fatigue.ts';
 export * from './duels.ts';
 export * from './weekly.ts';
+export * from './outlook.ts';
