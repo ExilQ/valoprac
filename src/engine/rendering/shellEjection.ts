@@ -43,6 +43,7 @@ export function launchCase(port:T.Object3D,position:T.Vector3,velocity:T.Vector3
 }
 /** Case radius and length (m) by the round a gun fires: pistol, rifle, full-power rifle, shotgun shell. */
 export function caseSize(id:WeaponId):readonly [radius:number,length:number]{
+ if(id==='sheriff')return [.0058,.033];
  if(id==='classic'||id==='frenzy'||id==='ghost'||id==='bandit')return [.0049,.019];
  if(id==='bucky'||id==='judge')return [.0105,.06];
  if(id==='operator'||id==='marshal')return [.0068,.065];
@@ -114,4 +115,32 @@ export function stepCase(position:T.Vector3,velocity:T.Vector3,dt:number,obstacl
  if(velocity.y<0){const fall=-velocity.y;velocity.y=fall*CASE_BOUNCE;velocity.x*=CASE_SLIDE;velocity.z*=CASE_SLIDE;
   if(fall*CASE_BOUNCE<CASE_REST_SPEED){velocity.set(0,0,0);return true;}}
  return false;
+}
+/**
+ * 13.13 audit M78: the Sheriff's spent cases fall out of its cylinder on reload.
+ *
+ * The cylinder swings out of the frame at the middle of a reload, but nothing left it: the six brass heads stayed in
+ * their chambers and no case fell, so a reload after three shots looked like a reload after none. The cylinder now
+ * carries a node at each chamber's mouth on its rear face; when it stands fully out, one case per round fired since
+ * the last reload slides out of its chamber backwards and falls in the world like any other case.
+ */
+export const CYLINDER_CHAMBER='cylinder chamber';
+/** Reload progress at which the swung-out cylinder stands furthest out (the reload pose is sin(progress * pi)). */
+export const CYLINDER_OUT=.5;
+export function addCylinderChambers(cylinder:T.Object3D,radius:number,z:number,count=6){
+ for(let i=0;i<count;i++){const a=i*Math.PI*2/count,node=new T.Object3D();node.name=CYLINDER_CHAMBER;node.userData.chamber=i;
+  node.position.set(Math.sin(a)*radius,Math.cos(a)*radius,z);cylinder.add(node);}
+}
+export function cylinderChambers(root:T.Object3D){
+ const out:T.Object3D[]=[];root.traverse(o=>{if(o.name===CYLINDER_CHAMBER)out.push(o);});
+ return out.sort((a,b)=>(a.userData.chamber as number)-(b.userData.chamber as number));
+}
+/** Whether the reload reached the point where the cylinder stands out between two frames. */
+export function cylinderOpened(before:number,now:number){return before<CYLINDER_OUT&&now>=CYLINDER_OUT;}
+/** Spent cases in the cylinder: one per round fired since the last reload, at most one per chamber. */
+export function spentChambers(magazineShot:number,chambers=6){return Math.max(0,Math.min(chambers,Math.floor(magazineShot)));}
+/** Start a case at a chamber's mouth, sliding out backwards along the cylinder's axis; variation is 0..1. */
+export function dropCase(chamber:T.Object3D,position:T.Vector3,velocity:T.Vector3,variation=0){
+ chamber.updateWorldMatrix(true,false);chamber.getWorldPosition(position);
+ velocity.set((variation-.5)*.12,-.08,.5+variation*.25).applyQuaternion(chamber.getWorldQuaternion(quaternion));
 }

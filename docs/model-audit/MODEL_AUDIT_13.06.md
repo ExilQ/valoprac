@@ -1697,7 +1697,26 @@ hand closed at rest).
   inside a wall, lifetime and pool, the renderer's call). It fails on the old code; case-flight-1306 now expects the
   renderer's stepCase call.
 
-## Open (after M77)
+## M78 — The Sheriff's spent cases on reload
+- Checked: the Sheriff's reload after three shots (Xvfb headed Chromium at 1280x720, frames every 150 ms through
+  the reload and a look at the floor after it); the cylinder's chambers in the model, shut and swung out.
+- Found: the cylinder swings 9 cm out of the frame at the middle of the reload, but nothing left it. The six brass
+  heads stayed in their chambers and no case fell, so a reload after three shots looked like a reload after none.
+- Fixed:
+  - the cylinder carries a node at each chamber's mouth on its rear face (radius 27 mm, z 51 mm, where the brass
+    heads end);
+  - when the reload reaches the point where the cylinder stands fully out (progress 0.5), one case per round fired
+    since the last reload slides out of its chamber backwards along the cylinder's axis at 0.5-0.75 m/s;
+  - it then falls, bounces and rests in the world like any other case (M76, M77);
+  - Sheriff cases are sized to its round (11.6 x 33 mm): longer than a pistol's, shorter than a rifle's.
+- Result: live, three cases left at progress 0.55 after three shots. They started at 1.42-1.47 m, about chest
+  height, and fell to the floor, where they rested 7-23 cm ahead of the shooter's feet. They pass under the gun
+  and the hand, so they show mainly on the floor. In the model, each case starts on its chamber at every cylinder
+  pose, and its throw stays within 18 degrees of the cylinder's axis.
+- Test: cylinder-cases-1306 (the chamber nodes, the start and throw, the cylinder clear of the frame, one case per
+  round fired, at most six, once per reload, the renderer's call). It fails on the old code.
+
+## Open (after M78)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1717,5 +1736,7 @@ hand closed at rest).
   head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
 - Muzzle flash: from behind at the hip the flash now lies along the line of sight, so it reads only as a small
   disc at the muzzle (M74). Making it read more is a look decision, not a geometry defect.
-- Cases: the break actions and the revolver drop nothing on reload (M75). A case lands only on boxes and ramps: it
-  does not roll, it ignores doors and moving parts, and on a ramp it rests level rather than along the slope (M77).
+- Cases: the break-action Shorty and Outlaw drop nothing on reload: their barrels do not open in the model (M75,
+  M78). The Sheriff's brass heads stay drawn in the chambers while its cases fall (M78). A case lands only on boxes
+  and ramps: it does not roll, it ignores doors and moving parts, and on a ramp it rests level rather than along the
+  slope (M77).

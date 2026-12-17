@@ -2,7 +2,7 @@ import type { WeaponSurfaceFinish } from '../../config/weaponFinishes';
 import {createOperatorVisual} from './OperatorVisual';
 import {createArms} from './ViewmodelArms';
 import * as T from 'three';
-import {addEjectionPort} from './shellEjection';
+import {addCylinderChambers,addEjectionPort} from './shellEjection';
 import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
@@ -87,6 +87,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     tube(.04,.003,0,0,.044,edge,cylinder,24);
     tube(.013,.006,0,0,.047,dark,cylinder,12);
     for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.027,y=Math.cos(a)*.027;tube(.008,.004,x,y,.047,dark,cylinder,12);tube(.006,.004,x,y,.049,brass,cylinder,12);}
+    addCylinderChambers(cylinder,.027,.051); // 13.13 audit M78: each chamber's mouth on the rear face
     profile([[.049,-.033],[.083,-.027],[.108,-.084],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.048,polymer);
     for(const x of [-.025,.025])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
     plate(.05,.009,.061,0,-.171,.093,steel);triggerGuard(-.022,-.069,.0035);

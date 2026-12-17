@@ -39,7 +39,7 @@ import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {poseMuzzleFlash} from './muzzleFlash';
-import {CASE_LIFETIME,CASE_MESH,CASE_POOL,caseIntoWorld,stepCase,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
+import {CASE_LIFETIME,CASE_MESH,CASE_POOL,caseIntoWorld,cylinderChambers,cylinderOpened,dropCase,spentChambers,stepCase,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -129,7 +129,7 @@ export class RangeRenderer {
   private baseExposure=1;private baseEnvironmentIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number;radius:number;rest:boolean}[]=[];private shellIndex=0;
-  private strokeBefore:{id:string;sinceShot:number;bolt:number}={id:'',sinceShot:0,bolt:0};
+  private strokeBefore:{id:string;sinceShot:number;bolt:number}={id:'',sinceShot:0,bolt:0};private reloadBefore={id:'',progress:0};
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
   private gunSlide=0;private observer:ResizeObserver;private mounted=true;
@@ -628,8 +628,12 @@ export class RangeRenderer {
   private ejectCase(id:WeaponId,shot:number){
     const port=this.visuals[id as keyof typeof this.visuals]?.root&&ejectionPort(this.visuals[id as keyof typeof this.visuals].root);
     if(!port||this.settings.effectsQuality==='low')return;
+    this.releaseCase(id,(position,velocity)=>launchCase(port,position,velocity,(shot*7%5)/4));
+  }
+  /** Take the next shell from the pool, start it in the viewmodel's frame with start(), and send it into the world. */
+  private releaseCase(id:WeaponId,start:(position:THREE.Vector3,velocity:THREE.Vector3)=>void){
     const shell=this.shells[this.shellIndex++%this.shells.length];
-    launchCase(port,shell.mesh.position,shell.velocity,(shot*7%5)/4);
+    start(shell.mesh.position,shell.velocity);
     // 13.13 audit M76: from the port's place on screen into the world, where it flies on its own.
     this.weaponCamera.updateMatrixWorld();shell.mesh.position.applyMatrix4(this.weaponCamera.matrixWorldInverse);
     caseIntoWorld(shell.mesh.position,shell.velocity,this.weaponCamera.fov,this.camera,this.simulation.movement.velocity);
@@ -1153,6 +1157,11 @@ export class RangeRenderer {
         const stroke={sinceShot:s.time-w.lastShot,bolt:s.weapon.boltProgress};
         if(ejectTiming(id)==='stroke'&&this.strokeBefore.id===id&&strokeOpened(id,this.strokeBefore,stroke))this.ejectCase(id,w.magazineShot);
         this.strokeBefore={id,...stroke};
+        // 13.13 audit M78: with the cylinder swung fully out, each spent case slides out of its chamber.
+        if(id==='sheriff'&&this.reloadBefore.id===id&&cylinderOpened(this.reloadBefore.progress,reload)&&this.settings.effectsQuality!=='low'){
+          const chambers=cylinderChambers(v.root);
+          for(let i=0;i<spentChambers(w.magazineShot,chambers.length);i++)this.releaseCase(id,(position,velocity)=>dropCase(chambers[i],position,velocity,(i*3%5)/4));}
+        this.reloadBefore={id,progress:reload};
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
         v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';
