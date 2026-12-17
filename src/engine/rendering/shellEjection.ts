@@ -139,6 +139,17 @@ export function cylinderChambers(root:T.Object3D){
 export function cylinderOpened(before:number,now:number){return before<CYLINDER_OUT&&now>=CYLINDER_OUT;}
 /** Spent cases in the cylinder: one per round fired since the last reload, at most one per chamber. */
 export function spentChambers(magazineShot:number,chambers=6){return Math.max(0,Math.min(chambers,Math.floor(magazineShot)));}
+/** 13.13 audit M79: the brass head drawn in each chamber's mouth. The cases leave at CYLINDER_OUT, so the spent
+ * chambers stand empty until the reload loads them at CYLINDER_LOAD, while the cylinder is still swung out. */
+export const CHAMBER_BRASS='chamber brass';
+export const CYLINDER_LOAD=.75;
+export function markChamberBrass(brass:T.Object3D,chamber:number){brass.name=CHAMBER_BRASS;brass.userData.chamber=chamber;}
+export function chamberBrass(root:T.Object3D){
+ const out:T.Object3D[]=[];root.traverse(o=>{if(o.name===CHAMBER_BRASS)out.push(o);});
+ return out.sort((a,b)=>(a.userData.chamber as number)-(b.userData.chamber as number));
+}
+/** Whether chamber i shows a round: a spent chamber is empty from the case drop until the load. */
+export function chamberHoldsRound(chamber:number,spent:number,reload:number){return !(chamber<spent&&reload>=CYLINDER_OUT&&reload<CYLINDER_LOAD);}
 /** Start a case at a chamber's mouth, sliding out backwards along the cylinder's axis; variation is 0..1. */
 export function dropCase(chamber:T.Object3D,position:T.Vector3,velocity:T.Vector3,variation=0){
  chamber.updateWorldMatrix(true,false);chamber.getWorldPosition(position);

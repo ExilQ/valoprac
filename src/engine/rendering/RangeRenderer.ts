@@ -39,7 +39,7 @@ import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {poseMuzzleFlash} from './muzzleFlash';
-import {CASE_LIFETIME,CASE_MESH,CASE_POOL,caseIntoWorld,cylinderChambers,cylinderOpened,dropCase,spentChambers,stepCase,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
+import {chamberHoldsRound,CASE_LIFETIME,CASE_MESH,CASE_POOL,caseIntoWorld,cylinderChambers,cylinderOpened,dropCase,spentChambers,stepCase,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -1161,6 +1161,9 @@ export class RangeRenderer {
         if(id==='sheriff'&&this.reloadBefore.id===id&&cylinderOpened(this.reloadBefore.progress,reload)&&this.settings.effectsQuality!=='low'){
           const chambers=cylinderChambers(v.root);
           for(let i=0;i<spentChambers(w.magazineShot,chambers.length);i++)this.releaseCase(id,(position,velocity)=>dropCase(chambers[i],position,velocity,(i*3%5)/4));}
+        // 13.13 audit M79: the chambers those cases left stand empty until the reload loads them (no cases on low).
+        if(v.chamberBrass?.length){const spent=spentChambers(w.magazineShot,v.chamberBrass.length);
+          v.chamberBrass.forEach((brass,i)=>{brass.visible=this.settings.effectsQuality==='low'||chamberHoldsRound(i,spent,reload);});}
         this.reloadBefore={id,progress:reload};
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
         v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}

@@ -2,13 +2,15 @@ import type { WeaponSurfaceFinish } from '../../config/weaponFinishes';
 import {createOperatorVisual} from './OperatorVisual';
 import {createArms} from './ViewmodelArms';
 import * as T from 'three';
-import {addCylinderChambers,addEjectionPort} from './shellEjection';
+import {addCylinderChambers,addEjectionPort,markChamberBrass,chamberBrass} from './shellEjection';
 import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 export interface WeaponVisual {
   root:T.Group;sights:T.Group;magazine:T.Group;cylinder:T.Group;hammer:T.Group;muzzle:T.Mesh;accent:T.MeshStandardMaterial;
+  /** 13.13 audit M79: the Sheriff's per-chamber brass heads, in chamber order (empty for other guns). */
+  chamberBrass?:readonly T.Object3D[];
   animate?:(time:number,speed:number,reload:number,kick:number,ads:number)=>void;
   animateBolt?:(phase:number)=>void;
   /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
@@ -86,7 +88,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     mesh(g,mat('steel',0x53646c,.32),cylinder);
     tube(.04,.003,0,0,.044,edge,cylinder,24);
     tube(.013,.006,0,0,.047,dark,cylinder,12);
-    for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.027,y=Math.cos(a)*.027;tube(.008,.004,x,y,.047,dark,cylinder,12);tube(.006,.004,x,y,.049,brass,cylinder,12);}
+    for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.027,y=Math.cos(a)*.027;tube(.008,.004,x,y,.047,dark,cylinder,12);
+      markChamberBrass(tube(.006,.004,x,y,.049,brass,cylinder,12),i);} // 13.13 audit M79: kept apart from the batch
     addCylinderChambers(cylinder,.027,.051); // 13.13 audit M78: each chamber's mouth on the rear face
     profile([[.049,-.033],[.083,-.027],[.108,-.084],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.048,polymer);
     for(const x of [-.025,.025])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
@@ -201,7 +204,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
       for(const part of list){parent.remove(part);part.geometry.dispose();}
     }
   }
-  return {root,sights,magazine,cylinder,hammer,muzzle,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
+  return {root,sights,magazine,cylinder,hammer,muzzle,accent,chamberBrass:chamberBrass(cylinder),animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
     animateTrigger:arms.animateTrigger,dispose(){arms.dispose();
     if(!surfaceLibrary)surfaces.dispose();}};
 }

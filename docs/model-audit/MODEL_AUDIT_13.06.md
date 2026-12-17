@@ -1716,7 +1716,22 @@ hand closed at rest).
 - Test: cylinder-cases-1306 (the chamber nodes, the start and throw, the cylinder clear of the frame, one case per
   round fired, at most six, once per reload, the renderer's call). It fails on the old code.
 
-## Open (after M78)
+## M79 — Empty Sheriff chambers after the cases fall
+
+- Checked: the Sheriff reload after M78, live (headed Chromium, 3 shots then R, the chambers' visibility read every
+  60 ms with screenshots) and on the model.
+- Found: the six brass heads on the cylinder's rear face were unnamed, so the build merged them into one static batch.
+  When the three spent cases slid out at progress .51, all six chambers still showed brass beside the falling cases.
+- Fixed: each brass head is its own mesh, marked with its chamber index (`markChamberBrass`). Each frame the renderer
+  shows a spent chamber empty from the case drop (progress .5) until the load at progress .75, while the cylinder is
+  still 71% out. With low effects no case falls, so the brass stays.
+- Result: live, after 3 shots the chambers read 111111 up to .48, 000111 from .51 to .68, and 111111 from .77. The
+  screenshot at .51 shows three dark chamber mouths and the three cases below the cylinder. The other first-person
+  guns carry no chamber brass.
+- Test: chamber-brass-1306 (one brass mesh per chamber at its mouth and none batched, the empty window, the
+  per-frame update and the low-effects case, no brass on other guns; it fails on the old code).
+
+## Open (after M79)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1737,6 +1752,8 @@ hand closed at rest).
 - Muzzle flash: from behind at the hip the flash now lies along the line of sight, so it reads only as a small
   disc at the muzzle (M74). Making it read more is a look decision, not a geometry defect.
 - Cases: the break-action Shorty and Outlaw drop nothing on reload: their barrels do not open in the model (M75,
-  M78). The Sheriff's brass heads stay drawn in the chambers while its cases fall (M78). A case lands only on boxes
+  M78). A case lands only on boxes
   and ramps: it does not roll, it ignores doors and moving parts, and on a ramp it rests level rather than along the
   slope (M77).
+- Reload: the Sheriff's rounds appear in the swung-out cylinder at progress .75 with nothing in the support hand (M79,
+  as M70). A reload cut short after the cases fall shows the spent chambers full again.
