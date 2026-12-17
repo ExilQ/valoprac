@@ -7,7 +7,7 @@ import type {CoachStanding,CoachView} from '../training/coach/aiCoach';
 
 const STANDING:Record<CoachStanding,string>={best:'최근 최고',better:'평소보다 좋음',usual:'평소 수준',worse:'평소보다 아쉬움',worst:'최근 가장 낮음',first:'첫 기록'};
 
-/** 13.14 results-screen card from the AI coach. The coach writes Korean only, so the card shows in Korean. */
+/** 13.13 results-screen card from the AI coach. The coach writes Korean only, so the card shows in Korean. */
 export function CoachPanel({session,history}:{session:SessionData;history:readonly SessionData[]}){
   const locale=useLocale();
   const [view,setView]=useState<CoachView|null>(null);

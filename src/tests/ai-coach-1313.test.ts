@@ -8,7 +8,7 @@ import {emptyInput,type SessionData} from '../engine/types';
 import {COACH_STORAGE_KEY,COACH_UNREAD_KEY,coachSession,resetCoachForTests} from '../training/coach/aiCoach';
 import {coachAfterSave} from '../training/coach/coachHook';
 
-// 13.14: packages/valoprac-ai is the VALOPRAC AI (ExilQ/ai-) vendored by scripts/sync-valoprac-ai.mjs.
+// 13.13: packages/valoprac-ai is the VALOPRAC AI (ExilQ/ai-) vendored by scripts/sync-valoprac-ai.mjs.
 // Edits go to the ai- repository and come back through the script.
 const root='packages/valoprac-ai';
 const source=JSON.parse(readFileSync(join(root,'SOURCE.json'),'utf8')) as {repository:string;commit:string;files:Record<string,string>};
@@ -25,7 +25,7 @@ beforeEach(()=>{store.clear();resetCoachForTests();
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value});});
 afterEach(()=>{Reflect.deleteProperty(globalThis,'localStorage');resetCoachForTests();});
 
-describe('13.14 vendored valoprac-ai',()=>{
+describe('13.13 vendored valoprac-ai',()=>{
   it('matches SOURCE.json file for file (no hand edits)',()=>{
     const found:Record<string,string>={};
     const walk=(dir:string)=>{for(const name of readdirSync(dir).sort()){const p=join(dir,name);
@@ -37,7 +37,7 @@ describe('13.14 vendored valoprac-ai',()=>{
   });
 });
 
-describe('13.14 AI coach on the results screen',()=>{
+describe('13.13 AI coach on the results screen',()=>{
   const history=[0,1,2,3,4].map(i=>session(`old-${i}`,1_000+i,24+i));
   it('learns the saved history on first use and compares the new session with it',()=>{
     const view=coachSession(session('new',2_000,52),history)!;

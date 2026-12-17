@@ -1,4 +1,4 @@
-// 13.14: the store hands every saved session to the AI coach here, and the results
+// 13.13: the store hands every saved session to the AI coach here, and the results
 // screen reads the answer from the same place. The coach module is imported on
 // demand, so a failure there can never affect saving or showing results.
 import type {SessionData} from '../../engine/types';
