@@ -26,7 +26,10 @@ import type {MovementAction,MovementActionResult,MovementPracticeSnapshot} from 
 import type {ExerciseReport} from '../training/exercises/types';
 import type { Mode, Settings, WeaponId, GunId, SessionData, SessionSummary } from './types';
 import {isPrimary,isSidearm,weaponForSlot} from '../config/weapons';
+import {RANGE_CONSOLE_VERSION} from '../training/range/RangeConsole';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
+  /** 13.14 free-range console: current values, flick run and last result. */
+  rangeConsole?:import('../training/range/RangeConsole').RangeConsoleSnapshot;
   /** 13.10 real-time 1:1 state. */
   versus?:import('../versus/opponent').VersusLive;
   /** VWE 1: engine timing, present only while the engine overlay is on. */
@@ -103,6 +106,8 @@ export class Runtime {
   private primary:GunId='rifleA';private sidearm:GunId='classic';
   /** B key: the training stage opens its buy menu (pointer lock is already released). */
   onShop:(()=>void)|null=null;
+  /** 13.14: a setting changed by shooting the range console, for the app to save. */
+  onRangeConsole:((patch:Partial<Settings>)=>void)|null=null;
   simulation:Simulation;renderer:RangeRenderer;input!:BrowserInput;audio=new TrainingAudio();clock=new FixedClock();
   /** 12.56 damage taken, for the HUD's damage effects. */
   readonly damage=new DamageFeed();
@@ -123,7 +128,10 @@ export class Runtime {
   constructor(host:HTMLElement,mode:Mode,weapon:WeaponId,settings:Settings,preview:boolean,
     private onTelemetry:(t:Telemetry)=>void,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onFinish:(data:SessionData)=>void,
       private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={}){
-    this.preview=preview;if(isPrimary(weapon))this.primary=weapon;if(isSidearm(weapon))this.sidearm=weapon;this.simulation=new Simulation(mode,weapon,settings,options);
+    this.preview=preview;if(isPrimary(weapon))this.primary=weapon;if(isSidearm(weapon))this.sidearm=weapon;
+    // 13.14: a live free-range session gets the shootable settings console on its boundary ledge.
+    const consoleRange=!preview&&mode==='free'&&settings.practiceMap==='range'&&!options.exercise&&!options.scenario&&!options.rangeConsole;
+    this.simulation=new Simulation(mode,weapon,settings,consoleRange?{...options,rangeConsole:RANGE_CONSOLE_VERSION}:options);
     this.versusLink=preview?null:activeVersusLink(this.simulation.practiceMap);
       this.renderer=new RangeRenderer(host,this.simulation,settings);
     this.audio.setOcclusionResolver((source,listener)=>!visibleBetween(this.simulation.obstacles,listener,source));
@@ -172,6 +180,7 @@ export class Runtime {
     for(const w of Object.values(this.simulation.weapons))w.onAction=action=>this.audio.action(w.profile.id,action,action==='reload'?w.profile.magazine-w.ammo:0);
     this.simulation.onFinish=()=>this.deliverSession();
     this.simulation.onKill=()=>this.audio.kill(this.simulation.time);
+    this.simulation.onRangeConsole=patch=>{this.onRangeConsole?.(patch);this.publishTelemetry();};
     // 12.53 duel: a new round clears decals and bot footstep state.
     this.simulation.onDuelRound=()=>{this.renderer.clearImpacts();this.audio.resetBotSteps();this.publishTelemetry();};
     this.simulation.onMelee=e=>{if(e.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addMelee(e);this.audio.melee(e);this.versusBridge?.melee(e);};
@@ -189,7 +198,7 @@ export class Runtime {
     s.onShot=null;
     s.onMelee=null;
     s.onFinish=null;
-    s.onKill=null;
+    s.onKill=null;s.onRangeConsole=null;
     for(const w of Object.values(s.weapons))w.onAction=null;
   }
   private probeMouse=(e:MouseEvent)=>{if(this.input.locked)this.latency.mark('look',e.timeStamp,performance.now());};
@@ -398,7 +407,7 @@ export class Runtime {
     const ready=s.weaponId==='operator'?(!s.ads||movementReady===null?null:Math.max(movementReady,w.scopeReadyAt-s.time,.225-(s.time-s.movement.landedAt),0)):movementReady;
     const last=s.shots[s.shots.length-1];
     this.movementVisual=s.settings.movementTools?.enabled?s.movementPractice.snapshot():null;
-    this.onTelemetry({engine:this.profiler.snapshot()??undefined,ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
+    this.onTelemetry({engine:this.profiler.snapshot()??undefined,ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),rangeConsole:s.rangeConsole?.snapshot(s.settings,s.time),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope?s.adsAmount:0,operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
           duel:s.duel?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,

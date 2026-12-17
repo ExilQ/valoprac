@@ -35,6 +35,7 @@ import {footstepProfile} from '../../config/footsteps';
 import {angularGain} from '../input/sensitivity';
 import {TacticalHearing} from '../tactical/Hearing';
 import {obstaclesFor} from '../tactical/map';
+import {RANGE_CONSOLE_TARGET_Z,RANGE_CONSOLE_VERSION,RangeConsole,rangeConsoleButtonAt,rangeConsoleObstacles} from '../../training/range/RangeConsole';
 import {CURRENT_MAP_GEOMETRY,LEGACY_MAP_GEOMETRY,type MapGeometryVersion} from '../tactical/courseArchitecture';
 import { Ray, Vector3, MathUtils } from 'three';
 import type {AltFire} from '../../config/arsenal';
@@ -103,6 +104,8 @@ class SimulationCore {
   private targetPoint=new Vector3();
   private targetDirection=new Vector3();
   onShot:((shot:ShotEvent)=>void)|null=null;onKill:(()=>void)|null=null;onFinish:(()=>void)|null=null;
+  /** 13.14: the free range's shootable settings console, or null. onRangeConsole hands a pressed setting to the app so it is saved. */
+  rangeConsole:RangeConsole|null=null;onRangeConsole:((patch:Partial<Settings>)=>void)|null=null;
   /** Knife attacks: readiness, last attack and a presentation callback. Melee never creates a ShotEvent. */
   meleeReadyAt=0;meleeSerial=0;lastMelee:MeleeEvent|null=null;onMelee:((event:MeleeEvent)=>void)|null=null;
   private currentInput!:InputState;
@@ -123,7 +126,9 @@ class SimulationCore {
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
     this.practiceMap=mode==='free'?settings.practiceMap:'range';
     this.settings.practiceMap=this.practiceMap;
-    this.obstacles=obstaclesFor(this.practiceMap,this.mapGeometry);
+    const consoleOn=this.options.rangeConsole===RANGE_CONSOLE_VERSION&&mode==='free'&&this.practiceMap==='range',mapObstacles=obstaclesFor(this.practiceMap,this.mapGeometry);
+    this.obstacles=consoleOn?rangeConsoleObstacles(mapObstacles):mapObstacles;
+    if(consoleOn)this.rangeConsole=new RangeConsole(settings.seed);
     this.movement.obstacles=this.obstacles;
     this.movement.configurePhysics(this.settings,0);
     this.physicsTransitions.push({time:0,profile:this.movement.profile.id,preset:this.movement.profile.preset});
@@ -279,11 +284,17 @@ class SimulationCore {
       x=t.behavior==='peek'?6.4:(t.id-(this.settings.targetCount-1)/2)*Math.min(2.6,17/this.settings.targetCount);z=5-this.settings.targetDistance+this.rng.range(-0.3,0.3);
       if(t.behavior==='peek')z=-18.5;
       if(t.behavior==='appearing'){x=this.rng.range(-8,8);z=5-this.settings.targetDistance+this.rng.range(-1,1);}
+      const flick=this.rangeConsole?.profile;
+      if(flick&&t.id===0){t.scale=flick.size;({x,z}=this.rangeConsole!.placement((px,pz)=>this.flickSpot(px,pz,flick.size)));}
+      else if(this.rangeConsole)z=Math.min(z,RANGE_CONSOLE_TARGET_Z);
     }else if(this.mode==='spray'){x=-4;z=-19;}else if(this.mode==='tracking'){
       x=t.behavior==='peek'?6.4:([-7,-2.5,2.5,7][t.id]);z=t.behavior==='peek'?-18.5:-16-t.id*2.6;
     }else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);}
     t.spawn(x,z,this.time);
   }
+  /** A flick target needs room to stand and a clear line from the player's eye to its head. */
+  private flickSpot(x:number,z:number,scale:number){const eye=this.movement.position,height=this.movement.eyeHeight;
+    return standingSpace(this.obstacles,{x,y:0,z},.4*scale)&&visibleBetween(this.obstacles,{x:eye.x,y:eye.y+height,z:eye.z},{x,y:1.6*scale,z},this.rules);}
   look(deltaX:number,deltaY:number){
     const degrees=angularGain(this.settings,this.ads,this.weaponId==='operator'?this.scopeZoom:this.weapon.profile.adsZoom,
       this.weaponId==='operator'&&this.scopeLevel>0?this.scopeLevel as 1|2:undefined);
@@ -387,7 +398,9 @@ class SimulationCore {
     for(const t of this.targets){if(this.drill)break;t.difficulty=this.settings.botDifficulty;if(!t.enabled)continue;
       if(this.mode==='free'&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
       if(!t.active&&this.botsReturn&&this.time-t.deadAt>=this.settings.botRespawnDelay)this.respawnBot(t);
-      if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>(this.mode==='free'?this.settings.spawnInterval:0.55))this.spawn(t);
+      if(this.rangeConsole?.flick&&t.active&&this.rangeConsole.expired(t.spawnAt,this.time)){t.eliminate(this.time);this.rangeConsole.timedOut();}
+      const respawnDelay=this.rangeConsole?.flick?this.rangeConsole.respawnDelay:this.mode==='free'?this.settings.spawnInterval:0.55;
+      if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>respawnDelay)this.spawn(t);
       if(this.defenders)continue;
       if(this.angles)this.angles.step(t,this.time,dt);else if(this.hearing)this.hearing.step(t,this.time,dt);else {t.step(this.time,dt);
         if(!standingSpace(this.obstacles,t.position,.4*t.scale)){t.position.copy(t.previous);
@@ -523,8 +536,16 @@ class SimulationCore {
     // Pellets that struck other targets in the same shot.
     if(pellets)for(const e of pellets.extra){if(!e.target.active)continue;e.target.health-=e.damage;const rule=this.mode==='free'?this.settings.eliminationRule:'head';
       if(e.head||rule==='any'||rule==='damage'&&e.target.health<=0)this.eliminateTarget(e.target);e.target.shotsReceived++;}
+    if(this.rangeConsole)this.rangeConsoleShot(s);
     this.onShot?.(s);
   };
+  /** A round that struck the console panel presses the button under it; any other shot counts toward a running flick drill. */
+  private rangeConsoleShot(s:ShotEvent){const range=this.rangeConsole!;
+    const button=s.hit==='wall'?rangeConsoleButtonAt(this.hit.point):null;
+    if(!button){range.shot(s.targetId!==null);return;}
+    const press=range.press(button,this.settings,this.time);
+    if(press.patch){this.configure(press.patch);this.onRangeConsole?.({...press.patch});}
+    if(press.resetTargets)this.resetTargets();}
   private pelletHit:HitResult={zone:'miss',target:null,point:new Vector3(),distance:150};private pelletRay=new Ray();private pelletDirection=new Vector3();
   /** Casts every pellet of a shotgun shot (or the Bucky air burst) and keeps
    * the most damaging pellet on the primary target in this.hit, the summed
@@ -577,6 +598,7 @@ class SimulationCore {
     if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
     if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);
+    if(this.rangeConsole?.killed(this.time))this.resetTargets();
     this.onKill?.();
   }
   /** Hold primary fire to keep slashing; secondary fire (the scope input) stabs.
@@ -696,6 +718,7 @@ class SimulationCore {
     this.angles?.reset();
     for(const t of this.targets){if(this.mode==='free'){t.behavior=this.settings.behavior;
     t.enabled=t.id<Math.min(this.settings.targetCount,this.hearing?5:this.settings.behavior==='peek'?1:12)&&!(this.settings.analysisWall&&!this.hearing);}
+    if(this.rangeConsole?.flick){t.behavior=this.rangeConsole.behavior(this.settings);t.enabled=this.rangeConsole.targetEnabled(t.id);}
     if(this.angles)t.enabled=t.id<this.level!.angles.length;
     if(t.enabled)this.spawn(t);else t.active=false;}
     this.defenders?.retry();}
