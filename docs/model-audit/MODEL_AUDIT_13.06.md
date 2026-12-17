@@ -1731,7 +1731,22 @@ hand closed at rest).
 - Test: chamber-brass-1306 (one brass mesh per chamber at its mouth and none batched, the empty window, the
   per-frame update and the low-effects case, no brass on other guns; it fails on the old code).
 
-## Open (after M79)
+## M80 — Three sidearms on one slide
+- Checked: per-weapon detail of the three slide pistols (Classic, Ghost, Bandit) with side-view silhouette overlap
+  (4 mm cells) and close-up renders; also turning sway of the viewmodel and the third-person reload.
+- Found: the three pistols were built from one identical slide, serrations, frame and accessory rail; only length
+  and height differed (side outlines 80-83 % alike, the same as two different rifles at 79 %). Turning sway peaks at
+  3 cm, well inside the M42 near-plane and M35 sleeve margins, so no defect there. Third person shows no reload at
+  all; adding one moves the hand hit geometry, so it waits for a new body version.
+- Fixed: the suppressed pistol has a deep round-over slide, rear serrations only and a bare dust cover with no rail;
+  the compensated pistol has a vented top rib and two lightening windows on each side. The Classic is unchanged.
+- Result: the renders show three distinct slides; the side-silhouette metric moves little (.812/.796/.790), since the
+  change sits on the top and the flanks. Related tests (coplanar, winding, float, near plane, slide travel, grips,
+  ejection, muzzle) pass.
+- Test: `pistol-slides-1306` measures the front slide face width, the rib height, the flank windows and the rail on
+  each pistol; it fails on the old shared slide.
+
+## Open (after M80)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1757,3 +1772,4 @@ hand closed at rest).
   slope (M77).
 - Reload: the Sheriff's rounds appear in the swung-out cylinder at progress .75 with nothing in the support hand (M79,
   as M70). A reload cut short after the cases fall shows the spent chambers full again.
+- Third person: no reload motion shows at all (M80); adding one moves the hand hit geometry (new body version).

@@ -44,6 +44,8 @@ interface PistolLayout {
  /** Slide (or barrel block) front and back, height and width. */
  slide:[front:number,back:number,height:number,width:number];
  suppressor?:number;comp?:boolean;ported?:boolean;hammer?:boolean;
+ /** 13.13 audit M80: the slide's top (a deep round-over, or a vented sight rib) and whether the frame carries a rail. */
+ slideTop?:'round'|'rib';rail?:false;
  magazineDrop?:number;
  grip:number;
 }
@@ -54,8 +56,10 @@ const LAYOUTS:Record<ArsenalId,{layout:LongLayout|PistolLayout;palette:Palette}>
  classic:{layout:{type:'pistol',action:'slide',slide:[-.13,.078,.036,.026],magazineDrop:.018,grip:.06},palette:{metal:0x5a666d,polymer:0x3b464c,dark:0x22292d,accent:0xc9a46a}},
  shorty:{layout:{type:'pistol',action:'break',slide:[-.22,.076,.044,.05],hammer:true,magazineDrop:.018,grip:.06},palette:{metal:0x67625c,polymer:0x7a5338,dark:0x2a2522,accent:0xb08a55}},
  frenzy:{layout:{type:'pistol',action:'machine',slide:[-.12,.072,.034,.026],ported:true,magazineDrop:.085,grip:.056},palette:{metal:0x4f626b,polymer:0x2f3f47,dark:0x1d2529,accent:0x6fc0c4}},
- ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,magazineDrop:.018,grip:.06},palette:{metal:0x6a777c,polymer:0x39444a,dark:0x22292d,accent:0x9fb8bd}},
- bandit:{layout:{type:'pistol',action:'slide',slide:[-.16,.082,.038,.028],comp:true,hammer:true,magazineDrop:.018,grip:.062},palette:{metal:0x7a7d7e,polymer:0x403a35,dark:0x24221f,accent:0xd08a4e}},
+ ghost:{layout:{type:'pistol',action:'slide',slide:[-.145,.078,.034,.025],suppressor:.14,slideTop:'round',rail:false,magazineDrop:.018,grip:.06},
+  palette:{metal:0x6a777c,polymer:0x39444a,dark:0x22292d,accent:0x9fb8bd}},
+ bandit:{layout:{type:'pistol',action:'slide',slide:[-.16,.082,.038,.028],comp:true,slideTop:'rib',hammer:true,magazineDrop:.018,grip:.062},
+  palette:{metal:0x7a7d7e,polymer:0x403a35,dark:0x24221f,accent:0xd08a4e}},
  // Submachine guns.
  stinger:{layout:{type:'long',receiver:[-.12,.1,.038,-.036,.05],foreEnd:[-.26,-.12,.024,-.022,.042],handguard:'slotted',support:-.17,
    barrel:{end:-.29,r:.01},muzzle:'hider',stock:'wire',magazine:{kind:'box',
@@ -211,9 +215,15 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    muzzleZ=front;muzzleY=by;
   }else{
    // Slide with chamfered top, cocking serrations, ejection port and sights.
-   block(width,bottom,top,front,back,metal,action,.006).name='receiver';travel=[0,0,.024];
-   for(let i=0;i<6;i++)box(width+.0016,height*.52,.0022,0,bottom+height*.48,back-.008-i*.0055,dark,action);
-   for(let i=0;i<4;i++)box(width+.0016,height*.4,.0022,0,bottom+height*.52,front+.012+i*.0055,dark,action);
+   // 13.13 audit M80: the three slide pistols shared one slide and frame (side outlines 80-83 % alike). The suppressed
+   // pistol now has a deep round-over and a bare dust cover, the compensated one a vented rib and lightening windows.
+   const round=layout.slideTop==='round',serration=round?[.4,.42]:[.52,.48];
+   block(width,bottom,top,front,back,metal,action,round?.012:.006).name='receiver';travel=[0,0,.024];
+   for(let i=0;i<6;i++)box(width+.0016,height*serration[0],.0022,0,bottom+height*serration[1],back-.008-i*.0055,dark,action);
+   if(!round)for(let i=0;i<4;i++)box(width+.0016,height*.4,.0022,0,bottom+height*.52,front+.012+i*.0055,dark,action);
+   if(layout.slideTop==='rib'){box(.007,.003,back-.1-(front+.02),0,top+.0012,(back-.1+front+.02)/2,dark,action);
+    for(let z=front+.03;z<back-.105;z+=.014)box(.0074,.0012,.005,0,top+.0026,z,metal,action);
+    for(const x of [-1,1])for(const z of [front+.045,front+.075])box(.0012,height*.32,.022,x*width/2,bottom+height*.6,z,dark,action);}
    box(.012,.0016,.032,.0035,top-.0004,back-.082,dark,action);box(.008,.0016,.026,.0035,top+.0002,back-.082,edge);
    // 13.13 audit M73: the barrel runs 3 cm back under the slide, so the crown (and a comp or suppressor on it) stays
    // joined to the gun when the slide racks 24 mm back; the sights ride the slide (see animateAction).
@@ -223,7 +233,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    if(layout.ported)for(let i=0;i<3;i++)box(.009,.0016,.012,0,top-.0002,front+.02+i*.019,dark,action);
    // Frame: dust cover with an accessory rail, then the grip and trigger guard.
    profile([[front+.008,bottom+.002],[back+.004,bottom+.002],[g+.03,-.004],[g-.022,-.008],[g-.09,-.017],[front+.03,-.014],[front+.008,bottom-.012]],width-.002,polymer);
-   block(.018,-.02,-.012,front+.012,g-.1,dark,root,.002);for(let z=front+.016;z<g-.104;z+=.009)box(.02,.003,.004,0,-.0215,z,dark);
+   if(layout.rail!==false){block(.018,-.02,-.012,front+.012,g-.1,dark,root,.002);for(let z=front+.016;z<g-.104;z+=.009)box(.02,.003,.004,0,-.0215,z,dark);}
    box(.0022,.005,.032,-width/2-.0008,bottom-.003,g-.035,dark);
    if(layout.hammer)profile([[back-.004,bottom+.004],[back+.01,bottom+.012],[back+.016,bottom+.022],[back+.009,bottom+.025],[back-.002,bottom+.014]],.009,dark);
    if(layout.comp){block(width+.002,bottom+.004,top,front-.032,front,metal,root,.006);for(let i=0;i<3;i++)box(.012,.0018,.006,0,top+.0002,front-.007-i*.009,dark);muzzleZ=front-.032;}
