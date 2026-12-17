@@ -66,7 +66,7 @@ describe('13.13 AI coach on the results screen',()=>{
     Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw new Error('blocked');}});
     expect(coachSession(session('d',2_000,40),history)?.metrics.length).toBeGreaterThan(0);
   });
-  it('13.15: adds a growth outlook, plateaus first, at most two lines',()=>{
+  it('13.16: adds a growth outlook, plateaus first, at most two lines',()=>{
     const flat=Array.from({length:14},(_,i)=>session(`p-${i}`,1_000+i,20,80));
     const view=coachSession(session('p-new',2_000,20,80),flat)!;
     expect(view.outlook.length).toBeGreaterThan(0);expect(view.outlook.length).toBeLessThanOrEqual(2);

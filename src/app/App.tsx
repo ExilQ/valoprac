@@ -12,6 +12,7 @@ import {TAB_PATHS,shouldNavigateLocally} from './navigation';
 import {useApp} from './store';
 import {Brand} from '../components/Brand';
 import {MainMenu} from '../ui/MainMenu';
+import {QuickMatchBadge} from '../ui/QuickMatchStatus';
 import {GameStage} from '../components/LazyGameStage';
 import {useInterfaceAudio} from '../ui/useInterfaceAudio';
 import {useMenuMusic} from '../ui/music/useMenuMusic';
@@ -53,7 +54,7 @@ export function App(){
    <div className="sidebar-bottom"><button className={`utility-tool-link ${tab==='tools'?'active':''}`} onClick={()=>setTab('tools')}><Wrench size={16}/><span>훈련 도구 · 시나리오</span><ArrowUpRight size={13}/></button><a href="/guide.html" target="_blank" rel="noreferrer">조작 방법과 검증 현황<ArrowUpRight size={13}/></a><p className="utility-local-note"><i aria-hidden="true"/>기록은 이 브라우저에 저장됩니다.</p></div>
   </aside>
   <div className="main-shell"><header className="topbar utility-topbar"><span>{screen==='results'?'훈련 결과':SECTION_TITLES[tab]}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><MusicControl/><LanguageSelect/><PatchNotes/></div></header>
-   <GraphicsNotice/>{notice&&screen!=='results'&&<div className="global-notice" role="status">{notice}</div>}
+   <GraphicsNotice/>{(screen==='results'||tab!=='training')&&<QuickMatchBadge cancel/>}{notice&&screen!=='results'&&<div className="global-notice" role="status">{notice}</div>}
    <main id="app-content" className="utility-content" tabIndex={-1} ref={content}><Suspense fallback={<p className="utility-loading" role="status">화면을 준비합니다…</p>}>{screen==='results'?<Results/>:tab==='training'?<MainMenu/>:tab==='maps'?<Suspense fallback={<p className="utility-loading" role="status">맵을 준비합니다…</p>}><MapLibrary/></Suspense>:tab==='tools'?<Suspense fallback={<p className="utility-loading" role="status">훈련 도구를 준비합니다…</p>}><TrainingPlatform/></Suspense>:tab==='settings'?<SettingsPanel/>:tab==='weapons'?<WeaponSelection/>:tab==='aim'?<Suspense fallback={<p className="utility-loading" role="status">감도 연구실을 준비합니다…</p>}><AimDashboard/></Suspense>:<History/>}</Suspense></main>
    <LegalNotice/>
   </div>

@@ -1,4 +1,4 @@
-// 13.13 AI coach (13.15 adds the growth outlook): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
+// 13.13 AI coach (13.16 adds the growth outlook): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
@@ -22,7 +22,7 @@ export interface CoachView {
   /** The player's current top weakness across sessions, when there is enough data. */
   focus:string|null;
   /**
-   * 13.15 growth outlook: up to two skills that are on a plateau, going down or
+   * 13.16 growth outlook: up to two skills that are on a plateau, going down or
    * on the way to their goal, as Korean sentences (plateaus first). Empty until
    * a skill has enough sessions to tell.
    */

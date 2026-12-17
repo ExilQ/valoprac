@@ -1,5 +1,5 @@
 {
-  "13.15": {
+  "13.16": {
     "title": "Growth outlook on the AI coach card",
     "description": "The AI coach card now shows whether each skill is still growing, has stalled or is slipping.",
     "changes": [
@@ -7,6 +7,17 @@
       "When a skill has stayed at the same level for many sessions, the coach says so and suggests switching to a different drill instead of repeating the same practice.",
       "A rising skill shows about how many more sessions it needs to reach the next goal; a slipping one is called out early.",
       "The outlook is worked out only in your browser from your saved sessions and sends nothing to a server. It is shown in the Korean interface."
+    ]
+  },
+  "13.15": {
+    "title": "1:1 quick match while you train",
+    "description": "1:1 quick match finds an opponent without a room code, and you can keep training while it searches.",
+    "changes": [
+      "1:1 now has quick match. It pairs you with another waiting player without a room code, and the match starts on a random arena after 3 seconds.",
+      "You can keep a quick match search running while you use the range or other training. The HUD shows how long it has searched, and the pause menu can start or cancel it.",
+      "Once an opponent is found, a countdown shows and you go straight to the arena. The training you were doing ends without being recorded.",
+      "If nobody is waiting, the search tries again by itself for up to 10 minutes.",
+      "Quick match is not available during a 1:1 match or while you are in a 1:1 room."
     ]
   },
   "13.14": {

@@ -4,6 +4,7 @@ import {Copy,DoorOpen,LogOut,Play,Search,Users} from 'lucide-react';
 import {message,translateText} from '../i18n/locale';
 import {inviteURL,ROOM_CODE_LENGTH,VERSUS_FIRST_TO,type VersusMap} from '../versus/protocol';
 import {readVersusInvite,useVersus} from '../versus/store';
+import {quickClock,useNow} from './QuickMatchStatus';
 import './challenge.css';
 import './versus.css';
 
@@ -12,24 +13,17 @@ const MAPS:{id:VersusMap;label:string}[]=[{id:'duel',label:'1:1 결투장'},{id:
 function shareText(){return `${translateText('VALOPRAC 실시간 1:1 초대')}`;}
 const ENDED=new Set(['closed','error','full','left','timeout']);
 
-/** Quick match: a clock for the search and the start countdown, ticking only while shown. */
-function useNow(active:boolean){
- const [now,setNow]=useState(()=>Date.now());
- useEffect(()=>{if(!active)return;setNow(Date.now());const timer=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(timer);},[active]);
- return now;
-}
-
 function QuickMatch(){
  const s=useVersus(),now=useNow(s.status==='searching'||s.status==='paired');
- const waited=s.searchSince===null?0:Math.max(0,Math.floor((now-s.searchSince)/1000));
- const startsIn=s.startsAt===null?null:Math.max(0,Math.ceil((s.startsAt-now)/1000));
+ const {waited,startsIn}=quickClock(s,now);
  return <>
   <p className="versus-room"><b className="versus-quick-label">자동찾기</b>{s.role&&s.status==='paired'&&<span>{s.role==='host'?'방장':'참가자'}</span>}</p>
   {s.status==='connecting'&&<p role="status">대결 서버에 연결하는 중…</p>}
   {s.status==='searching'&&<p role="status">상대를 찾는 중… <span className="versus-clock">{message('time.seconds',{seconds:waited})}</span></p>}
   {s.status==='searching'&&waited>=30&&<p className="field-note">오래 걸리면 방을 만들어 친구를 초대해 보세요.</p>}
-  {s.status==='paired'&&<p role="status">상대를 찾았습니다. {s.role==='host'&&startsIn!==null
+  {s.status==='paired'&&<p role="status">상대를 찾았습니다. {startsIn!==null
    ?<span className="versus-clock">{message('time.seconds',{seconds:startsIn})}</span>:null} 곧 결투장으로 이동합니다.</p>}
+  {s.status!=='paired'&&<p className="field-note">찾는 동안 다른 훈련을 해도 됩니다. 상대를 찾으면 바로 결투장으로 이동합니다.</p>}
   <div className="versus-actions">
    <button className="secondary-button" onClick={()=>s.leave()}><LogOut size={15}/> {s.status==='searching'||s.status==='connecting'?'찾기 취소':'나가기'}</button>
   </div>
