@@ -1654,7 +1654,28 @@ hand closed at rest).
 - Test: shell-ejection-1306 (25 cases; the module and ports do not exist in the old code, and the renderer check
   fails on the old fixed offset).
 
-## Open (after M75)
+## M76 — Spent cases fly in the world
+- Checked: the flight of a spent case after M75 (Vandal in play; a unit model of the two cameras at 70-103 degrees
+  base field of view, zoom 1 and 1.25, views level, 60 degrees down and 46 degrees up). Measured where the case starts
+  on screen, where it goes when the view turns during the flight, and which way gravity pulls it.
+- Found: the case was drawn with the viewmodel and moved in the viewmodel's frame, which is the view itself.
+  - A turn during the 0.8 s flight carried the case with the view: a case that had left the screen to the right 0.15 s
+    after the shot stayed off screen through a 45 degree turn towards it.
+  - Gravity pulled towards the bottom of the screen at any pitch: from a view 60 degrees down, 87 % of the pull ran
+    along the floor, so the case flew off the right edge instead of falling. Live, it was off screen by the second
+    frame after the shot.
+- Fixed: the case now leaves the port into the world scene. It starts at the port's place on screen at the port's
+  depth (the viewmodel is drawn with a narrower lens, so the start is scaled to the world lens). Its throw turns with
+  the view and adds the shooter's velocity, and from then on it falls along the world's down. The viewmodel draws
+  over the world, so the gun covers the case until it clears the gun.
+- Result: in the unit model the start matches the port's screen point to 1e-9 for every lens and view, and a turn
+  towards the case brings it back into view (level and 60 degrees down). Live, from a view 60 degrees down, the case
+  stayed on screen for three frames, falling towards the floor in front of the gun; on the old code it was gone
+  after one.
+- Test: case-flight-1306 (start on screen, the turn, world gravity, the carried velocity, the renderer's world scene).
+  It fails on the old code; shell-ejection-1306 now expects the world scene.
+
+## Open (after M76)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1674,5 +1695,5 @@ hand closed at rest).
   head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
 - Muzzle flash: from behind at the hip the flash now lies along the line of sight, so it reads only as a small
   disc at the muzzle (M74). Making it read more is a look decision, not a geometry defect.
-- Cases: they fly in the viewmodel's frame, so a turn during their 0.8 s flight carries them with the view; the
-  break actions and the revolver drop nothing on reload either (M75).
+- Cases: the break actions and the revolver drop nothing on reload (M75). Cases do not bounce off the floor and pass
+  through walls; they vanish 0.8 s after the shot (M76).

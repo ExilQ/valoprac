@@ -39,7 +39,7 @@ import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {poseMuzzleFlash} from './muzzleFlash';
-import {CASE_MESH,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
+import {CASE_GRAVITY,CASE_MESH,caseIntoWorld,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -624,18 +624,21 @@ export class RangeRenderer {
       p.until=this.simulation.time+.16;
       p.mesh.visible=true;}}
   }
-  /** 13.13 audit M75: throw a spent case from the gun's own ejection port, drawn with the viewmodel. */
+  /** 13.13 audit M75: throw a spent case from the gun's own ejection port (M76: into the world scene). */
   private ejectCase(id:WeaponId,shot:number){
     const port=this.visuals[id as keyof typeof this.visuals]?.root&&ejectionPort(this.visuals[id as keyof typeof this.visuals].root);
     if(!port||this.settings.effectsQuality==='low')return;
     const shell=this.shells[this.shellIndex++%this.shells.length];
     launchCase(port,shell.mesh.position,shell.velocity,(shot*7%5)/4);
+    // 13.13 audit M76: from the port's place on screen into the world, where it flies on its own.
+    this.weaponCamera.updateMatrixWorld();shell.mesh.position.applyMatrix4(this.weaponCamera.matrixWorldInverse);
+    caseIntoWorld(shell.mesh.position,shell.velocity,this.weaponCamera.fov,this.camera,this.simulation.movement.velocity);
     const [radius,length]=caseSize(id);shell.mesh.scale.set(radius/CASE_MESH[0],length/CASE_MESH[1],radius/CASE_MESH[0]);
     shell.until=this.simulation.time+0.8;shell.mesh.visible=true;this.invalidate();
   }
   private buildShells(){
     const g=new THREE.CylinderGeometry(CASE_MESH[0],CASE_MESH[0],CASE_MESH[1],6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
-    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.weaponScene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
+    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
     this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
       'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
@@ -1175,7 +1178,7 @@ export class RangeRenderer {
       if(s.time>=shell.until){shell.mesh.visible=false;
       continue;}
       const dt=s.running?Math.min(elapsed,0.05):0;
-      shell.velocity.y-=9.8*dt;
+      shell.velocity.y-=CASE_GRAVITY*dt;
       shell.mesh.position.addScaledVector(shell.velocity,dt);
       shell.mesh.rotation.x+=dt*12;
       shell.mesh.rotation.z+=dt*8;}

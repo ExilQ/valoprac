@@ -49,3 +49,23 @@ export function caseSize(id:WeaponId):readonly [radius:number,length:number]{
 }
 /** The renderer's case mesh is a cylinder of radius CASE_MESH[0] and length CASE_MESH[1]. */
 export const CASE_MESH=[.008,.03] as const;
+/**
+ * 13.13 audit M76: a case flies in the world, not with the view.
+ *
+ * M75 drew the case with the viewmodel and moved it in the viewmodel's frame, which is the view itself: a turn or a
+ * step during its 0.8 s flight carried the case with the view, and gravity pulled it towards the bottom of the screen,
+ * so with the view pitched 60 degrees down a case fell forward along the floor. The case now leaves the port into the
+ * world scene. Its start is the port's place on screen at the port's own depth (the viewmodel is drawn with a
+ * narrower lens than the world), its throw turns with the view and adds the shooter's own velocity, and from then on
+ * it falls along the world's down.
+ */
+const lens=new T.Vector3();
+export function caseIntoWorld(position:T.Vector3,velocity:T.Vector3,viewmodelFov:number,camera:T.PerspectiveCamera,carried?:{x:number;y:number;z:number}){
+ const scale=Math.tan(camera.fov*Math.PI/360)/Math.tan(viewmodelFov*Math.PI/360);
+ camera.updateMatrixWorld();
+ position.set(position.x*scale,position.y*scale,position.z).applyMatrix4(camera.matrixWorld);
+ velocity.applyQuaternion(camera.getWorldQuaternion(quaternion));
+ if(carried)velocity.add(lens.set(carried.x,carried.y,carried.z));
+}
+/** World gravity on a flying case (m/s2). */
+export const CASE_GRAVITY=9.8;

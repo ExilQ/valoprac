@@ -53,9 +53,9 @@ describe('M75 spent cases',()=>{
   expect(caseSize('classic')[1]).toBeLessThan(caseSize('bulldog')[1]);expect(caseSize('bulldog')[1]).toBeLessThan(caseSize('operator')[1]);
   expect(caseSize('bucky')[0]).toBeGreaterThan(caseSize('operator')[0]);
  });
- it('the renderer throws cases from the ports into the viewmodel scene',()=>{
+ it('the renderer throws cases from the ports (into the world scene since M76)',()=>{
   const src=readFileSync('src/engine/rendering/RangeRenderer.ts','utf8');
   expect(src).not.toContain('0.16,-0.12,-0.2');expect(src).toContain("if(ejectTiming(shot.weapon)==='shot')this.ejectCase(");
-  expect(src).toMatch(/this\.weaponScene\.add\(mesh\);this\.shells\.push/);expect(src).toContain('strokeOpened(id,this.strokeBefore,stroke)');
+  expect(src).toMatch(/this\.scene\.add\(mesh\);this\.shells\.push/);expect(src).toContain('strokeOpened(id,this.strokeBefore,stroke)');
  });
 });
