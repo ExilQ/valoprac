@@ -42,6 +42,7 @@ import type {AltFire} from '../../config/arsenal';
 import type {ReferenceSpread} from '../../config/valorantReference';
 /** Bucky air-burst pellet cone after detonation (deg). Provisional: not published. */
 const AIRBURST_CONE=4;
+import {stepTick} from '../../../packages/vwe-physics/src/step/tick';
 import type { Mode, Settings, PracticeMap, WeaponId, InputState, ShotEvent, KillEvent, DirectionResponse, SessionData, HitZone, MeleeEvent, GunId } from '../types';
 import { Movement } from '../movement/Movement';
 import { Braking } from '../movement/Braking';
@@ -307,22 +308,21 @@ class SimulationCore {
   get bulletPitch(){return this.pitch+this.weapon.recoil.pitch*DEG;}
   viewDirection(out:Vector3){const y=this.viewYaw,p=this.viewPitch;return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
   /** One fixed 1/120 s tick. The phases run in this exact order; replay checksums depend on it. */
-  step(dt:number,input:InputState){
-    if(!this.running||this.completed)return;
-    this.ticks++;this.time=this.ticks*dt;
-    input=this.stepRoundGate(input);
-    this.currentInput=input;
-    this.stepAim(dt,input);
-    this.stepMovement(dt,input);
-    this.settlePendingBrakeShot();
-    this.stepTargets(dt);
-    if(this.stepCombat(dt))return;
-    this.stepWeapons(dt,input);
-    input.jump=false;input.jumpPresses=0;input.reload=false;input.firePresses=0;input.scopePresses=0;input.zoomPresses=0;
-    this.exercise?.afterStep(this,dt);
+  /** VWE 6.6: VWE owns the tick order (gate, aim, movement, settle, targets, combat, weapons). */
+  step(dt:number,input:InputState){stepTick(this,dt,input);}
+  tickGate(input:InputState){input=this.stepRoundGate(input);this.currentInput=input;return input;}
+  tickAim(dt:number,input:InputState){this.stepAim(dt,input);}
+  tickMovement(dt:number,input:InputState){this.stepMovement(dt,input);}
+  tickSettle(){this.settlePendingBrakeShot();}
+  tickTargets(dt:number){this.stepTargets(dt);}
+  tickCombat(dt:number){return this.stepCombat(dt);}
+  tickWeapons(dt:number,input:InputState){this.stepWeapons(dt,input);}
+  tickAfter(dt:number){this.exercise?.afterStep(this,dt);}
+  tickFinished(){
     const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
-    if(this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit){this.completed=true;this.running=false;this.onFinish?.();}
+    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit;
   }
+  tickFinish(){this.onFinish?.();}
   /** Duel: between rounds the player is frozen, then both sides reset. */
   private stepRoundGate(input:InputState):InputState{
     // 12.53 duel: between rounds the player is frozen; then both sides reset.
