@@ -35,8 +35,10 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
  {id:'off-angle',title:'엄폐 옆 오프앵글',description:'원본 거점의 예상선 밖 수비 위치',objective:'정면만 조준하지 말고 엄폐 옆 수비 위치까지 각을 나눠 확인하세요.',template:'site',route:[clone(LEVELS.site.spawn),p(-2,5),p(0,5),p(0,-2)],spawn:clone(LEVELS.site.spawn),yaw:0,primaryBots:[bot('site-1',p(2.5,-10),'rifleB',[p(2.34,-10.16),p(2.66,-9.84)])],difficulty:'보통',recommended:'rifleA',verticalMeters:0,sectorCount:1},
  {id:'vertical',title:'계단 위 수비각',description:'원본 타워의 실제 계단과 상단 착지면',objective:'계단을 오르며 지역 바닥에 맞춘 머리 높이를 다시 잡으세요.',template:'tower',route:[clone(LEVELS.tower.spawn),p(-2,5),p(0,5),p(0,.5),p(0,-6,1.2),p(0,-8,1.2)],spawn:clone(LEVELS.tower.spawn),yaw:0,primaryBots:[bot('tower-1',LEVELS.tower.angles[0].position,'operator',LEVELS.tower.angles[0].alternatives)],difficulty:'고급',recommended:'operator',verticalMeters:1.2,sectorCount:1},
  {id:'sequential',title:'세 개의 분리 사선',description:'피킹 연구실 G 구역의 연결된 각쪼개기 경로',objective:'문틀을 이용해 세 수비수를 한 각씩 드러내세요.',template:'complex',route:clone(g.route),spawn:clone(g.entry),yaw:Math.PI,primaryBots:COMPLEX_LEVEL.angles.filter(a=>g.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),difficulty:'고급',recommended:'rifleA',verticalMeters:0,sectorCount:3},
- researchRoute('sniper-jamb','B','저격수 문틀 피킹','문틀에서 짧게 노출하고 엄폐로 돌아온 뒤 저격수의 다음 사격 전에 다시 진입하세요.'),
- researchRoute('ramp-approach','F','경사로 상단 진입','경사로를 오르며 조준 높이를 바꾸고 2.4m 상단의 수비각을 확인하세요.'),
+ // 13.13 (C52): both objectives now teach what wins in play: a stop at the jamb edge (B) and a stop where the
+ // sniper first shows, before the ramp (F); the old bait-and-repeek and climb-first advice lost most runs.
+ researchRoute('sniper-jamb','B','저격수 문틀 피킹','문틀 끝까지만 나가 멈추고, 몸이 조금만 보일 때 저격수를 먼저 맞히세요. 문틀을 지나 뛰어나가거나 몸을 흔들어 미끼를 던지면 저격수가 먼저 쏩니다.'),
+ researchRoute('ramp-approach','F','경사로 상단 진입','문 안에서 기둥 앞을 지나는 순간 2.4m 상단의 저격수가 보입니다. 그 자리에서 멈춰 조준을 올려 처치한 뒤 경사로를 오르세요. 경사로까지 뛰어가면 저격수가 먼저 쏩니다.'),
  // 13.06 (C9): the vertical crossing and split-level site had no route. Each pairs a floor-level
  // defender with a raised one, cleared one at a time from separate rooms.
  levelRoute('split-level','mid','하단 뒤 상단 경사로','원본 수직 중앙 교차로의 하단 방과 경사로 상단',

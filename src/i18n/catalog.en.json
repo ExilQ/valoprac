@@ -12994,12 +12994,12 @@
     {
       "id": "msg_fd07571d9a9b",
       "source": "저격수 문틀 피킹",
-      "en": "Sniper door frame picking"
+      "en": "Sniper door-frame peek"
     },
     {
-      "id": "msg_4056e802835c",
-      "source": "문틀에서 짧게 노출하고 엄폐로 돌아온 뒤 저격수의 다음 사격 전에 다시 진입하세요.",
-      "en": "Take a short exposure at the door frame, return to cover, and re-enter before the sniper's next shot."
+      "id": "msg_40f8272c502e",
+      "source": "문틀 끝까지만 나가 멈추고, 몸이 조금만 보일 때 저격수를 먼저 맞히세요. 문틀을 지나 뛰어나가거나 몸을 흔들어 미끼를 던지면 저격수가 먼저 쏩니다.",
+      "en": "Go only as far as the edge of the door frame, stop, and hit the sniper while little of you shows. Run past the frame or swing out as bait and the sniper fires first."
     },
     {
       "id": "msg_c8ae265fd79a",
@@ -13007,9 +13007,9 @@
       "en": "Enter the top of the ramp"
     },
     {
-      "id": "msg_9b466303e565",
-      "source": "경사로를 오르며 조준 높이를 바꾸고 2.4m 상단의 수비각을 확인하세요.",
-      "en": "Change your aiming height as you climb the ramp and check the defense angle at the top of 2.4m."
+      "id": "msg_a9488bc8592a",
+      "source": "문 안에서 기둥 앞을 지나는 순간 2.4m 상단의 저격수가 보입니다. 그 자리에서 멈춰 조준을 올려 처치한 뒤 경사로를 오르세요. 경사로까지 뛰어가면 저격수가 먼저 쏩니다.",
+      "en": "Past the pillar inside the door, the sniper on the 2.4 m platform can see you. Stop right there, aim up and take it, then climb the ramp. Run for the ramp and the sniper fires first."
     },
     {
       "id": "msg_f6cfd68a684d",
@@ -13374,7 +13374,7 @@
     {
       "id": "msg_06e5590a2954",
       "source": "빠른 피킹 구역",
-      "en": "Fast picking area"
+      "en": "Fast peek area"
     },
     {
       "id": "msg_e340d7e23da5",
@@ -13469,7 +13469,7 @@
     {
       "id": "msg_a4143ae90082",
       "source": "발소리 정보와 엄폐물 피킹을 연습하는 기존 훈련 공간입니다.",
-      "en": "This is an existing training space where we practice footfall information and cover picking."
+      "en": "The original training space for footstep information and peeking from cover."
     },
     {
       "id": "msg_01d1760d80d3",
@@ -13539,12 +13539,12 @@
     {
       "id": "msg_52c6326bc5da",
       "source": "피킹 훈련 구역",
-      "en": "picking training area"
+      "en": "Peek training area"
     },
     {
       "id": "msg_ec61586f015e",
       "source": "하나의 시설 안에서 이어지는 여덟 구역입니다. 이동과 피킹은 직접 수행합니다.",
-      "en": "There are eight zones within one facility. We do the moving and picking ourselves."
+      "en": "Eight connected zones in one facility. You do all the moving and peeking yourself."
     },
     {
       "id": "msg_3699820802cb",

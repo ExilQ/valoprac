@@ -975,6 +975,30 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   against waiting. It fails on the old code because the route does not exist. The release and build checks now
   expect 15 routes and 30 runs.
 
+## C52 — Bays B and F teach what wins against their sniper
+- Checked: the two oldest research-lab routes, sniper-jamb (bay B) and ramp-approach (bay F), each against one
+  Operator at the routes' default (advanced) difficulty:
+  - visibility maps of both bays (nine body samples against the Operator's head positions);
+  - simulated play over 10 seeds with a 0.15-0.35 s player reaction: a stop where the Operator first shows, a dry
+    peek into the open, B's bait-and-repeek at swing depths of 0.1-1.4 m past the jamb, and a straight run;
+  - live play (Xvfb headed Chromium, English): each route with a stop at first sight and with a run, the runs four
+    times each.
+- Found:
+  - B's objective said to bait a shot at the jamb and re-peek during the bolt. The Operator fires 0.65-0.72 s after
+    first sight and hits players moving at 5.4 m/s, so the bait won 2-8 runs in 10 depending on the swing depth and a
+    swing past 1 m never; a dry peek to the open floor won 2 in 10. A stop at the jamb edge (z -18.2 to -18.4, one or
+    two of nine samples showing) won 10 in 10 even at 0.35 s reaction;
+  - F's objective said to check the 2.4 m angle while climbing the ramp, but the Operator sees the bay floor from
+    the pillar line (x -14.7), 19 m out and well before the ramp. A run for the ramp drew the first shot in every
+    run (fatal on all 10 seeds in simulation, 1 of 4 live); a stop at that first sight won 10 in 10;
+  - live: both stops cleared the Operator at full health; the runs drew fire first every time (B killed 3 of 4);
+  - five English strings rendered 피킹 as "picking" (the bay B title, the lab's area name and selector, and two lab
+    descriptions); the other 56 read "peek".
+- Fixed: both objectives now name the stop at first sight and say the sniper fires first on a run or a bait swing;
+  the five strings read "peek" (for example "Sniper door-frame peek", "Peek training area").
+- Test: lab-objectives-measured-1306 (the measured outcomes on 10 seeds, the objective wording, and every 피킹
+  string reading "peek" in English; the wording checks fail on the old text).
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
