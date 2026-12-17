@@ -292,6 +292,27 @@ export const MAP_COURSES = [
    '.....S...',
    '*........',
   ]},
+ // 13.13 (C56): the arenas start fights at about 10, 14 and 18 m. This long hall starts them at about 27 m, the
+ // range where a rifle needs its first shot and a sniper rifle earns its place. As in the pillar hall, one central
+ // pillar at the midpoint hides the two starts from each other, and two low crates give a crouched hold.
+ {id:"duel-long",title:"원거리 결투장",description:"27m 안팎에서 맞붙는 긴 결투장입니다. 먼 거리에서 첫 발을 정확히 맞히고, 짧게 드러냈다가 바로 숨는 피킹을 익힙니다.",
+  duel:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd2cfc6,0x747a6a,0x8a6bb3],cell:2.2,height:2.2,entryYaw:20,rows:[
+   '.........',
+   '...A.....',
+   '.........',
+   '.........',
+   '..+......',
+   '.........',
+   '.........',
+   '....#....',
+   '.........',
+   '.........',
+   '......+..',
+   '.........',
+   '.........',
+   '.....S...',
+   '*........',
+  ]},
 ] as const satisfies readonly MapCourse[];
 export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
 /** 12.53 duel arenas. */

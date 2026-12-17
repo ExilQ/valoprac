@@ -17485,6 +17485,21 @@
       "id": "msg_2f33fefd52f9",
       "source": "전술 피킹 연구실 B 구역 뒷문",
       "en": "Tactical peeking lab, bay B rear door"
+    },
+    {
+      "id": "msg_89ed46e26eba",
+      "source": "원거리 결투장",
+      "en": "Long-range duel hall"
+    },
+    {
+      "id": "msg_b0d1f1104799",
+      "source": "27m 안팎에서 맞붙는 긴 결투장입니다. 먼 거리에서 첫 발을 정확히 맞히고, 짧게 드러냈다가 바로 숨는 피킹을 익힙니다.",
+      "en": "A long duel hall where fights start about 27 m apart. Practise landing the first shot at range, and peeks that show briefly and hide again."
+    },
+    {
+      "id": "msg_55cd6bb745e6",
+      "source": "약 27m",
+      "en": "about 27 m"
     }
   ]
 }

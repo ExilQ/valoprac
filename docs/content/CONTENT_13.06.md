@@ -1068,6 +1068,30 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: knife-rear-route-1306 (the route, the knife for the player only, the stab, the slashes, the run and the side;
   it fails on the old code).
 
+## C56 — A long-range duel hall
+
+- Checked: the duel arenas start fights at about 10, 14 and 18 m (and 14 m on the raised deck). Nothing trains the
+  first shot at the range a rifle or sniper rifle fight often starts.
+- Added: the duel arena "Long-range duel hall" (`duel-long`). It is 15 rows long, with one central pillar at the
+  midpoint hiding the two starts (26.8 m apart) from each other, and two low crates for a crouched hold. The duel
+  report lists it as "about 27 m". Its Unreal map data is exported.
+- Result:
+  - sight lines: both hidden while either stands 1.2 m to one side of the start, and seen once both step 1.6 or
+    2 m out to the same side;
+  - unit runs at offsets -2, 0 and +2 m, normal and expert: 8-19 rounds in 90 s, the longest gap 8-27 s, median
+    contact distance 26-27 m;
+  - seed sweep (four seeds, 80 s, a scripted player that never moves off its spot): -2 m gives a round every
+    4-6 s; +2 m and +1.6 m can stall for 55-80 s. In those runs the bot swings left and right behind the far side of
+    the pillar while the player holds the near side, and each swing ends at the edge of the player's sight line.
+    The pillar hall (duel-mid) does the same, but stalls of at most 39 s.
+  - Layout variants were measured against this (no pillar, pillar near either start, two pillars, a 3-cell spine,
+    crates beside the pillar). They either show the starts to each other, move the stall to the other side, or
+    halve the number of rounds. The shipped layout keeps the most rounds.
+  - Live (headed Chromium, scripted player): at -2 m, 7 rounds in 80 s; at +2 m, 3 rounds in 81 s with the bot
+    swinging on the far side as in the unit sweep. In the pillar hall at +2 m the same script fought 14 rounds.
+- Test: duel-long-hall-1306 (the arena list, the text, the distance, the sight lines, rounds and contact range at
+  three offsets for normal and expert, and the replay); the other duel arena tests list the new hall.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -1084,3 +1108,7 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - A knife hit tells the struck bot nothing (C55): a bot slashed for 100 in the back keeps its hold, so two slashes win
   as surely as a stab. Making it turn changes how replays play out, so it needs a new field-agent version; best after
   production is merged so the version names do not clash.
+- A duel bot that thinks it is in a fight keeps swinging round the line it holds (C56): when the player holds the
+  other side of a central pillar, each swing ends at the edge of the player's sight line, and in the long hall a
+  still player can wait 55-80 s for a round. A swing that widens when it finds no one (as peeks already do)
+  needs a new field-agent version, after production is merged.

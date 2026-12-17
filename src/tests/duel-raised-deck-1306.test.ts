@@ -39,7 +39,7 @@ function crateCover(map:string){
 }
 describe('C54 raised-deck duel hall',()=>{
  it('is a duel arena of its own, kept out of the course lists, and reads in English',()=>{
-  expect(DUEL_COURSES.map(c=>c.id)).toEqual(['duel','duel-close','duel-mid','duel-high']);expect(isDuelMap('duel-high')).toBe(true);
+  expect(DUEL_COURSES.map(c=>c.id)).toEqual(['duel','duel-close','duel-mid','duel-high','duel-long']);expect(isDuelMap('duel-high')).toBe(true);
   expect(TACTICAL_COURSES.some(c=>c.id==='duel-high')).toBe(false);expect(FUNDAMENTAL_COURSES.some(c=>(c.id as string)==='duel-high')).toBe(false);
   expect(sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'duel-high'}).practiceMap).toBe('duel-high');
   const course=DUEL_COURSES.find(c=>c.id==='duel-high')!,en=new Map(catalog.entries.map(e=>[e.source,e.en]));
