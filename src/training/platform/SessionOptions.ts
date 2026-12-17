@@ -7,6 +7,8 @@ import {validateScenario} from '../scenarios/validation';
 export interface SimulationOptions {
  readonly exercise?:ExerciseOptions;
  readonly scenario?:ScenarioDefinition;
+ /** 13.14: the free range has the shootable settings console (layout version). */
+ readonly rangeConsole?:1;
 }
 
 function object(value:unknown):value is Record<string,unknown>{
@@ -23,7 +25,11 @@ function freeze<T>(value:T):T {
 /** Validators return fresh bounded canonical data. Freezing prevents a live UI
  * object from changing already recorded conditions between simulation ticks. */
 export function validateSessionOptions(raw:unknown={}):SimulationOptions {
- if(!object(raw)||Object.keys(raw).some(key=>key!=='exercise'&&key!=='scenario'))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+ if(!object(raw)||Object.keys(raw).some(key=>key!=='exercise'&&key!=='scenario'&&key!=='rangeConsole'))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+ if(Object.hasOwn(raw,'rangeConsole')){
+  if(raw.rangeConsole!==1||Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({rangeConsole:1});
+ }
  if(Object.hasOwn(raw,'exercise')&&Object.hasOwn(raw,'scenario'))throw new Error('워밍업·반응 과제와 사용자 시나리오를 동시에 실행할 수 없습니다.');
  const options:SimulationOptions={};
  if(Object.hasOwn(raw,'exercise'))return freeze({exercise:validateExerciseOptions(raw.exercise)});

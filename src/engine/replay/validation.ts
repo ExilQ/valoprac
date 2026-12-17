@@ -57,6 +57,7 @@ function validateHeader(r:ReplayRecording){
  const initial=h.initial.settings,expectedMap=h.initial.mode==='free'?initial.practiceMap:'range',expectedPhysics=initial.movementPhysics==='counterStrike'?`counterStrike/${initial.csMovementPreset}`:'valorant';
  if(h.map!==expectedMap||h.physics!==expectedPhysics)fail();
  if(options.exercise&&(h.initial.mode!=='free'||h.map!=='range'))fail();
+ if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();
  if(h.seed!==h.initial.settings.seed||!num(r.duration,0,MAX_REPLAY_SECONDS)||!integer(r.ticks,0,MAX_REPLAY_SECONDS*120)||Math.abs(r.duration-r.ticks/120)>1e-7)fail();
 }
