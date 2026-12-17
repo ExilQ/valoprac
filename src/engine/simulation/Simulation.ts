@@ -25,7 +25,7 @@ import {Footsteps,type FootstepEvent} from '../footsteps/Footsteps';
 import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
-import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
+import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,usesHeadshotDamageRules,LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
@@ -117,7 +117,7 @@ class SimulationCore {
     /** 12.61: new sessions (current rules) run on portable math; historical rule sets and replays recorded before keep 'native'. */
     readonly math:MathMode=defaultMathFor(rules),
     /** 13.12: tactical course collision. Replays without the header field play back as grid-1. */
-    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
+    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
@@ -530,12 +530,14 @@ class SimulationCore {
       t.health-=s.damage??0;
       const rule=this.mode==='free'?this.settings.eliminationRule:'head';
       // 13.10: the other player decides its own death (versusOpponentDied).
-      if(!this.versus&&(s.hit==='head'&&(this.weaponId!=='operator'||rule!=='damage'||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0)){
+      // gameplay-v16: in damage mode a headshot only deals its damage (a Classic head is 78 of 150), as in VALORANT.
+      const instantHead=usesHeadshotDamageRules(this.rules)?rule==='head':this.weaponId!=='operator'||rule!=='damage';
+      if(!this.versus&&(s.hit==='head'&&(instantHead||t.health<=0)||rule==='any'||rule==='damage'&&t.health<=0)){
       this.eliminateTarget(t);
     }t.shotsReceived++;}
     // Pellets that struck other targets in the same shot.
     if(pellets)for(const e of pellets.extra){if(!e.target.active)continue;e.target.health-=e.damage;const rule=this.mode==='free'?this.settings.eliminationRule:'head';
-      if(e.head||rule==='any'||rule==='damage'&&e.target.health<=0)this.eliminateTarget(e.target);e.target.shotsReceived++;}
+      if(e.head&&(rule==='head'||!usesHeadshotDamageRules(this.rules))||rule==='any'||e.target.health<=0&&(rule==='damage'||e.head))this.eliminateTarget(e.target);e.target.shotsReceived++;}
     if(this.rangeConsole)this.rangeConsoleShot(s);
     this.onShot?.(s);
   };
@@ -807,8 +809,8 @@ class SimulationCore {
 }
 
 let constructingMath:MathMode|null=null;
-// arsenal-v14 sessions ran portable math (12.61) and keep it under air-control-v15.
-function defaultMathFor(rules:SimulationRulesId):MathMode{return rules===CURRENT_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
+// arsenal-v14 and air-control-v15 sessions ran portable math (12.61) and keep it.
+function defaultMathFor(rules:SimulationRulesId):MathMode{return rules===CURRENT_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
 // Every method and getter runs under the instance's math mode; while the
 // constructor (and its field initialisers) runs, the mode being built is used.
 bindMathMode(SimulationCore,instance=>instance.math??constructingMath??CURRENT_MATH_MODE);

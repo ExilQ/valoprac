@@ -24,6 +24,7 @@ import {buildMovementGhost,sampleMovementGhost,type MovementGhost} from '../trai
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import type {MovementAction,MovementActionResult,MovementPracticeSnapshot} from '../training/movementTools/types';
 import type {ExerciseReport} from '../training/exercises/types';
+import {nextAttemptSeed} from './freshSeed';
 import type { Mode, Settings, WeaponId, GunId, SessionData, SessionSummary } from './types';
 import {isPrimary,isSidearm,weaponForSlot} from '../config/weapons';
 import {RANGE_CONSOLE_VERSION} from '../training/range/RangeConsole';
@@ -280,10 +281,17 @@ export class Runtime {
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();
     return this.rebuildSession();
   }
+  /** Draws a seed for the next attempt; unset keeps the current one (exercises, scenarios, challenges). */
+  reseed?:()=>number;
+  /** The seed choice made in settings during this session; it applies to the next attempt. */
+  private nextSeed?:Pick<Settings,'randomSeed'|'seed'>;
   private rebuildSession():boolean {
     const old=this.simulation;
     let next:Simulation;
-    try{next=new Simulation(old.mode,old.weaponId,old.settings,old.options);}catch(error){this.onError(error instanceof Error?error.message:'훈련을 다시 준비하지 못했습니다.');return false;}
+    const choice=this.nextSeed??old.settings;
+    const seed=nextAttemptSeed(old.settings.seed,choice,this.reseed);
+    const settings={...old.settings,randomSeed:choice.randomSeed,seed};
+    try{next=new Simulation(old.mode,old.weaponId,settings,old.options);}catch(error){this.onError(error instanceof Error?error.message:'훈련을 다시 준비하지 못했습니다.');return false;}
     if(next.practiceMap!==old.practiceMap||next.targets.length!==old.targets.length||next.targets.some((target,i)=>target.parts.length!==old.targets[i].parts.length))return false;
     this.audio.resetSession(next.time);this.unbindSimulation();this.simulation=next;this.renderer.simulation=next;next.renderedTargets.attach();
     this.finishNotified=false;this.replayState='preview';this.replayIssue=undefined;this.completedReplay=null;this.lastExerciseCue=0;this.clearMovementReview();
@@ -429,7 +437,10 @@ export class Runtime {
     const before=this.simulation.settings;
     const movementChanged=before.movementPhysics!==settings.movementPhysics||before.csMovementPreset!==settings.csMovementPreset||before.jumpBufferMs!==settings.jumpBufferMs||before.wheelJump!==settings.wheelJump;
     if(movementChanged){this.clearMovementReview();this.input.reset();this.clock=new FixedClock();this.previousTime=0;this.latency.clearPending();}
-    this.simulation.configure(settings);this.renderer.applySettings(settings);this.prepareGraphics();this.audio.levels(settings);this.publishTelemetry();
+    // The running session keeps the seed it started with; a new seed applies to the next training.
+    this.nextSeed={randomSeed:settings.randomSeed,seed:settings.seed};
+    this.simulation.configure({...settings,seed:this.simulation.settings.seed});
+    this.renderer.applySettings(settings);this.prepareGraphics();this.audio.levels(settings);this.publishTelemetry();
   }
   retryTactical(){this.input.reset();
     this.audio.stop();

@@ -36,7 +36,7 @@ async function readChallengeFromLocation(){
 
 function startChallenge(challenge:Challenge){
  const app=useApp.getState();
- app.updateSettings(challenge.settings);
+ app.updateSettings(challenge.settings);useApp.setState({seedPinned:true});
  if(challenge.options){app.startSession(challenge.options,challenge.weapon);return;}
  app.setMode(challenge.mode);app.setWeapon(challenge.weapon);app.start();
 }

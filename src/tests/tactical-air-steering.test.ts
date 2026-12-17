@@ -5,7 +5,8 @@ import {ReplayPlayer} from '../engine/replay/playback';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {FIXED_DT as dt} from '../engine/simulation/FixedClock';
 import {Simulation} from '../engine/simulation/Simulation';
-import {CURRENT_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,AIR_STEERING_SIMULATION_RULES,MATERIALS_SIMULATION_RULES,type SimulationRulesId} from '../engine/simulation/rules';
+import {CURRENT_SIMULATION_RULES,AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,
+ AIR_STEERING_SIMULATION_RULES,MATERIALS_SIMULATION_RULES,type SimulationRulesId} from '../engine/simulation/rules';
 import {emptyInput,type InputState} from '../engine/types';
 
 function flight(rules:SimulationRulesId, side:number, turnDegrees:number){
@@ -38,7 +39,9 @@ describe('VALORANT air steering',()=>{
   console.info(JSON.stringify({benchmark:'tactical-air-steering',side,before:before.heading,after:after.heading,sideTravel:after.sideTravel,peak:after.peak}));
  });
  it('uses strafe input on its own and preserves heading without directional input',()=>{
-  expect(flight(CURRENT_SIMULATION_RULES,1,0).heading).toBeGreaterThan(60);
+  // air-control-v15 turned a strafe-only jump almost sideways; gameplay-v16 (13.13) bends it about 34 degrees.
+  expect(flight(AIR_CONTROL_SIMULATION_RULES,1,0).heading).toBeGreaterThan(60);
+  const resisted=flight(CURRENT_SIMULATION_RULES,1,0).heading;expect(resisted).toBeGreaterThan(20);expect(resisted).toBeLessThan(45);
   const neutral=flight(CURRENT_SIMULATION_RULES,0,65);
   expect(neutral.sideTravel).toBe(0);
   expect(neutral.heading).toBe(0);

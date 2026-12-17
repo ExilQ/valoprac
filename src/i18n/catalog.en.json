@@ -16267,6 +16267,16 @@
       "en": "Unreal-style filmic tone · map reflections 256px"
     },
     {
+      "id": "msg_b5bf5d27c5d3",
+      "source": "언리얼식 필름 톤",
+      "en": "Unreal-style filmic tone"
+    },
+    {
+      "id": "msg_fd01c8752b95",
+      "source": "언리얼식 필름 톤 · 맵 반사 64px",
+      "en": "Unreal-style filmic tone · map reflections 64px"
+    },
+    {
       "id": "msg_3b67169b3119",
       "source": "하늘 차폐 · 접지",
       "en": "Sky occlusion · grounding"
@@ -17735,6 +17745,21 @@
       "id": "msg_18a19b25ae80",
       "source": "버튼을 쏘면 바뀝니다",
       "en": "Shoot a button to change it"
+    },
+    {
+      "id": "msg_ab2b3dc83594",
+      "source": "훈련마다 새 시드 사용",
+      "en": "New seed every session"
+    },
+    {
+      "id": "msg_a70f27953266",
+      "source": "켜 두면 훈련마다 봇 움직임과 산포가 달라집니다. 끄면 같은 시드와 동일한 입력이 같은 산포와 배치를 만듭니다. 도전 링크와 연습 과제는 정해진 시드를 씁니다.",
+      "en": "When on, bot movement and spread change every session. When off, the same seed and identical inputs reproduce spread and layouts. Challenge links and drills use their fixed seed."
+    },
+    {
+      "id": "msg_7c3b1ace09af",
+      "source": "피해량 모드는 발로란트처럼 헤드샷도 피해량만 줍니다(밴달은 헤드샷 1발, 클래식은 거리에 따라 2~3발). 엄폐물 피킹은 지정 위치의 표적 1개를 사용합니다.",
+      "en": "Damage mode works like VALORANT: a headshot only deals its damage (one Vandal headshot, two or three with the Classic depending on range). Cover peeking uses one target at a set position."
     }
   ]
 }

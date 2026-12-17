@@ -54,7 +54,7 @@ import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
 import {applyShadowFit,fitDirectionalShadow,shadowCoverage} from './ShadowFit';
-import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,UE_FILMIC_EXPOSURE,unrealLookFor} from './UnrealLook';
+import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
 import {GroundContacts} from './GroundContacts';
@@ -371,10 +371,10 @@ export class RangeRenderer {
       this.environmentTarget=next;
       this.environmentSize=size;}
     let environment=this.environmentTarget?.texture??null,energy=1;
-    // High/Ultra: Unreal-style reflection capture of the real arena, once the
-    // static map exists (the first call runs before it is built).
+    // Medium/High/Ultra: Unreal-style reflection capture of the real arena, once
+    // the static map exists (the first call runs before it is built).
     const look=unrealLookFor(quality);
-    if(look.enabled&&this.captureDynamic){
+    if(look.captureSize>0&&this.captureDynamic){
       if(this.captureSize!==look.captureSize){this.captureTarget?.dispose();this.captureTarget=null;this.captureSize=look.captureSize;
         const probe=new RoomEnvironment();
         try{const capture=captureArena(this.renderer,this.scene,this.capturePosition(),look.captureSize,this.captureDynamic,probe);
@@ -1035,10 +1035,11 @@ export class RangeRenderer {
     // 12.52: Ultra shadows 4096² (static map, redrawn only when the scene changes).
     const resolution={off:256,low:512,medium:1024,high:2048,ultra:4096}[settings.shadowQuality];
     if(this.sun.shadow.mapSize.x!==resolution){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(resolution,resolution);}
-    // 12.51: UE Filmic tone curve on High/Ultra; Neutral elsewhere.
+    // 12.51 / VWE 7.1: UE Filmic tone curve on Low to Ultra; Neutral on Minimum.
     const look=unrealLookFor(settings.graphicsPreset);
-    this.applyContactShadows(look.enabled&&shadows,resolution);
-    this.renderer.toneMapping=look.enabled?THREE.CustomToneMapping:THREE.NeutralToneMapping;this.renderer.toneMappingExposure=this.baseExposure*(look.enabled?UE_FILMIC_EXPOSURE:1);
+    this.applyContactShadows(look.contactShadows&&shadows,resolution);
+    this.renderer.toneMapping=look.filmic?THREE.CustomToneMapping:THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure=this.baseExposure*look.exposure;
     const key=[settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,look.vignette].join(':');
     if(key!==this.settingsKey){this.settingsKey=key;this.disposeComposer();
       // A composer is only built for real full-screen effects, or when MSAA was
@@ -1072,7 +1073,7 @@ export class RangeRenderer {
       this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});}
     else this.configureGpuResolution(settings);
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
-    const skyAo=look.enabled&&!!this.captureDynamic;
+    const skyAo=look.skyOcclusion&&!!this.captureDynamic;
     if(skyAo&&!this.skyOcclusion){try{this.skyOcclusion=this.createSkyOcclusion();}catch{this.skyOcclusion=null;}}
     this.skyOcclusion?.apply([this.scene],skyAo,new Set(this.captureDynamic??[]));
     this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],minimum);this.minimumFill.visible=minimum;
