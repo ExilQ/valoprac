@@ -276,6 +276,22 @@ export const MAP_COURSES = [
    '.....S...',
    '*........',
   ]},
+ // 13.13 (C54): every arena so far is level. Here the bot starts on a 1.2 m deck across the far half, about 14 m
+ // from the player, with the pillar hiding the starts as in the pillar hall; two ramps lead from the floor up to it.
+ // The deck runs four rows deep so a bot that pushes toward a hidden player has room to do it on the deck (a bot
+ // cannot step down 1.2 m). From the deck the bot sees over the low crates that hide a crouched player in the hall.
+ {id:"duel-high",title:"단상 결투장",description:"14m 안팎에서 1.2m 단상 위의 봇과 맞붙는 결투장입니다. 조준을 단상 높이에 맞추고, 위에서는 낮은 상자 뒤에 앉아도 보인다는 점을 익힙니다.",
+  duel:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd3d6cf,0x737464,0x4f8fb3],cell:2.2,height:1.2,entryYaw:20,rows:[
+   'HHHHHHHHH',
+   'HHHaHHHHH',
+   'HHHHHHHHH',
+   'H^HHHHH^H',
+   '....#....',
+   '..+...+..',
+   '.........',
+   '.....S...',
+   '*........',
+  ]},
 ] as const satisfies readonly MapCourse[];
 export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
 /** 12.53 duel arenas. */

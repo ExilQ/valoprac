@@ -30,7 +30,7 @@ function duel(offset:number,skill:string,seconds=90){
 }
 describe('13.10 pillar duel hall',()=>{
  it('is a duel arena of its own, kept out of the course lists',()=>{
-  expect(DUEL_COURSES.map(c=>c.id)).toEqual(['duel','duel-close','duel-mid']);expect(isDuelMap('duel-mid')).toBe(true);
+  expect(DUEL_COURSES.map(c=>c.id)).toEqual(['duel','duel-close','duel-mid','duel-high']);expect(isDuelMap('duel-mid')).toBe(true);
   expect(TACTICAL_COURSES.some(c=>c.id==='duel-mid')).toBe(false);expect(FUNDAMENTAL_COURSES.some(c=>(c.id as string)==='duel-mid')).toBe(false);
   expect(sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'duel-mid'}).practiceMap).toBe('duel-mid');
  });

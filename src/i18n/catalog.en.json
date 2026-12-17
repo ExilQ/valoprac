@@ -17460,6 +17460,16 @@
       "id": "msg_7f0247a34672",
       "source": "전술 피킹 연구실 H 구역 뒷문",
       "en": "Tactical peeking lab, bay H rear door"
+    },
+    {
+      "id": "msg_10e2feff5075",
+      "source": "단상 결투장",
+      "en": "Raised-deck duel hall"
+    },
+    {
+      "id": "msg_c1e9507fab63",
+      "source": "14m 안팎에서 1.2m 단상 위의 봇과 맞붙는 결투장입니다. 조준을 단상 높이에 맞추고, 위에서는 낮은 상자 뒤에 앉아도 보인다는 점을 익힙니다.",
+      "en": "A duel hall where the bot holds a 1.2 m deck about 14 m away. Practise aiming up at the deck's height, and learn that a low crate no longer hides a crouched player from above."
     }
   ]
 }

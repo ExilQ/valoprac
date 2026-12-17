@@ -1018,9 +1018,33 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   difficulties; a 2 s wait and a run lose). It fails on the old code because the route does not exist. The release and
   build checks now expect 16 routes and 32 runs.
 
+## C54 — A raised-deck duel hall
+- Checked: what height changes in a duel. Every arena was level. Built a fourth arena with the bot on a 1.2 m deck
+  and measured: start visibility at offsets of -2 to 2 m; how many bot positions on its side see a crouched head
+  behind the player-side low crate, against the pillar hall; 90 s duels for beginner and expert bots at -2, 0 and
+  2 m; a 40 s replay; live play (Xvfb, headed Chromium, English) at -2 and +2 m for 75 s each.
+- Found while building it:
+  - a bot cannot step down 1.2 m, so with a one-row deck at the far wall it could not push toward a player hidden at
+    +2 m: 4 rounds in 90 s with a 67-74 s gap. With the deck four rows deep, the push happens on the deck: 8-13 rounds,
+    longest gap 13-20 s, contacts down to 8.1 m, and the bot never leaves the deck;
+  - with the pillar one row off the midpoint, the raised eye saw the player from 0.8 m off the line; on the midpoint
+    the starts stay hidden to 1.2 m either side, as in the pillar hall.
+- Added: "단상 결투장" (Raised-deck duel hall), about 14 m. The bot starts on a 1.2 m deck across the far half, the
+  player on the floor; the pillar hides the starts, two ramps lead up to the deck, and two low crates stand on the
+  floor. From the deck the bot sees over the player-side crate: a crouched head behind it shows to 9 of 85 bot
+  positions, against 0 of 83 in the pillar hall. The setup lists it with its range; English title and description
+  are in the catalogue; the Unreal map export is regenerated.
+- Result: expert bot, 90 s: 18, 9 and 13 rounds at -2, 0 and 2 m, median contact about 14 m. Live: at -2 m, 13
+  rounds in 76 s; at +2 m, 9 rounds in 76 s, the first push (26 s) carrying the bot to 0.3 m from the deck edge.
+- Test: duel-raised-deck-1306 (arena list, sanitize and English text; deck and floor starts, hidden until 2 m out;
+  the crate seen over from the deck; rounds, gaps and contact distances with the bot kept on the deck; replay; the
+  setup). It fails on the old code because the arena does not exist.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
+- Duel bots never leave a raised floor: they cannot step down more than 0.31 m, and their pushes do not use ramps
+  (C54 keeps the push on the deck).
 - A duel bot's first push in a duel still needs about 35-45 s to reach a player behind their own wall (C28, C40); a
   faster push overshoots in the 18 m arena. Later rounds come 14-30 s apart.
 - Flash side, mixed and the single-direction settings keep level side cues and the 85° clamp for earlier runs (fixed

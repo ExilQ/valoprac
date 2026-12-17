@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.12",
   "patchLabel": "13.12",
-  "generatedAt": "2026-12-17T01:26:47.433Z",
+  "generatedAt": "2026-12-17T01:53:44.502Z",
   "tests": {
-    "application": 2922,
+    "application": 2929,
     "broker": 29,
     "hosting": 42,
     "passed": true,
