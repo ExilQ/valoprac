@@ -1,0 +1,28 @@
+import {useEffect,useState} from 'react';
+import {Sparkles} from 'lucide-react';
+import type {SessionData} from '../engine/types';
+import {useLocale} from '../i18n/locale';
+import {coachAfterSave} from '../training/coach/coachHook';
+import type {CoachStanding,CoachView} from '../training/coach/aiCoach';
+
+const STANDING:Record<CoachStanding,string>={best:'최근 최고',better:'평소보다 좋음',usual:'평소 수준',worse:'평소보다 아쉬움',worst:'최근 가장 낮음',first:'첫 기록'};
+
+/** 13.14 results-screen card from the AI coach. The coach writes Korean only, so the card shows in Korean. */
+export function CoachPanel({session,history}:{session:SessionData;history:readonly SessionData[]}){
+  const locale=useLocale();
+  const [view,setView]=useState<CoachView|null>(null);
+  useEffect(()=>{let live=true;setView(null);void coachAfterSave(session,history).then(v=>{if(live)setView(v);});return()=>{live=false;};
+  // History only seeds the coach on first use; a refreshed list must not run it again.
+  },[session.id]);
+  if(locale!=='ko'||!view||view.sessionId!==session.id)return null;
+  return <section className="data-card coach-panel" aria-label="AI 코치">
+    <h3><span className="coach-panel-title"><Sparkles size={16} aria-hidden="true"/> AI 코치</span><span>내 최근 기록과 비교</span></h3>
+    <p className="coach-headline">{view.headline}</p>
+    {view.achievements.map(text=><p className="coach-achievement" key={text}>★ {text}</p>)}
+    <div className="data-rows">{view.metrics.map(m=><span key={m.label} title={m.meaning}>
+      {m.label}<b>{m.value} · {STANDING[m.standing]}{m.usual?` (평소 ${m.usual})`:''}</b></span>)}</div>
+    {view.focus&&<p className="field-note">다음 연습 · {view.focus}</p>}
+    {view.tip&&<p className="field-note">{view.tip}</p>}
+    {view.metrics.some(m=>m.caution)&&<p className="field-note">기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.</p>}
+  </section>;
+}

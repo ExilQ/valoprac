@@ -1,0 +1,69 @@
+// 13.14 AI coach: the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
+// reads each finished session and explains it against the player's own recent records.
+// It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
+// loads this module lazily so the coach stays out of the first page load.
+import {ValopracAI,fromValopracSession,renderAchievement} from '@valoprac/ai';
+import type {SessionData} from '../../engine/types';
+
+export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
+/** A save this version could not read (newer or damaged) is kept here, never overwritten. */
+export const COACH_UNREAD_KEY='valoprac-ai-coach-v1-unread';
+
+export type CoachStanding='best'|'better'|'usual'|'worse'|'worst'|'first';
+export interface CoachMetric {label:string;value:string;usual:string|null;standing:CoachStanding;meaning:string;caution?:string}
+export interface CoachView {
+  sessionId:string;
+  headline:string;
+  metrics:CoachMetric[];
+  /** Milestone rungs this session reached, as Korean sentences. */
+  achievements:string[];
+  /** At most one tip (for example a break when a sitting keeps going down). */
+  tip:string|null;
+  /** The player's current top weakness across sessions, when there is enough data. */
+  focus:string|null;
+}
+
+let coach:ValopracAI|null=null;
+
+function storage():Storage|null{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}}
+
+function loadCoach():ValopracAI{
+  if(coach)return coach;
+  const store=storage();let raw:string|null=null;
+  try{raw=store?.getItem(COACH_STORAGE_KEY)??null;}catch{raw=null;}
+  let saved:unknown;
+  try{saved=raw?JSON.parse(raw):undefined;}catch{saved=undefined;}
+  const {ai,reset}=ValopracAI.tryRestore(saved);
+  if(reset&&raw){try{if(!store?.getItem(COACH_UNREAD_KEY))store?.setItem(COACH_UNREAD_KEY,raw);}catch{/* storage full or blocked */}}
+  coach=ai;return ai;
+}
+
+function saveCoach(ai:ValopracAI){try{storage()?.setItem(COACH_STORAGE_KEY,JSON.stringify(ai.snapshot()));}catch{/* storage full or blocked: the coach still answers */}}
+
+/** Sessions the coach can read: browser sessions that fired at least one shot. */
+export function coachable(session:SessionData){return (session.runtime??'browser')==='browser'&&session.summary.shots>0;}
+
+/**
+ * Runs once a session is finished. On first use the coach learns from the saved
+ * history so the very first explanation already compares with earlier sessions.
+ */
+export function coachSession(session:SessionData,history:readonly SessionData[]):CoachView|null{
+  if(!coachable(session))return null;
+  const ai=loadCoach();
+  if(!ai.snapshot().sessions.length){
+    for(const old of [...history].filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt&&coachable(h)).sort((a,b)=>a.createdAt-b.createdAt))
+      ai.ingestSession(fromValopracSession(old));
+  }
+  const {diagnosis,achievements,tip}=ai.completeSession(fromValopracSession(session));
+  saveCoach(ai);
+  const explanation=ai.explainSession(session.id);
+  if(!explanation||!explanation.metrics.length)return null;
+  return {
+    sessionId:session.id,headline:explanation.headline,
+    metrics:explanation.metrics.map(m=>({label:m.label,value:m.value,usual:m.usual,standing:m.standing,meaning:m.meaning,...(m.caution?{caution:m.caution}:{})})),
+    achievements:achievements.map(renderAchievement),tip:tip?.text??null,focus:diagnosis.findings[0]?.headline??null,
+  };
+}
+
+/** Forget the in-memory coach (tests). */
+export function resetCoachForTests(){coach=null;}
