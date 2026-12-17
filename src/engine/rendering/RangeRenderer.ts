@@ -39,6 +39,7 @@ import { WEAPON_ORDER, isArsenal } from '../../config/weapons';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {muzzleTracerOrigin,TracerField} from './Tracers';
 import {poseMuzzleFlash} from './muzzleFlash';
+import {CASE_MESH,caseSize,ejectionPort,ejectTiming,launchCase,strokeOpened} from './shellEjection';
 import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
@@ -128,6 +129,7 @@ export class RangeRenderer {
   private baseExposure=1;private baseEnvironmentIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
+  private strokeBefore:{id:string;sinceShot:number;bolt:number}={id:'',sinceShot:0,bolt:0};
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
   private gunSlide=0;private observer:ResizeObserver;private mounted=true;
@@ -622,9 +624,18 @@ export class RangeRenderer {
       p.until=this.simulation.time+.16;
       p.mesh.visible=true;}}
   }
+  /** 13.13 audit M75: throw a spent case from the gun's own ejection port, drawn with the viewmodel. */
+  private ejectCase(id:WeaponId,shot:number){
+    const port=this.visuals[id as keyof typeof this.visuals]?.root&&ejectionPort(this.visuals[id as keyof typeof this.visuals].root);
+    if(!port||this.settings.effectsQuality==='low')return;
+    const shell=this.shells[this.shellIndex++%this.shells.length];
+    launchCase(port,shell.mesh.position,shell.velocity,(shot*7%5)/4);
+    const [radius,length]=caseSize(id);shell.mesh.scale.set(radius/CASE_MESH[0],length/CASE_MESH[1],radius/CASE_MESH[0]);
+    shell.until=this.simulation.time+0.8;shell.mesh.visible=true;this.invalidate();
+  }
   private buildShells(){
-    const g=new THREE.CylinderGeometry(0.008,0.008,0.03,6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
-    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
+    const g=new THREE.CylinderGeometry(CASE_MESH[0],CASE_MESH[0],CASE_MESH[1],6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
+    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.weaponScene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
     this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
       'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
@@ -989,13 +1000,7 @@ export class RangeRenderer {
     const floor=floorImpactSurface(this.simulation.practiceMap,shot,this.simulation.rules);
     if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
     this.gunSlide=1;this.viewRecoil.shot(shot.weapon,shot.shotIndex,shot.magazineShot);
-    if(shot.weapon!=='sheriff'&&this.settings.effectsQuality!=='low'){
-      const shell=this.shells[this.shellIndex++%this.shells.length];
-      shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);
-      shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);
-      shell.until=this.simulation.time+0.8;
-      shell.mesh.visible=true;
-    }
+    if(ejectTiming(shot.weapon)==='shot')this.ejectCase(shot.weapon,shot.magazineShot);
     if(!floor&&shot.hit!=='miss'&&(shot.hit!=='wall'||!shot.penetrationSegments?.length)&&this.settings.effectsQuality!=='low'){const count=this.settings.effectsQuality==='ultra'?6:this.settings.effectsQuality==='high'?4:2;
       for(let i=0;i<count;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
       p.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.02);
@@ -1141,6 +1146,10 @@ export class RangeRenderer {
         v.animateTrigger?.(triggerPress(s.time-w.lastShot,w.profile.fireRate,w.profile.fireMode==='auto'));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
         poseMuzzleFlash(v.muzzle,w.magazineShot,this.adsBlend);
+        // 13.13 audit M75: a pump or bolt gun throws its case when the hand-worked stroke reaches the back.
+        const stroke={sinceShot:s.time-w.lastShot,bolt:s.weapon.boltProgress};
+        if(ejectTiming(id)==='stroke'&&this.strokeBefore.id===id&&strokeOpened(id,this.strokeBefore,stroke))this.ejectCase(id,w.magazineShot);
+        this.strokeBefore={id,...stroke};
         v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
         v.animate?.(s.time,m.speed,reloadPose,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';

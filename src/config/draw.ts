@@ -62,6 +62,8 @@ export function drawPose(style:DrawStyle,p:number,drop=0):DrawPose{
  * inside each weapon's fire interval (1/1.1 s and 1/1.5 s). */
 const CYCLE:Partial<Record<WeaponId,readonly [start:number,end:number]>>={bucky:[.22,.7],marshal:[.16,.56]};
 export const cycleAction=(id:WeaponId,sinceShot:number)=>{const c=CYCLE[id];return c?bump(c[0],c[1],sinceShot):0;};
+/** 13.13 audit M75: seconds after a shot at which the cycle is fully back (the case leaves there). */
+export const cycleBack=(id:WeaponId)=>{const c=CYCLE[id];return c?(c[0]+c[1])/2:null;};
 /** Seconds after a shot at which the cycle's sound cues play (back, forward). */
 export const cycleCue=(id:WeaponId):readonly [number,number]|null=>{const c=CYCLE[id];return c?[c[0]+.03,(c[0]+c[1])/2+.04]:null;};
 

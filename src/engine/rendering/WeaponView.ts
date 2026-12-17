@@ -2,6 +2,7 @@ import type { WeaponSurfaceFinish } from '../../config/weaponFinishes';
 import {createOperatorVisual} from './OperatorVisual';
 import {createArms} from './ViewmodelArms';
 import * as T from 'three';
+import {addEjectionPort} from './shellEjection';
 import type { WeaponId } from '../types';
 import {mergeStaticArchitecture} from './StaticGeometry';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
@@ -96,6 +97,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   }else if(phantom){
     // Compact monolithic receiver and tapered ventilated shroud, unlike the Vandal's split construction.
     profile([[-.184,.043],[.104,.043],[.151,.019],[.147,-.042],[.07,-.051],[-.108,-.039],[-.184,-.015]],.063,steel).name="receiver";
+    addEjectionPort(root,.0335,.022,-.02); // 13.13 audit M75: right side of the receiver, above the magazine well
     profile([[-.383,.029],[-.185,.042],[-.173,-.015],[-.358,-.02],[-.384,-.006]],.056,polymer);
     tube(.014,.07,0,.014,-.406,steel).name="barrel";
     tube(.027,.174,0,.014,-.505,dark,root,24).name="suppressor";
@@ -123,6 +125,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   }else{
     // Long automatic rifle: faceted upper, separate gas tube, slender barrel and swept magazine.
     profile([[-.148,.042],[.107,.042],[.129,.018],[.118,-.047],[.058,-.056],[-.112,-.046],[-.157,-.021]],.064,steel).name="receiver";
+    addEjectionPort(root,.034,.022,-.02); // 13.13 audit M75
     profile([[-.347,.027],[-.161,.034],[-.149,-.021],[-.316,-.025],[-.348,-.008]],.048,polymer);
     tube(.012,.243,0,.005,-.448,steel).name="barrel";tube(.007,.151,0,.029,-.388,dark);tube(.017,.042,0,.005,-.566,dark);tube(.011,.007,0,.005,-.591,edge);
     tube(.018,.015,0,.005,-.337,steel);plate(.012,.027,.019,0,.027,-.46,steel);

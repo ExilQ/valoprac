@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addEjectionPort} from './shellEjection';
 import type {ArsenalId} from '../../config/arsenal';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
@@ -217,6 +218,8 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
    // 13.13 audit M73: the barrel runs 3 cm back under the slide, so the crown (and a comp or suppressor on it) stays
    // joined to the gun when the slide racks 24 mm back; the sights ride the slide (see animateAction).
    tube(.0066,front+.03,front-.004,top-.016,edge,root,0,12);slideSights=true;
+   // 13.13 audit M75: the case leaves from the right edge of the slide's port and rides the slide with it.
+   addEjectionPort(action,.0095,top,back-.082);
    if(layout.ported)for(let i=0;i<3;i++)box(.009,.0016,.012,0,top-.0002,front+.02+i*.019,dark,action);
    // Frame: dust cover with an accessory rail, then the grip and trigger guard.
    profile([[front+.008,bottom+.002],[back+.004,bottom+.002],[g+.03,-.004],[g-.022,-.008],[g-.09,-.017],[front+.03,-.014],[front+.008,bottom-.012]],width-.002,polymer);
@@ -251,6 +254,7 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   profile([[rf+.006,mid+.002],[rb,mid+.002],[rb,rbt+.014],[rb-.026,rbt],[rf+.022,rbt],[rf+.006,rbt+.016]],rw-.004,polymer);
   // Ejection port and bolt on the right; charging slot, handle and selector on the left.
   box(.002,.016,.052,rw/2+.0004,mid+.013,(rf+rb)/2-.012,dark);box(.002,.009,.034,rw/2+.0011,mid+.013,(rf+rb)/2-.012,edge);
+  if(layout.action!=='break')addEjectionPort(root,rw/2+.002,mid+.013,(rf+rb)/2-.012);
   if(layout.action==='gas'||layout.action==='blowback'||layout.action==='belt'){box(.002,.006,.09,-rw/2-.0004,mid+.017,rf+.075,dark);box(.012,.009,.014,-rw/2-.006,mid+.017,rf+.04,accent,action);
     travel=[0,0,.07];}
   // 13.09: the selector sits on the narrower lower receiver (it stood 2 mm off its side).

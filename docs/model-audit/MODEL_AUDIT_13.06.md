@@ -1628,7 +1628,33 @@ hand closed at rest).
   no longer shows beside the gun.
 - Test: muzzle-flash-pose-1306 (21 of 22 cases fail with the old turn and shrink).
 
-## Open (after M74)
+## M75 — Where the spent cases come from
+- Checked:
+  - the case's start on screen against each gun's port (Xvfb headed Chromium at 1280x720, ten guns, the shot frame);
+  - which guns throw a case and when, against their actions;
+  - every model's port node against its receiver or slide, its travel with the slide, the launch direction under a
+    turned hold, and the stroke timing of the pump and bolt guns; screenshots after the shot on the Bulldog,
+    Spectre, Classic, Ghost and Bucky before and after.
+- Found:
+  - every case started at one point fixed to the world camera (16 cm right, 12 cm down, 20 cm ahead), about (1050,
+    670) px on every gun: under the gun, the right arm and the ammo panel, about 180 px from a rifle's port and 370
+    px from a pistol's. Drawn in the world scene, the viewmodel covered it, so in play the case rarely showed;
+  - every gun but the Sheriff threw a case on each shot: the break-action Shorty and Outlaw too, and the Bucky,
+    Marshal and Operator at the shot rather than on their stroke;
+  - one 16 x 30 mm case for every gun.
+- Fixed:
+  - each model carries an `ejection port` node: the right side of the receiver on the long guns, rifleA, rifleB
+    and the Operator, and the slide's port on the slide pistols, where it rides the slide;
+  - cases are drawn with the viewmodel and leave the port right, up and back in the gun's frame;
+  - gas, blowback and slide guns throw on the shot, the Bucky and Marshal when their cycle is fully back, the
+    Operator at the middle of its bolt stroke; the Sheriff, Shorty and Outlaw throw none;
+  - cases are sized to the round (pistol 9.8 x 19 mm, rifle 12 x 45, full-power 13.6 x 65, shell 21 x 60).
+- Result: in play the case starts 5-25 px from the port and is seen leaving it; the Bucky's shell leaves when the
+  pump is back; the break actions throw nothing.
+- Test: shell-ejection-1306 (25 cases; the module and ports do not exist in the old code, and the renderer check
+  fails on the old fixed offset).
+
+## Open (after M75)
 - Two-handed pistols keep the old firing path; re-seating the cupping hand on a flush firing hand would unfold them.
 - The palm's flat end stands past the finger bases on the palm side (M61); out of view in play, but a future inspect
   pose or a closer camera would need finger roots that start inside the palm.
@@ -1648,3 +1674,5 @@ hand closed at rest).
   head hit boxes, so it needs a new body version; best after production is merged so the version names do not clash.
 - Muzzle flash: from behind at the hip the flash now lies along the line of sight, so it reads only as a small
   disc at the muzzle (M74). Making it read more is a look decision, not a geometry defect.
+- Cases: they fly in the viewmodel's frame, so a turn during their 0.8 s flight carries them with the view; the
+  break actions and the revolver drop nothing on reload either (M75).

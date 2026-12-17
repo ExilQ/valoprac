@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addEjectionPort} from './shellEjection';
 import type {WeaponSurfaceFinish} from '../../config/weaponFinishes';
 import type {WeaponVisual} from './WeaponView';
 import {mergeStaticArchitecture} from './StaticGeometry';
@@ -77,6 +78,8 @@ export function createOperatorVisual(geometry:(g:T.BufferGeometry)=>T.BufferGeom
  wind.rotation.z=Math.PI/2;
  wind.position.set(.022,scopeY,-.025);
  tube(.014,.13,.027,.019,.044,edge,bolt);
+ // 13.13 audit M75: the port opens on the right ahead of the bolt body when the bolt comes back.
+ addEjectionPort(root,.027,.019,-.015);
  const handle=mesh(new T.CylinderGeometry(.006,.006,.05,10),steel,bolt);
  handle.rotation.z=-.7;
  handle.position.set(.056,-.002,.105);
