@@ -1,5 +1,8 @@
 {
-  // Cloudflare Workers Builds deploys this repository's `production` branch.
+  // GitHub Actions (.github/workflows/ci.yml, job deploy) deploys this
+  // repository's `production` branch after its checks pass. Build first with
+  // `pnpm run build:cloudflare`: there is no build command here, so
+  // `wrangler deploy` uploads dist-client as it is instead of building again.
   // run_worker_first: worker/cloudflare.js sets every response header (CSP
   // with inline-script hashes, caching, robots) and returns real 404 pages;
   // Cloudflare does not apply public/_headers when the Worker runs first.
@@ -12,7 +15,6 @@
   "name": "valoprac",
   "main": "worker/cloudflare.js",
   "compatibility_date": "2026-11-01",
-  "build": { "command": "npm run build:cloudflare" },
   "assets": {
     "directory": "./dist-client",
     "binding": "ASSETS",

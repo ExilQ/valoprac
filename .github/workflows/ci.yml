@@ -1,7 +1,8 @@
 name: CI
 # Every pull request and every push to production runs the same checks the
 # release job runs, so a broken change is caught before it is merged rather
-# than only when a release note is added (release.yml).
+# than only when a release note is added (release.yml). A push to production
+# that passes the checks is then deployed to valoprac.trade (job deploy).
 on:
   pull_request:
   push:
@@ -32,8 +33,52 @@ jobs:
         run: npm ci --prefix server/versus-relay && npm test --prefix server/versus-relay
       - name: Cloudflare build and release metadata
         run: pnpm run build:cloudflare && node scripts/validate-release.mjs
-      # Workers Builds runs `npx wrangler deploy` after the build. A dry run
+      # The deploy job runs `wrangler deploy` after the same build. A dry run
       # checks the same Worker bundle and asset directory without uploading,
       # so a deploy that Cloudflare would reject fails here first.
       - name: Cloudflare asset limits and deploy dry run
         run: node scripts/verify-cloudflare-assets.mjs && pnpm exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+  # Deploys production to the Cloudflare Worker "valoprac" (valoprac.trade)
+  # once every check above has passed. Needs the repository secret
+  # CLOUDFLARE_API_TOKEN (Cloudflare's "Edit Cloudflare Workers" token
+  # template). CLOUDFLARE_ACCOUNT_ID is optional: wrangler uses the token's
+  # account when the token reaches only one. The log of every step stays on the Actions run, and
+  # a failed deploy can be run again from there. A newer push cancels an
+  # older run (concurrency above), so the newest production commit wins.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Require the Cloudflare token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24.22.1'
+      - name: Install locked dependencies
+        run: corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile
+      - name: Cloudflare build
+        run: pnpm run build:cloudflare && node scripts/verify-cloudflare-assets.mjs
+      - name: Deploy to Cloudflare
+        run: |
+          set -euo pipefail
+          # An empty account id would override the token's own account.
+          [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] || unset CLOUDFLARE_ACCOUNT_ID
+          message="production ${GITHUB_SHA::7}"
+          for attempt in 1 2 3; do
+            pnpm exec wrangler deploy --message "$message" && exit 0
+            echo "::warning::wrangler deploy attempt $attempt failed"
+            sleep $((attempt*30))
+          done
+          exit 1
+      - name: Check that valoprac.trade serves this build
+        run: node scripts/verify-live-deploy.mjs
