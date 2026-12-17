@@ -42,6 +42,16 @@ export const VALORANT_AIR_STEERING=Object.freeze({maxTurnRate:3.6});
  * and keeps speed through turns, so the bunny-hop gain is refitted (0.12 -> 0.27) to keep the public 427/400
  * route pace in docs/combat/BUNNY_HOP_CALIBRATION.md under the same sweeps (mean 1.0672). */
 export const VALORANT_AIR_CONTROL=Object.freeze({lateralFriction:8,diagonalAcceleration:.27});
+/** gameplay-v16 air and landing calibration. Riot publishes none of these values.
+ * maxAcceleration is the Unreal ground acceleration valoprac already uses (2048 cm/s^2);
+ * airControl is Unreal's AirControl share of it while falling (stock default 0.05; 0.25 keeps a
+ * visible air strafe but no longer lets input turn the motion). A landing that is not chained
+ * into a jump within the jump buffer keeps `retention - impact x impactPenalty` of its horizontal
+ * speed (at least `minimum`), and the top speed returns to normal over recoverySeconds. */
+export const VALORANT_AIR_RESISTANCE=Object.freeze({
+ airControl:.25,maxAcceleration:20.48,
+ landing:Object.freeze({retention:.82,impactPenalty:.012,minimum:.6,recoverySeconds:.3})
+});
 /** The updated 240 Hz study reports 2045 and 690.2 game units. See the
  * public calibration note for the conversion, route data and fit assumptions. */
 export const VALORANT_BUNNY_HOP=Object.freeze({

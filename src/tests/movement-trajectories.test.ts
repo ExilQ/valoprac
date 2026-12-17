@@ -27,7 +27,7 @@ describe('Mandatory movement trajectories A–H using actual resolved positions 
   for(const side of[-1,1])it(`${id}: C — mouse-assisted ${side<0?'left':'right'} steering updates the wish basis and curves the real path`,()=>{
    const fixed=takeoff(id),turned=takeoff(id),turn=-side*.65,frames=Math.round(.2/dt),positions:Vector3[]=[],wish:Vector3[]=[];
    for(let n=1;n<=frames;n++){fixed.step({strafe:side});turned.step({strafe:side},turn*n/frames);positions.push(turned.m.position.clone());wish.push(turned.m.desiredDirection.clone());}
-   expect(wish[0].distanceTo(wish.at(-1)!)).toBeGreaterThan(.5);expect(turned.m.position.distanceTo(fixed.m.position)).toBeGreaterThan(.02);expect(turned.m.velocity.distanceTo(fixed.m.velocity)).toBeGreaterThan(.2);
+   expect(wish[0].distanceTo(wish.at(-1)!)).toBeGreaterThan(.5);expect(turned.m.position.distanceTo(fixed.m.position)).toBeGreaterThan(.01);expect(turned.m.velocity.distanceTo(fixed.m.velocity)).toBeGreaterThan(.2);
    const first=positions[6].clone().sub(positions[0]),last=positions.at(-1)!.clone().sub(positions.at(-7)!);expect(Math.abs(first.x*last.z-first.z*last.x)).toBeGreaterThan(.0001);
    measuredRows.push({profile:id,scenario:'C',side,yawChangeRadians:turn,airDuration:.2,position:turned.m.position.toArray(),velocity:turned.m.velocity.toArray(),headingRadians:heading(turned.m),positionDifferenceFromFixedYaw:turned.m.position.distanceTo(fixed.m.position)});
   });
@@ -99,8 +99,10 @@ describe('Mandatory movement trajectories A–H using actual resolved positions 
  it('G — identical commands produce measurable displacement, turning, jump and braking differences',()=>{
   const probes=profiles.map(id=>{const r=takeoff(id);let airTime=0;for(let n=0;n<120&&!r.m.grounded;n++){r.step(n<22?{strafe:-1}:{});airTime+=dt;}const landingSpeed=r.m.speed,landingHeading=heading(r.m);for(let n=0;n<8;n++)r.step();const afterLanding=r.m.speed;let stop=0;while(r.m.speed>.05&&stop<120){r.step();stop++;}return{profile:id,scenario:'G',position:r.m.position.toArray(),landingHeadingRadians:landingHeading,airTime,landingSpeed,afterLanding,stopSeconds:stop*dt};});
   measuredRows.push(...probes);
+  // gameplay-v16 (13.13) resists VALORANT air turns (0.25 air control), so its landing heading and the
+  // mouse-steered offset in C sit closer to Counter-Strike's than under air-control-v15.
   // F2 raises the tactical jump: the old >100ms flight / >30cm travel gaps are no longer intended. Compare normalized landing retention because entry speeds also changed.
-  expect(Math.abs(probes[0].airTime-probes[1].airTime)).toBeGreaterThan(.03);expect(Math.abs(probes[0].position[2]-probes[1].position[2])).toBeGreaterThan(.1);expect(Math.abs(probes[0].landingHeadingRadians-probes[1].landingHeadingRadians)).toBeGreaterThan(.1);expect(Math.abs(probes[0].landingSpeed-probes[1].landingSpeed)).toBeGreaterThan(.01);expect(Math.abs(probes[0].afterLanding/probes[0].landingSpeed-probes[1].afterLanding/probes[1].landingSpeed)).toBeGreaterThan(.02);expect(Math.abs(probes[0].stopSeconds-probes[1].stopSeconds)).toBeGreaterThan(.02);
+  expect(Math.abs(probes[0].airTime-probes[1].airTime)).toBeGreaterThan(.03);expect(Math.abs(probes[0].position[2]-probes[1].position[2])).toBeGreaterThan(.1);expect(Math.abs(probes[0].landingHeadingRadians-probes[1].landingHeadingRadians)).toBeGreaterThan(.02);expect(Math.abs(probes[0].landingSpeed-probes[1].landingSpeed)).toBeGreaterThan(.01);expect(Math.abs(probes[0].afterLanding/probes[0].landingSpeed-probes[1].afterLanding/probes[1].landingSpeed)).toBeGreaterThan(.02);expect(Math.abs(probes[0].stopSeconds-probes[1].stopSeconds)).toBeGreaterThan(.02);
  });
  it('CS2 projection limits directional acceleration without clamping a valid airborne velocity vector',()=>{
   const r=runner('counterStrike');r.m.position.y=10;r.m.grounded=false;r.m.velocity.set(8,0,-8);const before=r.m.velocity.clone();r.step();expect(r.m.velocity.x).toBe(before.x);expect(r.m.velocity.z).toBe(before.z);expect(r.m.speed).toBeGreaterThan(10);

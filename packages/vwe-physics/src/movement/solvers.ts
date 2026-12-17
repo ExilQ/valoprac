@@ -1,4 +1,4 @@
-import {VALORANT_AIR_CONTROL,VALORANT_AIR_STEERING,VALORANT_BUNNY_HOP} from '../config/movement';
+import {VALORANT_AIR_CONTROL,VALORANT_AIR_RESISTANCE,VALORANT_AIR_STEERING,VALORANT_BUNNY_HOP} from '../config/movement';
 import type {Vec3} from '../math/vec3';
 import type {MathLib} from '../math/mathlib';
 import type {MovementPhysicsProfile} from '../config/movement';
@@ -139,6 +139,36 @@ export function steerUnrealAir(m:MathLib,v:Vec3,w:WishMovement,p:MovementPhysics
  limitContactSpeed(m,v,cap);
  out.set((v.x-beforeX)/dt,0,(v.z-beforeZ)/dt);
 }
+
+/** gameplay-v16: Unreal's stock falling CalcVelocity (FallingLateralFriction 0). Input adds
+ * MaxAcceleration x AirControl along the input direction and never rotates the existing velocity;
+ * the result may not pass the larger of the wished speed and the speed it already had. An opposing
+ * input therefore brakes only at that rate, and no input keeps the takeoff momentum. */
+export function steerResistedAir(m:MathLib,v:Vec3,w:WishMovement,p:MovementPhysicsProfile,dt:number,out:Vec3,takeoffCap:number|null,diagonalStrafe=0,runSpeed=0,capScale=1){
+ const beforeX=v.x,beforeZ=v.z,speed=m.hypot2(beforeX,beforeZ);
+ const standardCap=Math.min(takeoffCap??Infinity,(p.airSpeedLimit??Infinity)*capScale,(p.hopSpeedCap??Infinity)*capScale);
+ const cap=runSpeed>0?(takeoffCap??standardCap):standardCap;
+ if(w.amount>0){
+  const ordinaryLimit=runSpeed>0?Math.min(standardCap,runSpeed*(p.airWeaponRunFactor??1.05)):Infinity;
+  const wishSpeed=Math.min(p.airMaxSpeed*w.amount,w.speed,ordinaryLimit);
+  const impulse=VALORANT_AIR_RESISTANCE.maxAcceleration*VALORANT_AIR_RESISTANCE.airControl*w.amount*dt;
+  const dot=speed>1e-9?(beforeX*w.x+beforeZ*w.z)/speed:0,cross=speed>1e-9?(beforeX*w.z-beforeZ*w.x)/speed:0;
+  const limit=Math.max(wishSpeed,speed);
+  v.x+=w.x*impulse;
+  v.z+=w.z*impulse;
+  const accelerated=m.hypot2(v.x,v.z);
+  if(accelerated>limit){v.x*=limit/accelerated;v.z*=limit/accelerated;}
+  // A chained running hop keeps the small forward-diagonal gain (VALORANT_BUNNY_HOP.diagonalAcceleration).
+  const gain=runSpeed*VALORANT_BUNNY_HOP.diagonalAcceleration*dt*Math.max(0,2*diagonalStrafe*cross*Math.max(0,dot));
+  const now=m.hypot2(v.x,v.z);
+  if(gain>0&&now>1e-9){const next=now+gain;v.x*=next/now;v.z*=next/now;}
+ }
+ limitContactSpeed(m,v,cap);
+ out.set((v.x-beforeX)/dt,0,(v.z-beforeZ)/dt);
+}
+/** gameplay-v16: horizontal speed kept by a landing that did not chain into a jump. */
+export function resistedLandingRetention(impactVelocity:number){const l=VALORANT_AIR_RESISTANCE.landing;
+ return Math.max(l.minimum,Math.min(1,l.retention-Math.max(0,impactVelocity)*l.impactPenalty));}
 
 /** A takeoff budget restricts tactical air steering only. Callers without a
  * takeoff (unit probes / ledge fallback) retain the profile's explicit cap. */

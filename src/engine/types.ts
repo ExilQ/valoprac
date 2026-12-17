@@ -122,6 +122,8 @@ export interface Settings {
   analysisWall:boolean;
 
   sensitivity: number; degreesPerCount: number; dpi: number; fov: number; duration: number; seed: number;
+  /** 13.13: each training draws a new seed; off replays `seed` every time. */
+  randomSeed:boolean;
   crosshairColor: string; crosshairThickness: number; crosshairGap: number; crosshairLength: number;
   crosshairAdvanced:import('../config/crosshair').CrosshairAdvanced;
   dynamicCrosshair: boolean; brakingHud: boolean; idealCompensation: boolean; volume: number;

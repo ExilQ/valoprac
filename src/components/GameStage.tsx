@@ -25,6 +25,7 @@ import { Crosshair } from './Crosshair';
 import {BuyMenu} from '../ui/BuyMenu';
 import {PauseMenu} from '../ui/PauseMenu';
 import '../ui/trainingBrief.css';
+import {freshSeed} from '../engine/freshSeed';
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
 export function GameStage({preview=false}:{preview?:boolean}){
   const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),launch=useRef<HTMLButtonElement>(null);
@@ -36,10 +37,14 @@ export function GameStage({preview=false}:{preview?:boolean}){
   useEffect(()=>{
     if(!host.current)return;
     let r:Runtime;
-    try{r=new Runtime(host.current,mode,weapon,settings,preview,setTelemetry,locked=>{
+    // 13.13: a fixed seed made every training repeat the same bot timings and
+    // paths. Free sessions draw a new seed (recorded in the replay header);
+    // exercises, scenarios, challenges and the seed setting keep their own.
+    const reseed=!preview&&!options.exercise&&!options.scenario&&!useApp.getState().seedPinned?freshSeed:undefined;
+    try{r=new Runtime(host.current,mode,weapon,reseed&&settings.randomSeed?{...settings,seed:reseed()}:settings,preview,setTelemetry,locked=>{
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
-    },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;
+    },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.reseed=reseed;
       r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>setShop(true);useApp.getState().reportGraphics(r.renderer.capabilities);}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
     return ()=>{runtime.current=null;r.dispose();};
