@@ -1,4 +1,4 @@
-import type { WeaponId, GunId, HitZone, KnifeSkinId, LegacyWeaponId } from '../engine/types';
+import type { WeaponId, GunId, KnifeSkinId, LegacyWeaponId } from '../engine/types';
 import {ARSENAL_IDS,ARSENAL_SPECS,arsenalRecoil,arsenalReference,type AltFire,type ArsenalId,type ArsenalSpec,type WeaponCategory} from './arsenal';
 import type {ReferenceSpread} from './valorantReference';
 export interface WeaponProfile {
@@ -136,6 +136,5 @@ export const KNIFE_SKINS:readonly KnifeSkin[]=[
   {id:'obsidian',name:'흑요석 송곳니',style:'fantasy',description:'용암 균열이 빛나는 흑요석'}
 ];
 export const KNIFE_SKIN_IDS=KNIFE_SKINS.map(s=>s.id);
-export function damageAt(profile:WeaponProfile,zone:HitZone,distance:number){const d=profile.damage.find(d=>distance<=d.maxDistance)??profile.damage[profile.damage.length-1];
-  return zone==='head'?d.head:zone==='leg'?d.leg:zone==='torso'||zone==='arm'?d.body:0;}
+export {damageAt} from '../../packages/vwe-physics/src/combat/damage';
 export {horizontalFov as adsFov} from '../engine/rendering/projection';

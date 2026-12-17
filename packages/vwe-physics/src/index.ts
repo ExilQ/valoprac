@@ -27,3 +27,5 @@ export {Weapon} from './weapons/Weapon';
 export {Recoil} from './weapons/Recoil';
 export {spreadDirection} from './weapons/trajectory';
 export type {AltFireSpec,ReferenceSpread,ReferenceSpreadRules,ScopeSettings,SpreadMover,WeaponInput,WeaponSpec} from './weapons/types';
+export {VITALS,VITALS_TOTAL,LOW_HEALTH,splitVitals,displayVitals,damageEvent,damageDirection,DamageFeed,type Vitals,type DamageEvent} from './combat/vitals';
+export {damageAt,type DamageBand,type DamageProfile} from './combat/damage';
