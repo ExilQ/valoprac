@@ -40,8 +40,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
     // 13.13: a fixed seed made every training repeat the same bot timings and
     // paths. Free sessions draw a new seed (recorded in the replay header);
     // exercises, scenarios, challenges and the seed setting keep their own.
-    const reseed=!preview&&!options.exercise&&!options.scenario&&settings.randomSeed&&!useApp.getState().seedPinned?freshSeed:undefined;
-    try{r=new Runtime(host.current,mode,weapon,reseed?{...settings,seed:reseed()}:settings,preview,setTelemetry,locked=>{
+    const reseed=!preview&&!options.exercise&&!options.scenario&&!useApp.getState().seedPinned?freshSeed:undefined;
+    try{r=new Runtime(host.current,mode,weapon,reseed&&settings.randomSeed?{...settings,seed:reseed()}:settings,preview,setTelemetry,locked=>{
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
     },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.reseed=reseed;

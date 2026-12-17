@@ -5,6 +5,7 @@ import {DEFAULT_SETTINGS,SETTINGS_KEY,loadSettingsForApplication,upgradeEliminat
 import {emptyInput,type GunId,type Settings} from '../engine/types';
 import {DEFAULT_EXPOSURE_OPTIONS} from '../training/exercises/types';
 import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {nextAttemptSeed} from '../engine/freshSeed';
 
 // gameplay-v16 (13.13): in damage mode a shot only removes a bot once its damage
 // is used up, headshots included, as in VALORANT; headshot-only mode is unchanged.
@@ -58,5 +59,16 @@ describe('13.13 kill rule migration',()=>{
   expect(loadSettingsForApplication(saved).eliminationRule).toBe('damage');
   saved.items[SETTINGS_KEY]=JSON.stringify({...DEFAULT_SETTINGS,eliminationRule:'head'});
   expect(loadSettingsForApplication(saved).eliminationRule).toBe('head');
+ });
+});
+
+describe('13.13 seed of the next attempt',()=>{
+ it('follows the latest settings unless the session is pinned',()=>{
+  const draw=()=>777;
+  expect(nextAttemptSeed(5,{randomSeed:true,seed:5},draw)).toBe(777);
+  // Turning random seeds off mid-session and typing a seed applies on restart.
+  expect(nextAttemptSeed(777,{randomSeed:false,seed:123},draw)).toBe(123);
+  // Exercises, scenarios and challenge links keep their seed.
+  expect(nextAttemptSeed(5,{randomSeed:true,seed:9})).toBe(5);
  });
 });
