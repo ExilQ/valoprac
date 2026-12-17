@@ -17445,6 +17445,21 @@
       "id": "msg_4c65e91a0e1b",
       "source": "전술 피킹 연구실 G 구역 뒷문",
       "en": "Tactical peeking lab, bay G rear door"
+    },
+    {
+      "id": "msg_ab1dcb251acf",
+      "source": "뒷경사로 연속 처치",
+      "en": "Rear-ramp double clear"
+    },
+    {
+      "id": "msg_8c23a954bc44",
+      "source": "뒷문으로 걸어 들어가 경사로를 올라 1.2m 상단에서 등진 두 수비수를 연달아 처치하세요. 총성을 들은 수비수는 1초쯤 뒤 돌아서 쏘니, 첫 처치 뒤 바로 다음 수비수로 조준을 옮기세요.",
+      "en": "Walk in through the rear door, climb the ramp and take both defenders from the 1.2 m platform while their backs are turned. A shot turns the other toward you and it fires about a second later, so move straight onto it after the first kill."
+    },
+    {
+      "id": "msg_7f0247a34672",
+      "source": "전술 피킹 연구실 H 구역 뒷문",
+      "en": "Tactical peeking lab, bay H rear door"
     }
   ]
 }

@@ -999,6 +999,25 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: lab-objectives-measured-1306 (the measured outcomes on 10 seeds, the objective wording, and every 피킹
   string reading "peek" in English; the wording checks fail on the old text).
 
+## C53 — A rear-ramp double clear for bay H
+- Checked: bay H from its rear door. Its rear ramp climbs to the 1.2 m platform behind both defenders (the raised
+  rifle at 6 m and the floor rifle at 13 m), which hold the front door. Measured what each defender sees on the way up,
+  played the route in the simulation (walking and running, both kill orders, 0.15-2 s between the first kill and the
+  next shot, seeds 1947, 7319 and 42, normal and advanced) and live in headed Chromium (English).
+- Found: no route used bay H's rear ramp, and the only rear routes (A, G) teach a quiet walk or waiting after a kill.
+  From the top of the ramp both defenders are in view with nothing between them. A shot turns the other toward the
+  player and it fires about a second later: a second shot within 1.1 s cleared both at full health on every seed and
+  in either order, 1.3 s cost 40-120 health or the run, and 2 s lost every run. A run up the ramp is heard and loses.
+- Added: route "Rear-ramp double clear" (뒷경사로 연속 처치). It starts in the rear corridor, walks in through the rear
+  door, climbs the ramp and ends on the platform 3.6 m behind the raised rifle, under the crossfire rule. Its
+  objective says to move straight onto the second defender after the first kill, the opposite of bay G, where the
+  dividers let the player wait.
+  - Live: switching at once (0.2 s) cleared both at full health twice; waiting 2 s, the floor rifle turned and
+    killed the player with four shots twice; running, the player was heard and killed on the ramp or at its top twice.
+- Test: high-rear-route-1306 (route shape, facing and English text; a quick second kill wins in both orders on both
+  difficulties; a 2 s wait and a run lose). It fails on the old code because the route does not exist. The release and
+  build checks now expect 16 routes and 32 runs.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -1008,5 +1027,5 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   in the full mix, C23); their labels now read in the view's frame.
 - Only the exposure task runs on a map (C32, C33); the flash cue still uses the free range, and a warm-up crossing
   behind a door fits only 1-2.5 m behind it (none on tower), so it would need a crossing along the line of sight.
-- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A and G use their rear doors (C49, C51);
-  the other bays' rear doors could carry second routes.
+- Every research-lab bay now has a route (bay A in C49, bay C in C50). Bays A, G and H use their rear doors (C49, C51,
+  C53); the rear doors of B-F could carry second routes (F's rear ramp reaches its sniper's platform).

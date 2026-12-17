@@ -7,6 +7,7 @@ const p=(x:number,z:number,y=0):Vec3=>({x,y,z});
 const clone=<T,>(v:T):T=>structuredClone(v);
 function bot(id:string,position:Vec3,weapon:ScenarioBot['weapon'],alternatives?:Vec3[]):ScenarioBot{return{id,position:clone(position),weapon,movement:'hold',alternatives:clone(alternatives??[])};}
 const g=PEEK_ZONES.find(z=>z.id==='G')!;
+const h=PEEK_ZONES.find(z=>z.id==='H')!;
 function researchRoute(id: ScenarioRouteId, bay: string, title: string, objective: string): ScenarioRoute {
  const zone=PEEK_ZONES.find(item=>item.id===bay)!;
  const defender=COMPLEX_LEVEL.angles.find(angle=>angle.id===zone.angles[0])!;
@@ -77,6 +78,13 @@ export const SCENARIO_ROUTES:readonly ScenarioRoute[]=[
   primaryBots:COMPLEX_LEVEL.angles.filter(a=>g.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),sectorCount:3,exposurePolicy:'crossfire',
   spawn:p(g.exit.x-5,42),yaw:0,watch:clone(g.entry),route:[p(g.exit.x-5,42),p(g.exit.x,41),
    ...[8,0,-8].flatMap(u=>[p(g.center.x+u-.5,35.5),p(g.center.x+u+.5,32.5)])]},
+  // 13.13 (C53): bay H's rear ramp climbs to the 1.2 m platform behind both defenders, which hold the front door. From
+ // its top both are in view with nothing between them: a shot turns the other to the player, and it fires about a
+ // second later. Unlike bay G (C51) there is no divider to wait behind, so the second kill has to follow at once.
+  {...researchRoute('high-rear','H','뒷경사로 연속 처치','뒷문으로 걸어 들어가 경사로를 올라 1.2m 상단에서 등진 두 수비수를 연달아 처치하세요. 총성을 들은 수비수는 1초쯤 뒤 돌아서 쏘니, 첫 처치 뒤 바로 다음 수비수로 조준을 옮기세요.'),
+  description:'전술 피킹 연구실 H 구역 뒷문',
+  primaryBots:COMPLEX_LEVEL.angles.filter(a=>h.angles.includes(a.id)).map(a=>bot(a.id,a.position,a.weapon??'rifleA',a.alternatives)),sectorCount:2,verticalMeters:1.2,exposurePolicy:'crossfire',
+  spawn:p(h.exit.x-5,42.5),yaw:0,watch:clone(h.entry),route:[p(h.exit.x-5,42.5),p(h.exit.x,42,.17),p(h.exit.x,36,1.2),p(h.exit.x-1,33,1.2)]},
 ];
 export function scenarioRoute(id:ScenarioRouteId){const route=SCENARIO_ROUTES.find(r=>r.id===id);if(!route)throw new Error('지원하지 않는 전술 경로입니다.');return route;}
 export function createScenario(routeId:ScenarioRouteId):ScenarioDefinition{
