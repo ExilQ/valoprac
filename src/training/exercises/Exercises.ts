@@ -1,9 +1,10 @@
 import {SeededRandom} from '../../engine/simulation/random';
-import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,WARMUP_SHUFFLE,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
+import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,EXPOSURE_SWING,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,WARMUP_SHUFFLE,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
  FLASH_BEHIND_HOLD_DEGREES,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
 import type {Vec3} from '../../engine/types';
 import {entryLayout} from './entries';
+import {MOVEMENT} from '../../config/movement';
 const EPS=1e-9,DEG=180/Math.PI;
 function direction(yaw:number,pitch:number):Vec3{return{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};}
 function cueCopy(cue:FlashCue):FlashCue{
@@ -103,10 +104,25 @@ export class Exercises {
   let x=this.rng.range(minimumX,maximumX);
   if(this.lastX!==null&&Math.abs(x-this.lastX)<e.minimumJumpMeters)x=x+(x<this.lastX?-1:1)*e.minimumJumpMeters;
   if(x<minimumX||x>maximumX)x=this.lastX!==null&&this.lastX>0?this.lastX-e.minimumJumpMeters*1.5:(this.lastX??0)+e.minimumJumpMeters*1.5;
-  const z=this.rng.range(band.farZ,band.nearZ);
+  const draw=this.rng.range(band.farZ,band.nearZ),swing=this.options.motion==='swing',z=swing?this.swingDepth(ctx,x,draw,band):draw;
   target.enabled=true;target.scale=this.targetScale;target.behavior='appearing';target.speedMultiplier=0;target.difficulty='normal';
+  // 13.13 (C58): a swinging target runs the long strafe toward the middle, already at speed, with no timed turn in its
+  // window; its reaction is timed from when it shows, as a still one's. No draw is added to the task's random stream.
+  if(swing){target.behavior='long';target.speedMultiplier=EXPOSURE_SWING.speedMultiplier;}
   target.spawn(x,z,ctx.time);
+  if(swing){target.direction=x>0?-1:1;target.nextChange=ctx.time+30;target.changeAt=ctx.time;target.reactionRecorded=false;
+   target.velocity.set(target.direction*MOVEMENT.maxSpeed*EXPOSURE_SWING.speedMultiplier,0,0);}
   this.lastX=x;this.shownAt=ctx.time;this.nextTargetAt=null;this.appearances++;this.firstTargetAt??=ctx.time-this.startTime;
+ }
+ /** 13.13 (C58): the depth for a swinging target drawn at (x, z): z itself unless the stretch it runs toward the middle
+  * crosses an obstacle, then the depth just in front of it, or behind it where the front lies outside the band (only
+  * the low crate, 1.44 m, whose top leaves the head in view). */
+ private swingDepth(ctx:ExerciseContext,x:number,z:number,band:{nearZ:number;farZ:number}){
+  const r=.4*this.targetScale+.05,end=x+(x>0?-1:1)*EXPOSURE_SWING.clearMeters,from=Math.min(x,end)-r,to=Math.max(x,end)+r;
+  for(const {box} of ctx.obstacles??[]){
+   if(box.max.x<from||box.min.x>to||z<box.min.z-r||z>box.max.z+r)continue;
+   const depth=[box.max.z+r,box.min.z-r].find(d=>d<=band.nearZ&&d>=band.farZ);if(depth!==undefined)z=depth;}
+  return z;
  }
  /** 13.07: one target on the wide arc, at least minimumJumpDegrees from the last one (one draw for the
   * bearing from the allowed stretches either side of it, one for the distance), facing the player. */

@@ -1113,6 +1113,26 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
 - Test: ramp-rear-route-1306 (the route and text, every route's listed title, the head shot, body shots, the run and
   the run up the ramp; it fails on the old code).
 
+## C58 — Swinging targets for the exposure task
+- Checked: every exposure target stood still while it showed (all three bands, the wide arc and the map doors), so
+  the task never trained a shot on a player who swings out into view. Live play with the new motion showed the target
+  running across the lane in the first frame it appears.
+- Added: a target motion for the range lanes. 'Swing' shows each target already running at 3.8 m/s (the warm-up's
+  standard pace) toward the lane's middle; it turns back once it is 3.1 m from where it showed, so windows longer than
+  about 0.85 s end on a step back. Spots and the random stream are the still run's, so a swing run shows at the same
+  places. Still runs are stored without the key and replay as before. The wide arc and the map doors keep still
+  targets (their spots face the player or sit behind doors).
+- Found on the way: the range's two cover crates (1.44 m and 2.2 m tall) sit inside the standard lane, and a still
+  target can show inside one (5 of 232 standard-band targets over six seeds; inside the tall crate it cannot be seen).
+  A swinging target that ran into a crate stopped dead and turned every tick, so a swing whose 3.5 m run would cross
+  a crate shows just in front of it, or behind the low crate (whose top leaves the head in view) where the front lies
+  outside the band.
+- Result: scripted shots 0.3 s after a target shows kill 26+ still targets, none of the swinging ones when aimed where
+  the target showed, and 26+ when they follow the head (all headshots; the replay verifies). Live: four flicks to
+  the first spot all missed; three of four tracked shots killed.
+- Test: `exposure-swing-1306` checks the options, the run (speed from the first tick, the 3.1-3.4 m turn, lane and
+  crate clearance in all three bands), the unchanged still spots, and the snap and tracked shots with a replay check.
+
 ## Open
 - Duel movement styles are labelled with real players' names; original labels would be safer
   (owner decision).
@@ -1134,3 +1154,6 @@ Test: `braking-drills-1306` (both drills; field-agent-9 still counts every brake
   other side of a central pillar, each swing ends at the edge of the player's sight line, and in the long hall a
   still player can wait 55-80 s for a round. A swing that widens when it finds no one (as peeks already do)
   needs a new field-agent version, after production is merged.
+- A still exposure target can show inside one of the range's two cover crates (about 2 % of standard-band targets,
+  C58); inside the 2.2 m crate it cannot be seen. Moving those spots changes recorded runs, so it needs a new
+  exercise version (personal bests and the trend compare runs of one version).

@@ -1,6 +1,7 @@
 import type {Target} from '../../engine/targets/Target';
 import type {Vec3,WeaponId} from '../../engine/types';
 import {LEVEL_IDS} from '../../config/tactical';
+import type {Obstacle} from '../../engine/collision/environment';
 
 export const EXERCISE_VERSION='exercises-1.0.0';
 export type ExerciseKind='warmup'|'flash'|'exposure';
@@ -84,7 +85,17 @@ export interface ExposureOptions {schema:1;kind:'exposure';durationSeconds:60;ex
  map?:ExposureMap;
  /** 13.11 (C33): 'right' stands between the second and third doors, so targets show behind those two rooms; left
   * out for the first two doors (EXPOSURE_ENTRIES). Only with `map`. */
- doors?:ExposureDoors;}
+ doors?:ExposureDoors;
+ /** 13.13 (C58): 'swing' runs each shown target toward the lane's middle while it shows (EXPOSURE_SWING); left out for
+  * a still target (earlier runs). Only on the free range's lanes. */
+ motion?:ExposureMotion;}
+/** 13.13 (C58): every exposure target stood still, so none trained a shot on a player who swings out into view. */
+export type ExposureMotion='still'|'swing';
+/** 13.13 (C58): a swinging target shows already running at the warm-up's standard pace (0.7 of the run speed, 3.8 m/s)
+ * toward the lane's middle, and turns back once it is the long strafe's span (3.1 m) from where it showed, so a window
+ * over about 0.85 s ends on a step back. The range's two cover crates sit inside the standard lane, and a target that
+ * runs into one stops dead, so the clearMeters stretch it runs along is moved off a crate in depth (no extra draw). */
+export const EXPOSURE_SWING={speedMultiplier:.7,clearMeters:3.5} as const;
 /** 13.11 (C33): which pair of a map's three doors a map exposure run stands between (EXPOSURE_ENTRIES). From either
  * pair the third room shows only a sliver 61-69 degrees aside, outside the view, so the right pair is the only way to
  * train on the third room. */
@@ -133,7 +144,7 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
  const o=raw as Record<string,unknown>;
  const base=['schema','kind','durationSeconds'];
  const keys=o.kind==='flash'?[...base,'responseWindowSeconds','turnThresholdDegrees','cueDirection']
-  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread','map','doors']:[...base,'distance','size','pace','motion'];
+  :o.kind==='exposure'?[...base,'exposureSeconds','distance','size','spread','map','doors','motion']:[...base,'distance','size','pace','motion'];
  const known=o.kind==='warmup'||o.kind==='flash'||o.kind==='exposure';
  if(Object.keys(o).some(k=>!keys.includes(k))||o.schema!==1||o.durationSeconds!==60||!known)throw new ExerciseValidationError('지원하는 1분 훈련 설정 버전과 종류를 사용하세요.');
  if(o.kind==='warmup'||o.kind==='exposure'){
@@ -161,9 +172,13 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
    throw new ExerciseValidationError('맵 입구 배치는 맵의 방 거리를 쓰므로 넓은 배치·거리 옵션과 함께 쓸 수 없습니다.');
   // The first two doors are stored without the key, so C32's map runs keep their options and replay checks.
   if(o.doors!==undefined&&(o.doors!=='right'||o.map===undefined))throw new ExerciseValidationError('문 위치는 집중 전술 맵에서 오른쪽 두 문만 고를 수 있습니다.');
+  // A still target is stored without the key, so earlier runs keep their options and replay checks.
+  const motion=o.motion===undefined?'still':o.motion;
+  if(motion!=='still'&&(motion!=='swing'||spread==='wide'||o.map!==undefined))
+   throw new ExerciseValidationError('움직이는 노출 표적은 사격장 사선에서만 고를 수 있습니다.');
   return{schema:1,kind:'exposure',durationSeconds:60,exposureSeconds:window,...extras((o.distance??'standard') as ExposureDistance,(o.size??'standard') as ExerciseTargetSize),
    ...(spread==='wide'?{spread}:{}),...(o.map===undefined?{}:{map:o.map as ExposureMap}),
-   ...(o.doors===undefined?{}:{doors:'right' as const})};}
+   ...(o.doors===undefined?{}:{doors:'right' as const}),...(motion==='swing'?{motion}:{})};}
  const response=o.responseWindowSeconds??DEFAULT_FLASH_OPTIONS.responseWindowSeconds,turn=o.turnThresholdDegrees??DEFAULT_FLASH_OPTIONS.turnThresholdDegrees;
  if(typeof response!=='number'||!Number.isFinite(response)||response<.25||response>1.5||typeof turn!=='number'||!Number.isFinite(turn)||turn<60||turn>150)throw new ExerciseValidationError('반응 창은 0.25–1.5초, 회전 기준은 60–150도여야 합니다.');
  // The front cue is stored without the key, so earlier runs keep their options and replay checks.
@@ -176,6 +191,8 @@ export function validateExerciseOptions(raw:unknown):ExerciseOptions {
 export interface ExerciseContext {
  time:number;ticks:number;targets:Target[];
  movement:{position:Vec3;eyeHeight:number};viewYaw:number;viewPitch:number;
+ /** 13.13 (C58): the place's obstacles (the Simulation's own), read only to keep a swinging target's run clear. */
+ obstacles?:readonly Obstacle[];
  stats:{eliminations:number;shots:number;heads:number;bodies:number;limbs:number};
 }
 export interface FlashCue {
