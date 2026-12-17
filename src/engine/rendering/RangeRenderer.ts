@@ -187,7 +187,8 @@ export class RangeRenderer {
     this.renderer=new THREE.WebGLRenderer({antialias:settings.antialias,powerPreference:'high-performance',alpha:false});
     this.capabilities=detectGraphicsCapabilities(this.renderer.getContext());
     settings={...settings,...automaticGraphicsPatch(settings,this.capabilities.recommendLow,this.capabilities.kind)};this.settings=settings;
-    this.materialLibrary=new SurfaceMaterialLibrary({quality:settings.textureQuality,anisotropy:this.renderer.capabilities.getMaxAnisotropy(),scalarLow:this.capabilities.kind==='software'});
+    this.materialLibrary=new SurfaceMaterialLibrary({quality:settings.textureQuality,anisotropy:this.renderer.capabilities.getMaxAnisotropy(),
+      scalarLow:this.capabilities.kind==='software',detail:settings.graphicsPreset!=='minimum'});
     // 13.13: baked 1024/2048px surface maps for High and Ultra replace the procedural ones as they load.
     if(typeof window!=='undefined'&&this.capabilities.kind!=='software')void fetchBakedSurfaceManifest().then(manifest=>{
       if(manifest&&!this.materialLibrary.stats().disposed)this.materialLibrary.useBakedSurfaces(manifest);
@@ -1032,7 +1033,9 @@ export class RangeRenderer {
     const shaderKey=[settings.graphicsPreset,settings.shadowQuality,settings.textureQuality,settings.postProcessing,settings.ambientOcclusion,settings.antialias,settings.effectsQuality,
       settings.renderScale].join(':');
     if(shaderKey!==this.shaderKey){this.shaderKey=shaderKey;this.materialRevision++;}
-    this.settings={...settings};this.materialLibrary.setQuality(settings.textureQuality);this.hdGuns?.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
+    this.settings={...settings};
+    this.materialLibrary.setDetail(settings.graphicsPreset!=='minimum');this.materialLibrary.setQuality(settings.textureQuality);
+    this.hdGuns?.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
     this.syncPixelRatio();
     const shadows=settings.shadowQuality!=='off';this.renderer.shadowMap.enabled=shadows;this.sun.castShadow=shadows;
     // Built only once shadows are on: the low preset keeps no extra geometry.

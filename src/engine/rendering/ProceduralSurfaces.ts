@@ -23,6 +23,12 @@ function noise(u:number,v:number,cells:number,seed:number){
   const wrap=(n:number)=>(n%cells+cells)%cells;
   return mix(mix(hash(wrap(ix),wrap(iy),seed),hash(wrap(ix+1),wrap(iy),seed),sx),mix(hash(wrap(ix),wrap(iy+1),seed),hash(wrap(ix+1),wrap(iy+1),seed),sx),sy)*2-1;
 }
+/** Value noise with separate integer periods per axis, for streaks along one direction. */
+function streaks(u:number,v:number,cu:number,cv:number,seed:number){
+  const x=u*cu,y=v*cv,ix=Math.floor(x),iy=Math.floor(y),sx=smooth(fract(x)),sy=smooth(fract(y));
+  const wx=(n:number)=>(n%cu+cu)%cu,wy=(n:number)=>(n%cv+cv)%cv;
+  return mix(mix(hash(wx(ix),wy(iy),seed),hash(wx(ix+1),wy(iy),seed),sx),mix(hash(wx(ix),wy(iy+1),seed),hash(wx(ix+1),wy(iy+1),seed),sx),sy)*2-1;
+}
 function sample(id:VisualMaterialId,u:number,v:number){
   const d=VISUAL_MATERIALS[id],s=d.seed;
   const broad=noise(u,v,4,s),middle=noise(u,v,16,s+3),fine=noise(u,v,48,s+7);
@@ -106,7 +112,44 @@ function surfaceJoint(u:number,v:number,pattern:SurfacePatternStyle){
  const groove=1-smooth(clamp(joint/width));
  const lip=1-smooth(clamp(Math.abs(joint-width*1.6)/(width*.6)));
  const inset=pattern==='squares'?0:1-smooth(clamp(Math.abs(joint-width*2.6)/(width*.75)));
- return {height:-groove*.32+lip*.05+inset*.05,shade:-groove*.17+lip*.02+inset*.015,rough:groove*.05};
+ return {height:-groove*.32+lip*.05+inset*.05,shade:-groove*.17+lip*.02+inset*.015,rough:groove*.05,joint,width};
+}
+
+/** How strongly each grain shows wear. Metals, glass and soft goods stay clean. */
+const WEATHER:Partial<Record<string,number>>={mineral:1,stone:.9,plaster:.75,paint:.8,brick:.7,wood:.45};
+/** Families that weather; the rest keep their plain maps at the preset's own size. */
+export const weathers=(id:VisualMaterialId)=>!!WEATHER[VISUAL_MATERIALS[id].grain];
+/**
+ * VWE 7.3: weathering for the Low and Medium maps. Soft stains, dirt that collects in
+ * the joints, chipped tile edges, traffic scuffs on floors and concrete speckle, all
+ * periodic so the tile still wraps. It changes texel values only: the shader, the
+ * number of texture reads and the geometry stay the same.
+ */
+function weather(id:VisualMaterialId,u:number,v:number,tu:number,tv:number,pattern?:SurfacePatternStyle){
+  const d=VISUAL_MATERIALS[id],k=WEATHER[d.grain]??0,s=d.seed;
+  if(!k)return {height:0,shade:0,rough:0};
+  const stainField=noise(u,v,3,s+11)*.65+noise(u,v,7,s+13)*.35;
+  const stain=smooth(clamp((stainField-.12)/.55));
+  const blot=smooth(clamp((noise(u,v,12,s+17)-.35)/.4))*smooth(clamp((noise(u,v,5,s+19)+.1)/.6));
+  const tile=hash(Math.floor(u*2),Math.floor(v*2),s+47)-.5;
+  let shade=-stain*.075-blot*.045+(pattern?tile*.06:0),rough=stain*.04+blot*.02-(pattern?tile*.03:0),height=-blot*.02;
+  if(d.grain==='mineral'||d.grain==='stone'){
+    const speck=smooth(clamp((noise(u,v,128,s+23)-.55)/.3));
+    const pore=smooth(clamp((-noise(u,v,192,s+29)-.62)/.25));
+    shade+=-speck*.06+pore*.035;height-=speck*.03;rough+=speck*.03;
+  }
+  if(pattern){
+    const j=surfaceJoint(tu,tv,pattern),along=noise(u,v,24,s+31)*.5+.5;
+    const dirt=(1-smooth(clamp((j.joint-j.width)/(j.width*3.5))))*(.55+.45*along);
+    const chip=(1-smooth(clamp(Math.abs(j.joint-j.width*1.4)/(j.width*.9))))*smooth(clamp((noise(u,v,80,s+37)-.3)/.35));
+    shade+=-dirt*.09+chip*.05;rough+=dirt*.05-chip*.02;height-=chip*.05;
+    // Floors wear along the walking lines: long faint scuffs across the tile.
+    if(pattern!=='industrial'){
+      const scuff=smooth(clamp((streaks(u,v,6,80,s+41)*.6+noise(u,v,6,s+43)*.4-.25)/.45));
+      shade+=scuff*.035;rough-=scuff*.035;
+    }
+  }
+  return {height:height*k,shade:shade*k,rough:rough*k};
 }
 
 /**
@@ -117,7 +160,8 @@ export function generateSurfacePixels(
   id:VisualMaterialId,
   size:number,
   channels:{roughness:boolean;normal:boolean}={roughness:true,normal:true},
-  pattern?:SurfacePatternStyle
+  pattern?:SurfacePatternStyle,
+  weathered=false
 ):SurfacePixels {
   if(!Number.isInteger(size)||size<16||size>256||(size&(size-1))!==0)throw new RangeError('Surface size must be a power of two from 16 to 256');
   const count=size*size;
@@ -127,10 +171,16 @@ export function generateSurfacePixels(
   const normal=heights?new Uint8Array(count*4):null;
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const sampleIndex=y*size+x;
-    const u=x/size,v=y/size,surface=sample(id,u,v);
+    // A weathered map spans 2x2 tiles (the material repeats it at half scale), so the
+    // grain and joints repeat per tile while stains and per-tile tone repeat half as often.
+    const u=x/size,v=y/size,tu=weathered?fract(u*2):u,tv=weathered?fract(v*2):v,surface=sample(id,tu,tv);
     if(pattern){
-      const joint=surfaceJoint(u,v,pattern);
+      const joint=surfaceJoint(tu,tv,pattern);
       surface.height+=joint.height;surface.shade+=joint.shade;surface.rough+=joint.rough;
+    }
+    if(weathered){
+      const wear=weather(id,u,v,tu,tv,pattern);
+      surface.height+=wear.height;surface.shade+=wear.shade;surface.rough+=wear.rough;
     }
     const rgba=sampleIndex*4;
     const color=Math.round(clamp(.955+surface.shade)*255);
