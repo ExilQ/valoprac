@@ -2,14 +2,14 @@ import type {ArenaPatternSpec,SurfacePatternStyle} from '../../config/arenaPatte
 import * as T from 'three';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import type {Quality} from '../types';
-import {generateSurfacePixels} from './ProceduralSurfaces';
+import {generateSurfacePixels,weathers} from './ProceduralSurfaces';
 import {applyEdgeWear,type EdgeWear} from './GunWear';
 import {BAKED_LARGE_SET_SHARE,BAKED_SURFACE_GPU_BUDGET,BAKED_SURFACE_ROOT,bakedSetGpuBytes,loadBakedTexture,pickBakedSet,
   type BakedSurfaceManifest,type BakedSurfaceSet,type BakedTextureLoader} from './BakedSurfaces';
 export type {VisualMaterialId} from '../../config/materials';
 
 export {SURFACE_QUALITY} from '../../config/surfaceQuality';
-import {SURFACE_QUALITY} from '../../config/surfaceQuality';
+import {SURFACE_DETAIL_SIZE,SURFACE_QUALITY} from '../../config/surfaceQuality';
 export interface SurfaceMaterialOptions extends ArenaPatternSpec {
   tint?:T.ColorRepresentation;
   vertexColors?:boolean;
@@ -43,12 +43,14 @@ export class SurfaceMaterialLibrary {
   private readonly anisotropy:number;
   private readonly maxVariants:number;
   private readonly scalarLow:boolean;
+  private detail:boolean;
   private readonly textures=new Map<string,TextureSet>();
   private readonly materials=new Map<string,CachedMaterial>();
   private disposed=false;
   private baked:{manifest:BakedSurfaceManifest;load:BakedTextureLoader;root:string}|null=null;
   private readonly bakedSets=new Map<string,BakedRecord>();
-  constructor(options:{quality?:Quality;anisotropy?:number;maxVariants?:number;scalarLow?:boolean}={}){
+  constructor(options:{quality?:Quality;anisotropy?:number;maxVariants?:number;scalarLow?:boolean;detail?:boolean}={}){
+    this.detail=options.detail??false;
     this.quality=options.quality??'high';this.anisotropy=Math.max(1,options.anisotropy??4);this.maxVariants=options.maxVariants??256;this.scalarLow=options.scalarLow??false;
   }
   material(id:VisualMaterialId,tintOrOptions:T.ColorRepresentation|SurfaceMaterialOptions={}):T.MeshStandardMaterial {
@@ -88,6 +90,13 @@ export class SurfaceMaterialLibrary {
       if(kept+r.bytes<=this.bakedLimit(c.size)){keep.add(c.base);kept+=r.bytes;break;}
     }
     for(const [key,record] of this.bakedSets)if(!keep.has(key)){this.bakedSets.delete(key);if(record.maps)old.push(record.maps);}
+    for(const entry of this.materials.values())this.bind(entry);
+    for(const maps of old)this.disposeTextures(maps);
+  }
+  /** VWE 7.3: weathered, larger Low and Medium maps. Minimum turns it off to keep its 32px maps. */
+  setDetail(on:boolean){
+    if(this.disposed||this.detail===on)return;
+    const old=[...this.textures.values()];this.textures.clear();this.detail=on;
     for(const entry of this.materials.values())this.bind(entry);
     for(const maps of old)this.disposeTextures(maps);
   }
@@ -151,16 +160,19 @@ export class SurfaceMaterialLibrary {
   private textureSet(id:VisualMaterialId,pattern?:SurfacePatternStyle){
     const key=pattern?`${id}:${pattern}`:id;
     const cached=this.textures.get(key);if(cached)return cached;
-    const q=SURFACE_QUALITY[this.quality],pixels=generateSurfacePixels(id,q.size,q,pattern);
+    const detailSize=this.detail&&weathers(id)?SURFACE_DETAIL_SIZE[this.quality]:undefined;
+    const q={...SURFACE_QUALITY[this.quality],size:detailSize??SURFACE_QUALITY[this.quality].size};
+    const pixels=generateSurfacePixels(id,q.size,q,pattern,!!detailSize);
     const create=(data:Uint8Array,colorSpace:T.ColorSpace,channel:string,format:T.PixelFormat=T.RGBAFormat)=>{
       const texture=new T.DataTexture(data,q.size,q.size,format,T.UnsignedByteType);
-      texture.name=`VALOPRAC ${key} ${channel} ${q.size}`;
+      texture.name=`VALOPRAC ${key} ${channel} ${q.size}${detailSize?' weathered':''}`;
       texture.colorSpace=colorSpace;
       texture.wrapS=texture.wrapT=T.RepeatWrapping;
       texture.magFilter=T.LinearFilter;
       texture.minFilter=T.LinearMipmapLinearFilter;
       texture.generateMipmaps=true;
       texture.anisotropy=Math.min(q.anisotropy,this.anisotropy);
+      if(detailSize)texture.repeat.set(.5,.5);
       texture.needsUpdate=true;
       return texture;
     };
@@ -171,7 +183,10 @@ export class SurfaceMaterialLibrary {
     const maps={base,roughness,normal,bytes:Math.ceil(levelBytes*4/3)};
     this.textures.set(key,maps);return maps;
   }
-  stats(){return {quality:this.quality,scalarLowFallback:this.scalarLow&&this.quality==='low',materialCount:this.materials.size,textureSets:this.textures.size,textureCount:[...this.textures.values()].reduce((n,t)=>n+1+Number(!!t.roughness)+Number(!!t.normal),0),estimatedTextureBytes:[...this.textures.values()].reduce((n,t)=>n+t.bytes,0),maxMaterialVariants:this.maxVariants,disposed:this.disposed,
+  stats(){return {quality:this.quality,detail:this.detail,
+    scalarLowFallback:this.scalarLow&&this.quality==='low',materialCount:this.materials.size,
+    textureSets:this.textures.size,textureCount:[...this.textures.values()].reduce((n,t)=>n+1+Number(!!t.roughness)+Number(!!t.normal),0),
+    estimatedTextureBytes:[...this.textures.values()].reduce((n,t)=>n+t.bytes,0),maxMaterialVariants:this.maxVariants,disposed:this.disposed,
     ...this.bakedStats()};}
   private bakedStats(){const ready=[...this.bakedSets.values()].filter(r=>r.maps);
     return {bakedTextureSets:ready.length,bakedTextureBytes:ready.reduce((n,r)=>n+r.bytes,0)};}
