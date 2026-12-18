@@ -14,6 +14,11 @@ or the build is over the size budget (`scripts/lite/verify-lite-size.mjs`). CI (
 `.github/workflows/ci.yml`) runs the same lite tests and size check on every pull request, so a
 problem shows up before a release. The site keeps serving the full build.
 
+To add both files to a release made before this (for example `v13.16`), run the workflow
+"Publish VALOPRAC release" by hand from `production` with that tag. The lite copy of such an
+older version takes the lite scripts and the test guards from the commit the workflow runs from,
+and its notes say so.
+
 ## What is left out
 
 Listed in `scripts/lite/heavy-assets.json`. For each one the game already has a fallback:
