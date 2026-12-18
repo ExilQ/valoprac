@@ -11,13 +11,14 @@ const median=(a:number[])=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.flo
 function toggleSkyLight(renderer:RangeRenderer,settings:Settings,on:boolean){
   (renderer as unknown as {applySkyLight(on:boolean,shadows:boolean):void}).applySkyLight(on,settings.shadowQuality!=='off');}
 (window as unknown as {graphicsBench:unknown}).graphicsBench={
- async run({patch={},preset='low',frames=24,map='range',abSkyLight=false,detail,abArtDetail=false}:{patch?:Partial<Settings>;preset?:Settings['graphicsPreset'];frames?:number;map?:Settings['practiceMap'];
+ async run({patch={},preset='low',frames=24,map='range',abSkyLight=false,detail,abArtDetail=false,grade=true}:{patch?:Partial<Settings>;preset?:Settings['graphicsPreset'];frames?:number;map?:Settings['practiceMap'];
   /** VWE 7.2: alternate the baked sky light off/on every frame and time both (drift-free A/B). */abSkyLight?:boolean;
   /** VWE 7.3: force weathered material detail on or off (default: the preset's own). */detail?:boolean;
-  /** VWE 7.4: alternate the optional architecture finishes off/on every frame and time both. */abArtDetail?:boolean}){
+  /** VWE 7.4: alternate the optional architecture finishes off/on every frame and time both. */abArtDetail?:boolean;
+  /** VWE 7.5: false compiles the tone curve without the map grade. */grade?:boolean}){
   renderer?.dispose();renderer=null;
   const settings:Settings={...structuredClone(DEFAULT_SETTINGS),...GRAPHICS_PRESETS[preset],autoGraphics:false,practiceMap:map,targetCount:5,frameLimit:0,...patch};
-  const sim=new Simulation('free','rifleA',settings);const p0=performance.now();renderer=new RangeRenderer(host,sim,settings,{recordFrames:false});await renderer.prepare();
+  const sim=new Simulation('free','rifleA',settings);const p0=performance.now();renderer=new RangeRenderer(host,sim,settings,{recordFrames:false,neutralGrade:!grade});await renderer.prepare();
   const library=(renderer as unknown as {materialLibrary:{setDetail(on:boolean):void;stats():{textureSets:number;estimatedTextureBytes:number}}}).materialLibrary;
   if(detail!==undefined)library.setDetail(detail);const prepareMs=performance.now()-p0;sim.running=true;
   const gl=renderer.renderer.getContext(),pixel=new Uint8Array(4),times:number[]=[],cpu:number[]=[],onTimes:number[]=[],offTimes:number[]=[];

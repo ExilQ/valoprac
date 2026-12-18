@@ -7,6 +7,7 @@ import {cameraAspect,fovAspect} from '../../config/aspect';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {arenaPattern,loadArenaPatterns,type ArenaPatternSpec} from '../../config/arenaPatterns';
 import {arenaLight,arenaPalette} from '../../config/arenaAppearance';
+import {colorGradeFor,gradedPreset,NEUTRAL_GRADE} from '../../config/colorGrade';
 import {arenaSky,DEFAULT_CLOUDS,SKY_CLOUDS,skySeed} from './ArenaAtmosphere';
 import {arenaGroundPaint} from './ArenaGroundPaint';
 import {floorImpactSurface,floorImpactSurfaceAt} from '../collision/floorImpact';
@@ -182,7 +183,8 @@ export class RangeRenderer {
   private preparationPhase:ShaderPreparationStatus['stage']='idle';private preparationStarted=0;private preparationRevision=-1;private completedPrograms:number|null=null;
   private preparationReport:ShaderPreparationReport={revision:-1,milliseconds:0,programs:0,method:'synchronous',disposed:false};
   constructor(private host:HTMLElement,public simulation:Simulation,private settings:Settings,
-    options:{recordFrames?:boolean;/** Verification only: keep per-mesh static shadow casters. */shadowProxy?:boolean}={}){
+    options:{recordFrames?:boolean;/** Verification only: keep per-mesh static shadow casters. */shadowProxy?:boolean;
+    /** Dev bench only: compile the filmic curve without the map grade (VWE 7.5 timing). */neutralGrade?:boolean}={}){
     this.recordFrames=options.recordFrames??true;
     // 12.22: native canvas MSAA when no full-screen pass is needed; with a composer,
     // the composer's own multisampled target antialiases instead (no FXAA blur).
@@ -196,6 +198,9 @@ export class RangeRenderer {
       if(manifest&&!this.materialLibrary.stats().disposed)this.materialLibrary.useBakedSurfaces(manifest);
     });
     const light=arenaLight(simulation.practiceMap);
+    // VWE 7.5: this renderer's programs are compiled with the map's colour grade
+    // (Medium and up; Low skips it to stay inside its frame budget).
+    installUnrealFilmic(options.neutralGrade||!gradedPreset(settings.graphicsPreset)?NEUTRAL_GRADE:colorGradeFor(simulation.practiceMap));
     // The painted sky is built on first use (after the sun is placed), never on Minimum.
     this.scene.background=this.flatSky;
     // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
