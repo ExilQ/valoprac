@@ -1,4 +1,13 @@
 {
+  "13.17": {
+    "title": "Growth outlook reads your current level",
+    "description": "The growth section on the AI coach card now judges where you are from your recent sessions, not from your whole history.",
+    "changes": [
+      "Players who improved recently were measured by the average of all their sessions, so the card could show 'no clear change' even after a goal was reached in recent sessions.",
+      "The current level now comes from the trend of your recent sessions, so a reached goal shows as reached.",
+      "The sessions left to the next goal are counted from where you are now; before, a steady climb showed about twice as many as needed."
+    ]
+  },
   "13.16": {
     "title": "Growth outlook on the AI coach card",
     "description": "The AI coach card now shows whether each skill is still growing, has stalled or is slipping.",

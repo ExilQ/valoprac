@@ -78,10 +78,11 @@ export function skillOutlook(skill: SkillId, sessions: readonly CoachSession[]):
 
   if (e.confidence === 'insufficient' || !Number.isFinite(e.estimate))
     return { ...base, state: 'unknown', pacePer10: 0, headline: `${josa(label, '은/는')} 아직 기록이 적어서 흐름을 판단하기 일러요.` };
-  if (e.gap <= 0.02)
-    return { ...base, state: 'atGoal', pacePer10: 0, headline: `${josa(label, '은/는')} 목표 ${fmt(def.goal)}에 도달했어요.` };
-  if (rows.length < 4)
+  const atGoal = { state: 'atGoal', pacePer10: 0, headline: `${josa(label, '은/는')} 목표 ${fmt(def.goal)}에 도달했어요.` } as const;
+  if (rows.length < 4) {
+    if (e.gap <= 0.02) return { ...base, ...atGoal };
     return { ...base, state: 'unknown', pacePer10: 0, headline: `${label}의 흐름은 몇 세션 더 기록되면 볼 수 있어요.` };
+  }
 
   // Same noise floor as the diagnosis: a rate can't be less noisy than binomial sampling.
   const values = rows.map((r) => r.value);
@@ -91,7 +92,16 @@ export function skillOutlook(skill: SkillId, sessions: readonly CoachSession[]):
   const fit = robustTrend(values.map((_, i) => i), values, minSd);
   const pace = dir * fit.slope; // display units per session toward the goal
   const pacePer10 = pace * 10;
-  const remaining = Math.abs(def.goal - e.estimate);
+  // The level now, read off the same recent trend the pace comes from: the whole-history
+  // estimate lags behind a player who has moved, so it would call a reached goal a plateau
+  // and stretch the sessions left. Kept within the recent values so one outlier can't push it out.
+  const fitted = fit.intercept + fit.slope * (values.length - 1);
+  const current = clamp(fitted, Math.min(...values), Math.max(...values));
+  const range = Math.abs(def.goal - def.floor);
+  const gap = range > 0 ? Math.max(0, (dir * (def.goal - current)) / range) : 0;
+  const now = { ...base, estimate: current } as const;
+  if (gap <= 0.02) return { ...now, ...atGoal };
+  const remaining = Math.abs(def.goal - current);
 
   if (e.trend === 'improving' && pace > 0) {
     const expected = remaining / pace;
@@ -100,25 +110,25 @@ export function skillOutlook(skill: SkillId, sessions: readonly CoachSession[]):
     if (expected <= MAX_SESSIONS) {
       const n = Math.max(1, Math.ceil(expected));
       return {
-        ...base, state: 'improving', pacePer10, toGoal: { expected: n, slow },
+        ...now, state: 'improving', pacePer10, toGoal: { expected: n, slow },
         headline: `${josa(label, '은/는')} 오르는 중이에요. 지금 속도면 목표 ${fmt(def.goal)}까지 약 ${n}세션${slow ? `, 느리게 잡으면 ${slow}세션` : ''}이에요.`,
       };
     }
   }
   if (e.trend === 'declining')
-    return { ...base, state: 'declining', pacePer10, headline: `${josa(label, '이/가')} 최근 ${rows.length}세션 동안 내려가고 있어요 (10세션당 ${fmt(Math.abs(pacePer10))}).` };
+    return { ...now, state: 'declining', pacePer10, headline: `${josa(label, '이/가')} 최근 ${rows.length}세션 동안 내려가고 있어요 (10세션당 ${fmt(Math.abs(pacePer10))}).` };
 
   const fastest = pace + Z90 * fit.se;
-  if (rows.length >= PLATEAU_MIN && e.gap >= PLATEAU_GAP && (fastest <= 0 || remaining / fastest > PLATEAU_SESSIONS)) {
+  if (rows.length >= PLATEAU_MIN && gap >= PLATEAU_GAP && (fastest <= 0 || remaining / fastest > PLATEAU_SESSIONS)) {
     const recent = rows.map((r) => r.session);
     const switchTo = switchDrill(skill, recent);
     const tail = switchTo ? ` 같은 연습을 반복하기보다 '${switchTo.title}'(${MODE_KO[switchTo.mode] ?? switchTo.mode} 모드)로 바꿔 보면 좋아요.` : '';
     return {
-      ...base, state: 'plateau', pacePer10, switchTo,
-      headline: `${josa(label, '이/가')} 최근 ${rows.length}세션 동안 ${fmt(e.estimate)} 근처에서 멈춰 있어요.${tail}`,
+      ...now, state: 'plateau', pacePer10, switchTo,
+      headline: `${josa(label, '이/가')} 최근 ${rows.length}세션 동안 ${fmt(current)} 근처에서 멈춰 있어요.${tail}`,
     };
   }
-  return { ...base, state: 'flat', pacePer10, headline: `${josa(label, '은/는')} 아직 뚜렷하게 오르지도 내리지도 않았어요.` };
+  return { ...now, state: 'flat', pacePer10, headline: `${josa(label, '은/는')} 아직 뚜렷하게 오르지도 내리지도 않았어요.` };
 }
 
 /** Every skill's outlook, plateaus first, then declines, then the rest in skill order. */

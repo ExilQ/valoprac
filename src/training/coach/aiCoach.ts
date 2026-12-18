@@ -1,4 +1,4 @@
-// 13.13 AI coach (13.16 adds the growth outlook): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
+// 13.13 AI coach (13.16 adds the growth outlook, 13.17 reads its level off the recent trend): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
