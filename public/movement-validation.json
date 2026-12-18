@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "release": "13.0.16",
-  "patchLabel": "13.16",
-  "generatedAt": "2026-12-17T13:45:56.583Z",
+  "release": "13.0.17",
+  "patchLabel": "13.17",
+  "generatedAt": "2026-12-18T08:28:24.028Z",
   "calibration": "dual-movement-1.4.0-provisional",
   "historicalBrowserCaptureRelease": "9.0.0",
   "tests": {

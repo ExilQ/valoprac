@@ -51,16 +51,16 @@ export function theilSenSlope(xs: readonly number[], ys: readonly number[]): num
  * outlier only makes this more cautious. `minSd` floors it, e.g. at the
  * sampling noise a rate can't escape even when per-session values tie.
  */
-export function robustTrend(xs: readonly number[], ys: readonly number[], minSd = 0): { slope: number; se: number } {
+export function robustTrend(xs: readonly number[], ys: readonly number[], minSd = 0): { slope: number; se: number; intercept: number } {
   const slope = theilSenSlope(xs, ys);
   const n = xs.length;
-  if (n < 3) return { slope, se: Infinity };
-  const intercept = median(ys.map((y, i) => y - slope * xs[i]!));
+  const intercept = n ? median(ys.map((y, i) => y - slope * xs[i]!)) : NaN;
+  if (n < 3) return { slope, se: Infinity, intercept };
   const rss = sum(ys.map((y, i) => (y - intercept - slope * xs[i]!) ** 2));
   const sd = Math.max(minSd, Math.sqrt(rss / (n - 2)));
   const mx = mean(xs);
   const sxx = sum(xs.map((x) => (x - mx) ** 2));
-  return { slope, se: sxx > 0 ? (1.05 * sd) / Math.sqrt(sxx) : Infinity };
+  return { slope, se: sxx > 0 ? (1.05 * sd) / Math.sqrt(sxx) : Infinity, intercept };
 }
 
 export class Ewma {
