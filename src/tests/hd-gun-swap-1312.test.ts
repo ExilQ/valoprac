@@ -1,4 +1,5 @@
 import {describe,expect,it,vi} from 'vitest';
+import {shipped} from './liteAssets';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {existsSync,readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ const fetcher=(async(url:string)=>{const path=url.replace('/base/','public/');
   return existsSync(path)?new Response(readFileSync(path)):new Response('',{status:404});}) as typeof fetch;
 
 describe('13.0.12 HD guns swap in without stopping the game',()=>{
-  it('preview names the parts and materials upgrade then puts on, and leaves the gun as it was',async()=>{
+  it.skipIf(!shipped('public/models/arsenal-hd/classic.glb'))('preview names the parts and materials upgrade then puts on, and leaves the gun as it was',async()=>{
     const library=new HdGunLibrary('/base/','medium',1,async data=>new GLTFLoader().parseAsync(data,''),fetcher);
     expect((await library.load('classic'))?.id).toBe('classic');
     (library as unknown as {textures:HdFinishTextures}).textures=new HdFinishTextures(f=>f,1024,1,()=>new T.Texture());

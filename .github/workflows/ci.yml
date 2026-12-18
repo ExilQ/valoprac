@@ -3,6 +3,7 @@ name: CI
 # release job runs, so a broken change is caught before it is merged rather
 # than only when a release note is added (release.yml). A push to production
 # that passes the checks is then deployed to valoprac.trade (job deploy).
+# Job lite checks the lite copy that releases also ship.
 on:
   pull_request:
   push:
@@ -38,6 +39,32 @@ jobs:
       # so a deploy that Cloudflare would reject fails here first.
       - name: Cloudflare asset limits and deploy dry run
         run: node scripts/verify-cloudflare-assets.mjs && pnpm exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+  # The lite copy that every GitHub Release also ships (docs/lite/README.md): the same source
+  # without the heavy model files. Checked here too, so a new test that reads a heavy file or a
+  # new large asset shows up on the pull request instead of failing a release. Deploy does not
+  # wait for it.
+  lite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24.22.1'
+      - name: Make the lite copy
+        run: |
+          set -euo pipefail
+          git archive --format=tar --prefix=lite/ HEAD | tar -x -C "$RUNNER_TEMP"
+          node scripts/lite/strip-heavy-assets.mjs "$RUNNER_TEMP/lite"
+      - name: Install locked dependencies
+        working-directory: ${{ runner.temp }}/lite
+        run: corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile
+      - name: Lite application tests
+        working-directory: ${{ runner.temp }}/lite
+        run: pnpm test --reporter=dot
+      - name: Lite build size
+        working-directory: ${{ runner.temp }}/lite
+        run: pnpm run build:cloudflare && node scripts/lite/verify-lite-size.mjs
   # Deploys production to the Cloudflare Worker "valoprac" (valoprac.trade)
   # once every check above has passed. Needs the repository secret
   # CLOUDFLARE_API_TOKEN (Cloudflare's "Edit Cloudflare Workers" token
