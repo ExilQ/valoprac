@@ -312,10 +312,13 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
 }
 
 /** Decorative upper details have a bounded cost; essential cover/portals remain
- * present at every preset. Distance culling only affects finishes above combat. */
-export function updateTacticalArchitecture(root:T.Group,position:T.Vector3,quality:Quality){
- const maxDistance=quality==='ultra'?110:quality==='high'?85:65,maxSq=maxDistance*maxDistance;
+ * present at every preset. Distance culling only affects finishes above combat.
+ * VWE 7.4: Low draws the optional finishes near the camera (they are merged per
+ * 32 m cell, so this adds a handful of draw calls); Minimum still hides them all. */
+export const ART_DETAIL_DISTANCE:Readonly<Record<Quality|'minimum',number>>={minimum:0,low:12,medium:65,high:85,ultra:110};
+export function updateTacticalArchitecture(root:T.Group,position:T.Vector3,quality:Quality|'minimum'){
+ const maxDistance=ART_DETAIL_DISTANCE[quality],maxSq=maxDistance*maxDistance;
  for(const child of root.children){if(!(child instanceof T.Mesh)||child.userData.artDetail!==1)continue;
    const sphere=child.geometry.boundingSphere;
-   child.visible=quality!=='low'&&(!sphere||sphere.center.distanceToSquared(position)<=maxSq);}
+   child.visible=maxDistance>0&&(!sphere||sphere.center.distanceToSquared(position)<=maxSq);}
 }

@@ -100,6 +100,8 @@ function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
 /** Share of the fill light's irradiance an average surface keeps when it is folded into the sky light (Low). */
 const FILL_FOLD=.35;
 export class RangeRenderer {
+  /** Dev graphics bench only: hide the optional architecture finishes (VWE 7.4 A/B timing). */
+  benchArtDetailOff=false;
   private localizedSigns:(()=>void)[]=[];
   /** 13.14: painted face of the free range's settings console. */
   private consoleView:RangeConsoleView|null=null;
@@ -1376,7 +1378,7 @@ export class RangeRenderer {
     if(inspection){this.camera.position.set(inspection.position.x,inspection.position.y,inspection.position.z);
       this.camera.lookAt(inspection.target.x,inspection.target.y,inspection.target.z);
       this.weapon.visible=false;}
-    if(this.architecture)updateTacticalArchitecture(this.architecture,this.camera.position,this.settings.graphicsPreset==='minimum'?'low':this.settings.graphicsPreset);
+    if(this.architecture)updateTacticalArchitecture(this.architecture,this.camera.position,this.benchArtDetailOff?'minimum':this.settings.graphicsPreset);
     const zoom=preview?1:s.weaponId==='operator'?s.scopeZoom:1+(s.weapon.profile.adsZoom-1)*this.adsBlend;
     const vf=cameraVerticalFov(inspection?.fov??this.settings.fov,inspection?1:zoom,inspection?this.camera.aspect:fovAspect(this.camera.aspect,this.settings));
     if(Math.abs(this.camera.fov-vf)>0.001){this.camera.fov=vf;

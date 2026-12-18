@@ -96,6 +96,16 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
      plate(s,plane,gx-.4,gx+.4,.62,1.12,0,.012,M.dark);
      for(let y=.66;y<1.1;y+=.075)plate(s,plane,gx-.38,gx+.38,y,y+.03,0,.02,M.steel);
     }
+    // VWE 7.4: a conduit under the service band with a junction box at each bay
+    // edge (flush, under 3 cm), and a wall lamp above the band on alternate bays.
+    plate(s,plane,a,b,2.74,2.8,0,.026,M.steel);
+    plate(s,plane,a+.04,a+.22,2.62,2.88,0,.028,M.dark);
+    if(k%2===0&&bw>=2.4){
+     const lx=mid+((k>>>5)%2?1:-1)*bw*.12;
+     plate(s,plane,lx-.05,lx+.05,3.16,3.5,0,.07,M.steel);
+     plate(s,plane,lx-.16,lx+.16,3.3,3.44,.07,.28,M.dark);
+     plate(s,plane,lx-.12,lx+.12,3.285,3.3,.09,.26,M.light);
+    }
     ctx.detail(0);
    }
   }
