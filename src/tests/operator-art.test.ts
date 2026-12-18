@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {Box3,BufferGeometry,Material,Mesh,Raycaster,SkinnedMesh,Vector3} from 'three';
 import {createWeaponView} from '../engine/rendering/WeaponView';
-import {tacticalArchitecture,updateTacticalArchitecture} from '../engine/rendering/TacticalArchitecture';
+import {ART_DETAIL_DISTANCE,tacticalArchitecture,updateTacticalArchitecture} from '../engine/rendering/TacticalArchitecture';
 import {COMPLEX_OBSTACLES,PEEK_ZONES} from '../engine/tactical/complex';
 
 describe('Operator original viewmodel and tactical architecture',()=>{
@@ -43,7 +43,11 @@ describe('Operator original viewmodel and tactical architecture',()=>{
    // Presets only hide optional finishes; the architecture and collider data
    // remain identical, including every cover edge and physical door aperture.
    const essentials=art.children.filter(o=>o.userData.artDetail===0),bounds=essentials.map(o=>new Box3().setFromObject(o).getSize(new Vector3()).toArray());
-   updateTacticalArchitecture(art,new Vector3(0,0,0),'low');expect(essentials.every(o=>o.visible)).toBe(true);expect(art.children.filter(o=>o.userData.artDetail===1).every(o=>!o.visible)).toBe(true);
+   updateTacticalArchitecture(art,new Vector3(0,0,0),'minimum');expect(essentials.every(o=>o.visible)).toBe(true);
+   expect(art.children.filter(o=>o.userData.artDetail===1).every(o=>!o.visible)).toBe(true);
+   // VWE 7.4: Low draws the optional finishes only near the camera.
+   updateTacticalArchitecture(art,new Vector3(0,0,0),'low');expect(essentials.every(o=>o.visible)).toBe(true);
+   for(const o of art.children.filter(o=>o.userData.artDetail===1)as Mesh[])expect(o.visible).toBe(o.geometry.boundingSphere!.center.length()<=ART_DETAIL_DISTANCE.low);
    updateTacticalArchitecture(art,new Vector3(0,0,0),'ultra');expect(essentials.map(o=>new Box3().setFromObject(o).getSize(new Vector3()).toArray())).toEqual(bounds);
    expect(COMPLEX_OBSTACLES.map(o=>[o.box.min.toArray(),o.box.max.toArray()])).toEqual(snapshots);
   }finally{for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
