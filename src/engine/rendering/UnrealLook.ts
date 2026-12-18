@@ -18,6 +18,7 @@ import type {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
  * depth of field, eye adaptation, film grain) are deliberately left out.
  */
 export {unrealLookFor,type UnrealLook} from '../../config/unrealLook';
+import {isNeutralGrade,NEUTRAL_GRADE,type ColorGrade} from '../../config/colorGrade';
 
 /** Exposure that keeps mid-tones (linear 0.1–0.5) within ±8% of the Neutral curve
  *  used by the other presets; see docs/graphics/UNREAL_LOOK_12.51.md. */
@@ -40,7 +41,7 @@ export function ueFilmicGrey(value:number){
 }
 
 const f=(n:number)=>n.toFixed(8);
-function filmicGlsl(){
+function filmicGlsl(grade:ColorGrade){
   const {slope,toe,shoulder,blackClip,whiteClip}=UE_FILM;
   const toeScale=1+blackClip-toe,shoulderScale=1+whiteClip-shoulder,bt=(.18+blackClip)/toeScale-1;
   const toeMatch=Math.log10(.18)-.5*Math.log((1+bt)/(1-bt))*(toeScale/slope);
@@ -63,17 +64,35 @@ vec3 CustomToneMapping( vec3 color ) {
 ${shoulderMatch<toeMatch?'\tt = 1.0 - t;\n':''}	t = ( 3.0 - 2.0 * t ) * t * t;
 	color = mix( toeColor, shoulderColor, t );
 	color = mix( vec3( dot( color, AP1_Y ) ), color, 0.93 );
-	return clamp( max( color, vec3( 0.0 ) ) * AP1_TO_SRGB, 0.0, 1.0 );
+	color = clamp( max( color, vec3( 0.0 ) ) * AP1_TO_SRGB, 0.0, 1.0 );
+${gradeGlsl(grade)}	return color;
 }`;
+}
+const v3=(c:readonly number[])=>`vec3( ${c.map(f).join(', ')} )`;
+/** VWE 7.5: per-map grade on display-linear colour (see config/colorGrade.ts); nothing for a neutral grade. */
+function gradeGlsl(grade:ColorGrade){
+  if(isNeutralGrade(grade))return '';
+  return [
+    '\tfloat gradeLuma = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );',
+    `\tcolor = max( mix( vec3( gradeLuma ), color, ${f(grade.saturation)} ), vec3( 0.0 ) );`,
+    `\tcolor *= mix( ${v3(grade.shadows)}, ${v3(grade.highlights)}, smoothstep( 0.02, 0.5, gradeLuma ) );`,
+    // One scalar pow on luminance (not three): contrast scales all channels alike, so hue holds.
+    `\tcolor = clamp( color * ( pow( max( gradeLuma, 1e-4 ) * ${f(1/.18)}, ${f(grade.contrast-1)} ) ), 0.0, 1.0 );`,
+    '',
+  ].join('\n');
 }
 
 const CUSTOM_STUB='vec3 CustomToneMapping( vec3 color ) { return color; }';
-/** Replaces Three's CustomToneMapping stub with the UE curve (idempotent). */
-export function installUnrealFilmic(){
-  const chunk=THREE.ShaderChunk.tonemapping_pars_fragment;
-  if(chunk.includes('SRGB_TO_AP1'))return true;
-  if(!chunk.includes(CUSTOM_STUB))return false;
-  THREE.ShaderChunk.tonemapping_pars_fragment=chunk.replace(CUSTOM_STUB,filmicGlsl());
+let stockChunk:string|null=null;
+/**
+ * Replaces Three's CustomToneMapping stub with the UE curve and the map's grade.
+ * Programs are compiled per WebGLRenderer, so call this before a renderer
+ * compiles anything; calling it again swaps the grade (idempotent per grade).
+ */
+export function installUnrealFilmic(grade:ColorGrade=NEUTRAL_GRADE){
+  stockChunk??=THREE.ShaderChunk.tonemapping_pars_fragment;
+  if(!stockChunk.includes(CUSTOM_STUB))return false;
+  THREE.ShaderChunk.tonemapping_pars_fragment=stockChunk.replace(CUSTOM_STUB,filmicGlsl(grade));
   return true;
 }
 
