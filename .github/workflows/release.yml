@@ -7,7 +7,8 @@ name: Publish VALOPRAC release
 # vMAJOR.NN is created on the last commit whose package.json says MAJOR.0.N
 # (v13.01 -> 13.0.1; a leading zero in NN is dropped) and that
 # contains the notes; that exact commit is validated, its source archive is
-# packaged, and the release is published.
+# packaged with a lite copy (docs/lite/README.md), and the release is published
+# with both files.
 #
 # Requires the repository secret RELEASE_TOKEN: a fine-grained token for this
 # repository only, with Contents and Workflows read/write. GitHub refuses to
@@ -63,7 +64,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.versions != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The full and the lite copy are each tested and built.
+    timeout-minutes: 60
     strategy:
       max-parallel: 1
       fail-fast: false
@@ -122,8 +124,31 @@ jobs:
           node --test scripts/interface-palette.test.mjs
           node scripts/verify-interface-palette.mjs
           node scripts/export-routes.mjs
+      # Lite copy (docs/lite/README.md): the same source without the heavy model files in
+      # scripts/lite/heavy-assets.json. It is zipped before anything is installed in it, then
+      # tested and built on its own so a lite release always plays and stays near its size budget.
+      - name: Build and check the lite copy
+        id: lite
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/lite/heavy-assets.json ]; then echo "::warning::$TAG has no scripts/lite; no lite copy"; exit 0; fi
+          name="valoprac-${TAG}-lite" asset="valoprac-${TAG}-lite-source.zip" work="$RUNNER_TEMP/lite"
+          mkdir -p "$work"
+          git archive --format=tar --prefix="$name/" "$TARGET" | tar -x -C "$work"
+          node scripts/lite/strip-heavy-assets.mjs "$work/$name"
+          (cd "$work" && zip -qrX "$GITHUB_WORKSPACE/$asset" "$name")
+          cd "$work/$name"
+          pnpm install --frozen-lockfile
+          node scripts/validate-release.mjs
+          pnpm run build:cloudflare
+          size=$(node scripts/lite/verify-lite-size.mjs | tee /dev/stderr | sed -n 's/.* files, \([0-9.]*\) MB.*/\1/p')
+          echo "file=$asset" >> "$GITHUB_OUTPUT"
+          echo "size=$size" >> "$GITHUB_OUTPUT"
       - name: Prepare release asset and notes
         id: asset
+        env:
+          LITE_ASSET: ${{ steps.lite.outputs.file }}
+          LITE_SIZE: ${{ steps.lite.outputs.size }}
         run: |
           set -euo pipefail
           asset="valoprac-${TAG}-source.zip"
@@ -136,8 +161,12 @@ jobs:
             echo
             echo "- \`$asset\` · Source for this version"
             echo "- SHA-256 \`$sha\`"
+            if [ -n "$LITE_ASSET" ]; then
+              echo "- \`$LITE_ASSET\` · Lite source: the same game without the HD guns, FORM STUDY rifles, baked map textures and 2048 px body maps (built-in versions instead); its site build is ${LITE_SIZE} MB"
+              echo "- SHA-256 \`$(sha256sum "$LITE_ASSET" | cut -d' ' -f1)\`"
+            fi
             echo
-            echo "Verified automatically at commit \`${TARGET::7}\`: tests, type check, hosting tests, and the bundle build."
+            echo "Verified automatically at commit \`${TARGET::7}\`: tests, type check, hosting tests, and the bundle build (the lite copy too)."
           } >> release-notes.md
           echo "file=$asset" >> "$GITHUB_OUTPUT"
       - name: Publish GitHub Release
@@ -145,9 +174,11 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           TITLE: ${{ steps.meta.outputs.title }}
           ASSET: ${{ steps.asset.outputs.file }}
+          LITE_ASSET: ${{ steps.lite.outputs.file }}
           LATEST: ${{ matrix.latest }}
         run: |
           set -euo pipefail
+          assets=("$ASSET"); [ -n "$LITE_ASSET" ] && assets+=("$LITE_ASSET")
           retry(){ for attempt in 1 2 3; do "$@" && return 0; echo "::warning::Attempt $attempt failed: $1 $2"; sleep $((attempt*20)); done; return 1; }
           # Create the tag with git first so the release call only references
           # an existing tag; a tag pushed with this token does not start a run.
@@ -161,8 +192,8 @@ jobs:
           fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             retry gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file release-notes.md --latest="$LATEST"
-            retry gh release upload "$TAG" "$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+            retry gh release upload "$TAG" "${assets[@]}" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            retry gh release create "$TAG" "$ASSET" --repo "$GITHUB_REPOSITORY" --verify-tag --latest="$LATEST" --title "$TITLE" --notes-file release-notes.md
+            retry gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --latest="$LATEST" --title "$TITLE" --notes-file release-notes.md
           fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '"Published \(.url) with \(.assets|length) asset(s)"'

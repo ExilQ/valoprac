@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {shipped} from './liteAssets';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {mkdtempSync,mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
@@ -12,7 +13,8 @@ import {acmr,optimizeMesh} from '../../scripts/vertex-order.mjs';
 
 // VWE 4: the build stores HD gun normals and wear frames as 16-bit integers (KHR_mesh_quantization).
 const DIR='public/models/arsenal-hd/';
-const source=readFileSync(DIR+'classic.glb');
+const SHIPPED=shipped(DIR+'classic.glb');
+const source=SHIPPED?readFileSync(DIR+'classic.glb'):Buffer.alloc(0);
 const parse=(b:Buffer)=>new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer,'');
 const parts=(gltf:{scene:T.Object3D})=>{const out=new Map<string,T.BufferGeometry>();gltf.scene.traverse(o=>{if((o as T.Mesh).isMesh)out.set(o.name,(o as T.Mesh).geometry);});return out;};
 type Attr=T.BufferAttribute|T.InterleavedBufferAttribute;
@@ -37,8 +39,8 @@ const largest=(g:T.BufferGeometry,q:T.BufferGeometry,key:string)=>{
   return worst;
 };
 
-describe('VWE 4 quantized HD gun models',{timeout:60000},()=>{
-  const quantized:Buffer=quantizeGlb(source);
+describe.skipIf(!SHIPPED)('VWE 4 quantized HD gun models',{timeout:60000},()=>{
+  const quantized:Buffer=SHIPPED?quantizeGlb(source):Buffer.alloc(0);
   it('is smaller and decodes within half a 16-bit step of the original',()=>{
     expect(quantized.length).toBeLessThan(source.length*.9);
     const worst=verifyQuantized(source,quantized);expect(worst).toBeGreaterThan(0);expect(worst).toBeLessThanOrEqual(.5/32767+1e-7);

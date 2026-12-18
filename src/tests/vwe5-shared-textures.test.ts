@@ -1,4 +1,5 @@
 import {describe,expect,it,vi} from 'vitest';
+import {shipped} from './liteAssets';
 import {mkdirSync,mkdtempSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -12,10 +13,11 @@ import {readGlb} from '../../scripts/quantize-models.mjs';
 
 // VWE 5.1: Ash and Slate keep their images in shared files, and the game loads each one once.
 const DIR='public/models/form-study/';
-const ash=readFileSync(DIR+'Ash.glb'),slate=readFileSync(DIR+'Slate.glb');
+const SHIPPED=shipped(DIR+'Ash.glb');
+const ash=SHIPPED?readFileSync(DIR+'Ash.glb'):Buffer.alloc(0),slate=SHIPPED?readFileSync(DIR+'Slate.glb'):Buffer.alloc(0);
 type Image={name:string;bytes:Buffer;roles:string[]};
 
-describe('VWE 5.1 shared FORM STUDY textures',{timeout:60000},()=>{
+describe.skipIf(!SHIPPED)('VWE 5.1 shared FORM STUDY textures',{timeout:60000},()=>{
   it('moves every image out of the GLB without changing anything else',()=>{
     for(const glb of [ash,slate]){
       const {glb:out,images}=externalizeImages(glb) as {glb:Buffer;images:Image[]};

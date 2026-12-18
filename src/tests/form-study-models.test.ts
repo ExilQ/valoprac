@@ -1,4 +1,5 @@
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
+import {shipped} from './liteAssets';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {readFileSync} from 'node:fs';
@@ -20,7 +21,8 @@ async function loadShipped(id:FormStudyId){
   return prepareFormStudy(id,gltf);
 }
 const templates={} as Record<FormStudyId,FormStudyTemplate>;
-beforeAll(async()=>{for(const id of ['rifleA','rifleB'] as const)templates[id]=await loadShipped(id);},60000);
+const SHIPPED=shipped('public/models/form-study/Ash.glb');
+beforeAll(async()=>{if(!SHIPPED)return;for(const id of ['rifleA','rifleB'] as const)templates[id]=await loadShipped(id);},60000);
 afterAll(()=>clearFormStudy());
 const pieces=(t:FormStudyTemplate,material:string,magazine=false)=>t.parts.filter(p=>p.magazine===magazine&&p.material.name===material).flatMap(p=>meshPieces(p.geometry));
 const bodyMesh=(t:FormStudyTemplate)=>{const g=new T.Group();
@@ -29,7 +31,7 @@ const bodyMesh=(t:FormStudyTemplate)=>{const g=new T.Group();
 /** Does a ray from behind the gun, along the bore at (x, y), meet the body between z0 and z1? */
 const blocked=(body:T.Object3D,x:number,y:number,z0:number,z1:number)=>new T.Raycaster(new T.Vector3(x,y,1),new T.Vector3(0,0,-1)).intersectObject(body,true).some(h=>h.point.z>z0&&h.point.z<z1);
 
-describe('FORM STUDY rifles by eXiL',()=>{
+describe.skipIf(!SHIPPED)('FORM STUDY rifles by eXiL',()=>{
   it('keep the real length and all 13 motion clips',()=>{
     for(const [id,length] of [['rifleA',.903],['rifleB',.961]] as const){const t=templates[id],box=new T.Box3();
       for(const p of t.parts){p.geometry.computeBoundingBox();box.union(p.geometry.boundingBox!);}

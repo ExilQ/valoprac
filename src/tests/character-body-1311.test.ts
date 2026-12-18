@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {shipped} from './liteAssets';
 import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync,gzipSync} from 'node:zlib';
@@ -48,7 +49,7 @@ describe('13.11 sculpted body asset',()=>{
   it('fits one Cloudflare static asset (25 MiB per file; the ChatGPT Sites Worker leaves /models/ out)',()=>{
     expect(readFileSync(ASSET).byteLength).toBeLessThan(24*1024*1024);
   });
-  it('ships every textured level\'s maps at the atlas size its header names (13.12)',()=>{
+  it.skipIf(!shipped('public/models/field-agent-body-0-normal.png'))('ships every textured level\'s maps at the atlas size its header names (13.12)',()=>{
     const {header}=readBodyHeader(gunzipSync(readFileSync(ASSET)));
     expect(header.lods.map(l=>l.texture?.size)).toEqual([...BAKE.textures]);
     for(const lod of header.lods){if(!lod.texture)continue;

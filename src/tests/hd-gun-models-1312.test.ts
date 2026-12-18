@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {shipped} from './liteAssets';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {existsSync,readFileSync,statSync} from 'node:fs';
@@ -12,8 +13,9 @@ import {SurfaceMaterialLibrary} from '../engine/rendering/SurfaceMaterials';
 
 // 13.12: every gun but eXiL's two FORM STUDY rifles gets a large HD model, like the Vandal file eXiL sent.
 const DIR='public/models/arsenal-hd/';
-const guns=JSON.parse(readFileSync(DIR+'manifest.json','utf8')) as HdGunManifest;
-const finishes=JSON.parse(readFileSync(DIR+'finishes/manifest.json','utf8')) as HdFinishManifest;
+const SHIPPED=shipped(DIR+'manifest.json');
+const guns=(SHIPPED?JSON.parse(readFileSync(DIR+'manifest.json','utf8')):{guns:{}}) as HdGunManifest;
+const finishes=(SHIPPED?JSON.parse(readFileSync(DIR+'finishes/manifest.json','utf8')):{sizes:[],finishes:{}}) as HdFinishManifest;
 const triangles=(g:T.BufferGeometry)=>(g.index?g.index.count:g.getAttribute('position').count)/3;
 const glbJson=(file:string)=>{const b=readFileSync(DIR+file);return JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());};
 const parse=(file:string)=>{const b=readFileSync(DIR+file),ab=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer;
@@ -36,7 +38,7 @@ describe('13.12 HD gun models',()=>{
         expect(p.replace).toBe(game[i].replace);});
     }
   },120_000);
-  it('every gun has its model: large, dense, under the 25 MiB file limit, matching the game parts',()=>{
+  it.skipIf(!SHIPPED)('every gun has its model: large, dense, under the 25 MiB file limit, matching the game parts',()=>{
     let total=0;
     for(const id of HD_GUN_IDS){
       const entry=guns.guns[id];expect(entry,id).toBeDefined();
@@ -51,7 +53,7 @@ describe('13.12 HD gun models',()=>{
     }
     expect(total).toBeGreaterThan(150*1048576);
   },60_000);
-  it('a loaded model swaps into a game gun in place, with baked occlusion and wear frames',async()=>{
+  it.skipIf(!SHIPPED)('a loaded model swaps into a game gun in place, with baked occlusion and wear frames',async()=>{
     const template=prepareHdGun('sheriff',await Promise.all(guns.guns.sheriff.files.map(parse)))!;
     expect(template.triangles).toBe(guns.guns.sheriff.triangles);
     const surfaces=new SurfaceMaterialLibrary({quality:'high'});
@@ -70,11 +72,11 @@ describe('13.12 HD gun models',()=>{
     }
     surfaces.dispose();
   },60_000);
-  it('a model made for another build of the gun is refused',async()=>{
+  it.skipIf(!SHIPPED)('a model made for another build of the gun is refused',async()=>{
     const template=prepareHdGun('sheriff',await Promise.all(guns.guns.sheriff.files.map(parse)))!;
     expect(applyHdGun(buildGunView('classic','game'),template,m=>m)).toBeNull();
   });
-  it('finish maps exist for every finish at both sizes, with their means',()=>{
+  it.skipIf(!SHIPPED)('finish maps exist for every finish at both sizes, with their means',()=>{
     for(const id of Object.keys(GUN_FINISHES) as GunFinishId[]){
       const stats=finishes.finishes[id]!;expect(stats,id).toBeDefined();
       expect(stats.roughnessMean).toBeGreaterThan(.5);stats.albedoMean.forEach(v=>expect(v).toBeGreaterThan(.5));
@@ -99,7 +101,7 @@ describe('13.12 HD gun models',()=>{
     expect(m.color.r).toBeGreaterThan(0);expect(m.color.r).toBeLessThanOrEqual(1);
     surfaces.dispose();
   });
-  it('texture quality picks the maps: Low keeps the game guns',async()=>{
+  it.skipIf(!SHIPPED)('texture quality picks the maps: Low keeps the game guns',async()=>{
     expect([hdTextureSize('low'),hdTextureSize('medium'),hdTextureSize('high'),hdTextureSize('ultra')]).toEqual([0,1024,2048,2048]);
     const fetcher=(async(url:string)=>{const path=url.replace('/base/','public/');
       return existsSync(path)?new Response(readFileSync(path)):new Response('',{status:404});}) as typeof fetch;
