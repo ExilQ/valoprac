@@ -35,8 +35,8 @@ all nine courses independently of the kit code.
 ## Cost
 
 Same draw calls (the parts join the static batches). Spawn views: Low about
-+21,000 triangles (Ascent 64,140 → 83,352), Medium about +37,000 (shadow map
-too). Low frame time on the software renderer, base against after, alternating
-pages, median: Ascent +3.4% (3 runs), Bind +4.6% (5 runs), Haven +5.1%
-(3 runs, noisy). On a real GPU the extra triangles cost far less than on the
-software renderer, but this has not been measured on one.
++25,000 triangles (Ascent 64,140 → 89,632, Bind 69,414 → 97,076), Medium about
++50,000 (the shadow map draws them too). Low frame time on the software renderer,
+base against after, alternating pages, median of 5 runs: Ascent +7.4%. Shorter
+runs ranged from +3% to +18%, so the software renderer's noise is large here. On a
+real GPU the extra triangles cost far less, but this has not been measured on one.
