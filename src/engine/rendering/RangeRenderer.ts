@@ -98,6 +98,10 @@ function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
     box.union(part.copy(child.geometry.boundingBox!).applyMatrix4(child.matrix));}
   const lip:[number,number]=box.isEmpty()?[0,0]:[box.max.y,box.min.z];magazine.userData.lip=lip;return lip;
 }
+/** VWE 7.8: largest edge of a floor-slab tile in metres (see floorSlab). */
+export const FLOOR_TILE=4;
+/** Tiles along one floor edge: at most FLOOR_TILE metres each, and always an odd count. */
+export function floorSegments(length:number){const n=Math.max(1,Math.ceil(length/FLOOR_TILE));return n%2?n:n+1;}
 /** Share of the fill light's irradiance an average surface keeps when it is folded into the sky light (Low). */
 const FILL_FOLD=.35;
 export class RangeRenderer {
@@ -468,6 +472,24 @@ export class RangeRenderer {
     m.userData.staticRange=true;
     this.scene.add(m);
     return m;}
+  /**
+   * VWE 7.8: the floor slab's top is split into tiles of at most FLOOR_TILE metres. As one
+   * pair of 65 m triangles, the software renderer read the baked sky light and sun shadow
+   * from the wrong place near the camera (VWE_7_7.md). Same draw call, a few hundred vertices.
+   * The tile count is odd, so no vertex sits under the arena capture point (the floor's
+   * centre): a vertex there lies on the w = 0 plane of the side cube faces, and the
+   * software renderer turned it into NaN that blacked out the whole capture.
+   */
+  private floorSlab(w:number,d:number,x:number,z:number,material:THREE.Material){
+    const g=new THREE.BoxGeometry(w,.15,d,floorSegments(w),1,floorSegments(d));g.clearGroups();
+    this.geometries.add(g);
+    const m=new THREE.Mesh(g,material);m.position.set(x,-.075,z);m.updateMatrix();
+    const family=material.userData.visualMaterialId as VisualMaterialId|undefined;
+    if(family)writeWorldScaleUV(g,material.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile,m.matrix);
+    m.castShadow=true;m.receiveShadow=true;m.userData.staticRange=true;
+    this.scene.add(m);
+    return m;
+  }
   private obstacleBox(obstacle:Obstacle,material:THREE.MeshStandardMaterial){
     const {x:w,y:h,z:d}=obstacle.box.getSize(this.size);
     const {x,y,z}=obstacle.box.getCenter(this.position);
@@ -501,7 +523,7 @@ export class RangeRenderer {
     const style=arenaPalette('range');
     const floor=this.material(style.floor,.94,style.floorFamily,arenaPattern('range',true,this.patterns)),trim=this.material(style.trim,.7,'painted-metal'),metal=this.material(style.skirt,.55,
       'brushed-metal'),accent=this.material(style.accent,.85,'painted-concrete');
-    this.box(24,0.15,40,0,-0.075,-10,floor);
+    this.floorSlab(24,40,0,-10,floor);
     // Broad expansion seams give depth without high-frequency combat clutter.
     const seam=this.material(0x7a8d90,.95);for(let z=5;z>-30;z-=5)this.box(23.9,.006,.024,0,.004,z,seam);
     for(const o of this.simulation.obstacles)this.obstacleBox(o,this.tacticalSurface(o));
@@ -836,7 +858,7 @@ export class RangeRenderer {
     const trim=this.material(style.trim,.68,'painted-metal'),floor=this.material(style.floor,.96,style.floorFamily,arenaPattern(this.simulation.practiceMap,true,this.patterns)),
       light=new THREE.MeshBasicMaterial({color:style.accent});
     this.materials.add(light);
-    const b=this.simulation.level?.bounds??[-24,-24,48,48];this.box(b[2],.15,b[3],b[0]+b[2]/2,-.075,b[1]+b[3]/2,floor);
+    const b=this.simulation.level?.bounds??[-24,-24,48,48];this.floorSlab(b[2],b[3],b[0]+b[2]/2,b[1]+b[3]/2,floor);
     for(const obstacle of this.simulation.obstacles){
       // 13.12: shaped kit props (drums, tanks, pipes, urns) are drawn by the course kit.
       if(!obstacle.ramp){if(!kitShapesObstacle(obstacle))this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
