@@ -17800,6 +17800,21 @@
       "id": "msg_9c77d8e9c124",
       "source": "찾는 동안 다른 훈련을 해도 됩니다. 상대를 찾으면 바로 결투장으로 이동합니다.",
       "en": "You can do other training while it searches. Once an opponent is found, you go straight to the arena."
+    },
+    {
+      "id": "msg_1cf3266d597b",
+      "source": "주변광 차폐 켜기 · 빛 번짐 선택",
+      "en": "Ambient occlusion on · bloom optional"
+    },
+    {
+      "id": "msg_c24fd308e0cf",
+      "source": "입체 재질 (시차 매핑)",
+      "en": "Depth materials (parallax mapping)"
+    },
+    {
+      "id": "msg_55c5307d1127",
+      "source": "벽돌 · 돌 · 콘크리트 · 미장",
+      "en": "Brick · stone · concrete · plaster"
     }
   ]
 }

@@ -11,7 +11,8 @@ const QUALITIES:Quality[]=['low','medium','high','ultra'];
 
 describe('12.23 graphics tiers',()=>{
  it('renders every preset as one forward pass and raises cost only through shadows, materials and effects',()=>{
-  for(const q of QUALITIES){const p=GRAPHICS_PRESETS[q];expect(p.postProcessing).toBe(false);expect(p.ambientOcclusion).toBe(false);expect(p.renderScale).toBeLessThanOrEqual(1);}
+  // VWE 8.4: Ultra turns GTAO on.
+  for(const q of QUALITIES){const p=GRAPHICS_PRESETS[q];expect(p.postProcessing).toBe(false);expect(p.ambientOcclusion).toBe(q==='ultra');expect(p.renderScale).toBeLessThanOrEqual(1);}
   const order=(key:'shadowQuality'|'textureQuality'|'effectsQuality')=>QUALITIES.map(q=>['off','low','medium','high','ultra'].indexOf(GRAPHICS_PRESETS[q][key] as string));
   for(const key of ['shadowQuality','textureQuality','effectsQuality'] as const){const values=order(key);expect(values).toEqual([...values].sort((a,b)=>a-b));}
   expect(QUALITIES.map(q=>SURFACE_QUALITY[GRAPHICS_PRESETS[q].textureQuality as Quality].anisotropy)).toEqual([1,2,8,16]);
@@ -23,8 +24,8 @@ describe('12.23 graphics tiers',()=>{
   const custom=profile({...GRAPHICS_PRESETS_1222.ultra,shadowQuality:'medium'});expect(upgradeGraphicsPreset(custom)).toBe(custom);
   const current=profile(GRAPHICS_PRESETS.high);expect(upgradeGraphicsPreset(current)).toBe(current);
   const store=memory({[SETTINGS_KEY]:JSON.stringify(old1222),'valoprac-graphics-presets-v2':'1'});
-  expect(loadSettingsForApplication(store)).toMatchObject({ambientOcclusion:false,postProcessing:false});
-  expect(JSON.parse(store.data.get(SETTINGS_KEY)!).ambientOcclusion).toBe(false);
+  expect(loadSettingsForApplication(store)).toMatchObject({ambientOcclusion:true,postProcessing:false});
+  expect(JSON.parse(store.data.get(SETTINGS_KEY)!).postProcessing).toBe(false);
   store.setItem(SETTINGS_KEY,JSON.stringify(old1222));expect(loadSettingsForApplication(store).ambientOcclusion).toBe(true);
  });
  it('recommends the highest preset whose 90th-percentile frame fits the display budget',()=>{
