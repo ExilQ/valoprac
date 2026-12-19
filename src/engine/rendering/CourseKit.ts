@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {wallRelief} from './ArchitecturalBox';
 import type {Obstacle} from '../collision/environment';
 import type {CourseArchitecture,Side} from '../tactical/courseArchitecture';
 
@@ -28,6 +29,12 @@ export const kitShapesObstacle=(o:Obstacle)=>o.art?.type==='prop'&&!!o.art.desig
 
 const NORMAL:Record<Side,[number,number]>={xn:[-1,0],xp:[1,0],zn:[0,-1],zp:[0,1]};
 const PROUD=.025;
+/** Heads reach this far above any surface a player can stand on (ground or a solid's top). */
+export const HEAD_REACH=2.9;
+/** VWE 8.1: how far the deep facade parts stand out from the wall, where no head can reach them. */
+export const FACADE_DEPTH={surround:.14,sill:.2,head:.18,course:.07,cornice:.26,cap:.38} as const;
+/** The cornice band courseArchitecture adds to buildings from 4.8 m: 30 cm out, 46 cm tall. */
+export const CORNICE_BAND={from:4.8,height:.46,depth:.3} as const;
 
 export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitecture,bounds:readonly number[]|undefined,ctx:KitContext){
  const M=ctx.materials,cell=plan.cell;
@@ -35,6 +42,20 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
  const box=(x0:number,y0:number,z0:number,x1:number,y1:number,z1:number,mat:T.Material)=>{
   const w=Math.abs(x1-x0),h=Math.abs(y1-y0),d=Math.abs(z1-z0);if(w<1e-4||h<1e-4||d<1e-4)return;
   ctx.mesh(new T.BoxGeometry(w,h,d),mat,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2);pieces++;
+ };
+ /**
+  * VWE 8.1: true when a head could touch the space [x0,x1]×[y0,y1]×[z0,z1]: some surface a player
+  * stands on (the ground, or the top of any solid within 0.6 m) lies below the top of the space
+  * and less than HEAD_REACH under its bottom. Parts in reach stay within PROUD of the wall.
+  */
+ const inReach=(x0:number,y0:number,z0:number,x1:number,y1:number,z1:number)=>{
+  if(y0<HEAD_REACH)return true;
+  for(const o of obstacles){
+   const t=o.box.max.y;if(t>=y1-1e-3||y0-t>=HEAD_REACH)continue;
+   if(o.box.max.x<Math.min(x0,x1)-.6||o.box.min.x>Math.max(x0,x1)+.6||o.box.max.z<Math.min(z0,z1)-.6||o.box.min.z>Math.max(z0,z1)+.6)continue;
+   return true;
+  }
+  return false;
  };
  const solids=obstacles.filter(o=>o.kind==='wall'&&o.box.max.y>=2.4);
  const blocked=(x:number,z:number)=>{
@@ -45,6 +66,21 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
  const plate=(s:Side,plane:number,u0:number,u1:number,y0:number,y1:number,out0:number,out1:number,mat:T.Material)=>{
   const [nx,nz]=NORMAL[s],a=plane+(nx+nz)*out0,b=plane+(nx+nz)*out1;
   if(nx)box(Math.min(a,b),y0,u0,Math.max(a,b),y1,u1,mat);else box(u0,y0,Math.min(a,b),u1,y1,Math.max(a,b),mat);
+ };
+ /**
+  * VWE 8.1: a part that stands out `out` metres where no head can reach it, and at most PROUD
+  * where one can. Returns how far it actually stands out.
+  */
+ const relief=(s:Side,plane:number,u0:number,u1:number,y0:number,y1:number,out:number,mat:T.Material,bevel=0)=>{
+  const [nx,nz]=NORMAL[s],n=nx+nz,b=plane+n*out;
+  const deep=nx?!inReach(Math.min(plane,b),y0,u0,Math.max(plane,b),y1,u1):!inReach(u0,y0,Math.min(plane,b),u1,y1,Math.max(plane,b));
+  const depth=deep?out:Math.min(out,PROUD);
+  if(deep&&bevel>0){
+   // The slab's open back lies on the wall; its local z turns to the face normal.
+   const g=wallRelief(Math.abs(u1-u0),y1-y0,depth,bevel).rotateY(nx?nx*Math.PI/2:nz>0?0:Math.PI),u=(u0+u1)/2;
+   ctx.mesh(g,mat,nx?plane:u,(y0+y1)/2,nx?u:plane);pieces++;
+  }else plate(s,plane,u0,u1,y0,y1,0,depth,mat);
+  return depth;
  };
  const faceOf=(o:Obstacle,s:Side)=>{const {min,max}=o.box,ax=s==='xn'||s==='xp';
   return {plane:s==='xn'?min.x:s==='xp'?max.x:s==='zn'?min.z:max.z,u0:ax?min.z:min.x,u1:ax?max.z:max.x};};
@@ -64,18 +100,36 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
     ctx.detail(0);
     plate(s,plane,a,b,0,.42,0,PROUD,M.concrete);
     plate(s,plane,a,b,.42,.48,0,PROUD*.6,M.trim);
+    // VWE 8.1: a stepped cornice under the roof edge. Buildings from 4.8 m already carry the
+    // course's 30 cm cornice band (CORNICE_BAND); it gets a bed moulding under it and a cap
+    // that overhangs it. Lower buildings get the three steps alone.
+    const F=FACADE_DEPTH,e=(s==='xn'||s==='xp')?1:0,c0=(d:number)=>a-(i===0?e*d:0),c1=(d:number)=>b+(i===bays-1?e*d:0);
+    if(h>=CORNICE_BAND.from){
+     relief(s,plane,c0(.14),c1(.14),h-CORNICE_BAND.height-.16,h-CORNICE_BAND.height,.14,M.stone,.02);
+     relief(s,plane,c0(F.cap),c1(F.cap),h-.07,h-.01,F.cap,M.stone,.02);
+    }else if(h-.55>=HEAD_REACH){
+     relief(s,plane,c0(.06),c1(.06),h-.55,h-.43,.06,M.trim);
+     relief(s,plane,c0(.12),c1(.12),h-.43,h-.2,.12,M.stone,.02);
+     relief(s,plane,c0(F.cornice),c1(F.cornice),h-.2,h-.02,F.cornice,M.stone,.03);
+    }
     if(bw<cell*.8)continue;
     // Upper storey: a framed window, or a blind panel with a vent on short buildings.
     const ww=Math.min(2.3,bw*.44);
     if(h>=5.6){
-     const y0=3.25,y1=Math.min(h-.85,y0+2.1);
-     plate(s,plane,mid-ww/2,mid+ww/2,y0,y1,0,.012,M.glass);
-     for(const [p0,p1] of [[mid-ww/2-.08,mid-ww/2],[mid+ww/2,mid+ww/2+.08]])plate(s,plane,p0,p1,y0-.08,y1+.08,0,.035,M.trim);
-     plate(s,plane,mid-ww/2,mid+ww/2,y1,y1+.08,0,.035,M.trim);
+     const y0=3.25,y1=Math.min(h-.85,y0+2.1),l=mid-ww/2,r=mid+ww/2;
+     // VWE 8.1: the glass sits at the wall while a stone surround, sill and head stand out
+     // around it, so the window reads as set into a deep reveal and casts its own shadow.
+     plate(s,plane,l,r,y0,y1,0,.012,M.glass);
+     for(const [p0,p1] of [[l,l+.05],[r-.05,r]])relief(s,plane,p0,p1,y0,y1,.05,M.trim);
+     relief(s,plane,l+.05,r-.05,y1-.05,y1,.05,M.trim);
+     for(const [p0,p1] of [[l-.13,l],[r,r+.13]])relief(s,plane,p0,p1,y0-.04,y1+.04,F.surround,M.stone,.015);
+     relief(s,plane,l-.2,r+.2,y0-.14,y0-.04,F.sill,M.stone,.02);
+     relief(s,plane,l-.16,r+.16,y0-.18,y0-.14,F.sill-.04,M.trim);
+     relief(s,plane,l-.18,r+.18,y1+.04,y1+.2,F.head,M.stone,.02);
+     relief(s,plane,l-.24,r+.24,y1+.2,y1+.25,F.head+.04,M.trim);
      ctx.detail(1);
-     plate(s,plane,mid-ww/2-.14,mid+ww/2+.14,y0-.14,y0-.04,0,.08,M.stone);
-     plate(s,plane,mid-.025,mid+.025,y0,y1,0,.03,M.trim);
-     if(y1-y0>1.4)plate(s,plane,mid-ww/2,mid+ww/2,(y0+y1)/2-.02,(y0+y1)/2+.02,0,.03,M.trim);
+     relief(s,plane,mid-.025,mid+.025,y0,y1,.04,M.trim);
+     if(y1-y0>1.4)relief(s,plane,l,r,(y0+y1)/2-.02,(y0+y1)/2+.02,.04,M.trim);
      ctx.detail(0);
     }else{
      ctx.detail(1);
@@ -83,7 +137,9 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
      for(let y=3.42;y<3.92;y+=.1)plate(s,plane,mid-ww*.38,mid+ww*.38,y,y+.035,0,.028,M.trim);
      ctx.detail(0);
     }
-    plate(s,plane,a,b,2.95,3.1,0,PROUD,M.trim);
+    // VWE 8.1: the string course stands out where no head reaches it, with a drip under it.
+    if(relief(s,plane,a,b,2.98,3.1,F.course,M.trim,.012)>PROUD)relief(s,plane,a,b,2.95,2.98,F.course-.03,M.trim);
+    else plate(s,plane,a,b,2.95,2.98,0,PROUD,M.trim);
     // Ground floor: a utility panel, a vent grille or a plain bay.
     ctx.detail(1);
     if(k%3===0){
@@ -100,8 +156,9 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
     // edge (flush, under 3 cm), and a wall lamp above the band on alternate bays.
     plate(s,plane,a,b,2.74,2.8,0,.026,M.steel);
     plate(s,plane,a+.04,a+.22,2.62,2.88,0,.028,M.dark);
-    if(k%2===0&&bw>=2.4){
-     const lx=mid+((k>>>5)%2?1:-1)*bw*.12;
+    const lx=mid+((k>>>5)%2?1:-1)*bw*.12,lamp=plane+(nx+nz)*.28;
+    // VWE 8.1: a lamp stands 28 cm out, so it goes only where no head reaches it.
+    if(k%2===0&&bw>=2.4&&!(nx?inReach(Math.min(plane,lamp),3.16,lx-.16,Math.max(plane,lamp),3.5,lx+.16):inReach(lx-.16,3.16,Math.min(plane,lamp),lx+.16,3.5,Math.max(plane,lamp)))){
      plate(s,plane,lx-.05,lx+.05,3.16,3.5,0,.07,M.steel);
      plate(s,plane,lx-.16,lx+.16,3.3,3.44,.07,.28,M.dark);
      plate(s,plane,lx-.12,lx+.12,3.285,3.3,.09,.26,M.light);
@@ -135,8 +192,13 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
   if(t==='cornice'){ctx.detail(1);box(min.x-.02,min.y-.06,min.z-.02,max.x+.02,min.y,max.z+.02,M.trim);ctx.detail(0);continue;}
   ctx.detail(0);
   box(min.x-.02,0,min.z-.02,max.x+.02,.5,max.z+.02,M.concrete);
-  box(min.x-.015,2.95,min.z-.015,max.x+.015,3.1,max.z+.015,M.trim);
-  if(t==='corner'&&max.y>3.4){ctx.detail(1);for(let y=3.4;y<max.y-.7;y+=.6)box(min.x-.015,y,min.z-.015,max.x+.015,y+.28,max.z+.015,M.stone);ctx.detail(0);}
+  // VWE 8.1: bands and quoins stand out where no head reaches them.
+  const ring=(y0:number,y1:number,grow:number,mat:T.Material)=>{
+   const g=inReach(min.x-grow,y0,min.z-grow,max.x+grow,y1,max.z+grow)?.015:grow;
+   box(min.x-g,y0,min.z-g,max.x+g,y1,max.z+g,mat);
+  };
+  ring(2.95,3.1,FACADE_DEPTH.course,M.trim);
+  if(t==='corner'&&max.y>3.4)for(let y=3.4,n=0;y<max.y-.7;y+=.6,n++)ring(y,y+.28,n%2?.04:.06,M.stone);
  }
 
  // Doorway alcoves: a framed door on the back wall, a step, a lamp under the lintel.
