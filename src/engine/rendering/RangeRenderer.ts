@@ -204,7 +204,9 @@ export class RangeRenderer {
     const light=arenaLight(simulation.practiceMap);
     // VWE 7.5: this renderer's programs are compiled with the map's colour grade
     // (Medium and up; Low skips it to stay inside its frame budget).
-    installUnrealFilmic(options.neutralGrade||!gradedPreset(settings.graphicsPreset)?NEUTRAL_GRADE:colorGradeFor(simulation.practiceMap));
+    // VWE 8: Low (no grade) compiles the cheaper rational fit of the same curve.
+    installUnrealFilmic(options.neutralGrade||!gradedPreset(settings.graphicsPreset)?NEUTRAL_GRADE:colorGradeFor(simulation.practiceMap),
+      settings.graphicsPreset==='low'&&!options.neutralGrade);
     // The painted sky is built on first use (after the sun is placed), never on Minimum.
     this.scene.background=this.flatSky;
     // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
@@ -1112,7 +1114,11 @@ export class RangeRenderer {
     else this.configureGpuResolution(settings);
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
     this.applySkyLight(look.skyOcclusion&&!!this.captureDynamic,shadows);
-    this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],minimum);this.minimumFill.visible=minimum;
+    // VWE 8: Low also draws the held weapon and arms with Minimum's diffuse-only materials and
+    // fill light. Their physically based shading (three lights, clearcoat, a reflection probe)
+    // over a fifth of the screen cost about a third of Low's frame on the software renderer.
+    const flatViewmodel=minimum||settings.graphicsPreset==='low';
+    this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],flatViewmodel);this.minimumFill.visible=flatViewmodel;
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
   }
@@ -1430,10 +1436,10 @@ export class RangeRenderer {
     const intervals=this.settings.graphicsPreset==='minimum'||this.intervalResolution;
     // resize(), not just syncPixelRatio(): a composer (Low with antialias) must follow the new ratio too.
     if(intervals&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.resize();
-    if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
+    if(this.simpleMaterials.active||this.simpleViewmodel.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
       this.simpleRecheck+=Math.max(0,elapsed);
       if(this.simpleRecheck>=1){this.simpleRecheck=0;
-      this.simpleMaterials.apply([this.scene],true);this.simpleViewmodel.apply([this.weaponScene],true);}}
+      if(this.simpleMaterials.active)this.simpleMaterials.apply([this.scene],true);this.simpleViewmodel.apply([this.weaponScene],true);}}
     // Moving characters refresh the shadow map at most SHADOW_REFRESH_HZ; a
     // settings or scene change refreshes it at once.
     this.shadowAge+=Math.max(0,elapsed);
