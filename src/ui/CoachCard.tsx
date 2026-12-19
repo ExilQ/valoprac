@@ -37,11 +37,13 @@ export function changeChip(before:string,now:string,direction:string):{text:stri
   if(!a||!b||a.unit!==b.unit)return {text:before==='첫 기록'?'첫 기록':`평소 ${before}`,tone:'neutral'};
   const decimals=Math.max(...[before,now].map(t=>(/\.(\d+)/.exec(t)?.[1]?.length??0)));
   const diff=Number((b.n-a.n).toFixed(decimals));
-  if(diff===0||direction==='same')return {text:'평소와 같음',tone:'neutral'};
+  if(diff===0)return {text:'평소와 같음',tone:'neutral'};
   const unit=a.unit==='%'?'%p':a.unit?` ${a.unit}`:'';
   // The arrow follows the number; the colour says whether that is good (lower is better for spray and reaction).
+  // 'same' comes from the session's rank among recent ones, so a value inside the usual
+  // range still shows its real difference, in neutral grey (13.19).
   const text=`${diff>0?'▲ +':'▼ −'}${Math.abs(diff).toFixed(decimals)}${unit}`;
-  return {text,tone:direction==='better'?'good':'warn'};
+  return {text,tone:direction==='better'?'good':direction==='worse'?'warn':'neutral'};
 }
 
 function Chip({tone:t,children}:{tone:string;children:ReactNode}){
