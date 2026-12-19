@@ -5,7 +5,8 @@ import type { DuelReview } from '../coach/duels.ts';
 import type { SessionExplanation } from '../coach/explain.ts';
 import { renderAchievement } from '../coach/milestones.ts';
 import type { SkillOutlook } from '../coach/outlook.ts';
-import { drillsFor } from '../coach/drills.ts';
+import { DRILLS, drillsFor } from '../coach/drills.ts';
+import type { ShotAnalysis } from '../coach/shots.ts';
 import { josa } from '../shared/korean.ts';
 import type { Achievement } from '../coach/milestones.ts';
 import { SKILLS } from '../coach/skills.ts';
@@ -171,7 +172,12 @@ export interface ResultsCardInput {
   focus?: Finding | null;
   /** One tip, such as a break. */
   tip?: string | null;
+  /** Shot-by-shot analysis of this session; its strongest cause of misses gets one line. */
+  shots?: ShotAnalysis | null;
 }
+
+/** A shot pattern worth a line on the results card: it cost at least this many points. */
+export const RESULTS_SHOT_COST = 3;
 
 export const RESULTS_OUTLOOK_STATES: readonly SkillOutlook['state'][] = ['plateau', 'declining', 'improving'];
 export const SMALL_SAMPLE_NOTE = '기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.';
@@ -206,8 +212,11 @@ export function resultsCardUI(input: ResultsCardInput): ElementNode {
   const achievements = input.achievements ?? e.achievements ?? [];
   const outlook = (input.outlook ?? []).filter((o) => RESULTS_OUTLOOK_STATES.includes(o.state)).slice(0, 2);
   const plateau = outlook.find((o) => o.state === 'plateau' && o.switchTo);
+  const cause = input.shots?.patterns.find((p) => p.cost >= RESULTS_SHOT_COST) ?? null;
+  const causeDrill = cause?.drillId ? DRILLS.find((d) => d.id === cause.drillId) : undefined;
   let next: ElementNode | null = null;
   if (plateau) next = el('Drill', { drillId: plateau.switchTo!.id, minutes: 5, reason: cut(`${josa(SKILLS[plateau.skill].label, '이/가')} ${plateau.sessions}세션째 제자리예요. 연습을 바꿔 보세요.`, 600) });
+  else if (cause && causeDrill) next = el('Drill', { drillId: causeDrill.id, minutes: causeDrill.minutes, reason: cut(cause.advice, 600) });
   else if (input.focus) {
     const drill = drillsFor(input.focus.skill, 'core')[0];
     if (drill) next = el('Drill', { drillId: drill.id, minutes: drill.minutes, reason: cut(`가장 큰 약점: ${SKILLS[input.focus.skill].label}`, 600) });
@@ -218,8 +227,10 @@ export function resultsCardUI(input: ResultsCardInput): ElementNode {
       title: '이번 세션',
       children: metrics.map((m) => el('Compare', { label: cut(m.label, 60), before: cut(m.usual ?? '첫 기록', 40), now: cut(m.value, 40), direction: m.usual ? direction(m.standing) : 'same' })),
     }),
+    cause ? text(`빗나간 이유: ${cause.headline}`, 'warn') : null,
     outlook.length ? el('Bars', { title: '성장 흐름', items: outlook.map(resultsBar) }) : null,
     next,
+    cause && !causeDrill ? text(cause.advice) : null,
     input.tip ? text(input.tip, 'warn') : null,
     e.metrics.some((m) => m.caution) ? el('Note', { text: SMALL_SAMPLE_NOTE }) : null,
   ], downs > ups ? 'warn' : ups > 0 ? 'good' : undefined);

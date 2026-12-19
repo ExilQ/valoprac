@@ -1,5 +1,6 @@
 import { integrateVelocity, VALOPRAC_MOVEMENT, type MovementParams } from '../bot/movement.ts';
 import type { BotCommand, BotWorld, SoundCue } from '../bot/types.ts';
+import { analyzeShots, storeShotPatterns, type ShotLike } from '../coach/shots.ts';
 import type { CoachSession, SummaryLike } from '../coach/types.ts';
 import { aimToDirection, type Vec3 } from '../shared/math.ts';
 
@@ -9,7 +10,8 @@ import { aimToDirection, type Vec3 } from '../shared/math.ts';
  * 2.3.0 snapshot and the newer live source without importing either.
  */
 
-export interface ValopracShotLike { firstShot: boolean; hit: string }
+/** VALOPRAC's ShotEvent; the extra fields feed the shot-by-shot analysis when present. */
+export type ValopracShotLike = Partial<ShotLike> & { firstShot: boolean; hit: string };
 
 /** Structural subset of VALOPRAC's SessionData (src/engine/types.ts). */
 export interface ValopracSessionLike {
@@ -37,7 +39,22 @@ export function fromValopracSession(data: ValopracSessionLike, tags: string[] = 
     session.firstShots = data.shots.filter((s) => s.firstShot).length;
   if (tags.length) session.tags = [...tags];
   if (drillId) session.drillId = drillId;
+  const patterns = shotPatternsOf(data);
+  if (patterns) session.shotPatterns = patterns;
   return session;
+}
+
+/** The session's shots in the shape analyzeShots reads; empty when the log lacks timestamps. */
+export function shotsFromValopracSession(data: ValopracSessionLike): ShotLike[] {
+  return (data.shots ?? []).filter((s): s is ValopracShotLike & { timestamp: number } => typeof s.timestamp === 'number')
+    .map((s) => ({ ...s, targetId: s.targetId ?? null }) as ShotLike);
+}
+
+/** Stored pattern summary for a session, or undefined when the log is too short to read. */
+function shotPatternsOf(data: ValopracSessionLike): CoachSession['shotPatterns'] {
+  const shots = shotsFromValopracSession(data);
+  if (shots.length < 30) return undefined;
+  return storeShotPatterns(analyzeShots(shots, data.mode));
 }
 
 /** VALOPRAC FootstepEvent → SoundCue. `occluded` comes from the host's lineClear test. */
