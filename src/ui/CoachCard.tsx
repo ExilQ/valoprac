@@ -72,7 +72,7 @@ function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:
         <p className="coach-card-text">{str(p.reason)}</p>
         <p className="coach-card-how">{drill.instructions}</p>
         {str(p.success)&&<p className="field-note">성공 기준: {str(p.success)}</p>}
-        <button type="button" className="secondary-button coach-card-start" onClick={()=>onDrill(drill.mode)}>이 모드로 연습</button>
+        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(drill.mode)}>이 모드로 연습</button>
       </div>;}
     // Chat buttons and help links need the coach chat, which the results screen does not have.
     default:return null;
