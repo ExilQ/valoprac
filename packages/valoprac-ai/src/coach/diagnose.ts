@@ -2,6 +2,7 @@ import { clamp } from '../shared/math.ts';
 import { betaPosterior, median, robustTrend, weightedMean } from '../shared/stats.ts';
 import type { DuelReview } from './duels.ts';
 import { MILESTONE_STEPS, milestoneFor, type Milestone } from './milestones.ts';
+import { recurringShotPatterns } from './shots.ts';
 import { SKILL_ORDER, SKILLS, tagsToSkills, type SkillDefinition } from './skills.ts';
 import type { CoachSession, Confidence, Diagnosis, Evidence, Finding, SkillEstimate, SkillId, Trend } from './types.ts';
 
@@ -12,7 +13,14 @@ const FINDING_GAP = 0.15;
 /** A trend must clear the noise: |slope| ≥ TREND_Z standard errors, and ≥ 10% of the range per 10 sessions. */
 const TREND_Z = 2;
 const STICKY = 0.08;
-const CONFIDENCE_WEIGHT: Record<Confidence, number> = { high: 1, medium: 0.8, low: 0.55, insufficient: 0 };
+/**
+ * How much a weakness's gap counts toward its priority. Only 'low' is discounted:
+ * a step down at 'medium' made a clearly worse but noisier skill (braking, from
+ * fewer samples per session) lose to a milder one measured more often. On
+ * simulated players (scripts/coach-bench.ts) the right top weakness after 16
+ * sessions went from 82% to 93% when 'medium' counted in full.
+ */
+const CONFIDENCE_WEIGHT: Record<Confidence, number> = { high: 1, medium: 1, low: 0.8, insufficient: 0 };
 
 export function formatMetric(value: number, unit: SkillDefinition['unit']): string {
   if (!Number.isFinite(value)) return '—';
@@ -103,6 +111,7 @@ export function diagnose(sessions: readonly CoachSession[], now = Date.now(), op
   const estimates = SKILL_ORDER.map((id) => estimateSkill(SKILLS[id], sessions));
   const recentTags = [...sessions].sort((a, b) => b.createdAt - a.createdAt).slice(0, 20).flatMap((s) => s.tags ?? []);
   const tagged = tagsToSkills(recentTags);
+  const habits = recurringShotPatterns(sessions);
 
   const findings: Finding[] = [];
   const strengths: SkillId[] = [];
@@ -113,8 +122,9 @@ export function diagnose(sessions: readonly CoachSession[], now = Date.now(), op
     if (e.gap < FINDING_GAP) { strengths.push(e.skill); continue; }
     const matchedTags = [...new Set(tagged.get(e.skill) ?? [])];
     const duelCause = options.duels?.causes.find((c) => c.skill === e.skill);
+    const habit = habits.find((h) => h.skill === e.skill);
     const priority = e.gap * CONFIDENCE_WEIGHT[e.confidence] + Math.min(0.3, 0.15 * matchedTags.length) + (e.trend === 'declining' ? 0.1 : 0)
-      + (duelCause ? Math.min(0.2, 0.25 * duelCause.share) : 0);
+      + (duelCause ? Math.min(0.2, 0.25 * duelCause.share) : 0) + (habit ? Math.min(0.15, 0.05 * habit.sessions) : 0);
     const evidence: Evidence[] = [
       {
         metric: def.label,
@@ -128,6 +138,8 @@ export function diagnose(sessions: readonly CoachSession[], now = Date.now(), op
       evidence.push({ metric: '추세', value: TREND_KO[e.trend], detail: `최근 세션 기준 10세션당 ${formatSigned(e.slopePer10, def.unit)}` });
     if (duelCause)
       evidence.push({ metric: '봇 교전', value: duelCause.label, detail: `진 교전 ${options.duels!.explained}회 중 ${duelCause.count}회` });
+    if (habit)
+      evidence.push({ metric: '반복되는 실수', value: habit.label, detail: `탄 기록이 있는 최근 세션 ${habit.of}개 중 ${habit.sessions}개에서 나타남` });
     if (matchedTags.length)
       evidence.push({ metric: 'Review Lab 태그', value: matchedTags.join(', '), detail: '실전 리뷰에서 같은 문제가 기록됨' });
     findings.push({

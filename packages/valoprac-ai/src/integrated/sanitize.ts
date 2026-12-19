@@ -4,6 +4,7 @@ import type { HabitSnapshot } from '../bot/habits.ts';
 import { cleanDuelDetail, type DuelRecord } from '../coach/duels.ts';
 import { MILESTONE_STEPS, type Achievement, type MilestoneState } from '../coach/milestones.ts';
 import { SKILL_ORDER } from '../coach/skills.ts';
+import { SHOT_PATTERN_IDS, type ShotPatternId } from '../coach/shots.ts';
 import type { CoachSession, SkillId, SummaryLike } from '../coach/types.ts';
 import type { PlayerModelState } from './playerModel.ts';
 import type { ActivePlanState } from './progress.ts';
@@ -58,6 +59,11 @@ function cleanSession(v: unknown): CoachSession | null {
   if (fin(v.firstShots) && v.firstShots >= 0) s.firstShots = v.firstShots;
   if (Array.isArray(v.tags)) s.tags = v.tags.filter((t): t is string => str(t, 60)).slice(0, 20);
   if (str(v.drillId, 60)) s.drillId = v.drillId;
+  if (Array.isArray(v.shotPatterns)) {
+    const kept = v.shotPatterns.filter((p): p is { id: ShotPatternId; cost: number } =>
+      !!p && typeof p === 'object' && SHOT_PATTERN_IDS.includes((p as { id: ShotPatternId }).id) && fin((p as { cost: number }).cost)).slice(0, 4).map((p) => ({ id: p.id, cost: p.cost }));
+    if (kept.length || !v.shotPatterns.length) s.shotPatterns = kept;
+  }
   return s;
 }
 

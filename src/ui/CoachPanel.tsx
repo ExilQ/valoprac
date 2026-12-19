@@ -31,6 +31,7 @@ export function CoachPanel({session,history}:{session:SessionData;history:readon
     {view.achievements.map(text=><p className="coach-achievement" key={text}>★ {text}</p>)}
     <div className="data-rows">{view.metrics.map(m=><span key={m.label} title={m.meaning}>
       {m.label}<b>{m.value} · {STANDING[m.standing]}{m.usual?` (평소 ${m.usual})`:''}</b></span>)}</div>
+    {view.cause&&<p className="field-note">빗나간 이유 · {view.cause}</p>}
     {view.focus&&<p className="field-note">다음 연습 · {view.focus}</p>}
     {view.outlook.length>0&&<div className="coach-outlook" aria-label="성장 흐름">
       <p className="coach-outlook-title">성장 흐름</p>

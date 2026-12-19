@@ -1,10 +1,10 @@
 // 13.13 AI coach (13.16 adds the growth outlook, 13.17 reads its level off the recent trend,
-// 13.18 lays the card out as an OpenUI card): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
+// 13.18 lays the card out as an OpenUI card, 13.20 reads the shot log for why shots missed): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
-import {DRILLS,ValopracAI,fromValopracSession,renderAchievement} from '@valoprac/ai';
-import {parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
+import {DRILLS,ValopracAI,analyzeShots,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
+import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
 import type {Mode,SessionData} from '../../engine/types';
 
 export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
@@ -29,6 +29,12 @@ export interface CoachView {
    * a skill has enough sessions to tell.
    */
   outlook:CoachOutlookLine[];
+  /**
+   * 13.20: the strongest cause of misses in this session's shot log (aim sitting
+   * low, firing while moving, ...) with its fix, as one Korean sentence. Null
+   * when the log is short or no cause clears the noise.
+   */
+  cause:string|null;
   /**
    * 13.18: the same answer as an OpenUI card (thesysdev/openui format, read back
    * through the package's own OpenUI Lang reader so only catalog components
@@ -102,12 +108,15 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
   const explanation=ai.explainSession(session.id);
   if(!explanation||!explanation.metrics.length)return null;
   const outlook=ai.outlook();
+  const shots=analyzeShots(shotsFromValopracSession(session),session.mode);
+  const top=shots.patterns[0];
   return {
     sessionId:session.id,headline:explanation.headline,
     metrics:explanation.metrics.map(m=>({label:m.label,value:m.value,usual:m.usual,standing:m.standing,meaning:m.meaning,...(m.caution?{caution:m.caution}:{})})),
     achievements:achievements.map(renderAchievement),tip:tip?.text??null,focus:diagnosis.findings[0]?.headline??null,
     outlook:outlook.filter(o=>OUTLOOK_SHOWN.includes(o.state)).slice(0,OUTLOOK_MAX).map(o=>({state:o.state as CoachOutlookState,text:o.headline})),
-    card:buildCoachCard({explanation,achievements,outlook,focus:diagnosis.findings[0]??null,tip:tip?.text??null}),
+    cause:top&&top.cost>=RESULTS_SHOT_COST?`${top.headline} ${top.advice}`:null,
+    card:buildCoachCard({explanation,achievements,outlook,focus:diagnosis.findings[0]??null,tip:tip?.text??null,shots}),
   };
 }
 
