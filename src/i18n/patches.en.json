@@ -1,4 +1,12 @@
 {
+  "13.19": {
+    "title": "AI coach card shows the real change against your usual",
+    "description": "Fixes the coach card calling a session the same as usual when its value was different.",
+    "changes": [
+      "A session ranked in the middle of your recent ones was shown as 'same as usual' even when its value differed, for example 35% against a usual 30%.",
+      "Such a session now shows its real difference, such as '▲ +5.0%p', in grey because it is within your usual range. 'Same as usual' appears only when the value matches."
+    ]
+  },
   "13.18": {
     "title": "The AI coach answers as a card",
     "description": "The AI coach on the results screen now answers with a card you can read at a glance: a one-line verdict, the change against your usual, each skill's status and one next practice.",
