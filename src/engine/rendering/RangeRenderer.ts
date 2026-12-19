@@ -167,7 +167,7 @@ export class RangeRenderer {
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
   /** 12.51 High/Ultra arena reflection capture (see UnrealLook.ts). */
   private captureTarget:THREE.WebGLRenderTarget|null=null;private captureSize=0;private captureEnergy=1;private captureDynamic:THREE.Object3D[]|null=null;
-  private baseExposure=1;private baseEnvironmentIntensity=1;private output:OutputPass|null=null;
+  private baseExposure=1;private baseEnvironmentIntensity=1;private baseSunIntensity=1;private baseSkyIntensity=1;private baseFillIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
@@ -224,8 +224,8 @@ export class RangeRenderer {
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
     this.scene.environmentIntensity=this.baseEnvironmentIntensity=light.environmentIntensity;this.ensureEnvironment(settings.graphicsPreset);
     this.scene.fog=new THREE.Fog(light.horizon,light.fogNear,light.fogFar);this.camera.rotation.order='YXZ';this.scene.add(this.camera);
-    const hemi=this.hemiLight=new THREE.HemisphereLight(light.ambient,light.ground,light.ambientIntensity);this.hemiSky.copy(hemi.color);this.scene.add(hemi);
-    const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);
+    const hemi=this.hemiLight=new THREE.HemisphereLight(light.ambient,light.ground,this.baseSkyIntensity=light.ambientIntensity);this.hemiSky.copy(hemi.color);this.scene.add(hemi);
+    const sun=this.sun=new THREE.DirectionalLight(light.sun,this.baseSunIntensity=light.sunIntensity);
     sun.position.set(-8,14,8);
     sun.target.position.set(0,0,-16);
     this.scene.add(sun,sun.target);
@@ -238,7 +238,7 @@ export class RangeRenderer {
     sun.shadow.bias=-0.00025;
     sun.shadow.normalBias=0.025;
     sun.shadow.radius=2;
-    const fill=this.fillLight=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
+    const fill=this.fillLight=new THREE.DirectionalLight(light.fill,this.baseFillIntensity=light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.startFormStudyLoad();this.buildImpacts();this.buildShells();
     if(simulation.rangeConsole){this.consoleView=new RangeConsoleView();this.scene.add(this.consoleView.mesh);}
@@ -401,7 +401,7 @@ export class RangeRenderer {
       if(this.captureTarget){environment=this.captureTarget.texture;energy=this.captureEnergy;}
     }
     this.scene.environment=quality==='low'?null:environment;this.weaponScene.environment=environment;
-    this.scene.environmentIntensity=this.baseEnvironmentIntensity*energy;this.weaponScene.environmentIntensity=.8*energy;
+    this.scene.environmentIntensity=this.baseEnvironmentIntensity*energy*look.skyScale;this.weaponScene.environmentIntensity=.8*energy;
     this.syncMetalEnvironment();
   }
   /**
@@ -1065,6 +1065,10 @@ export class RangeRenderer {
       settings.renderScale].join(':');
     if(shaderKey!==this.shaderKey){this.shaderKey=shaderKey;this.materialRevision++;}
     this.settings={...settings};
+    // VWE 8.3: sun against sky, set before the reflection capture and the sky-light bake read them.
+    const balance=unrealLookFor(settings.graphicsPreset);this.sun.intensity=this.baseSunIntensity*balance.sunScale;
+    if(this.hemiLight)this.hemiLight.intensity=this.baseSkyIntensity*balance.skyScale;
+    if(this.fillLight)this.fillLight.intensity=this.baseFillIntensity*balance.fillScale;
     this.materialLibrary.setDetail(settings.graphicsPreset!=='minimum');this.materialLibrary.setQuality(settings.textureQuality);
     this.hdGuns?.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
     this.syncPixelRatio();
