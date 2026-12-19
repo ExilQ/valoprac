@@ -96,6 +96,11 @@ class SimulationCore {
   stats=new LifetimeStats();ads=false;adsAmount=0;previousAdsAmount=0;weapons:Record<WeaponId,Weapon>;
   /** Guns this session carries: the original four, plus the arsenal under arsenal-v14. */
   private get gunIds():readonly GunId[]{return this.weapons.classic?ALL_GUNS:WEAPON_ORDER;}time=0;ticks=0;running=false;completed=false;movement=new Movement();braking=new Braking();weapon:Weapon;
+  /**
+   * 13.20 aim reference per shot, kept beside the shot so the replay checksum (which serialises
+   * s.shots) is unchanged; snapshot() puts it on the saved shots for the AI coach.
+   */
+  private aimReferences=new WeakMap<ShotEvent,NonNullable<ShotEvent['aimReference']>>();
   yaw=0;pitch=0;targets:Target[]=[];shots:ShotEvent[]=[];kills:KillEvent[]=[];reactions:DirectionResponse[]=[];
   tracking={samples:0,onHead:0,errorSquared:0};lastHitAt=-100;lastHit='miss';lastEarlyAt=-100;lastShotAt=-100;
   origin=new Vector3();direction=new Vector3();ray=new Ray();hit:HitResult={zone:'miss',target:null,point:new Vector3(),distance:150};
@@ -506,7 +511,7 @@ class SimulationCore {
             brakingDuration:episode?b.duration:null,decelerationDuration:episode?b.fullDuration:null,
       movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError,...(pellets?{pellets:{count:pellets.count,hits:pellets.hits,targets:pellets.extra.length+(t?1:0),
         ...(alt?.kind==='pellets'||alt?.kind==='airburst'?{alt:alt.kind}:{})}}:{})};
-    if(aimHead)s.aimReference={head:aimHead,eye:{x:this.origin.x,y:this.origin.y,z:this.origin.z}};
+    if(aimHead)this.aimReferences.set(s,{head:aimHead,eye:{x:this.origin.x,y:this.origin.y,z:this.origin.z}});
     if(episode){b.shotRecorded=true;if(s.thresholdDelta===null||s.decelerationDuration===null)this.pendingBrakeShot=s;else this.stats.settleBrake(s);}
     if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));
       if(s.ads){o.scopedShots++;
@@ -802,6 +807,8 @@ class SimulationCore {
     this.pendingBrakeShot=null;}
   hudSummary(){return this.stats.apply(this.emptySummary,this.pendingBrakeShot);}
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
+  /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
+  private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
   snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
@@ -809,7 +816,7 @@ class SimulationCore {
           tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,
             drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,
               finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,
-                createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.shots.slice(),kills:this.kills.slice(),
+                createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.savedShots(),kills:this.kills.slice(),
                   reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
 }
 
