@@ -5,7 +5,7 @@ import {DEFAULT_SETTINGS} from '../config/settings';
 import {Simulation} from '../engine/simulation/Simulation';
 import {emptyInput,type SessionData} from '../engine/types';
 import {coachSession,resetCoachForTests,type CoachCard as CoachCardData} from '../training/coach/aiCoach';
-import {CoachCard} from '../ui/CoachCard';
+import {CoachCard,changeChip} from '../ui/CoachCard';
 
 // 13.18: the AI coach card is laid out as an OpenUI card (thesysdev/openui format) by the
 // vendored valoprac-ai (resultsCardUI), read back with its OpenUI Lang reader and drawn by CoachCard.
@@ -32,8 +32,10 @@ describe('13.18 AI coach OpenUI card',()=>{
     expect(card.root.typeName).toBe('Report');
     expect(card.root.props.title).toBe(view.headline);
     const nodes=[...walk(card.root)];
-    const stats=nodes.filter(n=>n.typeName==='Stat');
-    expect(stats.map(n=>n.props.label)).toEqual(view.metrics.slice(0,4).map(m=>m.label));
+    const rows=nodes.filter(n=>n.typeName==='Compare');
+    expect(rows.map(n=>n.props.label)).toEqual(view.metrics.slice(0,4).map(m=>m.label));
+    expect(rows.map(n=>n.props.now)).toEqual(view.metrics.slice(0,4).map(m=>m.value));
+    expect(nodes.filter(n=>n.typeName==='Drill').length).toBeLessThanOrEqual(1);
     expect(nodes.some(n=>n.typeName==='CommandButton'||n.typeName==='AskButton')).toBe(false);
     for(const d of Object.values(card.drills))expect(MODES).toContain(d.mode);
   });
@@ -50,8 +52,16 @@ describe('13.18 AI coach OpenUI card',()=>{
     const html=renderToStaticMarkup(<CoachCard card={view.card!} onDrill={()=>{}}/>);
     expect(html).toContain('이 모드로 연습');
     expect(html).toContain(view.card!.drills[drills[0]!]!.title);
-    expect(html).toMatch(/class="coach-card-fill" style="width:\d+%"/);
+    expect(html).toMatch(/class="coach-card-fill[^"]*" style="width:\d+%"/);
     expect(html).toContain(view.headline.replace(/'/g,'&#x27;'));
+  });
+
+  it('shows each metric as its change against the usual',()=>{
+    expect(changeChip('33.8%','60.0%','better')).toEqual({text:'▲ +26.2%p',tone:'good'});
+    expect(changeChip('0.40 m','0.35 m','better')).toEqual({text:'▼ −0.05 m',tone:'good'});
+    expect(changeChip('0.31 s','0.36 s','worse')).toEqual({text:'▲ +0.05 s',tone:'warn'});
+    expect(changeChip('25.0%','25.0%','same')).toEqual({text:'평소와 같음',tone:'neutral'});
+    expect(changeChip('첫 기록','25.0%','same')).toEqual({text:'첫 기록',tone:'neutral'});
   });
 
   it('draws text as text and leaves out what the results screen cannot act on',()=>{

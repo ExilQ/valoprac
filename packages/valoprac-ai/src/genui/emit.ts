@@ -6,6 +6,7 @@ import type { SessionExplanation } from '../coach/explain.ts';
 import { renderAchievement } from '../coach/milestones.ts';
 import type { SkillOutlook } from '../coach/outlook.ts';
 import { drillsFor } from '../coach/drills.ts';
+import { josa } from '../shared/korean.ts';
 import type { Achievement } from '../coach/milestones.ts';
 import { SKILLS } from '../coach/skills.ts';
 import type { Diagnosis, Finding } from '../coach/types.ts';
@@ -175,31 +176,53 @@ export interface ResultsCardInput {
 export const RESULTS_OUTLOOK_STATES: readonly SkillOutlook['state'][] = ['plateau', 'declining', 'improving'];
 export const SMALL_SAMPLE_NOTE = '기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.';
 
+/** Short status for a results-card bar, first so the host can draw it as a chip: "정체 · 25.0% / 55.0%". */
+function resultsBar(o: SkillOutlook): ElementNode {
+  const def = SKILLS[o.skill];
+  const span = Math.abs(def.goal - def.floor) || 1;
+  const reached = Math.max(0, Math.min(1, def.higherIsBetter ? (o.estimate - def.floor) / span : (def.floor - o.estimate) / span));
+  const status = o.state === 'plateau' ? '정체' : o.state === 'declining' ? '하락 중' : o.toGoal ? `목표까지 약 ${o.toGoal.expected}세션` : '오르는 중';
+  return el('Bar', {
+    label: def.label, value: Math.round(reached * 100), max: 100,
+    display: cut(`${status} · ${formatMetric(o.estimate, def.unit)} / ${formatMetric(def.goal, def.unit)}`, 40),
+    tone: o.state === 'improving' ? 'good' : 'warn',
+  });
+}
+
 /**
- * The card on the results screen after one session: how it compares with the
- * player's usual, where each skill is heading, and the one drill to do next.
- * Every button is a drill (the results screen has no chat to ask).
+ * The card on the results screen after one session, built to be read at a
+ * glance: the verdict as the title, one row per metric against the player's
+ * usual (the host draws the difference), one bar per skill toward its goal
+ * with its status first, and a single next drill. No sentence repeats a
+ * number another block already shows. Every button is a drill (the results
+ * screen has no chat to ask).
  */
 export function resultsCardUI(input: ResultsCardInput): ElementNode {
   const e = input.explanation;
-  const standingTone = (s: string): Tone => (s === 'best' || s === 'better' ? 'good' : s === 'worse' || s === 'worst' ? 'warn' : 'neutral');
+  const direction = (s: string) => (s === 'best' || s === 'better' ? 'better' : s === 'worse' || s === 'worst' ? 'worse' : 'same');
+  const metrics = e.metrics.slice(0, 4);
+  const ups = metrics.filter((m) => direction(m.standing) === 'better').length;
+  const downs = metrics.filter((m) => direction(m.standing) === 'worse').length;
   const achievements = input.achievements ?? e.achievements ?? [];
   const outlook = (input.outlook ?? []).filter((o) => RESULTS_OUTLOOK_STATES.includes(o.state)).slice(0, 2);
-  const drills: ElementNode[] = [];
   const plateau = outlook.find((o) => o.state === 'plateau' && o.switchTo);
-  if (plateau) drills.push(el('Drill', { drillId: plateau.switchTo!.id, minutes: 5, reason: cut(plateau.headline, 600) }));
-  const focus = input.focus && input.focus.skill !== plateau?.skill ? drillsFor(input.focus.skill, 'core')[0] : undefined;
-  if (focus) drills.push(el('Drill', { drillId: focus.id, minutes: focus.minutes, reason: cut(input.focus!.headline, 600) }));
+  let next: ElementNode | null = null;
+  if (plateau) next = el('Drill', { drillId: plateau.switchTo!.id, minutes: 5, reason: cut(`${josa(SKILLS[plateau.skill].label, '이/가')} ${plateau.sessions}세션째 제자리예요. 연습을 바꿔 보세요.`, 600) });
+  else if (input.focus) {
+    const drill = drillsFor(input.focus.skill, 'core')[0];
+    if (drill) next = el('Drill', { drillId: drill.id, minutes: drill.minutes, reason: cut(`가장 큰 약점: ${SKILLS[input.focus.skill].label}`, 600) });
+  }
   return report(cut(e.headline, 80), [
-    ...achievements.slice(0, 2).map((a) => text(`★ ${renderAchievement(a)}`, 'good')),
-    stats(e.metrics.slice(0, 4).map((m) => stat(m.label, m.value, m.usual ? `평소 ${m.usual}` : '첫 기록', standingTone(m.standing)))),
-    outlook.length ? el('Bars', { title: '성장 흐름', items: outlook.map(outlookBar) }) : null,
-    ...outlook.filter((o) => o !== plateau).map((o) => text(o.headline)),
-    ...drills,
-    input.focus && !focus ? text(`다음 연습 · ${input.focus.headline}`) : null,
-    input.tip ? text(input.tip) : null,
+    achievements.length ? text(`★ ${renderAchievement(achievements[0]!)}`, 'good') : null,
+    el('Section', {
+      title: '이번 세션',
+      children: metrics.map((m) => el('Compare', { label: cut(m.label, 60), before: cut(m.usual ?? '첫 기록', 40), now: cut(m.value, 40), direction: m.usual ? direction(m.standing) : 'same' })),
+    }),
+    outlook.length ? el('Bars', { title: '성장 흐름', items: outlook.map(resultsBar) }) : null,
+    next,
+    input.tip ? text(input.tip, 'warn') : null,
     e.metrics.some((m) => m.caution) ? el('Note', { text: SMALL_SAMPLE_NOTE }) : null,
-  ]);
+  ], downs > ups ? 'warn' : ups > 0 ? 'good' : undefined);
 }
 
 /** Win-rate levers: today's rate against each single change, largest first. */
