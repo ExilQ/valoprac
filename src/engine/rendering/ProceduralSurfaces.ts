@@ -32,19 +32,19 @@ function streaks(u:number,v:number,cu:number,cv:number,seed:number){
 function sample(id:VisualMaterialId,u:number,v:number){
   const d=VISUAL_MATERIALS[id],s=d.seed;
   const broad=noise(u,v,4,s),middle=noise(u,v,16,s+3),fine=noise(u,v,48,s+7);
-  let height=middle*.16+fine*.09,shade=broad*.012+middle*.008,rough=middle*.035+fine*.025;
+  let height=middle*.16+fine*.09,shade=broad*.012+middle*.008,rough=middle*.035+fine*.025,relief=0;
   switch(d.grain){
     case 'mineral': {
       const aggregate=smooth(clamp((fine-.19)/.72));
       const expansion=1-smooth(clamp(Math.min(u,1-u,v,1-v)/.018));
-      height=middle*.18+fine*.10-aggregate*.07-expansion*.15;
+      height=middle*.18+fine*.10-aggregate*.07-expansion*.15;relief=-expansion*.15;
       shade=broad*.012+middle*.018-aggregate*.02-expansion*.06;
       rough=broad*.035+middle*.04+fine*.035+expansion*.025;
       break;
     }
     case 'plaster': {
       const brush=1-smooth(clamp((Math.min(u,1-u)+.012)/.034));
-      height=middle*.072+fine*.025-brush*.048;
+      height=middle*.072+fine*.025-brush*.048;relief=-brush*.048;
       shade=broad*.012+middle*.008-brush*.028;
       rough=broad*.018+middle*.03;
       break;
@@ -54,7 +54,7 @@ function sample(id:VisualMaterialId,u:number,v:number){
       const joint=1-smooth(clamp(Math.min(blockU,1-blockU,blockV*.5,(1-blockV)*.5)/.024));
       const strata=Math.sin(TAU*(v*2+.14*broad));
       const slabTone=(hash(row,2,s)-.5)*.048;
-      height=middle*.13+fine*.045-joint*.17;
+      height=middle*.13+fine*.045-joint*.17;relief=-joint*.17+middle*.03;
       shade=broad*.025+strata*.017+slabTone-joint*.075;
       rough=middle*.04+joint*.033;
       break;
@@ -62,7 +62,7 @@ function sample(id:VisualMaterialId,u:number,v:number){
     case 'brick': {
       const row=Math.floor(v*6),x=fract(u*3+(row%2)*.5),y=fract(v*6),joint=Math.min(x*3,(1-x)*3,y,(1-y));
       const edge=smooth(clamp(joint/.08)),unit=hash(Math.floor(u*3+(row%2)*.5)%3,row%6,s);
-      height=(edge-1)*.8+middle*.14+fine*.09;shade=(1-edge)*.12+(unit-.5)*.045+middle*.012;rough=(1-edge)*.025+fine*.03;break;
+      height=(edge-1)*.8+middle*.14+fine*.09;relief=(edge-1)*.8+middle*.03;shade=(1-edge)*.12+(unit-.5)*.045+middle*.012;rough=(1-edge)*.025+fine*.03;break;
     }
     case 'brush': {
       const line=Math.sin(TAU*v*17+middle*.17)+.3*Math.sin(TAU*v*27);
@@ -96,7 +96,7 @@ function sample(id:VisualMaterialId,u:number,v:number){
     case 'weave': {const a=Math.sin(TAU*u*16),b=Math.sin(TAU*v*16),thread=(a*b)*.5+(a+b)*.25;height=thread*.24+fine*.025;shade=thread*.022;rough=thread*.035;break;}
     case 'composite': {const weave=Math.sin(TAU*(u+v)*16)*Math.sin(TAU*(u-v)*16);height=weave*.11+fine*.035;shade=weave*.014+middle*.008;rough=weave*.04;break;}
   }
-  return {height,shade,rough};
+  return {height,shade,rough,relief};
 }
 
 /** Original textures for the three Studio-style pattern choices.
@@ -167,7 +167,9 @@ export function generateSurfacePixels(
   const count=size*size;
   const base=new Uint8Array(count*4);
   const roughness=channels.roughness?new Uint8Array(count*2):null;
-  const heights=channels.normal?new Float32Array(count):null;
+  // VWE 8.2: a weathered map with no normal map bakes its relief into the colour instead.
+  const emboss=weathered&&!channels.normal;
+  const heights=channels.normal?new Float32Array(count):null,reliefs=emboss?new Float32Array(count):null;
   const normal=heights?new Uint8Array(count*4):null;
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const sampleIndex=y*size+x;
@@ -176,11 +178,11 @@ export function generateSurfacePixels(
     const u=x/size,v=y/size,tu=weathered?fract(u*2):u,tv=weathered?fract(v*2):v,surface=sample(id,tu,tv);
     if(pattern){
       const joint=surfaceJoint(tu,tv,pattern);
-      surface.height+=joint.height;surface.shade+=joint.shade;surface.rough+=joint.rough;
+      surface.height+=joint.height;surface.shade+=joint.shade;surface.rough+=joint.rough;surface.relief+=joint.height;
     }
     if(weathered){
       const wear=weather(id,u,v,tu,tv,pattern);
-      surface.height+=wear.height;surface.shade+=wear.shade;surface.rough+=wear.rough;
+      surface.height+=wear.height;surface.shade+=wear.shade;surface.rough+=wear.rough;surface.relief+=wear.height*.5;
     }
     const rgba=sampleIndex*4;
     const color=Math.round(clamp(.955+surface.shade)*255);
@@ -188,7 +190,9 @@ export function generateSurfacePixels(
     base[rgba+3]=255;
     if(roughness)roughness[sampleIndex*2+1]=Math.round(clamp(.95+surface.rough)*255);
     if(heights)heights[sampleIndex]=surface.height;
+    if(reliefs)reliefs[sampleIndex]=surface.relief;
   }
+  if(reliefs)bakeRelief(base,reliefs,size);
   if(heights&&normal){
     // Power-of-two textures can wrap the finite difference with a bit mask.
     const mask=size-1;
@@ -206,4 +210,30 @@ export function generateSurfacePixels(
     }
   }
   return {size,base,roughness,normal};
+}
+
+/** VWE 8.2: how strongly baked relief shows in the colour of maps with no normal map. */
+export const BAKED_RELIEF={light:1.1,cavity:.9} as const;
+/** Box blur that wraps like the tile. */
+function wrapBlur(src:Float32Array,size:number,r:number){
+  const mask=size-1,rows=new Float32Array(size*size),out=new Float32Array(size*size),n=2*r+1;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){let sum=0;for(let k=-r;k<=r;k++)sum+=src[y*size+((x+k)&mask)];rows[y*size+x]=sum/n;}
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){let sum=0;for(let k=-r;k<=r;k++)sum+=rows[((y+k)&mask)*size+x];out[y*size+x]=sum/n;}
+  return out;
+}
+/**
+ * VWE 8.2: shade the colour from the height field as if lit from above (+v, which is up on
+ * walls), and darken hollows against their surroundings, so joints, bricks and chips read as
+ * depth without a normal map. It reads only the structure (joints, brick and block edges,
+ * chips), not the fine grain, which would turn into blotches. Wraps like the
+ * tile; the shader is unchanged.
+ */
+function bakeRelief(base:Uint8Array,heights:Float32Array,size:number){
+  const mask=size-1,soft=wrapBlur(heights,size,Math.max(1,size>>7)),wide=wrapBlur(heights,size,Math.max(2,size>>5)),scale=size/128;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const i=y*size+x,up=(soft[((y+1)&mask)*size+x]-soft[((y-1)&mask)*size+x])*scale,side=(soft[y*size+((x+1)&mask)]-soft[y*size+((x-1)&mask)])*scale;
+    const lit=-(up*.85+side*.2)*BAKED_RELIEF.light,cavity=Math.min(0,soft[i]-wide[i])*BAKED_RELIEF.cavity;
+    const f=Math.max(.6,Math.min(1.2,1+lit+cavity));
+    for(let c=0;c<3;c++)base[i*4+c]=Math.round(Math.min(255,base[i*4+c]*f));
+  }
 }
