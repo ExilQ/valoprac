@@ -32,7 +32,9 @@ const PROUD=.025;
 /** Heads reach this far above any surface a player can stand on (ground or a solid's top). */
 export const HEAD_REACH=2.9;
 /** VWE 8.1: how far the deep facade parts stand out from the wall, where no head can reach them. */
-export const FACADE_DEPTH={surround:.14,sill:.2,head:.18,course:.07,cornice:.26} as const;
+export const FACADE_DEPTH={surround:.14,sill:.2,head:.18,course:.07,cornice:.26,cap:.38} as const;
+/** The cornice band courseArchitecture adds to buildings from 4.8 m: 30 cm out, 46 cm tall. */
+export const CORNICE_BAND={from:4.8,height:.46,depth:.3} as const;
 
 export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitecture,bounds:readonly number[]|undefined,ctx:KitContext){
  const M=ctx.materials,cell=plan.cell;
@@ -98,13 +100,17 @@ export function buildCourseKit(obstacles:readonly Obstacle[],plan:CourseArchitec
     ctx.detail(0);
     plate(s,plane,a,b,0,.42,0,PROUD,M.concrete);
     plate(s,plane,a,b,.42,.48,0,PROUD*.6,M.trim);
-    // VWE 8.1: a cornice under the roof edge in three steps, the top one overhanging.
-    const F=FACADE_DEPTH;
-    if(h-.55>=HEAD_REACH){
-     const e=(s==='xn'||s==='xp')?F.cornice:0,c0=a-(i===0?e:0),c1=b+(i===bays-1?e:0);
-     relief(s,plane,c0,c1,h-.55,h-.43,.06,M.trim);
-     relief(s,plane,c0,c1,h-.43,h-.2,.12,M.stone,.02);
-     relief(s,plane,c0,c1,h-.2,h-.02,F.cornice,M.stone,.03);
+    // VWE 8.1: a stepped cornice under the roof edge. Buildings from 4.8 m already carry the
+    // course's 30 cm cornice band (CORNICE_BAND); it gets a bed moulding under it and a cap
+    // that overhangs it. Lower buildings get the three steps alone.
+    const F=FACADE_DEPTH,e=(s==='xn'||s==='xp')?1:0,c0=(d:number)=>a-(i===0?e*d:0),c1=(d:number)=>b+(i===bays-1?e*d:0);
+    if(h>=CORNICE_BAND.from){
+     relief(s,plane,c0(.14),c1(.14),h-CORNICE_BAND.height-.16,h-CORNICE_BAND.height,.14,M.stone,.02);
+     relief(s,plane,c0(F.cap),c1(F.cap),h-.07,h-.01,F.cap,M.stone,.02);
+    }else if(h-.55>=HEAD_REACH){
+     relief(s,plane,c0(.06),c1(.06),h-.55,h-.43,.06,M.trim);
+     relief(s,plane,c0(.12),c1(.12),h-.43,h-.2,.12,M.stone,.02);
+     relief(s,plane,c0(F.cornice),c1(F.cornice),h-.2,h-.02,F.cornice,M.stone,.03);
     }
     if(bw<cell*.8)continue;
     // Upper storey: a framed window, or a blind panel with a vent on short buildings.

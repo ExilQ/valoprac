@@ -80,7 +80,7 @@ export function architecturalBox(width:number,height:number,depth:number,bevel=.
 /**
  * VWE 8.1: a slab that stands out of a wall: local z runs from 0 (the wall, left open
  * since it is never seen) to `depth` (the front). Only the front edges are chamfered,
- * so a sill or a cornice catches light on its edge for 22 triangles instead of 44.
+ * so a sill or a cornice catches light on its edge for 34 triangles instead of 44.
  */
 export function wallRelief(width:number,height:number,depth:number,bevel=.02):BufferGeometry {
  const w=width/2,h=height/2,r=Math.max(0,Math.min(bevel,width*.49,height*.49,depth*.49)),d=depth,f=d-r;
@@ -100,12 +100,16 @@ export function wallRelief(width:number,height:number,depth:number,bevel=.02):Bu
  for(const sx of [-1,1])for(const sy of [-1,1]){
   const tri=[[sx*(w-r),sy*(h-r),d],[sx*w,sy*(h-r),f],[sx*(w-r),sy*h,f]];
   quad(sx*sy>0?tri:[tri[0],tri[2],tri[1]]);
+  // The corner left between the two sides and the chamfer, facing front.
+  const gap=[[sx*(w-r),sy*h,f],[sx*w,sy*(h-r),f],[sx*w,sy*h,f]];
+  quad(sx*sy>0?gap:[gap[0],gap[2],gap[1]]);
  }
- // Sides, from the wall to the start of the chamfer.
- quad([[-w,h,0],[-w,h,f],[w,h,f],[w,h,0]].map(p=>p));
- quad([[w,-h,0],[w,-h,f],[-w,-h,f],[-w,-h,0]]);
- quad([[w,h,0],[w,h,f],[w,-h,f],[w,-h,0]]);
- quad([[-w,-h,0],[-w,-h,f],[-w,h,f],[-w,h,0]]);
+ // Sides, from the wall to the start of the chamfer. Their front edge carries the chamfer's
+ // corners too, so every edge is shared and the slab is closed but for its back.
+ quad([[-w,h,0],[-w,h,f],[-w+r,h,f],[w-r,h,f],[w,h,f],[w,h,0]]);
+ quad([[w,-h,0],[w,-h,f],[w-r,-h,f],[-w+r,-h,f],[-w,-h,f],[-w,-h,0]]);
+ quad([[w,h,0],[w,h,f],[w,h-r,f],[w,-h+r,f],[w,-h,f],[w,-h,0]]);
+ quad([[-w,-h,0],[-w,-h,f],[-w,-h+r,f],[-w,h-r,f],[-w,h,f],[-w,h,0]]);
  const geometry=new BufferGeometry();
  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
  geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));

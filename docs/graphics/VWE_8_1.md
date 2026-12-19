@@ -14,12 +14,14 @@ After (`CourseKit.ts`):
 - Windows: the glass stays at the wall while a stone surround stands 14 cm out,
   a sill 20 cm with a drip under it, and a head 18 cm with a cap, so the glass
   reads as set into a deep reveal. The frame and the glazing bars stand 4-5 cm.
-- A three-step cornice under each roof edge: 6, 12 and 26 cm out, the top step
-  overhanging. The faces along x run past the corner so the cornice turns it.
+- Roof edges: buildings from 4.8 m already carry the course's 30 cm cornice band
+  (`courseArchitecture.ts`); it gets a 14 cm bed moulding under it and a cap 38 cm
+  out that overhangs it. Lower buildings get a three-step cornice of their own:
+  6, 12 and 26 cm out. Faces along x run past the corner so the cornice turns it.
 - The string course at 3 m stands 7 cm out with a drip; pier bands 7 cm and
   corner quoins alternate 6 and 4 cm.
 - Sills, heads and cornices use `wallRelief` (`ArchitecturalBox.ts`): a slab
-  with chamfered front edges and no back face, 22 triangles.
+  with chamfered front edges, closed but for its back face, 34 triangles.
 
 ## What you see is what stops you
 

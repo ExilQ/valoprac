@@ -3,6 +3,7 @@ import * as T from 'three';
 import {TACTICAL_COURSES} from '../config/mapCourses';
 import {levelFor} from '../engine/tactical/levels';
 import {buildCourseKit,FACADE_DEPTH,HEAD_REACH,type KitMaterials} from '../engine/rendering/CourseKit';
+import {wallRelief} from '../engine/rendering/ArchitecturalBox';
 import type {Obstacle} from '../engine/collision/environment';
 
 /** Kit pieces of one course as world boxes. */
@@ -47,4 +48,19 @@ describe('VWE 8.1 deep facades',()=>{
     }
     expect(problems.slice(0,8)).toEqual([]);
   },60_000);
+  it('closes every wall relief slab except its back, with faces turned outward',()=>{
+    const g=wallRelief(1,.5,.2,.03),p=g.getAttribute('position'),n=g.getAttribute('normal'),idx=g.getIndex()!;
+    const key=(i:number)=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(4)).join(),edges=new Map<string,number>();let outward=0;
+    for(let i=0;i<idx.count;i+=3){
+      const v=[0,1,2].map(k=>idx.getX(i+k)),[a,b,c]=v.map(j=>new T.Vector3().fromBufferAttribute(p,j));
+      const face=b.clone().sub(a).cross(c.clone().sub(a)).normalize(),normal=new T.Vector3().fromBufferAttribute(n,v[0]);
+      const mid=a.clone().add(b).add(c).divideScalar(3).sub(new T.Vector3(0,0,.05));
+      if(face.dot(normal)>.99&&mid.dot(normal)>0)outward++;
+      for(let k=0;k<3;k++){const e=[key(v[k]),key(v[(k+1)%3])].sort().join('|');edges.set(e,(edges.get(e)??0)+1);}
+    }
+    expect(outward).toBe(idx.count/3);
+    // Open edges lie only on the back (z = 0), where the slab meets the wall.
+    const open=[...edges].filter(([,count])=>count===1).map(([e])=>e.split('|').map(v=>+v.split(',')[2]));
+    expect(open.every(([z0,z1])=>z0===0&&z1===0)).toBe(true);
+  });
 });
