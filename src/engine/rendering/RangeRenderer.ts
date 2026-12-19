@@ -1,6 +1,6 @@
 import {kitShapesObstacle} from './CourseKit';
 import {GpuTimer,type FrameProfiler,type FrameStats} from '../profiling/FrameProfiler';
-import {GPU_RESOLUTION_FLOORS,RefreshEstimate,gpuBudgetMs} from './GpuResolution';
+import {GPU_RESOLUTION_FLOORS,LOW_INTERVAL_FLOOR,RefreshEstimate,gpuBudgetMs} from './GpuResolution';
 import {ViewmodelMotion} from './viewmodelMotion';
 import {deathFall,DEATH_VISUAL_SECONDS} from './deathPose';
 import {cameraAspect,fovAspect} from '../../config/aspect';
@@ -1085,7 +1085,7 @@ export class RangeRenderer {
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
     this.scene.background=minimum?this.flatSky:this.paintedSky();
-    if(minimum){this.gpuResolution=false;this.gpuResolutionKey='minimum';
+    if(minimum){this.gpuResolution=this.intervalResolution=false;this.gpuResolutionKey='minimum';
       this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});}
     else this.configureGpuResolution(settings);
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
@@ -1207,7 +1207,7 @@ export class RangeRenderer {
   }
   /** Recompute the capped drawing-buffer ratio for the current size and scale. */
   private syncPixelRatio(){
-    const dynamic=this.settings.graphicsPreset==='minimum'||this.gpuResolution?this.dynamicResolution.factor:1;
+    const dynamic=this.resolutionFactor;
     const ratio=renderPixelRatio(window.devicePixelRatio,this.settings.renderScale*dynamic,this.host.clientWidth,this.host.clientHeight);
     if(Math.abs(this.renderer.getPixelRatio()-ratio)>1e-6)this.renderer.setPixelRatio(ratio);
   }
@@ -1405,7 +1405,8 @@ export class RangeRenderer {
       p.velocity.y-=5*dt;
       p.mesh.position.addScaledVector(p.velocity,dt);}
     this.updateSurfaceDecals();
-    if(this.settings.graphicsPreset==='minimum'&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
+    const intervals=this.settings.graphicsPreset==='minimum'||this.intervalResolution;
+    if(intervals&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
     if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
       this.simpleRecheck+=Math.max(0,elapsed);
       if(this.simpleRecheck>=1){this.simpleRecheck=0;
@@ -1435,6 +1436,9 @@ export class RangeRenderer {
   profiler:FrameProfiler|null=null;
   /** VWE 1 phase 2: Low to Ultra scale their resolution by measured GPU time (see GpuResolution.ts). */
   private gpuResolution=false;private gpuResolutionKey='';
+  /** VWE 7.6: Low without timer queries scales by frame interval instead (see LOW_INTERVAL_FLOOR). */
+  private intervalResolution=false;private timerQuerySupport:boolean|undefined;
+  private timerQueries(){return this.timerQuerySupport??=!!this.gl?.getExtension('EXT_disjoint_timer_query_webgl2');}
   private gpuTimer:GpuTimer|null=null;private gpuFrameRunning=false;
   private readonly refresh=new RefreshEstimate();
   /** The renderer's GPU timer, created on first use; null when nothing needs GPU time. */
@@ -1452,14 +1456,18 @@ export class RangeRenderer {
     if(this.dynamicResolution.sample(ms))this.resize();
   };
   private configureGpuResolution(settings:Settings){
-    const floor=settings.dynamicResolution?GPU_RESOLUTION_FLOORS[settings.graphicsPreset]:undefined,key=floor===undefined?'':`${settings.graphicsPreset}`;
-    this.gpuResolution=floor!==undefined;if(key===this.gpuResolutionKey)return;this.gpuResolutionKey=key;
+    const floor=settings.dynamicResolution?GPU_RESOLUTION_FLOORS[settings.graphicsPreset]:undefined;
+    const interval=floor!==undefined&&settings.graphicsPreset==='low'&&!this.timerQueries();
+    const key=floor===undefined?'':interval?`low:interval:${settings.frameLimit}`:`${settings.graphicsPreset}`;
+    this.gpuResolution=floor!==undefined&&!interval;this.intervalResolution=interval;
+    if(key===this.gpuResolutionKey)return;this.gpuResolutionKey=key;
     this.dynamicResolution.reset();this.refresh.reset();
-    if(floor!==undefined)this.dynamicResolution.configure({floor,budgetMs:gpuBudgetMs(this.refresh.ms,settings.frameLimit)});
+    if(interval)this.dynamicResolution.configure({floor:LOW_INTERVAL_FLOOR,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});
+    else if(floor!==undefined)this.dynamicResolution.configure({floor,budgetMs:gpuBudgetMs(this.refresh.ms,settings.frameLimit)});
     this.resize();
   }
   /** Current dynamic resolution factor (1 when no preset scales). */
-  get resolutionFactor(){return this.settings.graphicsPreset==='minimum'||this.gpuResolution?this.dynamicResolution.factor:1;}
+  get resolutionFactor(){return this.settings.graphicsPreset==='minimum'||this.gpuResolution||this.intervalResolution?this.dynamicResolution.factor:1;}
   /** Draw statistics of the last frame for the engine overlay. */
   frameStats(skipped=0):FrameStats{const size=this.renderer.getDrawingBufferSize(this.statSize);
     return {calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,width:size.x,height:size.y,pixelRatio:this.renderer.getPixelRatio(),

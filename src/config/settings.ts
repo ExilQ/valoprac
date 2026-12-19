@@ -136,7 +136,8 @@ export const GRAPHICS_PRESETS:Record<GraphicsPreset,Partial<Settings>>={
   // no reflections, shadows, contact shadows, anti-aliasing or distant detail,
   // 67 % render scale and instanced characters for older integrated GPUs.
   minimum:{graphicsPreset:'minimum',shadowQuality:'off',textureQuality:'low',postProcessing:false,ambientOcclusion:false,antialias:false,effectsQuality:'low',renderScale:0.67},
-  low:{graphicsPreset:'low',shadowQuality:'off',textureQuality:'low',postProcessing:false,ambientOcclusion:false,antialias:false,effectsQuality:'low',renderScale:0.8},
+  // VWE 7.6: Low draws at full scale; dynamic resolution lowers it only when frames fall behind.
+  low:{graphicsPreset:'low',shadowQuality:'off',textureQuality:'low',postProcessing:false,ambientOcclusion:false,antialias:false,effectsQuality:'low',renderScale:1},
   medium:{graphicsPreset:'medium',shadowQuality:'medium',textureQuality:'medium',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'medium',renderScale:1},
   high:{graphicsPreset:'high',shadowQuality:'high',textureQuality:'high',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'high',renderScale:1},
   // 12.23: Ultra stays on the single forward pass with native MSAA. Bloom and
@@ -156,8 +157,14 @@ export const GRAPHICS_PRESETS_1222:Record<Quality,Partial<Settings>>={
   ...GRAPHICS_PRESETS,
   ultra:{...GRAPHICS_PRESETS.ultra,postProcessing:true,ambientOcclusion:true}
 };
-const PREVIOUS_GRAPHICS_PRESETS=[LEGACY_GRAPHICS_PRESETS,GRAPHICS_PRESETS_1222] as const;
-const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v3';
+/** The bundles before VWE 7.6, when Low drew at a fixed 80% scale. */
+export const GRAPHICS_PRESETS_VWE75:Record<Quality,Partial<Settings>>={
+  ...GRAPHICS_PRESETS_1222,
+  low:{...GRAPHICS_PRESETS.low,renderScale:0.8}
+};
+const PREVIOUS_GRAPHICS_PRESETS=[LEGACY_GRAPHICS_PRESETS,GRAPHICS_PRESETS_1222,GRAPHICS_PRESETS_VWE75] as const;
+// v4 (VWE 7.6): untouched Low profiles move from 80% to 100% render scale once.
+const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v4';
 const KILL_RULE_MIGRATION_KEY='valoprac-kill-rule-v16';
 /**
  * 13.13, load-only like upgradeGraphicsPreset: free practice used to default to

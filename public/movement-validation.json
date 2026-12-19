@@ -2,11 +2,11 @@
   "schema": 1,
   "release": "13.0.17",
   "patchLabel": "13.17",
-  "generatedAt": "2026-12-18T11:48:06.238Z",
+  "generatedAt": "2026-12-19T00:32:50.393Z",
   "calibration": "dual-movement-1.4.0-provisional",
   "historicalBrowserCaptureRelease": "9.0.0",
   "tests": {
-    "application": 2590,
+    "application": 2594,
     "hosting": 46,
     "passed": true,
     "renderSchedules": [
