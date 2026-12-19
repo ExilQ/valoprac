@@ -10,15 +10,15 @@ import type {GraphicsPreset} from '../types';
  * down, whatever the monitor's refresh rate. Browsers without timer queries
  * keep full resolution on these presets, except Low (LOW_INTERVAL_FLOOR).
  */
-// VWE 7.6: Low now starts at 100% scale instead of 80%, so its floor is .48 to keep the same lowest scale (.8 x .6).
-export const GPU_RESOLUTION_FLOORS:Partial<Record<GraphicsPreset,number>>={low:.48,medium:.7,high:.8,ultra:.85};
+// VWE 7.6: Low now starts at 90% scale instead of 80%, so its floor keeps the same lowest scale (.8 x .6 = .48).
+export const GPU_RESOLUTION_FLOORS:Partial<Record<GraphicsPreset,number>>={low:.48/.9,medium:.7,high:.8,ultra:.85};
 /**
  * VWE 7.6: Low on a browser without timer queries (it used to stay at a fixed
  * 80%) uses Minimum's frame-interval controller against a 60 fps budget, so
  * only a device that falls below about 50 fps scales down, and never below the
- * old 80%.
+ * old 80% (a factor of .8/.9 on Low's 90%).
  */
-export const LOW_INTERVAL_FLOOR=.8;
+export const LOW_INTERVAL_FLOOR=.8/.9;
 /** Share of the frame interval the GPU may use before the resolution drops. */
 export const GPU_BUDGET_SHARE=.85;
 

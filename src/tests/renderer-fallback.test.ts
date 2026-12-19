@@ -26,7 +26,7 @@ describe('Measured software-renderer fallback',()=>{
  it('caps software pixel cost without changing manual preferences or ordinary integrated recommendations',()=>{
   const s={...structuredClone(DEFAULT_SETTINGS),frameLimit:144 as const};expect(automaticGraphicsPatch(s,true,'software')).toMatchObject({graphicsPreset:'minimum',renderScale:.5,frameLimit:60});
   expect(s.renderScale).toBe(1);expect(s.frameLimit).toBe(144);expect(automaticGraphicsPatch({...s,autoGraphics:false},true,'software')).toEqual({});
-  expect(automaticGraphicsPatch(s,true,'integrated')).toMatchObject({renderScale:1});expect(automaticGraphicsPatch(s,true,'integrated').frameLimit).toBeUndefined();
+  expect(automaticGraphicsPatch(s,true,'integrated')).toMatchObject({renderScale:.9});expect(automaticGraphicsPatch(s,true,'integrated').frameLimit).toBeUndefined();
  });
  it('preserves authoritative movement and shot outcomes under automatic graphics fallback',()=>{
   const original=sanitizeSettings(structuredClone(DEFAULT_SETTINGS)),fallback=sanitizeSettings({...original,...automaticGraphicsPatch(original,true,'software')});
