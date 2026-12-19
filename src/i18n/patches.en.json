@@ -5,6 +5,7 @@
     "changes": [
       "The results card can show one line on why shots missed: the crosshair sitting below or above the head, shots drifting left or right, firing while moving, accuracy falling off deeper into a burst, larger aim error on far targets, or a drop late in the session.",
       "A reason is shown only when the difference is clear in your own shots of that session, not from chance. With fewer than 30 shots none is named.",
+      "Each shot now also records where the nearest head was, so a shot that missed the whole target still shows which way the aim was off. Sessions saved before this update are read from the shots that hit.",
       "When the same reason comes back in 3 of your last 6 sessions, the coach counts it as a habit and uses it when choosing your top weakness.",
       "The coach now picks your real top weakness more often (94% instead of 82% after 16 sessions, on simulated players)."
     ]

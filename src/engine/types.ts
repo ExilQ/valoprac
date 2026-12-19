@@ -163,6 +163,8 @@ export interface ShotEvent {
   adsTransition?:number; targetElevation?:number; stoppedFor?:number; accurate: boolean; releaseTime: number | null; thresholdDelta: number | null;
   brakingKind: 'neutral' | 'opposite' | null; initialSpeed: number | null; brakingDuration: number | null; decelerationDuration: number | null;
   movementDirection: {x:number;z:number}; angularError: number | null;
+  /** 13.20: eye and the head `angularError` was measured to (the hit target, or the nearest head on a miss). */
+  aimReference?: {head:Vec3;eye:Vec3};
 }
 export interface KillEvent {timestamp:number;targetId:number;generation:number;elapsed:number;firstShot:boolean}
 export interface DirectionResponse {targetId:number;changeTime:number;latency:number}

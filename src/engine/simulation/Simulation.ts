@@ -475,14 +475,18 @@ class SimulationCore {
     const t=this.hit.target,b=this.braking,shown=t&&frame?poseForTarget(t,frame):undefined,targetPosition=t?(shown?.position??t.position):null;
     const episode=b.active&&!b.shotRecorded&&b.releaseTime!==null;
     let angularError:number|null=null;
+    // 13.20: the head the angular error was measured to, and the eye, so a miss still says where the aim was.
+    let aimHead:ShotEvent['position']|null=null;
     if(t){headPositionInFrame(t,frame,this.targetPoint);
       this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();
-      angularError=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;}
+      angularError=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;
+      aimHead={x:this.targetPoint.x,y:this.targetPoint.y,z:this.targetPoint.z};}
     else if(this.mode==='spray'){this.targetDirection.set(0,1.64,-30).sub(this.origin).normalize();angularError=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;}
     if(angularError===null){
       for(const candidate of this.targets){if(!headPositionInFrame(candidate,frame,this.targetPoint))continue;
         this.targetDirection.copy(this.targetPoint).sub(this.origin).normalize();
         const error=Math.acos(MathUtils.clamp(this.targetDirection.dot(this.direction),-1,1))/DEG;
+        if(angularError===null||error<angularError)aimHead={x:this.targetPoint.x,y:this.targetPoint.y,z:this.targetPoint.z};
         angularError=angularError===null?error:Math.min(angularError,error);}
     }
     const s:ShotEvent={timestamp:this.time,lifeGeneration:this.lifeGeneration,targetPoseSource:frame?'rendered-frame':'simulation',renderedFrameTime:frame?.submittedAt,
@@ -502,6 +506,7 @@ class SimulationCore {
             brakingDuration:episode?b.duration:null,decelerationDuration:episode?b.fullDuration:null,
       movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError,...(pellets?{pellets:{count:pellets.count,hits:pellets.hits,targets:pellets.extra.length+(t?1:0),
         ...(alt?.kind==='pellets'||alt?.kind==='airburst'?{alt:alt.kind}:{})}}:{})};
+    if(aimHead)s.aimReference={head:aimHead,eye:{x:this.origin.x,y:this.origin.y,z:this.origin.z}};
     if(episode){b.shotRecorded=true;if(s.thresholdDelta===null||s.decelerationDuration===null)this.pendingBrakeShot=s;else this.stats.settleBrake(s);}
     if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));
       if(s.ads){o.scopedShots++;

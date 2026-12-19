@@ -1,7 +1,7 @@
 {
  "repository": "ExilQ/ai-",
  "package": "valoprac-ai",
- "commit": "e011a963e6d5ca85fd8ef7d7a9fffd393dd97d7a",
+ "commit": "d69aa92869503d8045d6a01832a2fe692143f1e1",
  "files": {
   "src/adapters/valoprac.ts": "497d1ed04085962e390b085332a03b53c655cf3adcd415a661a4eb0283228669",
   "src/analysis/index.ts": "28025c44a483ed4ef6a73ade6d8b2d14257d9f14002f8dbe8bcc0e1206a5c333",
@@ -37,7 +37,7 @@
   "src/coach/milestones.ts": "0bd0d77b3afd57bf7c06b9010c02cb63e0109a13759d2b3a2e0ea89b14fc1a54",
   "src/coach/outlook.ts": "5e8a332deb73ca5a8717b861b96ab095c102d4152f06fe393f66a4c00a8b88f8",
   "src/coach/retrieval.ts": "4a0e597f6ab71999d21eea14ca2a964fdbacac14f16c1649dd898425686eab7f",
-  "src/coach/shots.ts": "17d121a7168a1fad1507b50a33e7e92c162c1843746c9daf7956456403621bbd",
+  "src/coach/shots.ts": "a84103cdfae72f9dd1c9b0041ef339572a453b47247cf88b9e1be6ba762621e6",
   "src/coach/skills.ts": "ef60064850e0af4c7ab60d1616926ac9475758c956b80821da44901f65bad8c7",
   "src/coach/types.ts": "c83e1f65059f0b0849cd6c72daec76f3840d2f06b4157ee4545d20d121f118fd",
   "src/coach/weekly.ts": "ef8da5f4712d7ff6b1a6bd240d4791db43f0701561b9f9c9485487bf766c89c3",

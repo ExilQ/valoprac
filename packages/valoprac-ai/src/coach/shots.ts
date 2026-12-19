@@ -27,6 +27,12 @@ export interface ShotLike {
   direction?: ShotVec;
   targetPosition?: ShotVec | null;
   velocity?: ShotVec;
+  /**
+   * VALOPRAC 13.20+: the eye and the head the angular error was measured to.
+   * Present on misses too, so a crosshair that missed the whole target still
+   * shows which way it was off. Older logs only have targetPosition on hits.
+   */
+  aimReference?: { head: ShotVec; eye: ShotVec };
   accuracyState?: string;
   weapon?: string;
 }
@@ -147,7 +153,7 @@ export function analyzeShots(shots: readonly ShotLike[], mode = 'precision'): Sh
 
   // 4. Crosshair height and side: where the aim sat relative to the head.
   if (offsets.samples >= MIN_GROUP && offsets.vertical !== null && goal === 'head') {
-    const v = offsets.vertical, misses = list.filter((s) => !good(s) && s.targetId !== null).length;
+    const v = offsets.vertical, misses = list.filter((s) => !good(s) && aimOffset(s) !== null).length;
     if (Math.abs(v) >= 0.4 && signTest(list, 'vertical') && misses >= MIN_GROUP) {
       const low = v < 0;
       out.patterns.push({
@@ -161,7 +167,7 @@ export function analyzeShots(shots: readonly ShotLike[], mode = 'precision'): Sh
     }
   }
   if (offsets.samples >= MIN_GROUP && offsets.horizontal !== null) {
-    const h = offsets.horizontal, misses = list.filter((s) => !good(s) && s.targetId !== null).length;
+    const h = offsets.horizontal, misses = list.filter((s) => !good(s) && aimOffset(s) !== null).length;
     if (Math.abs(h) >= 0.4 && signTest(list, 'horizontal') && misses >= MIN_GROUP) {
       const right = h > 0;
       out.patterns.push({
@@ -179,8 +185,11 @@ export function analyzeShots(shots: readonly ShotLike[], mode = 'precision'): Sh
   // with distance; the pattern compares the angular aim error instead, which a
   // steady hand keeps the same at any range.
   const ranged = list
-    .filter((s) => s.position && s.targetPosition && typeof s.angularError === 'number' && Number.isFinite(s.angularError))
-    .map((s) => ({ s, d: Math.hypot(s.targetPosition!.x - s.position!.x, s.targetPosition!.z - s.position!.z), e: s.angularError! }));
+    .filter((s) => (s.aimReference || (s.position && s.targetPosition)) && typeof s.angularError === 'number' && Number.isFinite(s.angularError))
+    .map((s) => {
+      const a = s.aimReference ? s.aimReference.eye : s.position!, b = s.aimReference ? s.aimReference.head : s.targetPosition!;
+      return { s, d: Math.hypot(b.x - a.x, b.z - a.z), e: s.angularError! };
+    });
   if (ranged.length >= 2 * MIN_GROUP) {
     const cut = Math.max(20, median(ranged.map((r) => r.d)));
     const near = ranged.filter((r) => r.d < cut), far = ranged.filter((r) => r.d >= cut);
@@ -221,19 +230,31 @@ export function analyzeShots(shots: readonly ShotLike[], mode = 'precision'): Sh
  * height, and is left out when the two can't be told apart.
  */
 export function aimOffset(s: ShotLike): { vertical: number | null; horizontal: number } | null {
-  if (!s.position || !s.direction || !s.targetPosition || s.targetId === null) return null;
+  if (!s.direction) return null;
+  const dh = Math.hypot(s.direction.x, s.direction.z);
+  if (dh < 1e-6) return null;
+  const fx = s.direction.x / dh, fz = s.direction.z / dh;
+  const shotElev = Math.atan2(s.direction.y, dh) * DEG;
+  // Exact geometry when the log names the eye and the head.
+  if (s.aimReference) {
+    const { head, eye } = s.aimReference;
+    const dx = head.x - eye.x, dz = head.z - eye.z, dist = Math.hypot(dx, dz);
+    if (dist < 1) return null;
+    const tx = dx / dist, tz = dz / dist;
+    const horizontal = Math.atan2(fx * -tz + fz * tx, fx * tx + fz * tz) * DEG;
+    return { horizontal, vertical: shotElev - Math.atan2(head.y - eye.y, dist) * DEG };
+  }
+  if (!s.position || !s.targetPosition || s.targetId === null) return null;
   const dx = s.targetPosition.x - s.position.x, dz = s.targetPosition.z - s.position.z;
   const dist = Math.hypot(dx, dz);
-  const dh = Math.hypot(s.direction.x, s.direction.z);
-  if (dist < 1 || dh < 1e-6) return null;
-  const tx = dx / dist, tz = dz / dist, fx = s.direction.x / dh, fz = s.direction.z / dh;
+  if (dist < 1) return null;
+  const tx = dx / dist, tz = dz / dist;
   // three.js: looking along -z, +x is to the right, so right = (-tz, 0, tx).
   const horizontal = Math.atan2(fx * -tz + fz * tx, fx * tx + fz * tz) * DEG;
   let vertical: number | null = null;
   const err = s.angularError;
   if (typeof err === 'number' && Number.isFinite(err) && err >= 0 && err < 30) {
     const v = Math.sqrt(Math.max(0, err * err - horizontal * horizontal));
-    const shotElev = Math.atan2(s.direction.y, dh) * DEG;
     const headElev = Math.atan2(s.targetPosition.y + HEAD - (s.position.y + EYE), dist) * DEG;
     // The head estimate is only good to about ±0.3 m (crouch, bob).
     const slack = Math.atan2(0.3, dist) * DEG;
