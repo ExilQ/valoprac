@@ -1097,9 +1097,11 @@ export class RangeRenderer {
         // (SSAO re-rendered the beauty image as well and replaced it with its
         // own half-resolution copy.)
         if(settings.ambientOcclusion){const ao=this.ao=new GTAOPass(this.scene,this.camera,1,1);
-          ao.updateGtaoMaterial({radius:.6,distanceExponent:1.5,thickness:1,scale:1,samples:8});
+          // VWE 8.4: Ultra effects reach further (0.9 m) with more samples and blend in fully.
+          const deep=settings.effectsQuality==='ultra';
+          ao.updateGtaoMaterial({radius:deep?.9:.6,distanceExponent:1.5,thickness:1,scale:1,samples:deep?12:8});
           ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});
-          ao.blendIntensity=.85;
+          ao.blendIntensity=deep?1:.85;
           const fullSize=ao.setSize.bind(ao);
           ao.setSize=(width:number,height:number)=>fullSize(Math.max(1,Math.ceil(width/2)),Math.max(1,Math.ceil(height/2)));
           this.composer.addPass(ao);}

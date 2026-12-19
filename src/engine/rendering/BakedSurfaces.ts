@@ -7,7 +7,8 @@ import type {Quality} from '../types';
  * WebP sets of the same families and tile layouts. Visual only: collisions, replays and the simulation
  * never read them, and a missing or failed set keeps the procedural maps.
  */
-export interface BakedSurfaceSet {family:string;pattern:string|null;size:number;base:string;normal:string;rough:string;}
+/** `height`: the normal map's alpha holds the height field (VWE 8.4, parallax on Ultra). */
+export interface BakedSurfaceSet {family:string;pattern:string|null;size:number;base:string;normal:string;rough:string;height?:boolean;}
 export interface BakedSurfaceManifest {version:1;sets:BakedSurfaceSet[];bytes:number;}
 export const BAKED_SURFACE_ROOT='/models/surfaces/';
 /** Decoded RGBA bytes with mips the baked maps may hold on the GPU at once, per texture quality. */
