@@ -33,9 +33,13 @@ export function visibleText(root: ElementNode): string {
  */
 export function guardProgram(source: string, facts: GroundedFacts, draftProgram: string): GuardResult {
   const parsed = parse(source);
-  const errors = parsed.meta.errors.filter((e) => e.code !== 'limit');
   if (!parsed.root) return { ok: false, reason: parsed.meta.statementCount ? 'invalid' : 'empty', errors: parsed.meta.errors };
+  const errors = parsed.meta.errors.filter((e) => e.code !== 'limit');
   if (errors.length) return { ok: false, reason: 'invalid', errors };
+  // The reader cuts what goes over a limit (a 13th block, a long string). A cut
+  // layout can lose a caution or a note, so it is refused like an oversized one.
+  const cut = parsed.meta.errors.filter((e) => e.code === 'limit');
+  if (cut.length) return { ok: false, reason: 'too-large', errors: cut };
   let count = 0;
   for (const _ of walk(parsed.root)) if (++count > MAX_ELEMENTS) return { ok: false, reason: 'too-large', errors: [] };
   const numbers = ungroundedNumbers(visibleText(parsed.root), { ...facts, draft: `${facts.draft}\n${draftProgram}` });

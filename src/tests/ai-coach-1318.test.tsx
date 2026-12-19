@@ -61,7 +61,19 @@ describe('13.18 AI coach OpenUI card',()=>{
     expect(changeChip('0.40 m','0.35 m','better')).toEqual({text:'▼ −0.05 m',tone:'good'});
     expect(changeChip('0.31 s','0.36 s','worse')).toEqual({text:'▲ +0.05 s',tone:'warn'});
     expect(changeChip('25.0%','25.0%','same')).toEqual({text:'평소와 같음',tone:'neutral'});
+    // 13.19: a rank in the middle of recent sessions is 'same', but the value can still differ from the median.
+    expect(changeChip('30.0%','35.0%','same')).toEqual({text:'▲ +5.0%p',tone:'neutral'});
+    expect(changeChip('0.35 m','0.38 m','same')).toEqual({text:'▲ +0.03 m',tone:'neutral'});
     expect(changeChip('첫 기록','25.0%','same')).toEqual({text:'첫 기록',tone:'neutral'});
+  });
+
+  it('13.19: a usual-rank session that differs from the median shows its difference, not "평소와 같음"',()=>{
+    const spread=[8,16,24,32,40].map((h,i)=>session(`s-${i}`,1_000+i,h));
+    const view=coachSession(session('s-new',2_000,28),spread)!;
+    const head=view.metrics.find(m=>m.label.includes('헤드'))!;
+    expect(head.standing).toBe('usual');expect(head.usual).toBe('30.0%');expect(head.value).toBe('35.0%');
+    const html=renderToStaticMarkup(<CoachCard card={view.card!} onDrill={()=>{}}/>);
+    expect(html).toContain('▲ +5.0%p');
   });
 
   it('draws text as text and leaves out what the results screen cannot act on',()=>{
