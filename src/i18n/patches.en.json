@@ -1,4 +1,15 @@
 {
+  "13.18": {
+    "title": "The AI coach answers as a card",
+    "description": "The AI coach on the results screen now answers with a card you can read at a glance: a one-line verdict, the change against your usual, each skill's status and one next practice.",
+    "changes": [
+      "The top line is the session's verdict: better, as usual or weaker, also shown by the colour of the bar beside it.",
+      "Each metric sits on one aligned row with this session's value and its change against your usual (for example ▲ +26.2%p): green when it helps, orange when it doesn't.",
+      "The growth outlook is one row per skill: a bar toward the goal and a single status such as 'stalled' or 'about 3 sessions to goal'.",
+      "One practice is suggested, and 'Practice this mode' opens that training mode straight away with your current settings; 'How to' expands the instructions.",
+      "The coach still runs only in your browser and sends no records to a server."
+    ]
+  },
   "13.17": {
     "title": "Growth outlook reads your current level",
     "description": "The growth section on the AI coach card now judges where you are from your recent sessions, not from your whole history.",
