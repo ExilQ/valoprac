@@ -1,9 +1,11 @@
-// 13.13 AI coach (13.16 adds the growth outlook, 13.17 reads its level off the recent trend): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
+// 13.13 AI coach (13.16 adds the growth outlook, 13.17 reads its level off the recent trend,
+// 13.18 lays the card out as an OpenUI card): the general VALOPRAC AI (packages/valoprac-ai, vendored from ExilQ/ai-)
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
-import {ValopracAI,fromValopracSession,renderAchievement} from '@valoprac/ai';
-import type {SessionData} from '../../engine/types';
+import {DRILLS,ValopracAI,fromValopracSession,renderAchievement} from '@valoprac/ai';
+import {parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
+import type {Mode,SessionData} from '../../engine/types';
 
 export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
 /** A save this version could not read (newer or damaged) is kept here, never overwritten. */
@@ -27,7 +29,17 @@ export interface CoachView {
    * a skill has enough sessions to tell.
    */
   outlook:CoachOutlookLine[];
+  /**
+   * 13.18: the same answer as an OpenUI card (thesysdev/openui format, read back
+   * through the package's own OpenUI Lang reader so only catalog components
+   * survive). Null when the card could not be built; the panel then shows the
+   * plain layout from the fields above.
+   */
+  card:CoachCard|null;
 }
+/** A drill a card button can open: the title and instructions shown, and the training mode it runs in. */
+export interface CoachCardDrill {title:string;instructions:string;mode:Mode}
+export interface CoachCard {root:ElementNode;drills:Record<string,CoachCardDrill>}
 export type CoachOutlookState='plateau'|'declining'|'improving';
 export interface CoachOutlookLine {state:CoachOutlookState;text:string}
 
@@ -35,6 +47,26 @@ const OUTLOOK_SHOWN:readonly string[]=['plateau','declining','improving'];
 const OUTLOOK_MAX=2;
 
 let coach:ValopracAI|null=null;
+
+const MODES:readonly Mode[]=['precision','braking','spray','tracking','free'];
+
+/**
+ * Builds the OpenUI card and reads it back. Any reader error drops the card:
+ * the plain layout is the fallback, never a half-drawn card.
+ */
+export function buildCoachCard(input:Parameters<typeof resultsCardUI>[0]):CoachCard|null{
+  try{
+    const parsed=parse(serialize(resultsCardUI(input)));
+    if(!parsed.root||parsed.meta.errors.length)return null;
+    const drills:Record<string,CoachCardDrill>={};
+    for(const node of walk(parsed.root)){
+      if(node.typeName!=='Drill')continue;
+      const drill=DRILLS.find(d=>d.id===node.props.drillId);
+      if(drill&&MODES.includes(drill.mode))drills[drill.id]={title:drill.title,instructions:drill.instructions,mode:drill.mode};
+    }
+    return {root:parsed.root,drills};
+  }catch{return null;}
+}
 
 function storage():Storage|null{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}}
 
@@ -69,11 +101,13 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
   saveCoach(ai);
   const explanation=ai.explainSession(session.id);
   if(!explanation||!explanation.metrics.length)return null;
+  const outlook=ai.outlook();
   return {
     sessionId:session.id,headline:explanation.headline,
     metrics:explanation.metrics.map(m=>({label:m.label,value:m.value,usual:m.usual,standing:m.standing,meaning:m.meaning,...(m.caution?{caution:m.caution}:{})})),
     achievements:achievements.map(renderAchievement),tip:tip?.text??null,focus:diagnosis.findings[0]?.headline??null,
-    outlook:ai.outlook().filter(o=>OUTLOOK_SHOWN.includes(o.state)).slice(0,OUTLOOK_MAX).map(o=>({state:o.state as CoachOutlookState,text:o.headline})),
+    outlook:outlook.filter(o=>OUTLOOK_SHOWN.includes(o.state)).slice(0,OUTLOOK_MAX).map(o=>({state:o.state as CoachOutlookState,text:o.headline})),
+    card:buildCoachCard({explanation,achievements,outlook,focus:diagnosis.findings[0]??null,tip:tip?.text??null}),
   };
 }
 

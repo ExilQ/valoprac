@@ -23,6 +23,10 @@ import { HelpIndex, type SearchHit } from '../coach/retrieval.ts';
 import { SKILLS } from '../coach/skills.ts';
 import type { CoachSession, Diagnosis, SkillId } from '../coach/types.ts';
 import { ungroundedNumbers, type GroundedFacts } from '../llm/facts.ts';
+import { replyUI } from '../genui/emit.ts';
+import { guardProgram } from '../genui/guard.ts';
+import { serialize } from '../genui/lang.ts';
+import type { Designer } from '../genui/remote.ts';
 import type { Narrator } from '../llm/remote.ts';
 import { josa } from '../shared/korean.ts';
 import { clamp } from '../shared/math.ts';
@@ -54,6 +58,13 @@ export interface ValopracAIOptions {
   tips?: TipOptions;
   /** Player's time zone as minutes east of UTC, for day boundaries in summaries (default 540, KST). */
   utcOffsetMinutes?: number;
+  /**
+   * Attach `ui` (an OpenUI Lang layout) to every chat reply. Built from the
+   * same analysis as the text, offline. Default false.
+   */
+  genui?: boolean;
+  /** Optional model that may rework the layout; its output is checked by guardProgram. Implies `genui`. */
+  designer?: Designer;
 }
 
 export interface ValopracAISnapshot {
@@ -120,6 +131,8 @@ export interface ChatReply {
   repairedFrom?: string;
   /** Words the assistant read differently ("스프래이" → "스프레이"). */
   corrected?: { from: string; to: string }[];
+  /** The answer as an OpenUI Lang program (see `valoprac-ai/genui`), when `genui` or `designer` is set. */
+  ui?: { program: string; source: 'template' | 'llm' };
 }
 
 export interface BotRequest {
@@ -169,6 +182,8 @@ export class ValopracAI {
   private readonly seed: number;
   private readonly now: () => number;
   private readonly narrator: Narrator | undefined;
+  private readonly designer: Designer | undefined;
+  private readonly genui: boolean;
   private readonly utcOffset: number;
 
   /** `state` may lack `player` or `director` (a restore that had to drop them): those start fresh. */
@@ -177,6 +192,8 @@ export class ValopracAI {
     this.rng = new SeededRandom(this.seed);
     this.now = options.now ?? Date.now;
     this.narrator = options.narrator;
+    this.designer = options.designer;
+    this.genui = options.genui === true || options.designer !== undefined;
     this.utcOffset = options.utcOffsetMinutes ?? 540;
     this.player = new PlayerModel(state?.player);
     this.habits = PlayerHabits.restore(state?.habits);
@@ -528,6 +545,16 @@ export class ValopracAI {
     if (repairedFrom !== undefined) reply.text = `(한/영 전환을 잊으신 것 같아 ${josa(`“${text}”`, '으로/로')} 읽었어요.)\n${reply.text}`;
 
     facts.draft = reply.text.slice(0, 4000);
+    if (this.genui) {
+      const program = serialize(replyUI(reply, facts.bot ? { bot: facts.bot } : {}));
+      reply.ui = { program, source: 'template' };
+      if (this.designer && intent !== 'greeting' && intent !== 'unknown' && intent !== 'command') {
+        const designed = await this.designer.design(facts, program).catch(() => null);
+        // Checked here too, not only on the server: a layout that fails is never shown.
+        const checked = designed ? guardProgram(designed, facts, program) : null;
+        if (checked?.ok) reply.ui = { program: checked.program, source: 'llm' };
+      }
+    }
     if (this.narrator && intent !== 'greeting' && intent !== 'unknown' && intent !== 'command') {
       const narrated = await this.narrator.narrate(facts);
       // A rewrite that brings in a number the analysis never produced is not used.

@@ -1,6 +1,8 @@
 import {useEffect,useState} from 'react';
 import {Sparkles} from 'lucide-react';
-import type {SessionData} from '../engine/types';
+import type {Mode,SessionData} from '../engine/types';
+import {useApp} from '../app/store';
+import {CoachCard} from './CoachCard';
 import {useLocale} from '../i18n/locale';
 import {coachAfterSave} from '../training/coach/coachHook';
 import type {CoachOutlookState,CoachStanding,CoachView} from '../training/coach/aiCoach';
@@ -9,9 +11,14 @@ const STANDING:Record<CoachStanding,string>={best:'최근 최고',better:'평소
 
 const OUTLOOK_MARK:Record<CoachOutlookState,string>={plateau:'⏸',declining:'↘',improving:'↗'};
 
-/** 13.13 results-screen card from the AI coach. The coach writes Korean only, so the card shows in Korean. */
+/**
+ * 13.13 results-screen card from the AI coach. The coach writes Korean only, so the card shows in Korean.
+ * 13.18: the coach's OpenUI card is drawn when it was built; the plain layout below is the fallback.
+ */
 export function CoachPanel({session,history}:{session:SessionData;history:readonly SessionData[]}){
   const locale=useLocale();
+  const setMode=useApp(x=>x.setMode),start=useApp(x=>x.start);
+  const practice=(mode:Mode)=>{setMode(mode);start();};
   const [view,setView]=useState<CoachView|null>(null);
   useEffect(()=>{let live=true;setView(null);void coachAfterSave(session,history).then(v=>{if(live)setView(v);});return()=>{live=false;};
   // History only seeds the coach on first use; a refreshed list must not run it again.
@@ -19,6 +26,7 @@ export function CoachPanel({session,history}:{session:SessionData;history:readon
   if(locale!=='ko'||!view||view.sessionId!==session.id)return null;
   return <section className="data-card coach-panel" aria-label="AI 코치">
     <h3><span className="coach-panel-title"><Sparkles size={16} aria-hidden="true"/> AI 코치</span><span>내 최근 기록과 비교</span></h3>
+    {view.card?<CoachCard card={view.card} onDrill={practice}/>:<>
     <p className="coach-headline">{view.headline}</p>
     {view.achievements.map(text=><p className="coach-achievement" key={text}>★ {text}</p>)}
     <div className="data-rows">{view.metrics.map(m=><span key={m.label} title={m.meaning}>
@@ -30,5 +38,6 @@ export function CoachPanel({session,history}:{session:SessionData;history:readon
     </div>}
     {view.tip&&<p className="field-note">{view.tip}</p>}
     {view.metrics.some(m=>m.caution)&&<p className="field-note">기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.</p>}
+    </>}
   </section>;
 }
