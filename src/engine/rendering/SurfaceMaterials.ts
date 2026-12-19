@@ -10,6 +10,9 @@ export type {VisualMaterialId} from '../../config/materials';
 
 export {SURFACE_QUALITY} from '../../config/surfaceQuality';
 import {SURFACE_DETAIL_SIZE,SURFACE_QUALITY} from '../../config/surfaceQuality';
+import {installParallaxChunks,parallaxDefine} from './ParallaxSurfaces';
+
+installParallaxChunks();
 export interface SurfaceMaterialOptions extends ArenaPatternSpec {
   tint?:T.ColorRepresentation;
   vertexColors?:boolean;
@@ -142,6 +145,7 @@ export class SurfaceMaterialLibrary {
       t.flipY=false;t.colorSpace=space;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy;
       t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
     }
+    normal.userData.valopracHeight=set.height===true;
     record.maps={base,normal,roughness,bytes:record.bytes};
     for(const entry of this.materials.values())if(this.bakedCandidates(entry).includes(set))this.bind(entry);
     // A smaller set of the same family that this one replaced is freed once nothing shows it.
@@ -154,7 +158,11 @@ export class SurfaceMaterialLibrary {
     const maps=scalar?null:this.bakedMaps(entry)??this.textureSet(entry.id,entry.pattern),m=entry.value;
     m.userData.bakedSurface=maps?.base.name.startsWith('VALOPRAC baked')?maps.base.name:undefined;
     m.map=maps?.base??null;m.roughnessMap=maps?.roughness??null;m.normalMap=maps?.normal??null;m.normalScale.setScalar(entry.normalStrength);
-    m.userData.materialSignature=JSON.stringify([entry.id,entry.pattern,this.quality,m.roughness,m.metalness,entry.normalStrength,m.vertexColors,m.transparent,m.opacity,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.emissive.getHex(),m.emissiveIntensity,m.side,(m as T.MeshPhysicalMaterial).clearcoat??0,m.userData.edgeWear??null,m.userData.bakedSurface]);
+    // VWE 8.4: Ultra marches the baked height field (normal map alpha) on masonry, concrete and plaster.
+    const pom=this.quality==='ultra'&&maps?.normal?.userData.valopracHeight?parallaxDefine(entry.id,m.userData.surfaceMetersPerTile):null;
+    const defined=m as T.MeshStandardMaterial&{defines?:Record<string,unknown>};defined.defines??={};
+    if(pom)defined.defines.VALOPRAC_POM=pom;else delete defined.defines.VALOPRAC_POM;
+    m.userData.materialSignature=JSON.stringify([entry.id,entry.pattern,this.quality,m.roughness,m.metalness,entry.normalStrength,m.vertexColors,m.transparent,m.opacity,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.emissive.getHex(),m.emissiveIntensity,m.side,(m as T.MeshPhysicalMaterial).clearcoat??0,m.userData.edgeWear??null,m.userData.bakedSurface,pom]);
     m.needsUpdate=true;
   }
   private textureSet(id:VisualMaterialId,pattern?:SurfacePatternStyle){

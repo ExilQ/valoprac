@@ -32,7 +32,9 @@ export function presetRows(){
     {label:'텍스처 필터링',cells:PRESETS.map(q=>flat(q)?'—':`${SURFACE_QUALITY[value(q).textureQuality].anisotropy}× 이방성`)},
     {label:'탄흔·파편',cells:PRESETS.map(q=>`${EFFECT_BUDGET[value(q).effectsQuality]}개`)},
     {label:'반사·바닥 접지 그림자',cells:PRESETS.map(q=>flat(q)?'끄기':q==='low'?'접지만':'켜기')},
-    {label:'빛 번짐 · 주변광 차폐',cells:PRESETS.map(q=>flat(q)?'사용 안 함':'선택 사항')},
+    // VWE 8.4: Ultra turns ambient occlusion on and marches the masonry height maps.
+    {label:'빛 번짐 · 주변광 차폐',cells:PRESETS.map(q=>flat(q)?'사용 안 함':value(q).ambientOcclusion?'주변광 차폐 켜기 · 빛 번짐 선택':'선택 사항')},
+    {label:'입체 재질 (시차 매핑)',cells:PRESETS.map(q=>q==='ultra'?'벽돌 · 돌 · 콘크리트 · 미장':'끄기')},
     // 12.51: Unreal Engine 5 style tone curve and arena reflection capture.
     {label:'조명 · 색감',cells:PRESETS.map(q=>lookLabel(unrealLookFor(q)))},
     // 12.52: baked sky occlusion, weathering, first bounce and contact shadows.

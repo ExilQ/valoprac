@@ -7,7 +7,8 @@
    "size": 2048,
    "base": "painted-concrete-2048-base.webp",
    "normal": "painted-concrete-2048-normal.webp",
-   "rough": "painted-concrete-2048-rough.webp"
+   "rough": "painted-concrete-2048-rough.webp",
+   "height": true
   },
   {
    "family": "painted-concrete",
@@ -15,7 +16,8 @@
    "size": 1024,
    "base": "painted-concrete-1024-base.webp",
    "normal": "painted-concrete-1024-normal.webp",
-   "rough": "painted-concrete-1024-rough.webp"
+   "rough": "painted-concrete-1024-rough.webp",
+   "height": true
   },
   {
    "family": "raw-concrete",
@@ -23,7 +25,8 @@
    "size": 2048,
    "base": "raw-concrete-2048-base.webp",
    "normal": "raw-concrete-2048-normal.webp",
-   "rough": "raw-concrete-2048-rough.webp"
+   "rough": "raw-concrete-2048-rough.webp",
+   "height": true
   },
   {
    "family": "raw-concrete",
@@ -31,7 +34,8 @@
    "size": 1024,
    "base": "raw-concrete-1024-base.webp",
    "normal": "raw-concrete-1024-normal.webp",
-   "rough": "raw-concrete-1024-rough.webp"
+   "rough": "raw-concrete-1024-rough.webp",
+   "height": true
   },
   {
    "family": "plaster",
@@ -39,7 +43,8 @@
    "size": 2048,
    "base": "plaster-2048-base.webp",
    "normal": "plaster-2048-normal.webp",
-   "rough": "plaster-2048-rough.webp"
+   "rough": "plaster-2048-rough.webp",
+   "height": true
   },
   {
    "family": "plaster",
@@ -47,7 +52,8 @@
    "size": 1024,
    "base": "plaster-1024-base.webp",
    "normal": "plaster-1024-normal.webp",
-   "rough": "plaster-1024-rough.webp"
+   "rough": "plaster-1024-rough.webp",
+   "height": true
   },
   {
    "family": "stone",
@@ -55,7 +61,8 @@
    "size": 2048,
    "base": "stone-2048-base.webp",
    "normal": "stone-2048-normal.webp",
-   "rough": "stone-2048-rough.webp"
+   "rough": "stone-2048-rough.webp",
+   "height": true
   },
   {
    "family": "stone",
@@ -63,7 +70,8 @@
    "size": 1024,
    "base": "stone-1024-base.webp",
    "normal": "stone-1024-normal.webp",
-   "rough": "stone-1024-rough.webp"
+   "rough": "stone-1024-rough.webp",
+   "height": true
   },
   {
    "family": "brick",
@@ -71,7 +79,8 @@
    "size": 2048,
    "base": "brick-2048-base.webp",
    "normal": "brick-2048-normal.webp",
-   "rough": "brick-2048-rough.webp"
+   "rough": "brick-2048-rough.webp",
+   "height": true
   },
   {
    "family": "brick",
@@ -79,7 +88,8 @@
    "size": 1024,
    "base": "brick-1024-base.webp",
    "normal": "brick-1024-normal.webp",
-   "rough": "brick-1024-rough.webp"
+   "rough": "brick-1024-rough.webp",
+   "height": true
   },
   {
    "family": "painted-metal",
@@ -247,7 +257,8 @@
    "size": 1024,
    "base": "painted-concrete-squares-1024-base.webp",
    "normal": "painted-concrete-squares-1024-normal.webp",
-   "rough": "painted-concrete-squares-1024-rough.webp"
+   "rough": "painted-concrete-squares-1024-rough.webp",
+   "height": true
   },
   {
    "family": "painted-concrete",
@@ -255,7 +266,8 @@
    "size": 1024,
    "base": "painted-concrete-industrial-grid-1024-base.webp",
    "normal": "painted-concrete-industrial-grid-1024-normal.webp",
-   "rough": "painted-concrete-industrial-grid-1024-rough.webp"
+   "rough": "painted-concrete-industrial-grid-1024-rough.webp",
+   "height": true
   },
   {
    "family": "painted-concrete",
@@ -263,7 +275,8 @@
    "size": 1024,
    "base": "painted-concrete-industrial-1024-base.webp",
    "normal": "painted-concrete-industrial-1024-normal.webp",
-   "rough": "painted-concrete-industrial-1024-rough.webp"
+   "rough": "painted-concrete-industrial-1024-rough.webp",
+   "height": true
   },
   {
    "family": "raw-concrete",
@@ -271,7 +284,8 @@
    "size": 1024,
    "base": "raw-concrete-squares-1024-base.webp",
    "normal": "raw-concrete-squares-1024-normal.webp",
-   "rough": "raw-concrete-squares-1024-rough.webp"
+   "rough": "raw-concrete-squares-1024-rough.webp",
+   "height": true
   },
   {
    "family": "raw-concrete",
@@ -279,7 +293,8 @@
    "size": 1024,
    "base": "raw-concrete-industrial-grid-1024-base.webp",
    "normal": "raw-concrete-industrial-grid-1024-normal.webp",
-   "rough": "raw-concrete-industrial-grid-1024-rough.webp"
+   "rough": "raw-concrete-industrial-grid-1024-rough.webp",
+   "height": true
   },
   {
    "family": "raw-concrete",
@@ -287,7 +302,8 @@
    "size": 1024,
    "base": "raw-concrete-industrial-1024-base.webp",
    "normal": "raw-concrete-industrial-1024-normal.webp",
-   "rough": "raw-concrete-industrial-1024-rough.webp"
+   "rough": "raw-concrete-industrial-1024-rough.webp",
+   "height": true
   },
   {
    "family": "plaster",
@@ -295,7 +311,8 @@
    "size": 1024,
    "base": "plaster-squares-1024-base.webp",
    "normal": "plaster-squares-1024-normal.webp",
-   "rough": "plaster-squares-1024-rough.webp"
+   "rough": "plaster-squares-1024-rough.webp",
+   "height": true
   },
   {
    "family": "plaster",
@@ -303,7 +320,8 @@
    "size": 1024,
    "base": "plaster-industrial-grid-1024-base.webp",
    "normal": "plaster-industrial-grid-1024-normal.webp",
-   "rough": "plaster-industrial-grid-1024-rough.webp"
+   "rough": "plaster-industrial-grid-1024-rough.webp",
+   "height": true
   },
   {
    "family": "plaster",
@@ -311,7 +329,8 @@
    "size": 1024,
    "base": "plaster-industrial-1024-base.webp",
    "normal": "plaster-industrial-1024-normal.webp",
-   "rough": "plaster-industrial-1024-rough.webp"
+   "rough": "plaster-industrial-1024-rough.webp",
+   "height": true
   },
   {
    "family": "stone",
@@ -319,7 +338,8 @@
    "size": 1024,
    "base": "stone-squares-1024-base.webp",
    "normal": "stone-squares-1024-normal.webp",
-   "rough": "stone-squares-1024-rough.webp"
+   "rough": "stone-squares-1024-rough.webp",
+   "height": true
   },
   {
    "family": "stone",
@@ -327,7 +347,8 @@
    "size": 1024,
    "base": "stone-industrial-grid-1024-base.webp",
    "normal": "stone-industrial-grid-1024-normal.webp",
-   "rough": "stone-industrial-grid-1024-rough.webp"
+   "rough": "stone-industrial-grid-1024-rough.webp",
+   "height": true
   },
   {
    "family": "stone",
@@ -335,7 +356,8 @@
    "size": 1024,
    "base": "stone-industrial-1024-base.webp",
    "normal": "stone-industrial-1024-normal.webp",
-   "rough": "stone-industrial-1024-rough.webp"
+   "rough": "stone-industrial-1024-rough.webp",
+   "height": true
   },
   {
    "family": "brick",
@@ -343,7 +365,8 @@
    "size": 1024,
    "base": "brick-squares-1024-base.webp",
    "normal": "brick-squares-1024-normal.webp",
-   "rough": "brick-squares-1024-rough.webp"
+   "rough": "brick-squares-1024-rough.webp",
+   "height": true
   },
   {
    "family": "brick",
@@ -351,7 +374,8 @@
    "size": 1024,
    "base": "brick-industrial-grid-1024-base.webp",
    "normal": "brick-industrial-grid-1024-normal.webp",
-   "rough": "brick-industrial-grid-1024-rough.webp"
+   "rough": "brick-industrial-grid-1024-rough.webp",
+   "height": true
   },
   {
    "family": "brick",
@@ -359,7 +383,8 @@
    "size": 1024,
    "base": "brick-industrial-1024-base.webp",
    "normal": "brick-industrial-1024-normal.webp",
-   "rough": "brick-industrial-1024-rough.webp"
+   "rough": "brick-industrial-1024-rough.webp",
+   "height": true
   },
   {
    "family": "painted-metal",
@@ -386,5 +411,5 @@
    "rough": "painted-metal-industrial-1024-rough.webp"
   }
  ],
- "bytes": 59113070
+ "bytes": 83301870
 }

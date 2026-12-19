@@ -140,10 +140,11 @@ export const GRAPHICS_PRESETS:Record<GraphicsPreset,Partial<Settings>>={
   low:{graphicsPreset:'low',shadowQuality:'off',textureQuality:'low',postProcessing:false,ambientOcclusion:false,antialias:false,effectsQuality:'low',renderScale:0.9},
   medium:{graphicsPreset:'medium',shadowQuality:'medium',textureQuality:'medium',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'medium',renderScale:1},
   high:{graphicsPreset:'high',shadowQuality:'high',textureQuality:'high',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'high',renderScale:1},
-  // 12.23: Ultra stays on the single forward pass with native MSAA. Bloom and
-  // ambient occlusion need an HDR multisampled offscreen target plus extra
-  // full-screen passes; they remain optional toggles, off in every preset.
-  ultra:{graphicsPreset:'ultra',shadowQuality:'ultra',textureQuality:'ultra',postProcessing:false,ambientOcclusion:false,antialias:true,effectsQuality:'ultra',renderScale:1}
+  // VWE 8.4: Ultra is the depth tier for strong GPUs. It turns on ground-truth ambient
+  // occlusion (GTAO: an HDR multisampled target, a normal/depth pass and a half-resolution
+  // occlusion pass), which darkens joints, corners and the ground under cover. Bloom stays an
+  // optional toggle, off in every preset; Low to High keep the single forward pass.
+  ultra:{graphicsPreset:'ultra',shadowQuality:'ultra',textureQuality:'ultra',postProcessing:false,ambientOcclusion:true,antialias:true,effectsQuality:'ultra',renderScale:1}
 };
 /** Preset bundles shipped up to 12.21, used once to upgrade untouched profiles. */
 export const LEGACY_GRAPHICS_PRESETS:Record<Quality,Partial<Settings>>={
@@ -162,10 +163,18 @@ export const GRAPHICS_PRESETS_VWE75:Record<Quality,Partial<Settings>>={
   ...GRAPHICS_PRESETS_1222,
   low:{...GRAPHICS_PRESETS.low,renderScale:0.8}
 };
-const PREVIOUS_GRAPHICS_PRESETS=[LEGACY_GRAPHICS_PRESETS,GRAPHICS_PRESETS_1222,GRAPHICS_PRESETS_VWE75] as const;
+/** The bundles before VWE 8.4, when Ultra left ambient occlusion off. */
+export const GRAPHICS_PRESETS_VWE83:Record<Quality,Partial<Settings>>={
+  ...GRAPHICS_PRESETS_VWE75,
+  low:GRAPHICS_PRESETS.low,
+  ultra:{...GRAPHICS_PRESETS.ultra,ambientOcclusion:false}
+};
+const PREVIOUS_GRAPHICS_PRESETS=[LEGACY_GRAPHICS_PRESETS,GRAPHICS_PRESETS_1222,GRAPHICS_PRESETS_VWE75,GRAPHICS_PRESETS_VWE83] as const;
 const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v3';
 /** VWE 7.6: Low-only, so profiles that already ran v3 keep every other preset choice. */
 const LOW_SCALE_MIGRATION_KEY='valoprac-graphics-low-v76';
+/** VWE 8.4: Ultra-only, like the Low scale move. */
+const ULTRA_DEPTH_MIGRATION_KEY='valoprac-graphics-ultra-v84';
 const KILL_RULE_MIGRATION_KEY='valoprac-kill-rule-v16';
 /**
  * 13.13, load-only like upgradeGraphicsPreset: free practice used to default to
@@ -188,6 +197,7 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     const target=storage??localStorage,raw=target.getItem(SETTINGS_KEY),saved=raw!==null;let upgraded=settings;
     if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);target.setItem(GRAPHICS_MIGRATION_KEY,'1');}
     if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);target.setItem(LOW_SCALE_MIGRATION_KEY,'1');}
+    if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);target.setItem(ULTRA_DEPTH_MIGRATION_KEY,'1');}
     // An unsaved new profile reads DEFAULT_SETTINGS' 'head' on every load, so it moves on every load.
     // A profile saved by 13.13 or later (it has randomSeed) holds the player's own rule and is left alone.
     if(target.getItem(KILL_RULE_MIGRATION_KEY)!=='1'){
@@ -195,7 +205,7 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
       if(saved)target.setItem(KILL_RULE_MIGRATION_KEY,'1');}
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
-  }catch{return upgradeEliminationRule(upgradeLowScale(upgradeGraphicsPreset(settings)));}
+  }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
 }
 /** VWE 7.6, load-only: a Low profile still on the untouched 80% bundle moves to the current Low bundle. */
 export function upgradeLowScale(settings:Settings):Settings{
@@ -203,6 +213,12 @@ export function upgradeLowScale(settings:Settings):Settings{
   const old=GRAPHICS_PRESETS_VWE75.low;
   const untouched=Object.entries(old).every(([key,value])=>settings[key as keyof Settings]===value);
   return untouched?{...settings,...GRAPHICS_PRESETS.low}:settings;
+}
+/** VWE 8.4, load-only: an Ultra profile still on the untouched bundle without ambient occlusion moves to the current Ultra bundle. */
+export function upgradeUltraDepth(settings:Settings):Settings{
+  if(settings.graphicsPreset!=='ultra')return settings;
+  const untouched=Object.entries(GRAPHICS_PRESETS_VWE83.ultra).every(([key,value])=>settings[key as keyof Settings]===value);
+  return untouched?{...settings,...GRAPHICS_PRESETS.ultra}:settings;
 }
 /**
  * One-time, load-only upgrade (never inside sanitizeSettings, so replay

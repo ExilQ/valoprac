@@ -22,6 +22,11 @@ GRAINS={'painted-concrete':('paint',101),'raw-concrete':('mineral',211),'plaster
  'glass':('glass',1201),'plastic':('plastic',1301),'fabric':('weave',1409),'composite':('composite',1511)}
 PATTERNED=['painted-concrete','raw-concrete','plaster','stone','brick','painted-metal']
 PLAIN_SIZES=[2048,1024];PATTERN_SIZES=[1024]
+# VWE 8.4: these families also store their height field (0 = deepest joint, 1 = face) in the
+# normal map's alpha, losslessly, for Ultra's parallax occlusion mapping. The manifest marks
+# those sets with "height": true. Their RGB is the same normal (re-encoded with the alpha, mean change
+# under 2 of 255); every other file stays byte-identical to the 13.12 bake.
+HEIGHT_FAMILIES=['brick','stone','raw-concrete','plaster','painted-concrete']
 
 def smooth(v):v=np.clip(v,0,1);return v*v*(3-2*v)
 def grid(N):
@@ -181,12 +186,17 @@ def write(family,pattern,N,out,manifest):
     inv=1/np.sqrt(dx*dx+dy*dy+1)
     normal=np.stack([-dx*inv*.5+.5,-dy*inv*.5+.5,inv*.5+.5],-1)
     name=f"{family}{'-'+pattern if pattern else ''}-{N}"
-    files={}
+    files={};height=family in HEIGHT_FAMILIES
     for kind,img,q in [('base',base,88),('normal',normal,90),('rough',np.repeat(rough[...,None],3,-1),82)]:
         path=os.path.join(out,f'{name}-{kind}.webp')
-        Image.fromarray((img*255+.5).astype(np.uint8),'RGB').save(path,'WEBP',quality=q,method=6)
+        rgb=Image.fromarray((img*255+.5).astype(np.uint8),'RGB')
+        if kind=='normal' and height:
+            lo,hi=np.percentile(h,.5),np.percentile(h,99.5);a=np.clip((h-lo)/max(hi-lo,1e-6),0,1)
+            rgb.putalpha(Image.fromarray((a*255+.5).astype(np.uint8),'L'))
+            rgb.save(path,'WEBP',quality=q,method=6,alpha_quality=100,exact=True)
+        else:rgb.save(path,'WEBP',quality=q,method=6)
         files[kind]=os.path.basename(path)
-    manifest['sets'].append({'family':family,'pattern':pattern,'size':N,**files})
+    manifest['sets'].append({'family':family,'pattern':pattern,'size':N,**files,**({'height':True} if height else {})})
     print(name,sum(os.path.getsize(os.path.join(out,f)) for f in files.values())//1024,'KiB',flush=True)
 
 if __name__=='__main__':
