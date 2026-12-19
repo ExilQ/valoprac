@@ -19,9 +19,9 @@ couple of seconds, and the lowest scale is never worse than before. Minimum,
 Medium, High and Ultra are unchanged.
 
 Saved profiles still on the untouched 80% Low bundle (including automatic Low
-on integrated graphics) move to 90% once at start-up (migration key
-`valoprac-graphics-presets-v4`). A profile whose Low settings were changed by
-hand keeps them.
+on integrated graphics) move to 90% once at start-up (`upgradeLowScale`, key
+`valoprac-graphics-low-v76`). It only looks at Low, so choices on other presets
+are kept. A profile whose Low settings were changed by hand keeps them.
 
 ## How
 
@@ -30,7 +30,9 @@ hand keeps them.
 - `GPU_RESOLUTION_FLOORS.low` is .48/.9 (lowest scale .48, as before).
 - `LOW_INTERVAL_FLOOR` (.8/.9): on Low without `EXT_disjoint_timer_query_webgl2`,
   `RangeRenderer` uses Minimum's frame-interval controller (`DynamicResolution`)
-  with a 60 fps budget, never below 80% scale.
+  with a 60 fps budget, never below 80% scale. A change calls `resize()`, so a
+  composer (Low with antialias on) follows the new ratio too; Minimum now does
+  the same.
 - Dev bench: `graphicsBench.run({realElapsed:true})` passes real frame
   intervals and reports `resolution`, the dynamic factor at the end.
 

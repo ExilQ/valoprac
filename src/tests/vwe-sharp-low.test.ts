@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {DEFAULT_SETTINGS,GRAPHICS_PRESETS,GRAPHICS_PRESETS_VWE75,SETTINGS_KEY,loadSettingsForApplication,upgradeGraphicsPreset} from '../config/settings';
+import {DEFAULT_SETTINGS,GRAPHICS_PRESETS,GRAPHICS_PRESETS_1222,GRAPHICS_PRESETS_VWE75,SETTINGS_KEY,loadSettingsForApplication,upgradeGraphicsPreset,upgradeLowScale} from '../config/settings';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import {DynamicResolution} from '../engine/rendering/DynamicResolution';
 import {GPU_RESOLUTION_FLOORS,LOW_INTERVAL_FLOOR} from '../engine/rendering/GpuResolution';
@@ -24,13 +24,22 @@ describe('VWE 7.6 sharp Low',()=>{
  });
  it('moves untouched 80% Low profiles to 90% once and keeps customised ones',()=>{
   expect(upgradeGraphicsPreset(oldLow()).renderScale).toBe(.9);
+  expect(upgradeLowScale(oldLow()).renderScale).toBe(.9);
   const custom={...oldLow(),antialias:true};
   expect(upgradeGraphicsPreset(custom)).toBe(custom);
+  expect(upgradeLowScale(custom)).toBe(custom);
   const store=memory({[SETTINGS_KEY]:JSON.stringify(oldLow())});
   expect(loadSettingsForApplication(store).renderScale).toBe(.9);
   expect(JSON.parse(store.data.get(SETTINGS_KEY)!).renderScale).toBe(.9);
   store.setItem(SETTINGS_KEY,JSON.stringify(oldLow()));
   expect(loadSettingsForApplication(store).renderScale).toBe(.8);
+ });
+ it('leaves other presets alone on profiles that already ran the v3 migration',()=>{
+  const ultra={...structuredClone(DEFAULT_SETTINGS),...GRAPHICS_PRESETS_1222.ultra} as Settings;
+  const store=memory({[SETTINGS_KEY]:JSON.stringify(ultra),'valoprac-graphics-presets-v3':'1'});
+  expect(loadSettingsForApplication(store)).toMatchObject({postProcessing:true,ambientOcclusion:true});
+  const low=memory({[SETTINGS_KEY]:JSON.stringify(oldLow()),'valoprac-graphics-presets-v3':'1'});
+  expect(loadSettingsForApplication(low).renderScale).toBe(.9);
  });
  it('keeps the same lowest scale as before on timer-query browsers',()=>{
   expect(GPU_RESOLUTION_FLOORS.low!*GRAPHICS_PRESETS.low.renderScale!).toBeCloseTo(.6*.8);

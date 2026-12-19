@@ -1406,7 +1406,8 @@ export class RangeRenderer {
       p.mesh.position.addScaledVector(p.velocity,dt);}
     this.updateSurfaceDecals();
     const intervals=this.settings.graphicsPreset==='minimum'||this.intervalResolution;
-    if(intervals&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.syncPixelRatio();
+    // resize(), not just syncPixelRatio(): a composer (Low with antialias) must follow the new ratio too.
+    if(intervals&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.resize();
     if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
       this.simpleRecheck+=Math.max(0,elapsed);
       if(this.simpleRecheck>=1){this.simpleRecheck=0;
