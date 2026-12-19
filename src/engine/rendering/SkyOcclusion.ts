@@ -37,6 +37,14 @@ export const SKY_AO_RANGE=14;
 /** Wall bases take this fraction of the floor occlusion in front of them. */
 const WALL_SHARE=.7;
 
+/**
+ * VWE 8.3 sky side: a clear sky is brighter on the sun's side than opposite it,
+ * so a wall turned toward the sun's azimuth sees more sky light than one turned
+ * away. The hemisphere light only knows up and down, which left every shaded wall
+ * the same flat value. Sky light on a vertical face is scaled by
+ * 1 + SKY_SIDE · (horizontal normal · horizontal sun direction), per vertex.
+ */
+export const SKY_SIDE=.3;
 /** Share of the analytic first bounce added on top of the hemisphere light's ground term. */
 export const BOUNCE_SHARE=.6;
 export interface SkyOcclusionBake {data:Uint8Array;width:number;height:number;bounds:[number,number,number,number];meanFloor:number;meanSunlit:number}
@@ -129,7 +137,7 @@ const PATCHED='valopracSkyOcclusion';
 export class SkyOcclusion {
   readonly texture:THREE.DataTexture;readonly bake:SkyOcclusionBake;readonly sunShare:number;
   readonly uniforms={valopracSkyAo:{value:null as THREE.Texture|null},valopracSkyAoBounds:{value:new THREE.Vector4()},valopracSkyAoStep:{value:new THREE.Vector4()},
-    valopracBounce:{value:new THREE.Vector3()},valopracSunShare:{value:0}};
+    valopracBounce:{value:new THREE.Vector3()},valopracSunShare:{value:0},valopracSkySide:{value:new THREE.Vector3()}};
   private readonly patched=new Set<THREE.Material>();private enabled=false;private bakedSun=false;
   /** Set when the GPU can read textures in the vertex stage (Low then reads walls per vertex). */
   vertexFetch=false;
@@ -139,6 +147,7 @@ export class SkyOcclusion {
   constructor(obstacles:readonly Obstacle[],bounds?:readonly number[]|null,sun?:THREE.Vector3|null,bounce?:THREE.Color|null,sunShare=0){
     const bake=this.bake=bakeSkyOcclusion(obstacles,bounds,sun);this.sunShare=this.uniforms.valopracSunShare.value=Math.min(1,Math.max(0,sunShare));
     if(bounce)this.uniforms.valopracBounce.value.set(bounce.r,bounce.g,bounce.b);
+    const sunXZ=sun?Math.hypot(sun.x,sun.z):0;if(sun&&sunXZ>1e-6)this.uniforms.valopracSkySide.value.set(sun.x/sunXZ,sun.z/sunXZ,SKY_SIDE);
     const texture=this.texture=new THREE.DataTexture(bake.data,bake.width,bake.height,THREE.RGFormat,THREE.UnsignedByteType);
     texture.unpackAlignment=1;
     texture.magFilter=texture.minFilter=THREE.LinearFilter;
@@ -198,6 +207,8 @@ export function patchSkyOcclusionShader(shader:{vertexShader:string;fragmentShad
 #endif
 varying vec4 vSkyAoUv;
 varying vec2 vSkyAoMeta;
+varying float vSkyAoSide;
+uniform vec3 valopracSkySide;
 uniform vec4 valopracSkyAoBounds;
 uniform vec4 valopracSkyAoStep;
 #ifdef VALOPRAC_SKY_VERTEX
@@ -220,6 +231,8 @@ uniform vec4 valopracSkyAoStep;
 		// interpolated exactly: under a floor, or 30 cm / 1.2 m in front of a wall.
 		vec3 skyAoNormal = inverseTransformDirection( transformedNormal, viewMatrix );
 		vSkyAoMeta = vec2( skyAoNormal.y, skyAoWorld.y );
+		// Sky side: the horizontal part of the normal against the sun's azimuth (floors stay 1).
+		vSkyAoSide = 1.0 + valopracSkySide.z * dot( skyAoNormal.xz, valopracSkySide.xy );
 		vec2 skyAoUv = ( skyAoWorld.xz - valopracSkyAoBounds.xy ) / valopracSkyAoBounds.zw;
 		vec2 skyAoFront = skyAoNormal.y > 0.5 ? vec2( 0.0 ) : skyAoNormal.xz;
 		vSkyAoUv = vec4( skyAoUv + skyAoFront * valopracSkyAoStep.xy, skyAoUv + skyAoFront * valopracSkyAoStep.zw );
@@ -234,6 +247,7 @@ uniform vec4 valopracSkyAoStep;
 #endif
 varying vec4 vSkyAoUv;
 varying vec2 vSkyAoMeta;
+varying float vSkyAoSide;
 uniform sampler2D valopracSkyAo;
 #ifdef VALOPRAC_SKY_VERTEX
 	varying vec2 vSkyAoWall;
@@ -246,6 +260,7 @@ float skyAoNoise( vec2 p ) {
 	vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
 	return mix( mix( skyAoHash( i ), skyAoHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( skyAoHash( i + vec2( 0.0, 1.0 ) ), skyAoHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }`).replace(FRAGMENT_HOOK,`${FRAGMENT_HOOK}
+	reflectedLight.indirectDiffuse *= vSkyAoSide;
 	{
 		bool skyAoFloor = vSkyAoMeta.x > 0.5, skyAoCeiling = vSkyAoMeta.x < -0.5;
 		float skyAoHeight = vSkyAoMeta.y;

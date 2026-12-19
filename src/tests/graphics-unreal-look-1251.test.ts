@@ -9,6 +9,7 @@ vi.mock('../engine/rendering/UnrealLook',async original=>{
 });
 const look=await vi.importActual<typeof import('../engine/rendering/UnrealLook')>('../engine/rendering/UnrealLook');
 const {RangeRenderer}=await import('../engine/rendering/RangeRenderer');
+const {CAPTURE_EXPOSURE,LIGHT_BALANCE,LOW_LIGHT_BALANCE}=await import('../config/unrealLook');
 
 const neutral=(v:number)=>{const c=v-(v<.08?v-6.25*v*v:.04);return c<.76?c:1-.0576/(c-.52);};
 
@@ -16,8 +17,8 @@ describe('12.51 Unreal look (VWE 7.1: filmic from Low up)',()=>{
   it('keeps Minimum bare and moves the per-pixel-free parts down to Low and Medium',()=>{
     expect(look.unrealLookFor('minimum')).toMatchObject({enabled:false,filmic:false,captureSize:0,skyOcclusion:false,vignette:0});
     expect(look.unrealLookFor('low')).toMatchObject({filmic:true,exposure:1,captureSize:0,skyOcclusion:true,contactShadows:false,vignette:0});
-    expect(look.unrealLookFor('medium')).toMatchObject({filmic:true,exposure:look.UE_FILMIC_EXPOSURE,captureSize:64,skyOcclusion:true,contactShadows:false,vignette:0});
-    expect(look.unrealLookFor('high')).toMatchObject({filmic:true,exposure:look.UE_FILMIC_EXPOSURE,captureSize:128,skyOcclusion:true,contactShadows:true,vignette:.25});
+    expect(look.unrealLookFor('medium')).toMatchObject({filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:64,skyOcclusion:true,contactShadows:false,vignette:0});
+    expect(look.unrealLookFor('high')).toMatchObject({filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:128,skyOcclusion:true,contactShadows:true,vignette:.25});
     expect(look.unrealLookFor('ultra')).toMatchObject({filmic:true,captureSize:256,skyOcclusion:true,contactShadows:true,vignette:.25});
   });
   it('uses the UE Filmic curve: 0.18 stays 0.18, monotonic, highlights roll off below the white clip',()=>{
@@ -52,15 +53,15 @@ describe('12.51 Unreal look (VWE 7.1: filmic from Low up)',()=>{
     capture.calls.length=0;capture.fail=false;
     const high=make(128);high.ensureEnvironment('high');
     expect(high.scene.environment).toBe('arena-capture');expect(high.weaponScene.environment).toBe('arena-capture');
-    expect(high.scene.environmentIntensity).toBeCloseTo(.68*2.5);
+    expect(high.scene.environmentIntensity).toBeCloseTo(.68*2.5*LIGHT_BALANCE.skyScale);
     const [,,position,size,hidden]=capture.calls[0] as [unknown,unknown,THREE.Vector3,number,THREE.Object3D[]];
     expect(size).toBe(128);expect(hidden).toContain(bots);expect(position.toArray()).toEqual([10,1.6,-9]);
     high.ensureEnvironment('high');expect(capture.calls).toHaveLength(1);
     capture.calls.length=0;const medium=make(64);medium.ensureEnvironment('medium');
     expect(medium.scene.environment).toBe('arena-capture');expect((capture.calls[0] as unknown[])[3]).toBe(64);
     capture.calls.length=0;const low=make(32);low.ensureEnvironment('low');expect(capture.calls).toHaveLength(0);
-    expect(low.scene.environment).toBeNull();expect(low.weaponScene.environment).toBe('studio-probe');expect(low.scene.environmentIntensity).toBeCloseTo(.68);
+    expect(low.scene.environment).toBeNull();expect(low.weaponScene.environment).toBe('studio-probe');expect(low.scene.environmentIntensity).toBeCloseTo(.68*LOW_LIGHT_BALANCE.skyScale);
     capture.fail=true;const fallback=make(128);fallback.ensureEnvironment('ultra');
-    expect(fallback.scene.environment).toBe('studio-probe');expect(fallback.scene.environmentIntensity).toBeCloseTo(.68);
+    expect(fallback.scene.environment).toBe('studio-probe');expect(fallback.scene.environmentIntensity).toBeCloseTo(.68*LIGHT_BALANCE.skyScale);
   });
 });

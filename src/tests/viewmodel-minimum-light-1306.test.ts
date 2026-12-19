@@ -22,14 +22,16 @@ describe('13.06 Minimum viewmodel lighting',()=>{
   expect(lambert(steel).color.r).toBeCloseTo(.5*(1+VIEWMODEL_MINIMUM_FILL.metalLift),5);
   viewmodel.apply([steel],false);expect(steel.material).toBeInstanceOf(T.MeshStandardMaterial);
  });
- it('adds a hidden hemisphere fill that only Minimum shows',()=>{
+ it('adds a hidden hemisphere fill that only Minimum and (VWE 8) Low show',()=>{
   const fill=viewmodelMinimumFill();
   expect(fill).toBeInstanceOf(T.HemisphereLight);expect(fill.visible).toBe(false);expect(fill.intensity).toBe(VIEWMODEL_MINIMUM_FILL.intensity);
   const source=readFileSync('src/engine/rendering/RangeRenderer.ts','utf8');
   expect(source).toContain('this.weaponScene.add(this.minimumFill)');
-  expect(source).toContain('this.minimumFill.visible=minimum');
+  // VWE 8: Low draws the viewmodel the same way as Minimum.
+  expect(source).toContain("const flatViewmodel=minimum||settings.graphicsPreset==='low';");
+  expect(source).toContain('this.minimumFill.visible=flatViewmodel');
   // Before 13.06 one swap covered both scenes, with no fill: viewmodels drew at 42-55 % of Low.
   expect(source).not.toMatch(/simpleMaterials\.apply\(\[this\.scene,this\.weaponScene\]/);
-  expect(source).toContain('this.simpleViewmodel.apply([this.weaponScene],minimum)');
+  expect(source).toContain('this.simpleViewmodel.apply([this.weaponScene],flatViewmodel)');
  });
 });

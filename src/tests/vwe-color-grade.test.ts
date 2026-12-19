@@ -52,3 +52,12 @@ describe('VWE 7.5 per-map colour grade',()=>{
   installUnrealFilmic();
  });
 });
+
+describe('VWE 8 fast filmic curve (Low)',()=>{
+  it('stays within one 8-bit step of the full curve after sRGB encoding',async()=>{
+    const {ueFilmicGrey,ueFilmicFastGrey}=await import('../engine/rendering/UnrealLook');
+    const srgb=(c:number)=>c<=.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-.055;let worst=0;
+    for(let i=0;i<=400;i++){const x=Math.pow(10,-3.5+5*i/400);worst=Math.max(worst,Math.abs(srgb(Math.min(1,ueFilmicGrey(x)))-srgb(ueFilmicFastGrey(x))));}
+    expect(worst).toBeLessThan(.005);
+  });
+});

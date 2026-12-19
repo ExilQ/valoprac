@@ -98,6 +98,10 @@ function magazineLip(magazine:THREE.Object3D):readonly [number,number]{
     box.union(part.copy(child.geometry.boundingBox!).applyMatrix4(child.matrix));}
   const lip:[number,number]=box.isEmpty()?[0,0]:[box.max.y,box.min.z];magazine.userData.lip=lip;return lip;
 }
+/** VWE 7.8: largest edge of a floor-slab tile in metres (see floorSlab). */
+export const FLOOR_TILE=4;
+/** Tiles along one floor edge: at most FLOOR_TILE metres each, and always an odd count. */
+export function floorSegments(length:number){const n=Math.max(1,Math.ceil(length/FLOOR_TILE));return n%2?n:n+1;}
 /** Share of the fill light's irradiance an average surface keeps when it is folded into the sky light (Low). */
 const FILL_FOLD=.35;
 export class RangeRenderer {
@@ -163,7 +167,7 @@ export class RangeRenderer {
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
   /** 12.51 High/Ultra arena reflection capture (see UnrealLook.ts). */
   private captureTarget:THREE.WebGLRenderTarget|null=null;private captureSize=0;private captureEnergy=1;private captureDynamic:THREE.Object3D[]|null=null;
-  private baseExposure=1;private baseEnvironmentIntensity=1;private output:OutputPass|null=null;
+  private baseExposure=1;private baseEnvironmentIntensity=1;private baseSunIntensity=1;private baseSkyIntensity=1;private baseFillIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
@@ -200,7 +204,9 @@ export class RangeRenderer {
     const light=arenaLight(simulation.practiceMap);
     // VWE 7.5: this renderer's programs are compiled with the map's colour grade
     // (Medium and up; Low skips it to stay inside its frame budget).
-    installUnrealFilmic(options.neutralGrade||!gradedPreset(settings.graphicsPreset)?NEUTRAL_GRADE:colorGradeFor(simulation.practiceMap));
+    // VWE 8: Low (no grade) compiles the cheaper rational fit of the same curve.
+    installUnrealFilmic(options.neutralGrade||!gradedPreset(settings.graphicsPreset)?NEUTRAL_GRADE:colorGradeFor(simulation.practiceMap),
+      settings.graphicsPreset==='low'&&!options.neutralGrade);
     // The painted sky is built on first use (after the sun is placed), never on Minimum.
     this.scene.background=this.flatSky;
     // Minimum's flat sky: the horizon tone a third of the way toward the zenith.
@@ -218,8 +224,8 @@ export class RangeRenderer {
     if(this.recordFrames)simulation.renderedTargets.attach();this.renderer.domElement.setAttribute('aria-label',translateText('전술 사격 훈련장'));host.appendChild(this.renderer.domElement);
     this.scene.environmentIntensity=this.baseEnvironmentIntensity=light.environmentIntensity;this.ensureEnvironment(settings.graphicsPreset);
     this.scene.fog=new THREE.Fog(light.horizon,light.fogNear,light.fogFar);this.camera.rotation.order='YXZ';this.scene.add(this.camera);
-    const hemi=this.hemiLight=new THREE.HemisphereLight(light.ambient,light.ground,light.ambientIntensity);this.hemiSky.copy(hemi.color);this.scene.add(hemi);
-    const sun=this.sun=new THREE.DirectionalLight(light.sun,light.sunIntensity);
+    const hemi=this.hemiLight=new THREE.HemisphereLight(light.ambient,light.ground,this.baseSkyIntensity=light.ambientIntensity);this.hemiSky.copy(hemi.color);this.scene.add(hemi);
+    const sun=this.sun=new THREE.DirectionalLight(light.sun,this.baseSunIntensity=light.sunIntensity);
     sun.position.set(-8,14,8);
     sun.target.position.set(0,0,-16);
     this.scene.add(sun,sun.target);
@@ -232,7 +238,7 @@ export class RangeRenderer {
     sun.shadow.bias=-0.00025;
     sun.shadow.normalBias=0.025;
     sun.shadow.radius=2;
-    const fill=this.fillLight=new THREE.DirectionalLight(light.fill,light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
+    const fill=this.fillLight=new THREE.DirectionalLight(light.fill,this.baseFillIntensity=light.fillIntensity);fill.position.set(4,5,-18);this.scene.add(fill);
     if(typeof window!=='undefined')window.addEventListener(ENEMY_HIGHLIGHT_CHANGED,this.onEnemyHighlight);
     this.buildEnvironment();const beforeDynamic=new Set(this.scene.children);this.buildTargets();this.buildDefenderWeapons();this.buildWeapon();this.startFormStudyLoad();this.buildImpacts();this.buildShells();
     if(simulation.rangeConsole){this.consoleView=new RangeConsoleView();this.scene.add(this.consoleView.mesh);}
@@ -395,7 +401,7 @@ export class RangeRenderer {
       if(this.captureTarget){environment=this.captureTarget.texture;energy=this.captureEnergy;}
     }
     this.scene.environment=quality==='low'?null:environment;this.weaponScene.environment=environment;
-    this.scene.environmentIntensity=this.baseEnvironmentIntensity*energy;this.weaponScene.environmentIntensity=.8*energy;
+    this.scene.environmentIntensity=this.baseEnvironmentIntensity*energy*look.skyScale;this.weaponScene.environmentIntensity=.8*energy;
     this.syncMetalEnvironment();
   }
   /**
@@ -468,6 +474,24 @@ export class RangeRenderer {
     m.userData.staticRange=true;
     this.scene.add(m);
     return m;}
+  /**
+   * VWE 7.8: the floor slab's top is split into tiles of at most FLOOR_TILE metres. As one
+   * pair of 65 m triangles, the software renderer read the baked sky light and sun shadow
+   * from the wrong place near the camera (VWE_7_7.md). Same draw call, a few hundred vertices.
+   * The tile count is odd, so no vertex sits under the arena capture point (the floor's
+   * centre): a vertex there lies on the w = 0 plane of the side cube faces, and the
+   * software renderer turned it into NaN that blacked out the whole capture.
+   */
+  private floorSlab(w:number,d:number,x:number,z:number,material:THREE.Material){
+    const g=new THREE.BoxGeometry(w,.15,d,floorSegments(w),1,floorSegments(d));g.clearGroups();
+    this.geometries.add(g);
+    const m=new THREE.Mesh(g,material);m.position.set(x,-.075,z);m.updateMatrix();
+    const family=material.userData.visualMaterialId as VisualMaterialId|undefined;
+    if(family)writeWorldScaleUV(g,material.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile,m.matrix);
+    m.castShadow=true;m.receiveShadow=true;m.userData.staticRange=true;
+    this.scene.add(m);
+    return m;
+  }
   private obstacleBox(obstacle:Obstacle,material:THREE.MeshStandardMaterial){
     const {x:w,y:h,z:d}=obstacle.box.getSize(this.size);
     const {x,y,z}=obstacle.box.getCenter(this.position);
@@ -501,7 +525,7 @@ export class RangeRenderer {
     const style=arenaPalette('range');
     const floor=this.material(style.floor,.94,style.floorFamily,arenaPattern('range',true,this.patterns)),trim=this.material(style.trim,.7,'painted-metal'),metal=this.material(style.skirt,.55,
       'brushed-metal'),accent=this.material(style.accent,.85,'painted-concrete');
-    this.box(24,0.15,40,0,-0.075,-10,floor);
+    this.floorSlab(24,40,0,-10,floor);
     // Broad expansion seams give depth without high-frequency combat clutter.
     const seam=this.material(0x7a8d90,.95);for(let z=5;z>-30;z-=5)this.box(23.9,.006,.024,0,.004,z,seam);
     for(const o of this.simulation.obstacles)this.obstacleBox(o,this.tacticalSurface(o));
@@ -836,7 +860,7 @@ export class RangeRenderer {
     const trim=this.material(style.trim,.68,'painted-metal'),floor=this.material(style.floor,.96,style.floorFamily,arenaPattern(this.simulation.practiceMap,true,this.patterns)),
       light=new THREE.MeshBasicMaterial({color:style.accent});
     this.materials.add(light);
-    const b=this.simulation.level?.bounds??[-24,-24,48,48];this.box(b[2],.15,b[3],b[0]+b[2]/2,-.075,b[1]+b[3]/2,floor);
+    const b=this.simulation.level?.bounds??[-24,-24,48,48];this.floorSlab(b[2],b[3],b[0]+b[2]/2,b[1]+b[3]/2,floor);
     for(const obstacle of this.simulation.obstacles){
       // 13.12: shaped kit props (drums, tanks, pipes, urns) are drawn by the course kit.
       if(!obstacle.ramp){if(!kitShapesObstacle(obstacle))this.obstacleBox(obstacle,this.tacticalSurface(obstacle));continue;}
@@ -1041,6 +1065,10 @@ export class RangeRenderer {
       settings.renderScale].join(':');
     if(shaderKey!==this.shaderKey){this.shaderKey=shaderKey;this.materialRevision++;}
     this.settings={...settings};
+    // VWE 8.3: sun against sky, set before the reflection capture and the sky-light bake read them.
+    const balance=unrealLookFor(settings.graphicsPreset);this.sun.intensity=this.baseSunIntensity*balance.sunScale;
+    if(this.hemiLight)this.hemiLight.intensity=this.baseSkyIntensity*balance.skyScale;
+    if(this.fillLight)this.fillLight.intensity=this.baseFillIntensity*balance.fillScale;
     this.materialLibrary.setDetail(settings.graphicsPreset!=='minimum');this.materialLibrary.setQuality(settings.textureQuality);
     this.hdGuns?.setQuality(settings.textureQuality);this.ensureEnvironment(settings.graphicsPreset);
     this.syncPixelRatio();
@@ -1090,7 +1118,11 @@ export class RangeRenderer {
     else this.configureGpuResolution(settings);
     // 12.52: sky occlusion on static surfaces (targets, bots and effects excluded).
     this.applySkyLight(look.skyOcclusion&&!!this.captureDynamic,shadows);
-    this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],minimum);this.minimumFill.visible=minimum;
+    // VWE 8: Low also draws the held weapon and arms with Minimum's diffuse-only materials and
+    // fill light. Their physically based shading (three lights, clearcoat, a reflection probe)
+    // over a fifth of the screen cost about a third of Low's frame on the software renderer.
+    const flatViewmodel=minimum||settings.graphicsPreset==='low';
+    this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],flatViewmodel);this.minimumFill.visible=flatViewmodel;
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
   }
@@ -1408,10 +1440,10 @@ export class RangeRenderer {
     const intervals=this.settings.graphicsPreset==='minimum'||this.intervalResolution;
     // resize(), not just syncPixelRatio(): a composer (Low with antialias) must follow the new ratio too.
     if(intervals&&s.running&&!preview&&this.dynamicResolution.sample(elapsed*1000))this.resize();
-    if(this.simpleMaterials.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
+    if(this.simpleMaterials.active||this.simpleViewmodel.active){this.simpleMaterials.sync();this.simpleViewmodel.sync();
       this.simpleRecheck+=Math.max(0,elapsed);
       if(this.simpleRecheck>=1){this.simpleRecheck=0;
-      this.simpleMaterials.apply([this.scene],true);this.simpleViewmodel.apply([this.weaponScene],true);}}
+      if(this.simpleMaterials.active)this.simpleMaterials.apply([this.scene],true);this.simpleViewmodel.apply([this.weaponScene],true);}}
     // Moving characters refresh the shadow map at most SHADOW_REFRESH_HZ; a
     // settings or scene change refreshes it at once.
     this.shadowAge+=Math.max(0,elapsed);

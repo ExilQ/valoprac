@@ -40,7 +40,32 @@ export function ueFilmicGrey(value:number){
   return Math.max(0,low+(high-low)*t);
 }
 
+/**
+ * VWE 8: rational fit x(ax+b)/(x(cx+d)+e) of the curve above, per channel. On Low it replaces the
+ * log10 and the two exps the shader ran for every fragment; within 0.005 of the full curve
+ * after sRGB encoding (about one 8-bit step).
+ */
+export const UE_FILMIC_FAST=[2.0981454,.0132804,2.0556276,.6324041,.2039595] as const;
+export function ueFilmicFastGrey(value:number){
+  const [a,b,c,d,e]=UE_FILMIC_FAST,x=Math.max(0,value);
+  return Math.min(1,Math.max(0,x*(a*x+b)/(x*(c*x+d)+e)));
+}
+
 const f=(n:number)=>n.toFixed(8);
+function filmicFastGlsl(){
+  const [a,b,c,d,e]=UE_FILMIC_FAST;
+  return /* glsl */`
+vec3 CustomToneMapping( vec3 color ) {
+	const mat3 SRGB_TO_AP1 = mat3( 0.61319, 0.33951, 0.04737, 0.07021, 0.91634, 0.01345, 0.02062, 0.10957, 0.86961 );
+	const mat3 AP1_TO_SRGB = mat3( 1.70505, -0.62179, -0.08326, -0.13026, 1.14080, -0.01055, -0.02400, -0.12897, 1.15297 );
+	const vec3 AP1_Y = vec3( 0.2722287168, 0.6740817658, 0.0536895174 );
+	color = max( color * toneMappingExposure, vec3( 0.0 ) ) * SRGB_TO_AP1;
+	color = mix( vec3( dot( color, AP1_Y ) ), color, 0.96 );
+	color = color * ( ${f(a)} * color + ${f(b)} ) / ( color * ( ${f(c)} * color + ${f(d)} ) + ${f(e)} );
+	color = mix( vec3( dot( color, AP1_Y ) ), color, 0.93 );
+	return clamp( max( color, vec3( 0.0 ) ) * AP1_TO_SRGB, 0.0, 1.0 );
+}`;
+}
 function filmicGlsl(grade:ColorGrade){
   const {slope,toe,shoulder,blackClip,whiteClip}=UE_FILM;
   const toeScale=1+blackClip-toe,shoulderScale=1+whiteClip-shoulder,bt=(.18+blackClip)/toeScale-1;
@@ -89,10 +114,11 @@ let stockChunk:string|null=null;
  * Programs are compiled per WebGLRenderer, so call this before a renderer
  * compiles anything; calling it again swaps the grade (idempotent per grade).
  */
-export function installUnrealFilmic(grade:ColorGrade=NEUTRAL_GRADE){
+export function installUnrealFilmic(grade:ColorGrade=NEUTRAL_GRADE,fast=false){
   stockChunk??=THREE.ShaderChunk.tonemapping_pars_fragment;
   if(!stockChunk.includes(CUSTOM_STUB))return false;
-  THREE.ShaderChunk.tonemapping_pars_fragment=stockChunk.replace(CUSTOM_STUB,filmicGlsl(grade));
+  // VWE 8: `fast` (Low, which has no grade) compiles the rational fit instead of the full curve.
+  THREE.ShaderChunk.tonemapping_pars_fragment=stockChunk.replace(CUSTOM_STUB,fast?filmicFastGlsl():filmicGlsl(grade));
   return true;
 }
 
