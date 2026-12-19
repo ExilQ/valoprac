@@ -76,3 +76,40 @@ export function architecturalBox(width:number,height:number,depth:number,bevel=.
  if(finishes)geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
  return geometry;
 }
+
+/**
+ * VWE 8.1: a slab that stands out of a wall: local z runs from 0 (the wall, left open
+ * since it is never seen) to `depth` (the front). Only the front edges are chamfered,
+ * so a sill or a cornice catches light on its edge for 22 triangles instead of 44.
+ */
+export function wallRelief(width:number,height:number,depth:number,bevel=.02):BufferGeometry {
+ const w=width/2,h=height/2,r=Math.max(0,Math.min(bevel,width*.49,height*.49,depth*.49)),d=depth,f=d-r;
+ const positions:number[]=[],normals:number[]=[],indices:number[]=[];
+ const quad=(pts:number[][])=>{
+  const [a,b,c]=pts.map(p=>new Vector3(...p as [number,number,number]));
+  const n=b.clone().sub(a).cross(c.clone().sub(a)).normalize(),first=positions.length/3;
+  for(const p of pts){positions.push(p[0],p[1],p[2]);normals.push(n.x,n.y,n.z);}
+  for(let i=1;i<pts.length-1;i++)indices.push(first,first+i,first+i+1);
+ };
+ quad([[-w+r,-h+r,d],[w-r,-h+r,d],[w-r,h-r,d],[-w+r,h-r,d]]);
+ // Chamfers on the four front edges, and the triangles that close each front corner.
+ quad([[-w+r,h-r,d],[w-r,h-r,d],[w-r,h,f],[-w+r,h,f]]);
+ quad([[w-r,-h+r,d],[-w+r,-h+r,d],[-w+r,-h,f],[w-r,-h,f]]);
+ quad([[w-r,h-r,d],[w-r,-h+r,d],[w,-h+r,f],[w,h-r,f]]);
+ quad([[-w+r,-h+r,d],[-w+r,h-r,d],[-w,h-r,f],[-w,-h+r,f]]);
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  const tri=[[sx*(w-r),sy*(h-r),d],[sx*w,sy*(h-r),f],[sx*(w-r),sy*h,f]];
+  quad(sx*sy>0?tri:[tri[0],tri[2],tri[1]]);
+ }
+ // Sides, from the wall to the start of the chamfer.
+ quad([[-w,h,0],[-w,h,f],[w,h,f],[w,h,0]].map(p=>p));
+ quad([[w,-h,0],[w,-h,f],[-w,-h,f],[-w,-h,0]]);
+ quad([[w,h,0],[w,h,f],[w,-h,f],[w,-h,0]]);
+ quad([[-w,-h,0],[-w,-h,f],[-w,h,f],[-w,h,0]]);
+ const geometry=new BufferGeometry();
+ geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+ geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));
+ geometry.setAttribute('uv',new Float32BufferAttribute(new Array(positions.length/3*2).fill(0),2));
+ geometry.setIndex(indices);
+ return geometry;
+}
