@@ -32,7 +32,7 @@ function verifyExcluded(directory){for(const entry of readdirSync(directory,{wit
  else if(entry.name.endsWith('.html')&&file!==root+'/index.html'&&file!==root+'/en/index.html'){
   const document=readFileSync(file,'utf8');
   if(document.includes('</head>'))assert(document.includes('<meta name="robots" content="noindex,follow">'),file+' must be excluded');
-  else assert(/^google-site-verification: google[a-f0-9]+\.html\s*$/.test(document),'Only an official verification file may lack an HTML head');
+  else assert(/^google-site-verification: google[a-f0-9]+\.html\s*$/.test(document)||/^naver-site-verification: naver[a-f0-9]+\.html\s*$/.test(document),'Only an official verification file may lack an HTML head');
   excludedDocuments++;
  }
 }}
