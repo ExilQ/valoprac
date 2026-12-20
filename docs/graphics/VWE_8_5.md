@@ -94,6 +94,10 @@ Two ways on:
    Minimum hides, and the earlier flat pieces into one only Minimum draws. This
    is a second code path in the course kit, kept as small as it can be.
 
+Decided on 2026-12-20: keep it (option 1). Minimum keeps the 8.1 facades; VWE
+8's goal is now "Minimum keeps its draw calls and its flat, unlit look", not
+pixel identity.
+
 ## Not changed
 
 - No code. This PR adds this report and its pictures.
