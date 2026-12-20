@@ -216,6 +216,8 @@ export function clearFormStudy(){templates.clear();textures.clear();}
 /** VWE 5.1: Ash and Slate share six images; the build moves them into shared files and both rifles use one texture each. */
 const textures:SharedTextureCache=new Map();
 
+/** VWE 9.2: how long the prepared GLB waits for a lite file still loading (it is fetched alongside, 58-82 KB). */
+export const FORM_STUDY_LITE_WAIT_MS=1500;
 /** VWE 9.2: the lite indices; null (full rifle everywhere) when the file is missing or does not parse. */
 async function fetchFormStudyLite(url:string):Promise<FormStudyLiteMesh[]|null>{
   try{const response=await fetch(url);return response.ok?parseFormStudyLite(await response.arrayBuffer()):null;}catch{return null;}
@@ -227,7 +229,9 @@ export async function loadFormStudy(id:FormStudyId,base='/'):Promise<FormStudyTe
     const {GLTFLoader}=await import('three/examples/jsm/loaders/GLTFLoader.js');
     const url=base+FORM_STUDY[id].file,lite=fetchFormStudyLite(url.replace(/\.glb$/,'.lite.bin'));
     const gltf=await new GLTFLoader().register(sharedTextures(textures)).parseAsync(await fetchGlb(url),url.slice(0,url.lastIndexOf('/')+1));
-    const template=prepareFormStudy(id,gltf,await lite);registerFormStudy(template);return template;
+    // The lite file is optional: once the GLB is in, a slow one is given up so the full rifle is never held back.
+    const template=prepareFormStudy(id,gltf,await Promise.race([lite,new Promise<null>(done=>setTimeout(()=>done(null),FORM_STUDY_LITE_WAIT_MS))]));
+    registerFormStudy(template);return template;
   }catch(error){console.warn(`FORM STUDY ${FORM_STUDY[id].name} not loaded; the built-in model stays.`,error);return null;}
 }
 

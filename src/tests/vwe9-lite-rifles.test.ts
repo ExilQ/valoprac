@@ -1,16 +1,16 @@
-import {afterAll,beforeAll,describe,expect,it} from 'vitest';
+import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {readFileSync} from 'node:fs';
 import {shipped} from './liteAssets';
-import {FORM_STUDY,clearFormStudy,createFormStudyVisual,parseFormStudyLite,prepareFormStudy,type FormStudyId,type FormStudyTemplate} from '../engine/rendering/FormStudyModels';
+import {FORM_STUDY,FORM_STUDY_LITE_WAIT_MS,clearFormStudy,createFormStudyVisual,loadFormStudy,parseFormStudyLite,prepareFormStudy,type FormStudyId,type FormStudyTemplate} from '../engine/rendering/FormStudyModels';
 
 /** VWE 9.2: the lighter FORM STUDY rifles (scripts/form-study-lite.mjs) that Minimum and Low draw. */
 const glbPath=(id:FormStudyId)=>`public/${FORM_STUDY[id].file}`,litePath=(id:FormStudyId)=>glbPath(id).replace(/\.glb$/,'.lite.bin');
 const arrayBuffer=(b:Buffer)=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer;
 
-/** The shipped GLB parsed in node with its images left out (no image decoder here). */
-async function parse(id:FormStudyId){
+/** The shipped GLB with its images left out (no image decoder here). */
+function stripped(id:FormStudyId){
   const bytes=readFileSync(glbPath(id)),jsonLength=bytes.readUInt32LE(12),json=JSON.parse(bytes.subarray(20,20+jsonLength).toString());
   for(const m of json.materials??[]){delete m.normalTexture;delete m.occlusionTexture;delete m.emissiveTexture;
     if(m.pbrMetallicRoughness){delete m.pbrMetallicRoughness.baseColorTexture;delete m.pbrMetallicRoughness.metallicRoughnessTexture;}}
@@ -18,8 +18,9 @@ async function parse(id:FormStudyId){
   let text=Buffer.from(JSON.stringify(json));while(text.length%4)text=Buffer.concat([text,Buffer.from(' ')]);
   const rest=bytes.subarray(20+jsonLength),head=Buffer.alloc(20);head.write('glTF',0);head.writeUInt32LE(2,4);head.writeUInt32LE(20+text.length+rest.length,8);
   head.writeUInt32LE(text.length,12);head.write('JSON',16);
-  return new Promise<{scene:T.Object3D;animations:T.AnimationClip[]}>((resolve,reject)=>new GLTFLoader().parse(arrayBuffer(Buffer.concat([head,text,rest])),'',resolve as never,reject));
+  return arrayBuffer(Buffer.concat([head,text,rest]));
 }
+const parse=(id:FormStudyId)=>new Promise<{scene:T.Object3D;animations:T.AnimationClip[]}>((resolve,reject)=>new GLTFLoader().parse(stripped(id),'',resolve as never,reject));
 const triangles=(parts:{geometry:T.BufferGeometry}[])=>parts.reduce((s,p)=>s+p.geometry.index!.count/3,0);
 const box=(parts:{geometry:T.BufferGeometry}[])=>{const b=new T.Box3();for(const p of parts){p.geometry.computeBoundingBox();b.union(p.geometry.boundingBox!);}return b;};
 
@@ -78,4 +79,12 @@ describe.skipIf(!SHIPPED)('lighter FORM STUDY rifles (Minimum and Low)',()=>{
     expect(after/before).toBeLessThan(.4);expect(visible()).toBe(before);
     expect(createFormStudyVisual(full.rifleA,g=>g,m=>m).lite).toBeUndefined();
   });
+  it('do not hold the full rifle back while the lite file is slow',async()=>{
+    clearFormStudy();const glb=stripped('rifleA');
+    vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.endsWith('.lite.bin')?new Promise<Response>(()=>{}):
+      url.endsWith('.glb')?new Response(glb.slice(0)):new Response(null,{status:404})));
+    try{const start=Date.now(),t=await loadFormStudy('rifleA','/');
+      expect(t?.parts.length).toBeGreaterThan(0);expect(t?.liteParts).toBeUndefined();expect(Date.now()-start).toBeLessThan(FORM_STUDY_LITE_WAIT_MS+4000);}
+    finally{vi.unstubAllGlobals();clearFormStudy();}
+  },15000);
 });
