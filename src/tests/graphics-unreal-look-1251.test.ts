@@ -17,7 +17,8 @@ describe('12.51 Unreal look (VWE 7.1: filmic from Low up)',()=>{
   it('keeps Minimum bare and moves the per-pixel-free parts down to Low and Medium',()=>{
     expect(look.unrealLookFor('minimum')).toMatchObject({enabled:false,filmic:false,captureSize:0,skyOcclusion:false,vignette:0});
     expect(look.unrealLookFor('low')).toMatchObject({filmic:true,exposure:1,captureSize:0,skyOcclusion:true,contactShadows:false,vignette:0});
-    expect(look.unrealLookFor('medium')).toMatchObject({filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:64,skyOcclusion:true,contactShadows:false,vignette:0});
+    // VWE 9.3: Medium gains the contact shadows (no extra pass).
+    expect(look.unrealLookFor('medium')).toMatchObject({filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:64,skyOcclusion:true,contactShadows:true,vignette:0});
     expect(look.unrealLookFor('high')).toMatchObject({filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:128,skyOcclusion:true,contactShadows:true,vignette:.25});
     expect(look.unrealLookFor('ultra')).toMatchObject({filmic:true,captureSize:256,skyOcclusion:true,contactShadows:true,vignette:.25});
   });
