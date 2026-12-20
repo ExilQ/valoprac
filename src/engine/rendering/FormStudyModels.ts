@@ -6,6 +6,7 @@ import {SurfaceMaterialLibrary} from './SurfaceMaterials';
 import {fetchGlb} from './glbFetch';
 import {sharedTextures,type SharedTextureCache} from './sharedTextures';
 import type {WeaponVisual} from './WeaponView';
+import {createGunInspectRig} from './GunInspectRig';
 
 /**
  * 13.11: eXiL's own FORM STUDY rifles (Ash, an AK-pattern rifle, and Slate, an
@@ -239,8 +240,8 @@ export function createFormStudyVisual(template:FormStudyTemplate,geometry:(g:T.B
   const arms=createArms(root,id,geometry,material,surfaces,config.grips);
   root.remove(stand);probe.dispose();for(const b of bodies)b.visible=true;magazine.visible=true;
   const effect=createMuzzleEffect(config.muzzleSpec,geometry,material),muzzle=effect.mesh;gun.add(muzzle);muzzle.position.set(...config.muzzle);
+  const rig=createGunInspectRig(root,arms,gun);
   return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
-    inspect(position,quaternion){if(!position){gun.position.set(0,0,0);gun.quaternion.identity();arms.hold(null);return;}
-      gun.position.copy(position);gun.quaternion.copy(quaternion??gun.quaternion.identity());gun.updateMatrix();arms.hold(gun.matrix);},
+    inspect:rig.apply,
     dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};
 }

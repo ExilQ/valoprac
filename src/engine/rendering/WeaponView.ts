@@ -12,6 +12,7 @@ import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {createMuzzleEffect,type MuzzleEffect,type MuzzleEffectSpec} from './MuzzleEffects';
 import {createFormStudyVisual,formStudyTemplate} from './FormStudyModels';
+import {createGunInspectRig,type GunInspectPose} from './GunInspectRig';
 /** 13.11: height of each original rifle's sight line above the weapon origin (see viewmodel ADS). */
 export const ORIGINAL_SIGHT_LINE={rifleA:.096,rifleB:.104} as const;
 const PHANTOM_SIGHT=ORIGINAL_SIGHT_LINE.rifleB;
@@ -23,8 +24,9 @@ export interface WeaponVisual {
   animateBolt?:(phase:number)=>void;
   /** Moving action travel 0..1 (draw rack and pump or bolt cycling). */
   animateAction?:(amount:number)=>void;
-  /** 13.11: turn the gun alone (an inspect) while the shoulders stay put; null returns it to rest. */
-  inspect?:(position:T.Vector3|null,quaternion?:T.Quaternion)=>void;
+  /** 13.11: turn the gun alone (an inspect) while the shoulders stay put; null returns it to rest.
+   * 13.22: every gun has one, posed by a gun inspect frame (gunInspect.ts, GunInspectRig.ts). */
+  inspect?:(pose:GunInspectPose|null)=>void;
   /** 13.10: trigger press 0..1 (1 at the back of its travel); the index pad follows the blade. */
   animateTrigger?:(amount:number)=>void;
   dispose?:()=>void;
@@ -253,7 +255,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
       for(const part of list){parent.remove(part);part.geometry.dispose();}
     }
   }
+  const rig=createGunInspectRig(root,arms);
   return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},
-    animateTrigger:arms.animateTrigger,dispose(){arms.dispose();
+    animateTrigger:arms.animateTrigger,inspect:rig.apply,dispose(){arms.dispose();
     if(!surfaceLibrary)surfaces.dispose();}};
 }

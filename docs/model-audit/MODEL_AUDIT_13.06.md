@@ -982,7 +982,22 @@ hand closed at rest).
   under 12 mm per 120 Hz frame outside the flourishes; renders only, not yet seen in live play.
 - Test: knife-inspect-1321 (replaces knife-inspect-1310).
 
-## Open (after M52)
+## M53 — Gun inspection (13.22, every gun)
+- Checked: CPU renders of 13 guns (every draw style) through the inspect at 2-10% steps, first-person camera at
+  16:9; gun vertices behind the near plane and off screen per frame; glove and sleeve vertices inside the gun at 4%
+  steps and at 1% through every toss (raycast parity as M11), against the same gun's rest and reload values.
+- Found: turning a long gun about the point between the hands to tip it down swung the Outlaw's stock up into the
+  eye; rolled views with the muzzle straight ahead read end-on; a pistol toss that turned from the release put the
+  Frenzy's long magazine into the open fingers (1.7%), and the revolver's end-over-end turn brought the barrel down
+  through the hand (2.0%).
+- Fixed: break guns tip mostly with the whole viewmodel; rolled views keep a little yaw; the toss turns only once
+  the gun is clear (pistols lifted 15 cm, the revolver 19 cm and turned early).
+- Result: no vertex behind the near plane; glove depth in the gun at the rest or reload value through every plan
+  (the Judge's drum and the rifle magazine check match their reloads), tosses at most 0.5%; renders only, not yet
+  seen in live play.
+- Test: gun-inspect-1322.
+
+## Open (after M53)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
