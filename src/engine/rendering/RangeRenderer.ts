@@ -786,10 +786,12 @@ export class RangeRenderer {
     if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
     this.materialRevision++;if(warmed&&prepared)this.preparedRevision=this.materialRevision;this.invalidate();
   }
+  private liteViewmodel=false;
   private useFormStudy(id:FormStudyId){
     const old=this.visuals[id];if(!old)return;
     const visual=createWeaponView(id,g=>{this.geometries.add(g);return g;},m=>{this.materials.add(m);return m;},this.materialLibrary);
     visual.root.visible=old.root.visible;this.weapon.remove(old.root);this.weapon.add(visual.root);this.visuals[id]=visual;
+    visual.lite?.(this.liteViewmodel);
     old.dispose?.();old.root.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh&&this.geometries.delete(mesh.geometry))mesh.geometry.dispose();});
     visual.accent.emissiveIntensity=this.settings.premiumTheme?0.65:0.08;
     if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
@@ -1125,6 +1127,8 @@ export class RangeRenderer {
     // over a fifth of the screen cost about a third of Low's frame on the software renderer.
     const flatViewmodel=minimum||settings.graphicsPreset==='low';
     this.simpleMaterials.apply([this.scene],minimum);this.simpleViewmodel.apply([this.weaponScene],flatViewmodel);this.minimumFill.visible=flatViewmodel;
+    // VWE 9.2: with them, the FORM STUDY rifles switch to their lighter model (a third of the triangles).
+    this.liteViewmodel=flatViewmodel;for(const id of this.builtWeapons)this.visuals[id].lite?.(flatViewmodel);
     if(this.groundContacts){this.groundContacts.rings.visible=!minimum;this.groundContacts.shadows.visible=!minimum;}
     this.resize();
   }
