@@ -8,7 +8,7 @@ import type {GraphicsPreset} from '../engine/types';
  *  - exposure: .885 (.85 before VWE 8.3) where the arena capture brightens indirect light; Low has no
  *    capture, so it keeps 1 (at .85 the walls and floor read darker than before).
  *  - captureSize: arena reflection capture, rendered once at load (0 = studio probe).
- *  - skyOcclusion / contactShadows / vignette stay High/Ultra until their own stages.
+ *  - skyOcclusion / contactShadows / vignette stay High/Ultra until their own stages (VWE 9.3: contact shadows on Medium).
  *  - sunScale / skyScale (VWE 8.3): key against sky. Above Minimum the sun is a
  *    little stronger and the sky light (hemisphere and reflection capture) weaker,
  *    so faces turned from the sun fall into cool shade instead of reading as
@@ -34,7 +34,8 @@ export function unrealLookFor(preset:GraphicsPreset):UnrealLook{
   if(preset==='ultra')return full(256);
   if(preset==='high')return full(128);
   // VWE 7.2: the baked sky light (wall-base shade, bounce, soft sun on Low) is one texture read.
-  if(preset==='medium')return {...OFF,...LIGHT_BALANCE,enabled:true,filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:64,skyOcclusion:true};
+  // VWE 9.3: Medium also gets the contact shadows (front-face shadow casting, tighter bias): no extra pass.
+  if(preset==='medium')return {...OFF,...LIGHT_BALANCE,enabled:true,filmic:true,exposure:CAPTURE_EXPOSURE,captureSize:64,skyOcclusion:true,contactShadows:true};
   if(preset==='low')return {...OFF,...LOW_LIGHT_BALANCE,enabled:true,filmic:true,skyOcclusion:true};
   return OFF;
 }

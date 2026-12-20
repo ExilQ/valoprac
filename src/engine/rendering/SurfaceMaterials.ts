@@ -9,7 +9,7 @@ import {BAKED_LARGE_SET_SHARE,BAKED_SURFACE_GPU_BUDGET,BAKED_SURFACE_ROOT,bakedS
 export type {VisualMaterialId} from '../../config/materials';
 
 export {SURFACE_QUALITY} from '../../config/surfaceQuality';
-import {SURFACE_DETAIL_SIZE,SURFACE_QUALITY} from '../../config/surfaceQuality';
+import {SURFACE_DETAIL_SIZE,SURFACE_QUALITY,surfaceHasNormal} from '../../config/surfaceQuality';
 import {installParallaxChunks,parallaxDefine} from './ParallaxSurfaces';
 
 installParallaxChunks();
@@ -169,7 +169,7 @@ export class SurfaceMaterialLibrary {
     const key=pattern?`${id}:${pattern}`:id;
     const cached=this.textures.get(key);if(cached)return cached;
     const detailSize=this.detail&&weathers(id)?SURFACE_DETAIL_SIZE[this.quality]:undefined;
-    const q={...SURFACE_QUALITY[this.quality],size:detailSize??SURFACE_QUALITY[this.quality].size};
+    const q={...SURFACE_QUALITY[this.quality],size:detailSize??SURFACE_QUALITY[this.quality].size,normal:surfaceHasNormal(this.quality,id)};
     const pixels=generateSurfacePixels(id,q.size,q,pattern,!!detailSize);
     const create=(data:Uint8Array,colorSpace:T.ColorSpace,channel:string,format:T.PixelFormat=T.RGBAFormat)=>{
       const texture=new T.DataTexture(data,q.size,q.size,format,T.UnsignedByteType);
