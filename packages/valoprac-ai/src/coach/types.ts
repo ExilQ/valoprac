@@ -39,6 +39,8 @@ export interface CoachSession {
   tags?: string[];
   /** Drill id when the host launched this session from a plan block. */
   drillId?: string;
+  /** Causes of misses found in this session's shot log (analyzeShots), strongest first. */
+  shotPatterns?: { id: import('./shots.ts').ShotPatternId; cost: number }[];
 }
 
 export type SkillId = 'headshot' | 'firstShot' | 'braking' | 'spray' | 'tracking' | 'reaction';
