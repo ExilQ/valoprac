@@ -3,7 +3,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {readFileSync} from 'node:fs';
 import {shipped} from './liteAssets';
-import {FORM_STUDY,FORM_STUDY_LITE_WAIT_MS,clearFormStudy,createFormStudyVisual,loadFormStudy,parseFormStudyLite,prepareFormStudy,type FormStudyId,type FormStudyTemplate} from '../engine/rendering/FormStudyModels';
+import {FORM_STUDY,FORM_STUDY_LITE_WAIT_MS,clearFormStudy,createFormStudyVisual,loadFormStudy,parseFormStudyLite,prepareFormStudy} from '../engine/rendering/FormStudyModels';
+import type {FormStudyId,FormStudyTemplate} from '../engine/rendering/FormStudyModels';
 
 /** VWE 9.2: the lighter FORM STUDY rifles (scripts/form-study-lite.mjs) that Minimum and Low draw. */
 const glbPath=(id:FormStudyId)=>`public/${FORM_STUDY[id].file}`,litePath=(id:FormStudyId)=>glbPath(id).replace(/\.glb$/,'.lite.bin');
