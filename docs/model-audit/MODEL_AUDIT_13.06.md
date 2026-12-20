@@ -967,7 +967,22 @@ hand closed at rest).
   barrels down; tube guns make one hand trip per shell. The renderer uses the reload's real length.
 - Test: reload-motion-1311, viewmodel-reload-hand-1306 (now on the game's frames). Sources: docs/RELOAD_MOTION_13.11.md.
 
-## Open (after M51)
+## M52 — Knife inspection (13.10, longer with a flourish per design in 13.21)
+- Checked: CPU renders of the six knives through the inspection at 1-2% steps; each held view's flat and point
+  against the camera; tip and pommel on screen; tip and pommel travel per 120 Hz frame; knife depth in the sleeve
+  and forearm swing at 0.5% steps; hand depth in the knife at 12 steps of every flourish (raycast as M11).
+- Found: the 13.10 inspection stopped dead on each key (smoothstep); turning a tossed knife from the moment of
+  release put the open hand up to 10 mm into it; the tanto's straight turn between the two flats put its pommel
+  3.1 mm into the sleeve.
+- Fixed: KNIFE_INSPECTS (5.2 s, one plan per design) with keys on monotone cubic channels as the attacks (M50); toss
+  (field, aether, obsidian, kunai): the knife slides out of the open fingers along a knife-local exit and turns only
+  once clear; tanto rolls twice about the handle axis, karambit spins twice, kunai flips in the hand; an extra tanto
+  key between the flats swings the fist out first.
+- Result: hand in knife under 1 mm through every flourish, sleeve under 1 mm, forearm swing under 0.6 rad, travel
+  under 12 mm per 120 Hz frame outside the flourishes; renders only, not yet seen in live play.
+- Test: knife-inspect-1321 (replaces knife-inspect-1310).
+
+## Open (after M52)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).
