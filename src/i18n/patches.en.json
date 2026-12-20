@@ -1,4 +1,14 @@
 {
+  "13.21": {
+    "title": "A longer, more detailed knife inspect",
+    "description": "Inspecting the knife with Y now runs longer, with more steps and a move of each knife's own.",
+    "changes": [
+      "The inspect runs 5.2 seconds instead of 3.4: a small wind-up, one side of the blade, the other side, the point turned toward you, a move of the knife's own, then it settles back into the grip.",
+      "The hand keeps moving slightly while it holds each view, instead of stopping at every step.",
+      "Field, Aether and Obsidian are tossed end over end and caught. The Tanto rolls twice between the fingers. The Karambit spins twice round the index finger. The Kunai flips in the hand and is then tossed.",
+      "The knife slides out of the open fingers before it turns, so it never passes through the hand or the sleeve."
+    ]
+  },
   "13.20": {
     "title": "The AI coach says why your shots missed",
     "description": "The AI coach now reads each shot of a session and names the strongest reason the misses had in common, with the practice that fixes it.",
