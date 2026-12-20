@@ -1,4 +1,16 @@
 {
+  "13.22": {
+    "title": "Every gun gets a detailed inspect",
+    "description": "The inspect key now plays a longer, more detailed motion on every gun, with moves of its own for each kind of gun.",
+    "changes": [
+      "Every gun now has an inspect on the inspect key (F by default). Before, only the Vandal and Phantom in their original finish had one.",
+      "Each kind of gun has its own motion. Rifles show both sides, check the chamber on the charging handle and pull the magazine out a little before tapping it home. SMGs turn on their side in one hand and rock the magazine. Heavy guns dip under their weight and run the charging handle.",
+      "Pistols are tossed up with a full roll and caught in the same hand. The Sheriff swings its cylinder out and spins it, closes it with a flick of the wrist, then is tossed end over end.",
+      "The Bucky racks its pump half way and slams it home. The Operator and Marshal lift the bolt and draw it a little. The Shorty and Outlaw tip down as on the hinge and snap shut.",
+      "The gun keeps moving slightly while it holds each view, and settles back into the hold with a small overshoot.",
+      "Firing, aiming, reloading or switching weapons stops the inspect, as before. Moving does not."
+    ]
+  },
   "13.21": {
     "title": "A longer, more detailed knife inspect",
     "description": "Inspecting the knife with Y now runs longer, with more steps and a move of each knife's own.",
