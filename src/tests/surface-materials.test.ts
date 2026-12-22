@@ -91,7 +91,9 @@ describe('Renderer-owned shared PBR materials',()=>{
     for(const dispose of disposals)expect(dispose).toHaveBeenCalledTimes(1);
     const lowMap=surface.map,lowDispose=vi.fn();lowMap!.addEventListener('dispose',lowDispose);
     library.setQuality('low');expect(surface.map).toBe(lowMap);expect(lowDispose).not.toHaveBeenCalled();
-    library.setQuality('medium');expect(surface.map!.image.width).toBe(64);expect(surface.roughnessMap).not.toBeNull();expect(surface.normalMap).toBeNull();expect(lowDispose).toHaveBeenCalledTimes(1);
+    // VWE 9.3: raw concrete is one of the deep-relief surfaces that keep a normal map on Medium.
+    library.setQuality('medium');expect(surface.map!.image.width).toBe(64);expect(surface.roughnessMap).not.toBeNull();expect(surface.normalMap).not.toBeNull();
+    expect(lowDispose).toHaveBeenCalledTimes(1);
     const materialDispose=vi.fn(),textureDispose=vi.fn();surface.addEventListener('dispose',materialDispose);surface.map!.addEventListener('dispose',textureDispose);
     library.dispose();library.dispose();expect(materialDispose).toHaveBeenCalledTimes(1);expect(textureDispose).toHaveBeenCalledTimes(1);
     expect(library.stats()).toMatchObject({materialCount:0,textureSets:0,textureCount:0,estimatedTextureBytes:0,disposed:true});

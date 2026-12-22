@@ -20,6 +20,10 @@ The script checks the live verification file and the indexing policy on every ch
 
 `deployment/search-discovery.json` points to the domain verification file in `public/`. Its token is intentionally published for IndexNow ownership checks. It is not an API credential for a paid service, a private account, or the application backend. Do not replace it on every build.
 
+## Naver Search Advisor
+
+The owner verifies `https://valoprac.trade` in Naver Search Advisor with the HTML file method. The file `public/naver491951ccc716a86b06209684dd6fae14.html` holds the token Naver issued to the owner's account; keep it in place after verification. After Naver confirms ownership, submit `https://valoprac.trade/sitemap.xml` there. `scripts/verify-search.mjs` accepts this file as an official verification document.
+
 ## Google Search Console
 
 Google account authorization and verified ownership are required to register the property and submit the sitemap through Search Console. Use the exact property URL returned by Search Console, and submit `https://valoprac.trade/sitemap.xml`. If verification is needed, obtain the verification token from the account before adding the corresponding HTML file or tag. Do not fabricate verification tokens or use the restricted Google Indexing API for ordinary training pages.

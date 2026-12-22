@@ -29,6 +29,8 @@ export interface WeaponVisual {
   inspect?:(pose:GunInspectPose|null)=>void;
   /** 13.10: trigger press 0..1 (1 at the back of its travel); the index pad follows the blade. */
   animateTrigger?:(amount:number)=>void;
+  /** VWE 9.2: true swaps in the lighter model (Minimum and Low); only the FORM STUDY rifles have one. */
+  lite?:(on:boolean)=>void;
   dispose?:()=>void;
 }
 // Independently authored, meter-scale weapon artwork. No downloaded game assets.
