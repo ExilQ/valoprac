@@ -101,8 +101,21 @@ jobs:
           # An empty account id would override the token's own account.
           [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] || unset CLOUDFLARE_ACCOUNT_ID
           message="production ${GITHUB_SHA::7}"
+          # Do not rotate an existing usage secret. Query metadata only and
+          # include a fresh random value in the same deploy only if absent.
+          names="$(pnpm exec wrangler secret list --name valoprac --format json)"
+          jq -e 'type == "array"' <<<"$names" >/dev/null
+          extra=()
+          secrets_file=""
+          trap 'if [ -n "$secrets_file" ]; then rm -f -- "$secrets_file"; fi' EXIT
+          if ! jq -e 'any(.[]; .name == "VALOPRAC_USAGE_SECRET")' <<<"$names" >/dev/null; then
+            umask 077
+            secrets_file="$(mktemp "$RUNNER_TEMP/valoprac-usage-XXXXXX.json")"
+            node --input-type=module -e 'import {randomBytes} from "node:crypto"; process.stdout.write(JSON.stringify({VALOPRAC_USAGE_SECRET:randomBytes(32).toString("hex")}))' > "$secrets_file"
+            extra=(--secrets-file "$secrets_file")
+          fi
           for attempt in 1 2 3; do
-            pnpm exec wrangler deploy --message "$message" && exit 0
+            pnpm exec wrangler deploy --message "$message" "${extra[@]}" && exit 0
             echo "::warning::wrangler deploy attempt $attempt failed"
             sleep $((attempt*30))
           done
