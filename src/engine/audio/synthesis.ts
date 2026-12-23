@@ -51,6 +51,12 @@ export function weightOf(weapon:GunId):ShotWeight{
   return {blast:{freq:350-100*h,decay:Math.min(.1,.022+r.body.decay*.5),level:soft?.8:1.05+.1*h},
     knock:{f0:260-70*h,f1:135-45*h,decay:.026+.022*h,level:soft?.45:.6},front:soft?.2:.34,bite:soft?-5:-6,settle:soft?.94:.9-.06*h};
 }
+/** First-person punch where the recipe's own sits too low to feel: 13.20 put the Vandal's weight at 60 Hz and
+ * the Operator's at 40, below what most headsets carry. `floor` thins what is left under it. The recipe
+ * keeps its punch for enemy shots, which players tell apart by ear (12.56). */
+const OWN_PUNCH:Partial<Record<GunId,{f0:number;f1:number;level:number;floor:number}>>={
+  rifleA:{f0:200,f1:108,level:.21,floor:50},operator:{f0:140,f1:62,level:.45,floor:42},
+};
 export const GUN_RECIPES:Readonly<Record<GunId,GunRecipe>>={
   // Full-power rifle: hard crack, a wide mid blast and a tight low punch.
   rifleA:{seconds:.62,seed:2303,drive:1.4,width:.55,
@@ -148,9 +154,9 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     mixInto(common,unit(slap),third.slap.level,.002,rate);
     for(const at of third.bolt??[])if(at<r.seconds-.08)mixInto(common,unit(modal(samplesFor(.07,rate),rate,r.mech.modes,rng,.0003,pitch*.92)),.16,at,rate);
   }
-  const punch=glideTone(length,rate,r.punch.f0*pitch,r.punch.f1*pitch,r.punch.glide,r.punch.decay);
+  const low=third?undefined:OWN_PUNCH[weapon],punch=glideTone(length,rate,(low??r.punch).f0*pitch,(low??r.punch).f1*pitch,r.punch.glide,r.punch.decay);
   const thump=biquad(noise(length,rng),rate,'lowpass',180,.9);for(let i=0;i<length;i++)thump[i]*=envelope(i/rate,.001,r.punch.decay*.6);
-  mixInto(common,punch,r.punch.level,.0015,rate);mixInto(common,unit(thump),r.punch.level*.5,.0015,rate);
+  mixInto(common,punch,(low??r.punch).level,.0015,rate);mixInto(common,unit(thump),r.punch.level*.5,.0015,rate);
   if(r.ring)mixInto(common,unit(modal(length,rate,r.ring.modes,rng,.001,pitch)),r.ring.level,.002,rate);
   // Body and tail are decorrelated per ear for width.
   const channels=perspective==='first'?2:1,out:Pcm[]=[],shared=new Float32Array(length);
@@ -168,13 +174,14 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     for(let i=0;i<length;i++)ch[i]=common[i]+side[i]*(1-own)+side[i]*own;
     if(c===0)shared.set(side);else for(let i=0;i<length;i++)ch[i]=common[i]+shared[i]*(1-own)+side[i]*own;
     if(third)biquad(ch,rate,'lowpass',Math.min(rate*.45,third.lowpass),.7);
-    biquad(ch,rate,'highpass',28,.7);
+    biquad(ch,rate,'highpass',low?.floor??28,.7);
     out.push(ch);
   }
   if(perspective==='first'){const w=weightOf(weapon),own=new Rng(r.seed*31+variant*977);
     const blast=noise(length,own);biquad(blast,rate,'bandpass',w.blast.freq*pitch,.6);biquad(blast,rate,'lowpass',900,.7);
     for(let i=0;i<length;i++){const t=i/rate;blast[i]*=.8*envelope(t,.0012,w.blast.decay)+.2*envelope(t,.0012,w.blast.decay*2.6);}
-    const knock=glideTone(length,rate,w.knock.f0*pitch,w.knock.f1*pitch,.018,w.knock.decay,.0008);
+    // With its own punch the knock follows the same pitch: two tones a few Hz apart cancel each other.
+    const knock=glideTone(length,rate,(low??w.knock).f0*pitch,(low??w.knock).f1*pitch,low?r.punch.glide:.018,w.knock.decay,.0008);
     const front=band(noise(samplesFor(.03,rate),own),rate,700,6500,1);
     for(let i=0;i<front.length;i++)front[i]*=envelope(i/rate,.0004,.0035);
     unit(blast);unit(front);

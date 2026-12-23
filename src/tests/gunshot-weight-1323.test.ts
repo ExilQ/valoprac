@@ -24,6 +24,14 @@ describe('13.23 gunshot weight (first person)',()=>{
   expect(front,'first 5 ms over 20-60 ms (dB)').toBeGreaterThan(-.5);
   expect(front,'first 5 ms over 20-60 ms (dB)').toBeLessThan(6.5);
  });
+ it.each([['rifleA',100,140],['operator',58,75]] as const)('%s carries its weight at %i-%i Hz, where a headset can play it',(gun,lo,hi)=>{
+  // Was 60 Hz (Vandal) and 40 Hz (Operator). Loudest 5 Hz step of the four variants together, first 300 ms.
+  const shots=Array.from({length:FIRE_VARIANTS},(_,v)=>synthesizeShot(gun,RATE,v)[0]);let top=0,at=0;
+  for(let hz=30;hz<=400;hz+=5){let power=0;const w=2*Math.PI*hz/RATE;
+   for(const x of shots){let re=0,im=0;for(let i=0;i<.3*RATE;i++){re+=x[i]*Math.cos(w*i);im+=x[i]*Math.sin(w*i);}power+=re*re+im*im;}
+   if(power>top){top=power;at=hz;}}
+  expect(at).toBeGreaterThanOrEqual(lo);expect(at).toBeLessThanOrEqual(hi);
+ });
  it('leaves enemy shots as they were tuned for telling guns apart (12.56)',()=>{
   const x=synthesizeShot('rifleA',RATE,0,'third')[0],peak=peakOf([x]);
   expect(x.findIndex(s=>Math.abs(s)>=peak)/RATE*1000).toBeCloseTo(3.6,1);
