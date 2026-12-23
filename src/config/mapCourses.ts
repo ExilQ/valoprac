@@ -9,6 +9,8 @@ export interface MapCourse {
  drill?:FundamentalsDrillKind;skill?:string;
  /** 12.53: the 1:1 duel arena (one bot, automatic rounds); not listed with the tactical courses. */
  duel?:true;
+ /** 13.23: a hold-an-angle arena (one bot peeks at a time, automatic rounds); see training/hold/holdArena.ts. */
+ hold?:true;
 }
 // Each plan is independently drawn. Rows run north to south; the builder adds the perimeter.
 // # wall, * landmark base, + cover, S start, A-G/I-R target positions (H is the deck),
@@ -276,11 +278,57 @@ export const MAP_COURSES = [
    '.....S...',
    '*........',
   ]},
+ // 13.23: hold practice. Four booths side by side, each with one kind of angle: an open edge on the right, a
+ // block with two sides, an open edge on the left and a doorway. The player starts in one booth a round and
+ // the bot waits behind that booth's wall. The three arenas differ only in how far the player stands from it.
+ {id:"hold-close",title:"근접 대기 사격장",description:"10m 안팎의 가까운 모서리와 문을 겨누고 기다리다, 나오는 봇을 먼저 쏘는 연습을 합니다.",
+  hold:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xcfd6d2,0x6b6f86,0xd2b04a],cell:2,height:2.2,entryYaw:0,rows:[
+   '......#......#......#......',
+   '.A....#..B...#....C.#.D....',
+   '###...#..##..#...#######.##',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '..S...#......#......#......',
+   '*.........................+',
+  ]},
+ {id:"hold-mid",title:"중거리 대기 사격장",description:"14m 안팎에서 각을 잡고 기다립니다. 조준선 높이와 모서리에서 띄우는 간격을 익힙니다.",
+  hold:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd9d4cb,0x5d7a82,0xd9773f],cell:2,height:2.2,entryYaw:0,rows:[
+   '......#......#......#......',
+   '.A....#..B...#....C.#.D....',
+   '###...#..##..#...#######.##',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '..S...#......#......#......',
+   '*.........................+',
+  ]},
+ {id:"hold-long",title:"장거리 대기 사격장",description:"20m 떨어진 각을 잡고 기다립니다. 작은 머리를 첫 발로 맞히는 연습을 합니다.",
+  hold:true,style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd6d1c4,0x5f7564,0xc8603e],cell:2,height:2.2,entryYaw:0,rows:[
+   '......#......#......#......',
+   '.A....#..B...#....C.#.D....',
+   '###...#..##..#...#######.##',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '......#......#......#......',
+   '..S...#......#......#......',
+   '*.........................+',
+  ]},
 ] as const satisfies readonly MapCourse[];
-export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course));
+export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course)&&!('hold' in course));
 /** 12.53 duel arenas. */
 export const DUEL_COURSES=MAP_COURSES.filter(course=>'duel' in course);
 export const isDuelMap=(map:string)=>DUEL_COURSES.some(course=>course.id===map);
+/** 13.23 hold arenas. */
+export const HOLD_COURSES=MAP_COURSES.filter((course):course is Extract<typeof MAP_COURSES[number],{hold:true}>=>'hold' in course);
+export const isHoldMap=(map:string)=>HOLD_COURSES.some(course=>course.id===map);
 export const FUNDAMENTAL_COURSES=MAP_COURSES.filter((course):course is Extract<typeof MAP_COURSES[number],{drill:FundamentalsDrillKind}>=>'drill' in course);
 export type CourseId=typeof MAP_COURSES[number]['id'];
 const coursesById=new Map<string,typeof MAP_COURSES[number]>(MAP_COURSES.map(course=>[course.id,course]));

@@ -187,6 +187,8 @@ export interface SessionData {
   peeking?:import('./tactical/DefenderAI').PeekReport;
   /** 12.53 1:1 duel rounds and contacts. */
   duel?:import('../training/duel/duel').DuelRecord;
+  /** 13.23 hold practice rounds. */
+  hold?:import('../training/hold/holdTypes').HoldRecord;
   tactical?:{clears:number;deaths:number;maxExposure:number;lastDeath:import('./tactical/Exposure').ExposureDeath|null};
   drill?:import('../training/modes/TapDrill').DrillStats;
   runtime?:'browser'|'unreal';streamEvidence?:{schema:1;session:string;epoch:number;processedThrough:number;lastSequence:number;lostEvents:number;detailsComplete:boolean;endedNormally:boolean;};

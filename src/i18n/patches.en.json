@@ -1,4 +1,16 @@
 {
+  "13.23": {
+    "title": "Angle holding: hold a corner, shoot first, and learn where to aim",
+    "description": "A new practice mode where you wait on an angle and one bot comes out at an unpredictable moment. Afterwards you see where your crosshair was and where it should have been.",
+    "changes": [
+      "Angle holding is in the training list and on the Maps page. Three arenas put the bot about 10, 14 or 20 m away, and every round picks a wall corner, a wall open on both sides, or a doorway.",
+      "The bot peeks wide, tight, after showing a shoulder, on quiet steps or while crouching. It remembers which of these beat you, also between sessions, and uses them more often.",
+      "The bot's feet and aim now work together in this mode: it keeps moving until its crosshair is about to arrive, then stops and shoots, so there is less time to hit it standing still.",
+      "The result shows where your crosshair waited in each round, how far the bot's head was from the corner by the time you fired, and your win rate against each kind of peek.",
+      "After 8 rounds you get up to three things to change, with numbers from your own rounds and a practice for most of them.",
+      "Rounds restart by themselves after 1.6 seconds. If nobody has won 10 seconds after the bot set off, the round is a draw."
+    ]
+  },
   "13.20": {
     "title": "The AI coach says why your shots missed",
     "description": "The AI coach now reads each shot of a session and names the strongest reason the misses had in common, with the practice that fixes it.",

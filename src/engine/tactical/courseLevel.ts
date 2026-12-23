@@ -11,8 +11,8 @@ export const SECTOR=/^[A-GI-Ra-gi-o]$/;
 const raised=(tile:string)=>tile==='H'||/^[a-gi-o]$/.test(tile);
 const walkable=(tile:string)=>'.SH^pt'.includes(tile)||SECTOR.test(tile);
 /** Maps whose collision changes with the map geometry version: the thirteen tactical courses.
- * Drill and duel arenas keep their measured distances, corners and sightlines. */
-export const architectureApplies=(spec:object)=>!('drill' in spec&&spec.drill)&&!('duel' in spec&&spec.duel);
+ * Drill, duel and hold arenas keep their measured distances, corners and sightlines. */
+export const architectureApplies=(spec:object)=>!('drill' in spec&&spec.drill)&&!('duel' in spec&&spec.duel)&&!('hold' in spec&&spec.hold);
 export function buildCourse(spec:MapCourse & {id:CourseId},geometry:MapGeometryVersion=LEGACY_MAP_GEOMETRY):TacticalLevel {
  const {rows,cell,height}=spec, width=rows[0].length, depth=rows.length, tiles=rows.join('');
  const architecture=geometry==='architecture-2'&&architectureApplies(spec);

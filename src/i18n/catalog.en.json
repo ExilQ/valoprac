@@ -14577,11 +14577,6 @@
       "en": "VALORANT angle-holding practice"
     },
     {
-      "id": "msg_d509ffc2ded7",
-      "source": "훈련 목록에서 각체크·피킹을 선택하고 훈련을 시작하세요. 엄폐물 옆에서 상대가 나올 각을 정한 뒤, 예상 머리 높이에 조준선을 미리 두세요. 표적이 시야에 들어오면 첫발을 한 발씩 끊어 쏘고, 빗나가면 엄폐 뒤에서 각을 다시 잡으세요.",
-      "en": "Choose Angle Clearing and Peeking from the training list. Hold the angle beside cover and pre-aim at the expected head height. Tap once when the target appears. If you miss, return to cover and reset your angle."
-    },
-    {
       "id": "msg_ff6b6b97924d",
       "source": "대기샷",
       "en": "holding an angle"
@@ -17815,6 +17810,466 @@
       "id": "msg_55c5307d1127",
       "source": "벽돌 · 돌 · 콘크리트 · 미장",
       "en": "Brick · stone · concrete · plaster"
+    },
+    {
+      "id": "msg_7042d2ed35b3",
+      "source": "훈련 목록에서 대기샷 훈련을 선택하고 거리와 봇 실력을 고르세요. 모서리에서 조금 떨어진 곳에 머리 높이로 조준선을 두고 멈춘 채 기다리다가, 봇의 머리가 보이면 첫발을 쏘세요. 끝나면 조준선 높이와 모서리에서 띄울 간격을 알려드립니다.",
+      "en": "Choose Angle holding from the training list, then a distance and bot skill. Rest your crosshair at head height, slightly off the corner, keep it still, and fire your first shot when the bot's head appears. Afterwards you see how high and how far from the corner to aim."
+    },
+    {
+      "id": "msg_7554f3f0ab33",
+      "source": "대기샷 훈련",
+      "en": "Angle holding"
+    },
+    {
+      "id": "msg_c9dd68e69387",
+      "source": "각을 잡고 나오는 봇 먼저 쏘기",
+      "en": "Hold an angle and shoot the bot first"
+    },
+    {
+      "id": "msg_c05dc93e0f58",
+      "source": "각을 잡고 기다리다 나오는 봇을 먼저 쏘세요. 봇은 매 라운드 다른 시점에 다른 방식으로 나오고, 나에게 잘 통한 방식을 더 자주 씁니다. 끝내면 조준선을 어디에 두어야 하는지 알려드립니다.",
+      "en": "Hold the angle and shoot the bot before it shoots you. It comes out at a different moment and in a different way every round, and repeats what works against you. When you finish, you see where to place your crosshair."
+    },
+    {
+      "id": "msg_44bad2d571ea",
+      "source": "각을 잡고 기다리다 나오는 봇을 먼저 쏘는 훈련입니다. 봇은 매 라운드 다른 시점에 넓게, 좁게, 어깨만 보였다가, 조용히 걸어서, 앉으면서 나오고, 나에게 잘 통한 방식을 점점 더 자주 씁니다.",
+      "en": "Hold an angle and shoot the bot as it comes out. Every round it picks a new moment and peeks wide, tight, after a shoulder jiggle, on quiet steps or crouching, and it repeats what works against you."
+    },
+    {
+      "id": "msg_5e00b3d88c03",
+      "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀝니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
+      "en": "The angle changes each round: a wall corner, a wall open on both sides, or a doorway. After 8 rounds you get advice on where to place your crosshair. Press Esc to finish and see the analysis."
+    },
+    {
+      "id": "msg_13032d1722b6",
+      "source": "근접 대기 사격장",
+      "en": "Close Hold Range"
+    },
+    {
+      "id": "msg_52cc099687b0",
+      "source": "중거리 대기 사격장",
+      "en": "Mid Hold Range"
+    },
+    {
+      "id": "msg_3fefb4751131",
+      "source": "장거리 대기 사격장",
+      "en": "Long Hold Range"
+    },
+    {
+      "id": "msg_f7d46c3f83ec",
+      "source": "10m 안팎의 가까운 모서리와 문을 겨누고 기다리다, 나오는 봇을 먼저 쏘는 연습을 합니다.",
+      "en": "Hold corners and a doorway about 10 m away and shoot the bot as it comes out."
+    },
+    {
+      "id": "msg_a8fc84671b81",
+      "source": "14m 안팎에서 각을 잡고 기다립니다. 조준선 높이와 모서리에서 띄우는 간격을 익힙니다.",
+      "en": "Hold angles about 14 m away. Learn how high and how far from the corner to aim."
+    },
+    {
+      "id": "msg_c42b2170f38a",
+      "source": "20m 떨어진 각을 잡고 기다립니다. 작은 머리를 첫 발로 맞히는 연습을 합니다.",
+      "en": "Hold angles 20 m away. Practise hitting a small head with the first shot."
+    },
+    {
+      "id": "msg_76ff3a7030a9",
+      "source": "대기 거리",
+      "en": "Hold distance"
+    },
+    {
+      "id": "msg_0c49562f1116",
+      "source": "대기샷 봇 실력",
+      "en": "Angle holding bot skill"
+    },
+    {
+      "id": "msg_fb7618adf244",
+      "source": "대기샷 시작",
+      "en": "Start angle holding"
+    },
+    {
+      "id": "msg_4bb1b5ad8270",
+      "source": "대기샷 점수",
+      "en": "Angle holding score"
+    },
+    {
+      "id": "msg_c5f8b0048ad5",
+      "source": "대기샷 분석",
+      "en": "Angle holding analysis"
+    },
+    {
+      "id": "msg_b2a781b63c72",
+      "source": "시간 초과",
+      "en": "Time ran out"
+    },
+    {
+      "id": "msg_7d1da0ee0524",
+      "source": "라운드 승리",
+      "en": "Round won"
+    },
+    {
+      "id": "msg_ead3c069594b",
+      "source": "라운드 패배",
+      "en": "Round lost"
+    },
+    {
+      "id": "msg_cb2c2752f7cc",
+      "source": "초 뒤 다음 라운드",
+      "en": "s to the next round"
+    },
+    {
+      "id": "msg_a951ee69c983",
+      "source": "승리",
+      "en": "Won"
+    },
+    {
+      "id": "msg_b06527e3faf4",
+      "source": "패배",
+      "en": "Lost"
+    },
+    {
+      "id": "msg_1f41dc76b10a",
+      "source": "승",
+      "en": "W"
+    },
+    {
+      "id": "msg_67f8bde34867",
+      "source": "패",
+      "en": "L"
+    },
+    {
+      "id": "msg_a367ab3717bf",
+      "source": "무",
+      "en": "D"
+    },
+    {
+      "id": "msg_b4e27bedd7a5",
+      "source": "승률",
+      "en": "Win rate"
+    },
+    {
+      "id": "msg_70890ccc9ec0",
+      "source": "라운드 중",
+      "en": "rounds,"
+    },
+    {
+      "id": "msg_fe20acaebea1",
+      "source": "넓게 나오기",
+      "en": "Wide peek"
+    },
+    {
+      "id": "msg_586a3f51cbf2",
+      "source": "좁게 나오기",
+      "en": "Tight peek"
+    },
+    {
+      "id": "msg_537b0ed6b728",
+      "source": "어깨만 보였다 나오기",
+      "en": "Shoulder, then peek"
+    },
+    {
+      "id": "msg_5cc8d19d471e",
+      "source": "조용히 걸어 나오기",
+      "en": "Quiet walk-out"
+    },
+    {
+      "id": "msg_2ffe77fcff84",
+      "source": "앉으면서 나오기",
+      "en": "Crouch peek"
+    },
+    {
+      "id": "msg_955a76859668",
+      "source": "첫 발",
+      "en": "First shot"
+    },
+    {
+      "id": "msg_0c61c6f59ce3",
+      "source": "머리 높이",
+      "en": "Head height"
+    },
+    {
+      "id": "msg_14e8be7dcc1a",
+      "source": "모서리 위",
+      "en": "On the corner"
+    },
+    {
+      "id": "msg_32254d7e1268",
+      "source": "벽 쪽",
+      "en": "behind the corner"
+    },
+    {
+      "id": "msg_e8ec56791b98",
+      "source": "바깥",
+      "en": "past the corner"
+    },
+    {
+      "id": "msg_38b70385171b",
+      "source": "모서리에서",
+      "en": "Distance from corner:"
+    },
+    {
+      "id": "msg_f7b1a6b0b1ba",
+      "source": "봇이 보인 순간의 조준선 위치",
+      "en": "Crosshair position when the bot appeared"
+    },
+    {
+      "id": "msg_93fd88ebbb23",
+      "source": "이긴 라운드의 조준선",
+      "en": "Crosshair in rounds you won"
+    },
+    {
+      "id": "msg_2ed80c5cf601",
+      "source": "지거나 비긴 라운드의 조준선",
+      "en": "Crosshair in lost or drawn rounds"
+    },
+    {
+      "id": "msg_a1c0afbfad39",
+      "source": "쏠 때쯤 봇 머리",
+      "en": "Bot's head as you fired"
+    },
+    {
+      "id": "msg_d937be732801",
+      "source": "그림 밖",
+      "en": "Outside the picture:"
+    },
+    {
+      "id": "msg_1f764603e5cd",
+      "source": "끝난 라운드가 없어 분석할 수 없습니다. 봇이 나올 때까지 한 번 이상 기다려 보세요.",
+      "en": "No finished rounds to analyse. Wait for the bot to come out at least once."
+    },
+    {
+      "id": "msg_20232e765ae4",
+      "source": "라운드만 기록되었습니다.",
+      "en": "rounds recorded so far. Advice starts at"
+    },
+    {
+      "id": "msg_89a07a1e8af1",
+      "source": "라운드부터 조언을 드립니다.",
+      "en": "rounds."
+    },
+    {
+      "id": "msg_94bbd216e5d8",
+      "source": "기다릴 때 조준선 높이",
+      "en": "Crosshair height while waiting"
+    },
+    {
+      "id": "msg_88386f0aadf0",
+      "source": "모서리에서 조준선까지",
+      "en": "Corner to crosshair"
+    },
+    {
+      "id": "msg_62133f28d825",
+      "source": "쏠 때쯤 봇 머리 위치",
+      "en": "Bot's head as you fired"
+    },
+    {
+      "id": "msg_4611bb11036c",
+      "source": "첫 발 머리 명중",
+      "en": "First-shot headshots"
+    },
+    {
+      "id": "msg_51f0523bef8e",
+      "source": "다른 각을 보고 있던 라운드",
+      "en": "Rounds watching another angle"
+    },
+    {
+      "id": "msg_ae7d3d669de6",
+      "source": "봇이 나온 방식별 승률",
+      "en": "Win rate by peek"
+    },
+    {
+      "id": "msg_77f95ac950b8",
+      "source": "조준선 위치와 첫 발에서 뚜렷한 문제점이 보이지 않았습니다. 봇 실력이나 거리를 한 단계 올려 보세요.",
+      "en": "No clear problem with crosshair placement or first shots. Try the next bot skill or distance."
+    },
+    {
+      "id": "msg_639930310256",
+      "source": "조준선이 머리보다 낮음",
+      "en": "Crosshair below head height"
+    },
+    {
+      "id": "msg_e79c786009b8",
+      "source": "조준선이 머리보다 높음",
+      "en": "Crosshair above head height"
+    },
+    {
+      "id": "msg_d2504ca4c3d7",
+      "source": "모서리에 너무 붙여 잡음",
+      "en": "Aiming too close to the corner"
+    },
+    {
+      "id": "msg_f57e826e9d9e",
+      "source": "모서리에서 너무 멀리 잡음",
+      "en": "Aiming too far from the corner"
+    },
+    {
+      "id": "msg_533b282755d1",
+      "source": "보이기 전에 쏨",
+      "en": "Firing before it is visible"
+    },
+    {
+      "id": "msg_78d488620ffe",
+      "source": "움직이면서 첫 발을 쏨",
+      "en": "First shot while moving"
+    },
+    {
+      "id": "msg_88eb189686ff",
+      "source": "기다리는 동안 조준선이 계속 움직임",
+      "en": "Crosshair moving while you wait"
+    },
+    {
+      "id": "msg_60d4cd52a775",
+      "source": "’에 약함",
+      "en": "’: weak spot"
+    },
+    {
+      "id": "msg_243508dd5389",
+      "source": "기다릴 때 조준선이 봇 머리보다",
+      "en": "While you waited, your crosshair sat"
+    },
+    {
+      "id": "msg_0a20e6ef5b31",
+      "source": "낮았습니다(중앙값).",
+      "en": "below the bot's head (median)."
+    },
+    {
+      "id": "msg_5a8967684ac3",
+      "source": "높았습니다(중앙값).",
+      "en": "above the bot's head (median)."
+    },
+    {
+      "id": "msg_d497b5193feb",
+      "source": "조준선을 머리 높이까지 올린 채로 기다리세요. 봇이 나온 뒤에 올리면 첫 발이 늦습니다.",
+      "en": "Wait with your crosshair already up at head height. Raising it after the bot appears delays your first shot."
+    },
+    {
+      "id": "msg_4e68f5000704",
+      "source": "조준선을 머리 높이까지 내린 채로 기다리세요.",
+      "en": "Wait with your crosshair lowered to head height."
+    },
+    {
+      "id": "msg_6b853bee5727",
+      "source": "쏠 때쯤 봇 머리는 모서리에서",
+      "en": "As you fired, the bot's head was"
+    },
+    {
+      "id": "msg_bdba8a078dcf",
+      "source": "나와 있었습니다.",
+      "en": "past the corner."
+    },
+    {
+      "id": "msg_3ab548ef23a1",
+      "source": "조준선을 모서리에서",
+      "en": "Hold your crosshair"
+    },
+    {
+      "id": "msg_f307b80848a7",
+      "source": "더 떨어뜨리세요. 반응하는 동안 봇이 그만큼 더 나옵니다.",
+      "en": "further from the corner. The bot comes out that much more while you react."
+    },
+    {
+      "id": "msg_6eb725ef6723",
+      "source": "조준선을 모서리 쪽으로",
+      "en": "Move your crosshair"
+    },
+    {
+      "id": "msg_7fe7c230161a",
+      "source": "당기세요.",
+      "en": "closer to the corner."
+    },
+    {
+      "id": "msg_f9eaeca12d07",
+      "source": "봇이 보이기 전에 쏜 라운드가",
+      "en": "Rounds where you fired before the bot was visible:"
+    },
+    {
+      "id": "msg_09079b5b1900",
+      "source": "발소리에 바로 쏘지 말고 머리가 보일 때 누르세요. 먼저 쏘면 반동과 탄창에서 손해를 봅니다.",
+      "en": "Don't fire at footsteps; click when you see the head. Firing early costs you recoil and ammo."
+    },
+    {
+      "id": "msg_4a5b7047b8d5",
+      "source": "첫 발의",
+      "en": "Of your first shots,"
+    },
+    {
+      "id": "msg_bb83e1c44ab7",
+      "source": "가 이동 오차를 받았습니다.",
+      "en": "had movement error."
+    },
+    {
+      "id": "msg_a17c2474f49d",
+      "source": "기다리는 쪽은 서 있는 것이 유리합니다. 자리를 옮겼다면 멈춘 뒤에 쏘세요.",
+      "en": "Standing still is your advantage when holding. If you reposition, stop before you fire."
+    },
+    {
+      "id": "msg_b3a1692e91b6",
+      "source": "조준선을 움직이던 중에 봇이 나온 라운드가",
+      "en": "Rounds where the bot appeared while your crosshair was moving:"
+    },
+    {
+      "id": "msg_fe2c4617d56b",
+      "source": "한 곳을 정해 멈춰 두세요. 움직이던 손을 멈추는 시간만큼 첫 발이 늦어집니다.",
+      "en": "Pick one spot and stay on it. Stopping a moving hand delays your first shot."
+    },
+    {
+      "id": "msg_0efaa31afaab",
+      "source": "이 방식으로 나온 봇에게 이긴 비율이",
+      "en": "Your win rate against this peek:"
+    },
+    {
+      "id": "msg_4d5f0f3fcbcd",
+      "source": "조준선을 모서리에서 더 떨어뜨려 두고, 따라가지 말고 기다렸다 쏘세요.",
+      "en": "Aim further from the corner, and let the bot walk into your crosshair instead of chasing it."
+    },
+    {
+      "id": "msg_056d2cfb3aca",
+      "source": "조준선을 모서리 가까이 두세요.",
+      "en": "Aim close to the corner."
+    },
+    {
+      "id": "msg_35680c495e96",
+      "source": "어깨만 보일 때는 쏘지 말고 조준선을 그대로 두세요.",
+      "en": "Don't fire at a shoulder; leave your crosshair where it is."
+    },
+    {
+      "id": "msg_45b3e86d7973",
+      "source": "발소리가 없어도 나올 수 있으니 조용할 때도 조준을 풀지 마세요.",
+      "en": "It can come out without footsteps, so keep aiming when it is quiet."
+    },
+    {
+      "id": "msg_6293a26e317d",
+      "source": "머리가 내려가므로, 첫 발이 빗나가면 조준선을 바로 가슴 높이로 내리세요.",
+      "en": "Its head drops, so if your first shot misses, lower your crosshair to chest height at once."
+    },
+    {
+      "id": "msg_3d3c463c8462",
+      "source": "각 체크 훈련 맵",
+      "en": "Angle check map"
+    },
+    {
+      "id": "msg_55bdf2d1a097",
+      "source": "프리에임 훈련 맵",
+      "en": "Pre-aim map"
+    },
+    {
+      "id": "msg_b9b0a091f8e1",
+      "source": "플릭 훈련 맵",
+      "en": "Flick map"
+    },
+    {
+      "id": "msg_77ef0e5f92d2",
+      "source": "봇이 나온 각을 보고 있지 않음",
+      "en": "Not watching the angle the bot used"
+    },
+    {
+      "id": "msg_2136b49cc4dd",
+      "source": "조준선이 봇이 나온 모서리에서 1.5m 넘게 떨어져 있던 라운드가",
+      "en": "Rounds with your crosshair more than 1.5 m from the bot's corner:"
+    },
+    {
+      "id": "msg_f097f3933c04",
+      "source": "라운드가 시작되면 먼저 나올 수 있는 모서리를 찾아 조준선을 가까이 두세요. 양쪽이 열린 벽이나 문은 한쪽을 정해 보고, 발소리가 나는 쪽으로 옮기세요.",
+      "en": "When a round starts, find the corners it can use and rest your crosshair near one. At a doorway or a wall open on both sides, pick a side and move toward the footsteps."
     }
   ]
 }

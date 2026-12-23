@@ -1,37 +1,36 @@
 import { aimAt, aimToDirection, angularDistance, horizontalDistance, horizontalSpeed, wrapAngle, type Aim, type Vec3 } from '../shared/math.ts';
 import { SeededRandom } from '../shared/rng.ts';
 import { AimController, type SelfMotion } from './aim.ts';
-import { hitChance, spreadAt } from './motor.ts';
+import { HEAD_RADIUS, hitChance, spreadAt } from './motor.ts';
 import type { HabitSource } from './habits.ts';
-import { integrateVelocity, VALOPRAC_MOVEMENT, type MovementParams } from './movement.ts';
-import { ALERT_DURATION, Perception } from './perception.ts';
-import { STYLES, type BotSkillProfile, type BotStyle } from './profiles.ts';
+import { Belief } from './belief.ts';
+import { Feet, sideways } from './feet.ts';
+import { EYE_HEIGHT_CROUCHED, EYE_HEIGHT_STANDING, integrateVelocity, VALOPRAC_MOVEMENT, type MovementParams } from './movement.ts';
+import { PEEK_KINDS, PeekMove, type PeekChooser, type PeekKind, type PeekOrder } from './peek.ts';
+import { ALERT_DURATION, Perception, type Memory } from './perception.ts';
+import { reactionMedian, STYLES, type BotSkillProfile, type BotStyle } from './profiles.ts';
+import { TargetTrack } from './target.ts';
 import type { Anchor, BotAction, BotCommand, BotPerceptionInput, BotWorld } from './types.ts';
 
-export const HEAD_RADIUS = 0.17; // m, VALOPRAC target head sphere (0.34 m diameter)
-const EYE_HEIGHT = 1.64;         // m, VALOPRAC standing eye height
 const HYSTERESIS = 0.1;
 const MIN_DWELL = 0.25;          // s
-/** s of sightings the pursuit estimate of the target's motion is taken over. */
-const PURSUIT_WINDOW = 0.08;
-/** m/s below which the target counts as stopping, not moving. */
-const STEADY_SPEED = 1;
-/** Pursuit gain after `steady` s of steady target motion: none for the first 0.1 s, full by 0.25 s. */
-const pursuitGain = (steady: number) => Math.min(1, Math.max(0, (steady - 0.1) / 0.15));
 /** Share of the pursuit's look-ahead the bot counts as uncertainty in where the target is. */
-const PURSUIT_DOUBT = 0.5;
-const pointOf = (h: { aim: Aim; eye: Vec3; range: number }): Vec3 => {
-  const d = aimToDirection(h.aim);
-  return { x: h.eye.x + d.x * h.range, y: h.eye.y + d.y * h.range, z: h.eye.z + d.z * h.range };
-};
-const HISTORY = 96;              // ticks of target history (0.8 s at 120 Hz)
+const PURSUIT_DOUBT = 0.15;
 const SIGHTING_GAP = 1;          // s unseen before a reappearance counts as a new sighting
 const SIGHTING_DELAY = 0.2;      // s after appearing: where the first shot is taken, not where cover ends
 const ANTICIPATE_MARGIN = 0.3;  // s around the player's usual re-peek window
-const STRAFE_HOLD = 0.16;       // s of A or D between taps before counter-strafing
-const STRAFE_PROBE = 0.6;       // m: a strafe needs walkable ground this far to the side
-const THREAT_RATE = 4;           // /s: chance per second of being shot first while holding fire in a duel
+const STRAFE_DOUBT = 2;
+/** s of A or D between taps before counter-strafing: short and uneven, so it cannot be led. */
+const STRAFE_MIN = 0.08, STRAFE_MAX = 0.16;
+const THREAT_RATE = 4;            // /s: chance per second of being shot first while holding fire in a duel
 const WAIT_MARGIN = 0.05;        // a wait must be judged this much better than firing now
+const LEAD = 1;                  // share of the reaction the held aim runs ahead of an appearance
+const FULL_SHARE = 0.25;         // share of guesses about to show at which the estimate is followed fully
+const CLICK_POINT = 0.7;        // share of a flick after which the crosshair is close enough to click
+const PEEK_CLICK = 0.08;         // s from noticing the player to the click on a planned peek
+const PEEK_PAUSE = 0.25;         // s a planned peek stands still for before moving on
+const SPOT_LOOKS = 5;            // hold spots compared before taking one
+const DUCK_MIN = 0.35, DUCK_MAX = 0.8; // s a duck in a fight lasts
 const HABIT_FIELD = Math.PI / 4; // only entries within 45° of the anchor's watch are pre-aimed
 const OFF_ANGLE_MIN = 0.8;       // m to the side of the anchor for an off-angle hold
 const OFF_ANGLE_MAX = 1.8;
@@ -47,6 +46,8 @@ export interface BotBrainConfig {
   eyeHeight?: number;
   /** Player habit model: bots record sightings and pre-aim toward the usual entry. */
   habits?: HabitSource;
+  /** Picks how each peek is done, and may learn what works on this player. Without it the bot runs straight out. */
+  peeks?: PeekChooser;
 }
 
 /**
@@ -60,6 +61,9 @@ export interface TeamLink {
   /** False when a teammate already reported this sighting (shared habit model). */
   claimSighting?(time: number, self: BotBrain): boolean;
 }
+
+/** `from` moved a share `k` of the way to `to`. */
+const toward = (from: Aim, to: Aim, k: number): Aim => ({ yaw: from.yaw + wrapAngle(to.yaw - from.yaw) * k, pitch: from.pitch + (to.pitch - from.pitch) * k });
 
 export const headAngularRadius = (eye: Vec3, head: Vec3) =>
   Math.atan2(HEAD_RADIUS, Math.max(0.5, Math.hypot(head.x - eye.x, head.y - eye.y, head.z - eye.z)));
@@ -81,6 +85,8 @@ export class BotBrain {
   private readonly spotRng: SeededRandom;
   /** Off-angle spot for the anchor it was picked for (null: hold on the anchor itself). */
   private holdSpot: { anchor: number; position: Vec3 } | null = null;
+  /** Own stream for the timing of peeks. */
+  private readonly peekRng: SeededRandom;
   private readonly aimCtl: AimController;
   private readonly anchors: readonly Anchor[];
   private readonly world: BotWorld;
@@ -90,26 +96,45 @@ export class BotBrain {
   private lastVisibleAt = -Infinity;
   private sightingAt: number | null = null;
   private sightingDelay: number | null = null;
-  private habitCache: { version: number; eye: Vec3; watch: Vec3; aim: Aim } | null = null;
+  private habitCache: { version: number; eye: Vec3; watch: Vec3; entry: { aim: Aim; trust: number } | null } | null = null;
   private actionSince = 0;
   private holdOffset: Aim = { yaw: 0, pitch: 0 };
   private willStop = true;
   /** Sideways strafe between taps: which side, and until when the key is held. */
   private strafe: { side: 1 | -1; until: number } | null = null;
-  private strafeSide: 1 | -1 = 1;
-  /** Counter-strafe of the current engagement: when it starts, the key held, and when it is let go. */
-  private stop: { at: number; direction: { x: number; z: number } | null; crossedAt: number | null; release: number; done: boolean } | null = null;
+  private readonly feet: Feet;
+  private readonly track = new TargetTrack();
+  private readonly belief: Belief;
+  /** The sound or callout last passed on to the belief. */
+  private lastCue: Memory | null = null;
+  private wasDetected = false;
   private lastShot = -Infinity;
+  /** The bot's estimate that none of its taps in this fight has hit the head. */
+  private unsettled = 1;
+  /** Hit chance judged for the latest shot opportunity. */
+  private lastHit = 0;
+  /** A click already on its way: when it lands. */
+  private clickAt: number | null = null;
+  /** Whether the spot being peeked was in view last tick (null: not peeking yet). */
+  private spotOpen: boolean | null = null;
+  private peekStopUntil = -Infinity;
+  /** How the current peek is done; null for the plain run to the peek spot. */
+  private peekKind: PeekKind | null = null;
+  private peekPlain = false;
+  private ordered = false;
+  private peek: PeekMove | null = null;
+  private readonly peeks: PeekChooser | null;
+  /** The kind of peek last carried out (null: none, or the plain run), for whoever keeps the score. */
+  peekedAs: PeekKind | null = null;
+  private peekOrder: PeekOrder | null = null;
+  private duckUntil = -Infinity;
+  private ducking = false;
   private lastFlickAt = -Infinity;
   private moveDirection = { x: 0, z: 0 };
   private destinationAnchor: number;
-  private readonly history: { time: number; aim: Aim; eye: Vec3; range: number }[] = [];
-  /** Angle (rad) the last perceived target was moved ahead of the sighting by pursuit. */
-  private pursuitShift = 0;
-  private previousTargetAim: Aim | null = null;
   private previousVelocity: Vec3 | null = null;
+  private previousEyeHeight: number | null = null;
   private motion: SelfMotion = { selfRate: { yaw: 0, pitch: 0 }, acceleration: 0 };
-  private targetRate: Aim = { yaw: 0, pitch: 0 };
   private forced: { action: BotAction; until: number } | null = null;
   /** Time of the first detection of the player, for analytics (null if never). */
   firstDetectionAt: number | null = null;
@@ -125,16 +150,22 @@ export class BotBrain {
     this.anchors = config.anchors;
     this.world = config.world;
     this.movement = config.movement ?? VALOPRAC_MOVEMENT;
-    this.eyeHeight = config.eyeHeight ?? EYE_HEIGHT;
+    this.feet = new Feet(this.movement, this.world);
+    this.eyeHeight = config.eyeHeight ?? EYE_HEIGHT_STANDING;
     this.habits = config.habits ?? null;
+    this.peeks = config.peeks ?? null;
     this.rng = new SeededRandom(config.seed);
     this.perception = new Perception(this.rng.fork(1));
     this.anchorIndex = this.destinationAnchor = (config.startAnchor ?? 0) % config.anchors.length;
+    this.belief = new Belief(this.world, this.rng.fork(4));
     this.sampleHoldOffset();
     this.spotRng = this.rng.fork(3);
+    this.peekRng = new SeededRandom(config.seed ^ 0x3c6ef372);
     this.pickHoldSpot(this.anchorIndex);
     const anchor = this.anchors[this.anchorIndex]!;
-    this.aimCtl = new AimController(this.restAim(this.eye(this.holdPoint), anchor.watch), this.rng.fork(2));
+    const start = this.eye(this.holdPoint);
+    const usual = this.usualEntry(start, anchor.watch), at = usual ? toward(aimAt(start, anchor.watch), usual.aim, usual.trust) : aimAt(start, anchor.watch);
+    this.aimCtl = new AimController({ yaw: at.yaw + this.holdOffset.yaw, pitch: at.pitch + this.holdOffset.pitch }, this.rng.fork(2));
   }
 
   /**
@@ -155,9 +186,14 @@ export class BotBrain {
   /**
    * Host/script order, e.g. a sequenced drill telling this defender to peek now.
    * The order outranks every action except engaging a detected player.
+   * `peek` picks how a peek is done (see PeekKind); without it the bot runs straight out.
    */
-  command(action: Exclude<BotAction, 'engage'>, time: number, duration = Infinity): void {
+  command(action: Exclude<BotAction, 'engage'>, time: number, duration = Infinity, peek: PeekKind | null = null): void {
     this.forced = { action, until: time + duration };
+    this.peekKind = peek;
+    this.ordered = peek !== null;
+    this.peekPlain = false;
+    this.peek = this.peekOrder = null;
     if (this.action !== 'engage' && this.action !== action) this.enterIdleAction(action, time);
   }
 
@@ -178,13 +214,15 @@ export class BotBrain {
   step(input: BotPerceptionInput, dt: number): BotCommand {
     const { time, self, player } = input;
     this.lastPosition = { ...self.position };
-    const eye = this.eye(self.position);
+    const eye = this.eye(self.position, self.crouch);
     const pv = this.previousVelocity;
     this.motion.acceleration = pv ? Math.hypot(self.velocity.x - pv.x, self.velocity.z - pv.z) / dt : 0;
     this.previousVelocity = { ...self.velocity };
     this.anticipate(time);
     this.perception.update(input, eye, this.aimCtl.aim, this.profile, dt);
     if (this.perception.detected && this.firstDetectionAt === null) this.firstDetectionAt = time;
+
+    this.informBelief(time, eye);
 
     let targetAim: Aim | null = null;
     if (player && player.visibleFraction > 0) {
@@ -200,22 +238,14 @@ export class BotBrain {
         }
         this.sightingAt = null;
       }
-      targetAim = aimAt(eye, player.head);
-      if (this.previousTargetAim)
-        this.targetRate = {
-          yaw: wrapAngle(targetAim.yaw - this.previousTargetAim.yaw) / dt,
-          pitch: (targetAim.pitch - this.previousTargetAim.pitch) / dt,
-        };
-      this.previousTargetAim = targetAim;
-      this.history.push({ time, aim: targetAim, eye: { ...eye }, range: Math.hypot(player.head.x - eye.x, player.head.y - eye.y, player.head.z - eye.z) });
-      if (this.history.length > HISTORY) this.history.shift();
+      targetAim = this.track.see(time, dt, eye, player.head);
     } else {
-      this.previousTargetAim = null;
-      this.history.length = 0;
+      this.track.lose();
       // Ducked back before the first-shot moment: that glimpse is not an entry point.
       this.sightingAt = null;
     }
 
+    this.peekOrder = this.action === 'peek' ? this.peekMove(self.position, self.crouch !== undefined)?.step(time, self.position) ?? null : null;
     const utility = this.scoreActions(time, self.health);
     this.chooseAction(time, utility, eye, targetAim);
 
@@ -223,42 +253,49 @@ export class BotBrain {
     let desired: Aim;
     let width = 0.01;
     if (this.action === 'engage' && targetAim && player) {
-      desired = this.perceivedTarget(time, eye) ?? targetAim;
+      desired = this.track.perceived(time, eye, this.profile) ?? targetAim;
       width = headAngularRadius(eye, player.head);
       const drift = angularDistance(this.aimCtl.aim, desired);
       if (!this.aimCtl.flicking && drift > width * 6 && time - this.lastFlickAt > this.profile.reaction.mu) {
-        this.aimCtl.startFlick(desired, this.targetRate, time, this.profile, width * 2, this.motion);
+        this.aimCtl.startFlick(desired, this.track.rate, time, this.profile, width * 2, this.motion);
         this.lastFlickAt = time;
       }
     } else {
-      desired = this.idleAim(eye, self.position);
+      desired = this.idleAim(time, eye, self.position, self.velocity);
     }
-    this.motion.selfRate = this.selfRate(eye, self.velocity, desired, this.action === 'engage' && player ? player.head : this.idleReference(self.position));
+    this.motion.selfRate = this.selfRate(eye, { ...self.velocity, y: this.previousEyeHeight === null ? 0 : (eye.y - this.previousEyeHeight) / dt }, desired, this.action === 'engage' && player ? player.head : this.idleReference(self.position));
+    this.previousEyeHeight = eye.y;
     const aim = this.aimCtl.step(time, dt, desired, this.profile, this.motion);
 
+    this.ducking = this.action === 'engage' ? time < this.duckUntil : !!this.peekOrder?.crouch && self.crouch !== undefined;
+
     // --- Movement -----------------------------------------------------------------
-    const speed = horizontalSpeed(self.velocity);
     let counterStrafe = false;
     let walk = false;
     if (this.action === 'engage') {
       if (this.strafe && time < this.strafe.until && targetAim) {
         // A/D between taps: sideways to the line of fire, so the opponent's aim has to follow.
-        const d = aimToDirection(targetAim), n = Math.hypot(d.x, d.z) || 1;
-        this.moveDirection = { x: (-d.z / n) * this.strafe.side, z: (d.x / n) * this.strafe.side };
+        this.moveDirection = sideways(targetAim, this.strafe.side);
       } else {
         if (this.strafe) {
           // Strafe over: counter-strafe now, so the next tap is taken standing.
           this.strafe = null;
-          this.stop = { at: time, direction: null, crossedAt: null, release: this.rng.normal(0, this.profile.coupling.releaseNoise), done: false };
+          this.feet.plan(time, this.rng.normal(0, this.profile.coupling.releaseNoise));
         }
-        const cs = this.counterStrafe(time, self.velocity, speed);
+        const cs = this.feet.counterStrafe(time, self.velocity);
         if (cs) { this.moveDirection = cs.direction; counterStrafe = cs.pressing; }
       }
       // else: before the stop starts (or for a run-and-gun bot), keep the previous input.
     } else {
       const goal = this.movementGoal(self.position);
-      this.moveDirection = goal ? this.steer(self.position, self.velocity, goal) : { x: 0, z: 0 };
-      walk = this.action === 'investigate' && this.style.patience > 0.5;
+      this.moveDirection = goal ? this.feet.steer(self.position, self.velocity, goal) : { x: 0, z: 0 };
+      if (this.action === 'peek') {
+        if (!this.peekOrder?.baiting) this.planPeekStop(time, eye, self.velocity);
+        const cs = this.feet.counterStrafe(time, self.velocity);
+        if (cs && time < this.peekStopUntil) { this.moveDirection = cs.direction; counterStrafe = cs.pressing; }
+        else if (cs) this.feet.stop = null;
+      }
+      walk = this.action === 'investigate' ? this.style.patience > 0.5 : !!this.peekOrder?.walk;
     }
 
     // --- Fire -----------------------------------------------------------------------
@@ -266,22 +303,37 @@ export class BotBrain {
     let aimError: number | null = null;
     let hit: number | null = null;
     if (this.action === 'engage' && targetAim && player) {
-      const perceived = this.perceivedTarget(time, eye) ?? targetAim;
+      const perceived = this.track.perceived(time, eye, this.profile) ?? targetAim;
       aimError = angularDistance(aim, perceived);
       // The shot leaves after this tick's keys act: judge the spread at the speed
       // the bot will have then, which a counter-strafe in progress is bringing down.
       // Only judged when a shot is possible at all (not mid-flick, tap interval over).
-      if (!this.aimCtl.flicking && time - this.lastShot >= this.profile.fire.tapInterval) {
-        const next = horizontalSpeed(integrateVelocity({ ...self.velocity }, { moveDirection: this.moveDirection, walk, crouch: false, speedScale: this.profile.movement.speedScale }, dt, this.movement));
-        hit = this.headHitChance(aimError, width, next);
+      // Late in a flick the crosshair is all but there: the click may be timed to
+      // its arrival, as far as the hand can place a click (sense.clickTiming).
+      const sloppy = this.profile.sense?.clickTiming ?? Infinity, sweep = this.aimCtl.flickSpeed(time);
+      if (this.clickAt !== null) {
+        fire = time >= this.clickAt;
+      } else if ((!this.aimCtl.flicking || Number.isFinite(sloppy)) && time - this.lastShot >= this.profile.fire.tapInterval) {
+        const next = horizontalSpeed(integrateVelocity({ ...self.velocity }, { moveDirection: this.moveDirection, walk, crouch: this.ducking, speedScale: this.profile.movement.speedScale }, dt, this.movement));
+        hit = this.headHitChance(aimError, width, next, sweep > 0 ? sweep * sloppy : 0);
+        this.lastHit = hit;
         fire = hit >= this.profile.fire.minHitChance && !this.betterToWait(time, hit, aimError, width, next);
+        if (fire && sweep > 0) {
+          this.clickAt = time + Math.abs(this.rng.normal(0, sloppy));
+          fire = time >= this.clickAt;
+        }
       }
       if (fire) {
         this.lastShot = time;
-        if (this.willStop && this.rng.chance(this.profile.coupling.strafe)) {
+        this.clickAt = null;
+        if (self.crouch !== undefined && !this.ducking && this.rng.chance(this.profile.sense?.crouch ?? 0)) this.duckUntil = time + this.rng.range(DUCK_MIN, DUCK_MAX);
+        // A tap that probably misses is best followed by another; it is when the taps
+        // should have settled it and have not that being hard to hit pays.
+        this.unsettled *= 1 - (hit ?? this.lastHit);
+        if (this.willStop && this.rng.chance(this.profile.coupling.strafe * (1 - this.unsettled) ** STRAFE_DOUBT)) {
           // Alternate sides, but only onto ground the bot can stand on.
-          const side = this.strafeSideToward(self.position, targetAim);
-          if (side) this.strafe = { side, until: time + STRAFE_HOLD };
+          const side = this.feet.nextSide(self.position, targetAim);
+          if (side) this.strafe = { side, until: time + this.rng.range(STRAFE_MIN, STRAFE_MAX) };
         }
       }
     }
@@ -290,7 +342,7 @@ export class BotBrain {
       moveDirection: { ...this.moveDirection },
       counterStrafe,
       walk,
-      crouch: false,
+      crouch: this.ducking,
       aim: { ...aim },
       fire,
       action: this.action,
@@ -306,7 +358,8 @@ export class BotBrain {
     const heardRecency = p.heard ? Math.max(0, 1 - (time - p.heard.time) / ALERT_DURATION) : 0;
     const holdTime = this.action === 'hold' ? time - this.actionSince : 0;
     const u: Partial<Record<BotAction, number>> = {
-      engage: p.detected ? 1.2 : 0,
+      // Showing a shoulder to draw a shot: leave even if the player was seen.
+      engage: p.detected && !this.peekOrder?.baiting ? 1.2 : 0,
       hold: 0.35 + 0.25 * s.patience,
       investigate: p.heard && !p.detected ? 0.1 + 0.75 * s.investigate * heardRecency : 0,
       reposition: !p.detected && time - p.lostContactAt < s.repositionWindow && this.anchors.length > 1 ? 0.55 + 0.2 * (1 - s.aggression) : 0,
@@ -339,12 +392,21 @@ export class BotBrain {
       const c = this.profile.coupling;
       const speed = this.previousVelocity ? horizontalSpeed(this.previousVelocity) : 0; // this tick's velocity
       const brakeTime = speed / this.movement.reverseAcceleration;
-      const brakeAt = (d: number) => d - c.coordination * Math.min(d, brakeTime);
-      const travel = this.willStop ? (d: number) => this.travelShare(speed, brakeAt(d), d) : undefined;
-      const flick = this.aimCtl.startFlick(targetAim, this.targetRate, time, this.profile, this.perceivedWidth(eye) ?? width, travel ? { ...this.motion, travel } : this.motion);
+      // The click comes when the crosshair is close enough, a little before the
+      // flick ends, so that is when a bot that times its clicks wants to be still.
+      const ready = Number.isFinite(this.profile.sense?.clickTiming ?? Infinity) ? CLICK_POINT : 1;
+      const brakeAt = (d: number) => ready * d - c.coordination * Math.min(ready * d, brakeTime);
+      const travel = this.willStop ? (d: number) => this.feet.travelShare(speed, brakeAt(d), d) : undefined;
+      const flick = this.aimCtl.startFlick(targetAim, this.track.rate, time, this.profile, this.perceivedWidth(eye) ?? width, travel ? { ...this.motion, travel } : this.motion);
       this.lastFlickAt = time;
+      // A swing that came out ducking stays down for the first taps.
+      if (this.ducking) this.duckUntil = time + this.rng.range(DUCK_MIN, DUCK_MAX);
+      this.unsettled = 1;
       this.strafe = null;
-      this.stop = this.willStop ? { at: time + brakeAt(flick), direction: null, crossedAt: null, release: this.rng.normal(0, c.releaseNoise), done: false } : null;
+      // Already stopping for a planned peek: that stop stands.
+      if (this.feet.stop && !this.feet.stop.done && time >= this.feet.stop.at) { /* keep it */ }
+      else if (this.willStop) this.feet.plan(time + brakeAt(flick), this.rng.normal(0, c.releaseNoise));
+      else this.feet.stop = null;
       return;
     }
     this.enterIdleAction(best, time);
@@ -353,9 +415,18 @@ export class BotBrain {
   /** Entry bookkeeping shared by utility transitions and host orders. */
   private enterIdleAction(action: Exclude<BotAction, 'engage'>, time: number): void {
     this.action = action;
-    this.stop = null;
+    this.feet.stop = null;
     this.strafe = null;
+    this.clickAt = null;
+    this.spotOpen = null;
+    this.duckUntil = -Infinity;
     this.actionSince = time;
+    if (action === 'peek') {
+      // Out again from wherever the bot stands now. Its own choice is made afresh, an ordered kind stands.
+      this.peek = null;
+      this.peekPlain = false;
+      if (this.peeks && !this.ordered) this.peekKind = null;
+    }
     if (action === 'reposition' || action === 'retreat') this.destinationAnchor = this.pickOtherAnchor();
     if (action === 'hold') {
       this.anchorIndex = this.destinationAnchor;
@@ -367,135 +438,74 @@ export class BotBrain {
     this.aimCtl.cancelFlick();
   }
 
+  /** The peek under way, set up from where the bot stands when it starts. */
+  private peekMove(position: Vec3, canCrouch: boolean): PeekMove | null {
+    if (this.peek) return this.peek;
+    const a = this.anchors[this.anchorIndex]!;
+    if (!a.peekTo) return null;
+    if (!this.peekKind && this.peeks && !this.peekPlain) {
+      // A bot that does not read situations just runs out; one that partly does, sometimes.
+      this.peekPlain = !this.peekRng.chance(this.profile.sense?.read ?? 0);
+      if (!this.peekPlain) this.peekKind = this.peeks.choose(this.peekRng, canCrouch ? PEEK_KINDS : PEEK_KINDS.filter((k) => k !== 'crouch'));
+    }
+    if (!this.peekKind) return null;
+    this.peekedAs = this.peekKind;
+    return (this.peek = new PeekMove(this.peekKind, { ...position }, a.peekTo, a.watch, this.eyeHeight, this.world, this.peekRng));
+  }
+
+  /**
+   * A planned peek: the bot knows which spot it is swinging out on, so the
+   * moment that spot comes into view it already knows when it will want to be
+   * still, one reaction and a short correction later, and stops for that
+   * instead of waiting to have seen someone. If nobody is there it moves on.
+   */
+  private planPeekStop(time: number, eye: Vec3, velocity: Vec3): void {
+    const plan = this.profile.sense?.read ?? 0, watch = this.anchors[this.anchorIndex]!.watch;
+    if (plan <= 0) return;
+    const open = this.world.lineOfSight(eye, watch);
+    if (open && this.spotOpen === false && this.rng.chance(plan)) {
+      const c = this.profile.coupling, brake = horizontalSpeed(velocity) / this.movement.reverseAcceleration;
+      const act = reactionMedian(this.profile.reaction) * this.profile.alertFactor + PEEK_CLICK;
+      const at = time + Math.max(0, act - brake * c.coordination) + Math.abs(this.rng.normal(0, c.releaseNoise));
+      this.feet.plan(at, this.rng.normal(0, c.releaseNoise));
+      this.peekStopUntil = at + brake + PEEK_PAUSE;
+    }
+    this.spotOpen = open;
+  }
+
   private perceivedWidth(eye: Vec3): number | null {
     const seen = this.perception.lastSeen;
     return seen ? headAngularRadius(eye, seen.position) * 2 : null;
   }
 
-  /** How long (s) the target had been moving the same way at a steady clip, up to sighting `at`. */
-  private steadyMotion(at: number): number {
-    const h = this.history, seen = h[at]!;
-    let dir: number | null = null, since = seen.time;
-    for (let i = at; i > 0; i--) {
-      const a = pointOf(h[i - 1]!), b = pointOf(h[i]!), dt = h[i]!.time - h[i - 1]!.time;
-      if (dt <= 0) continue;
-      const vx = (b.x - a.x) / dt, vz = (b.z - a.z) / dt;
-      if (Math.hypot(vx, vz) < STEADY_SPEED) break;
-      const d = Math.atan2(vz, vx);
-      if (dir === null) dir = d;
-      else if (Math.abs(wrapAngle(d - dir)) > 0.5) break;
-      since = h[i - 1]!.time;
-    }
-    return seen.time - since;
-  }
-
-  /** Target direction as the bot saw it one visuomotor delay ago, carried on by pursuit. */
-  private perceivedTarget(time: number, eye: Vec3): Aim | null {
-    if (!this.history.length) return null;
-    const lag = this.profile.reaction.mu * 0.5;
-    let at = 0;
-    for (let i = this.history.length - 1; i >= 0; i--) if (this.history[i]!.time <= time - lag) { at = i; break; }
-    const seen = this.history[at]!;
-    let point = pointOf(seen);
-    this.pursuitShift = 0;
-    // Pursuit: a target that has been moving steadily is followed where it is
-    // now, not where it was a visuomotor delay ago. The bot extrapolates the
-    // motion it saw over the last PURSUIT_WINDOW by that delay, as far as its
-    // lead allows; a target that just stopped is overshot for that moment, as
-    // a person's aim is.
-    // Pursuit builds up over the first part of a steady movement, as a
-    // person's eye and hand take that long to lock on to a moving target.
-    const lead = this.profile.aim.lead * pursuitGain(this.steadyMotion(at));
-    let from = at;
-    while (from > 0 && seen.time - this.history[from - 1]!.time <= PURSUIT_WINDOW) from--;
-    const span = seen.time - this.history[from]!.time;
-    if (lead > 0 && span >= PURSUIT_WINDOW / 2) {
-      // Velocity over each half of the window: the newer one is the speed, the
-      // change between them the acceleration, so a target that is braking is
-      // followed to where it stops rather than past it.
-      let mid = from;
-      while (mid < at && this.history[mid]!.time - this.history[from]!.time < span / 2) mid++;
-      const a = pointOf(this.history[from]!), b = pointOf(this.history[mid]!);
-      const h1 = this.history[mid]!.time - this.history[from]!.time, h2 = seen.time - this.history[mid]!.time;
-      const tau = Math.max(0, time - seen.time);
-      if (h1 > 0 && h2 > 0) {
-        const shift = (axis: 'x' | 'y' | 'z') => {
-          const v1 = (point[axis] - b[axis]) / h2, v0 = (b[axis] - a[axis]) / h1;
-          const acc = (v1 - v0) / ((h1 + h2) / 2);
-          // Constant acceleration until the velocity reaches zero, then stopped.
-          const tStop = acc * v1 < 0 ? Math.min(tau, -v1 / acc) : tau;
-          return (v1 * tStop + 0.5 * acc * tStop * tStop) * lead;
-        };
-        const moved = { x: point.x + shift('x'), y: point.y + shift('y'), z: point.z + shift('z') };
-        this.pursuitShift = angularDistance(aimAt(eye, point), aimAt(eye, moved));
-        point = moved;
-      }
-    }
-    // Efference copy: the bot knows how far it has itself moved since that
-    // sighting, so it re-projects the point from where its eye is now, and
-    // takes the part of that shift its coordination accounts for.
-    const then = aimAt(seen.eye, point), now = aimAt(eye, point), c = this.profile.coupling.compensation;
-    return { yaw: then.yaw + wrapAngle(now.yaw - then.yaw) * c, pitch: then.pitch + (now.pitch - then.pitch) * c };
-  }
-
-  private idleAim(eye: Vec3, position: Vec3): Aim {
+  private idleAim(time: number, eye: Vec3, position: Vec3, velocity: Vec3): Aim {
     const p = this.perception;
     if (this.action === 'investigate' && p.heard) return aimAt(eye, { ...p.heard.position, y: position.y + this.eyeHeight - 0.04 });
     if (this.action === 'retreat' && p.lastSeen) return aimAt(eye, p.lastSeen.position);
     const anchor = this.anchors[this.action === 'reposition' ? this.destinationAnchor : this.anchorIndex]!;
-    return this.restAim(eye, anchor.watch);
+    const read = this.profile.sense?.read ?? 0;
+    // From the least to the most telling: the watch point this bot was given,
+    // what the map and the sounds suggest, where this player usually shows.
+    let at = aimAt(eye, anchor.watch);
+    const next = read > 0 ? this.belief.look({
+      time, eye, velocity, watch: anchor.watch, aim: this.aimCtl.aim, ground: position.y,
+      lead: LEAD * reactionMedian(this.profile.reaction), attacking: this.action === 'peek',
+    }) : null;
+    if (next) at = toward(at, next.aim, read * Math.min(1, next.share / FULL_SHARE));
+    const usual = this.usualEntry(eye, anchor.watch);
+    if (usual) at = toward(at, usual.aim, usual.trust);
+    return { yaw: at.yaw + this.holdOffset.yaw, pitch: at.pitch + this.holdOffset.pitch };
   }
 
-  /**
-   * The counter-strafe as keys, not as a velocity target: from the scheduled
-   * start the bot holds the key opposite to its motion at that moment, and
-   * lets go around when speed falls under the accuracy threshold, early or
-   * late by the tier's timing noise. Late release keeps pushing it back the
-   * other way (over-strafe); early release leaves friction to finish the stop.
-   * Returns null when there is nothing to do yet.
-   */
-  private counterStrafe(time: number, velocity: Vec3, speed: number): { direction: { x: number; z: number }; pressing: boolean } | null {
-    const st = this.stop;
-    if (!st || time < st.at) return null;
-    if (st.done) return { direction: { x: 0, z: 0 }, pressing: false };
-    const threshold = this.movement.accuracyVelocityThreshold * 0.85;
-    if (!st.direction) {
-      if (speed <= threshold) { st.done = true; return { direction: { x: 0, z: 0 }, pressing: false }; }
-      st.direction = { x: -velocity.x / speed, z: -velocity.z / speed };
+  /** Pass what the bot saw or heard on to its estimate of where the player is. */
+  private informBelief(time: number, eye: Vec3): void {
+    const p = this.perception;
+    if (this.wasDetected && !p.detected && p.lastSeen) this.belief.saw(p.lastSeen.position, p.lastSeen.velocity, time);
+    this.wasDetected = p.detected;
+    if (p.heard && p.heard !== this.lastCue) {
+      this.lastCue = p.heard;
+      if (!p.detected) this.belief.heard(p.heard.position, eye, time, 0.12 - 0.09 * (this.profile.sense?.read ?? 0));
     }
-    // Speed along the original direction of travel (negative once pushed back).
-    const along = -(velocity.x * st.direction.x + velocity.z * st.direction.z);
-    if (st.crossedAt === null && along <= threshold) st.crossedAt = time;
-    // Early release: let go while still this fast, so friction has to finish the stop.
-    const early = st.release < 0 && along <= threshold - st.release * this.movement.reverseAcceleration;
-    if (early || (st.crossedAt !== null && time >= st.crossedAt + Math.max(0, st.release))) {
-      st.done = true;
-      return { direction: { x: 0, z: 0 }, pressing: false };
-    }
-    return { direction: st.direction, pressing: true };
-  }
-
-  /** Next A/D side (alternating) whose ground is walkable, or null if neither is. */
-  private strafeSideToward(position: Vec3, targetAim: Aim): 1 | -1 | null {
-    const d = aimToDirection(targetAim), n = Math.hypot(d.x, d.z) || 1;
-    const first: 1 | -1 = this.strafeSide === 1 ? -1 : 1;
-    for (const side of [first, -first as 1 | -1]) {
-      const probe = { x: position.x + (-d.z / n) * side * STRAFE_PROBE, y: position.y, z: position.z + (d.x / n) * side * STRAFE_PROBE };
-      if (this.world.isWalkable(probe)) { this.strafeSide = side; return side; }
-    }
-    return null;
-  }
-
-  /**
-   * Share of `speed × duration` the bot still covers in `duration` seconds when
-   * it starts counter-strafing after `brakeAt` seconds (constant reverse
-   * acceleration until stopped).
-   */
-  private travelShare(speed: number, brakeAt: number, duration: number): number {
-    if (speed < 1e-6 || duration <= 0) return 1;
-    const a = this.movement.reverseAcceleration, coast = Math.min(brakeAt, duration);
-    const t = Math.min(duration - coast, speed / a);
-    return (speed * coast + speed * t - 0.5 * a * t * t) / (speed * duration);
   }
 
   /**
@@ -505,7 +515,7 @@ export class BotBrain {
    * coordinated one barely sees the gain and fires on what it has.
    */
   private betterToWait(time: number, now: number, aimError: number, radius: number, speed: number): boolean {
-    const st = this.stop, threshold = this.movement.accuracyVelocityThreshold;
+    const st = this.feet.stop, threshold = this.movement.accuracyVelocityThreshold;
     if (!st || st.done || speed <= threshold) return false;
     const start = Math.max(0, st.at - time);
     const brake = this.movement.reverseAcceleration;
@@ -523,18 +533,18 @@ export class BotBrain {
    * its coordination: a novice judges the shot by the crosshair alone and fires
    * on the run; a coordinated player knows moving shots scatter.
    */
-  private headHitChance(aimError: number, radius: number, speed: number): number {
+  private headHitChance(aimError: number, radius: number, speed: number, extra = 0): number {
     const standing = spreadAt(0, { movement: this.movement });
     const spread = (standing + (spreadAt(speed, { movement: this.movement }) - standing) * this.profile.coupling.coordination) / Math.SQRT2;
-    const other = Math.hypot(this.targetRate.yaw - this.motion.selfRate.yaw, this.targetRate.pitch - this.motion.selfRate.pitch);
+    const other = Math.hypot(this.track.rate.yaw - this.motion.selfRate.yaw, this.track.rate.pitch - this.motion.selfRate.pitch);
     const delay = this.profile.reaction.mu * 0.5;
-    const drift = other * delay * (1 - this.profile.aim.lead);
+    const drift = other * delay * (1 - this.track.lead);
     // Own motion the hand does not cancel is the bot's own uncertainty too.
     const own = Math.hypot(this.motion.selfRate.yaw, this.motion.selfRate.pitch) * delay * (1 - this.profile.coupling.compensation);
     // The target may have braked or turned since the sighting the pursuit ran
     // ahead from: the further ahead, the less sure the bot is where it is.
-    const doubt = this.pursuitShift * PURSUIT_DOUBT;
-    return hitChance(aimError, Math.hypot(spread, drift, own, doubt, this.profile.aim.jitter), radius);
+    const doubt = this.track.shift * PURSUIT_DOUBT;
+    return hitChance(aimError, Math.hypot(spread, drift, own, doubt, extra, this.profile.aim.jitter), radius);
   }
 
   /** The point the idle aim is about: what the bot listens toward, its last sighting, or its anchor's watch. */
@@ -551,18 +561,13 @@ export class BotBrain {
    * 10 m away swings it by about 0.5 rad/s.
    */
   private selfRate(eye: Vec3, velocity: Vec3, aim: Aim, reference: Vec3): Aim {
-    if (Math.abs(velocity.x) + Math.abs(velocity.z) < 1e-6) return { yaw: 0, pitch: 0 };
+    if (Math.abs(velocity.x) + Math.abs(velocity.y) + Math.abs(velocity.z) < 1e-6) return { yaw: 0, pitch: 0 };
     const r = Math.max(0.5, Math.hypot(reference.x - eye.x, reference.y - eye.y, reference.z - eye.z));
     const d = aimToDirection(aim);
     const point = { x: eye.x + d.x * r, y: eye.y + d.y * r, z: eye.z + d.z * r };
     const h = 0.01;
-    const now = aimAt(eye, point), next = aimAt({ x: eye.x + velocity.x * h, y: eye.y, z: eye.z + velocity.z * h }, point);
+    const now = aimAt(eye, point), next = aimAt({ x: eye.x + velocity.x * h, y: eye.y + velocity.y * h, z: eye.z + velocity.z * h }, point);
     return { yaw: wrapAngle(next.yaw - now.yaw) / h, pitch: (next.pitch - now.pitch) / h };
-  }
-
-  private restAim(eye: Vec3, watch: Vec3): Aim {
-    const a = this.watchAim(eye, watch);
-    return { yaw: a.yaw + this.holdOffset.yaw, pitch: a.pitch + this.holdOffset.pitch };
   }
 
   /**
@@ -579,29 +584,22 @@ export class BotBrain {
   }
 
   /**
-   * Direction to hold: the anchor's watch point, pulled toward the player's
-   * usual entry when the habit model is confident and the tier reads habits.
+   * The player's usual entry near the watch point and how far to trust it: when
+   * the habit model is confident and the tier reads habits. Null without one.
    */
-  private watchAim(eye: Vec3, watch: Vec3): Aim {
+  private usualEntry(eye: Vec3, watch: Vec3): { aim: Aim; trust: number } | null {
     const k = this.profile.adaptation;
-    if (!this.habits || k <= 0) return aimAt(eye, watch);
+    if (!this.habits || k <= 0) return null;
     const v = this.habits.version, c = this.habitCache;
     // The habit model changes only on a new sighting; the bot's eye only when it moves.
     if (v !== undefined && c && c.version === v && c.watch === watch && Math.abs(c.eye.x - eye.x) + Math.abs(c.eye.y - eye.y) + Math.abs(c.eye.z - eye.z) < 0.01)
-      return c.aim;
-    const aim = this.biasedWatchAim(this.habits, eye, watch, k);
-    if (v !== undefined) this.habitCache = { version: v, eye: { ...eye }, watch, aim };
-    return aim;
-  }
-
-  private biasedWatchAim(habits: HabitSource, eye: Vec3, watch: Vec3, k: number): Aim {
+      return c.entry;
     const base = aimAt(eye, watch);
-    const guess = habits.predict((p) => angularDistance(base, aimAt(eye, p)) <= HABIT_FIELD);
-    if (!guess) return base;
-    const w = k * guess.confidence * Math.min(1, Math.max(0, (guess.probability - 0.3) / 0.4));
-    if (w <= 0) return base;
-    const g = aimAt(eye, guess.position);
-    return { yaw: base.yaw + wrapAngle(g.yaw - base.yaw) * w, pitch: base.pitch + (g.pitch - base.pitch) * w };
+    const guess = this.habits.predict((p) => angularDistance(base, aimAt(eye, p)) <= HABIT_FIELD);
+    const trust = guess ? k * guess.confidence * Math.min(1, Math.max(0, (guess.probability - 0.3) / 0.4)) : 0;
+    const entry = guess && trust > 0 ? { aim: aimAt(eye, guess.position), trust } : null;
+    if (v !== undefined) this.habitCache = { version: v, eye: { ...eye }, watch, entry };
+    return entry;
   }
 
   /**
@@ -617,15 +615,35 @@ export class BotBrain {
     const anchor = this.anchors[index]!;
     const dx = anchor.watch.x - anchor.position.x, dz = anchor.watch.z - anchor.position.z, n = Math.hypot(dx, dz);
     if (n < 1e-6) return;
-    const distance = this.spotRng.range(OFF_ANGLE_MIN, OFF_ANGLE_MAX);
-    const first: 1 | -1 = this.spotRng.chance(0.5) ? 1 : -1;
-    for (const side of [first, -first]) {
-      const position = { x: anchor.position.x + (-dz / n) * side * distance, y: anchor.position.y, z: anchor.position.z + (dx / n) * side * distance };
-      if (this.world.isWalkable(position) && this.world.lineOfSight(this.eye(position), anchor.watch)) {
-        this.holdSpot = { anchor: index, position };
-        return;
+    const read = this.profile.sense?.read ?? 0;
+    let least = Infinity;
+    // Someone who reads the map compares a few spots and takes the one open to
+    // the fewest approaches; otherwise the first that works will do.
+    for (let look = 0; look < (read > 0 ? SPOT_LOOKS : 1); look++) {
+      const distance = this.spotRng.range(OFF_ANGLE_MIN, OFF_ANGLE_MAX);
+      const first: 1 | -1 = this.spotRng.chance(0.5) ? 1 : -1;
+      for (const side of [first, -first]) {
+        const position = { x: anchor.position.x + (-dz / n) * side * distance, y: anchor.position.y, z: anchor.position.z + (dx / n) * side * distance };
+        if (!this.world.isWalkable(position) || !this.world.lineOfSight(this.eye(position), anchor.watch)) continue;
+        const open = read > 0 ? this.openness(position, anchor.watch) * read + this.spotRng.range(0, 0.1) : 0;
+        if (open < least) { least = open; this.holdSpot = { anchor: index, position }; }
+        break;
       }
     }
+  }
+
+  /** Share of the ground around the watch point that can see (and shoot) a bot standing at `position`. */
+  private openness(position: Vec3, watch: Vec3): number {
+    const eye = this.eye(position);
+    let seen = 0, ground = 0;
+    for (let ring = 1; ring <= 3; ring++)
+      for (let k = 0; k < 8; k++) {
+        const a = (k + ring / 3) * (Math.PI / 4), p = { x: watch.x + Math.sin(a) * ring * 1.3, y: watch.y, z: watch.z + Math.cos(a) * ring * 1.3 };
+        if (!this.world.isWalkable({ ...p, y: position.y })) continue;
+        ground++;
+        if (this.world.lineOfSight(eye, p)) seen++;
+      }
+    return ground ? seen / ground : 0;
   }
 
   private sampleHoldOffset(): void {
@@ -637,7 +655,7 @@ export class BotBrain {
     const p = this.perception;
     switch (this.action) {
       case 'hold': return this.holdPoint;
-      case 'peek': { const a = this.anchors[this.anchorIndex]!; return a.peekTo ?? a.position; }
+      case 'peek': { if (this.peekOrder) return this.peekOrder.goal; const a = this.anchors[this.anchorIndex]!; return a.peekTo ?? a.position; }
       case 'reposition':
       case 'retreat': return this.anchors[this.destinationAnchor]!.position;
       case 'investigate': {
@@ -648,17 +666,6 @@ export class BotBrain {
     }
   }
 
-  /** Head for the goal, releasing input early enough that braking ends on it. */
-  private steer(position: Vec3, velocity: Vec3, goal: Vec3): { x: number; z: number } {
-    const dx = goal.x - position.x, dz = goal.z - position.z, d = Math.hypot(dx, dz);
-    const v = horizontalSpeed(velocity);
-    const stopping = (v * v) / (2 * (this.movement.groundDeceleration + this.movement.friction * v)) + 0.05;
-    if (d < 0.2 || d <= stopping) return { x: 0, z: 0 };
-    const step = { x: position.x + (dx / d) * 0.3, y: position.y, z: position.z + (dz / d) * 0.3 };
-    if (!this.world.isWalkable(step)) return { x: 0, z: 0 };
-    return { x: dx / d, z: dz / d };
-  }
-
   private pickOtherAnchor(): number {
     if (this.anchors.length < 2) return this.anchorIndex;
     const others = this.anchors.map((_, i) => i).filter((i) => i !== this.anchorIndex);
@@ -666,7 +673,7 @@ export class BotBrain {
     return this.rng.pick(free.length ? free : others);
   }
 
-  private eye(position: Vec3): Vec3 {
-    return { x: position.x, y: position.y + this.eyeHeight, z: position.z };
+  private eye(position: Vec3, crouch = 0): Vec3 {
+    return { x: position.x, y: position.y + this.eyeHeight + (EYE_HEIGHT_CROUCHED - EYE_HEIGHT_STANDING) * crouch, z: position.z };
   }
 }

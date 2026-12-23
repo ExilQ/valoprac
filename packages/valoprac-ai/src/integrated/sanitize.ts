@@ -1,6 +1,7 @@
 import type { TipState } from '../assist/tips.ts';
 import type { DirectorState } from '../bot/director.ts';
 import type { HabitSnapshot } from '../bot/habits.ts';
+import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
 import { cleanDuelDetail, type DuelRecord } from '../coach/duels.ts';
 import { MILESTONE_STEPS, type Achievement, type MilestoneState } from '../coach/milestones.ts';
 import { SKILL_ORDER } from '../coach/skills.ts';
@@ -126,6 +127,10 @@ function cleanHabits(v: unknown): HabitSnapshot | null {
   return snap;
 }
 
+function cleanPeeks(v: unknown): PeekPlannerSnapshot | null {
+  return isObj(v) ? PeekPlanner.restore(v).snapshot() : null;
+}
+
 function cleanMilestones(v: unknown): MilestoneState | null {
   if (!isObj(v) || !isObj(v.levels)) return null;
   const levels: MilestoneState['levels'] = {};
@@ -169,7 +174,7 @@ export function sanitizeSnapshot(raw: unknown): SanitizeResult {
   if (director) state.director = director; else dropped.push('director');
 
   const optional: [string, (v: unknown) => unknown][] = [
-    ['activePlan', cleanPlan], ['assist', (v) => cleanAssist(v, dropped)], ['habits', cleanHabits], ['milestones', cleanMilestones], ['duels', cleanDuels],
+    ['activePlan', cleanPlan], ['assist', (v) => cleanAssist(v, dropped)], ['habits', cleanHabits], ['peeks', cleanPeeks], ['milestones', cleanMilestones], ['duels', cleanDuels],
     ['focus', (v) => (typeof v === 'string' && (SKILL_ORDER as readonly string[]).includes(v) ? v : null)],
   ];
   for (const [key, clean] of optional) {

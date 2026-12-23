@@ -8,3 +8,6 @@ export * from './adapters/valoprac.ts';
 export { SeededRandom } from './shared/rng.ts';
 export * from './shared/math.ts';
 export { runDuel, type DuelConfig, type DuelResult } from './sim/duel.ts';
+export * from './sim/arena.ts';
+export * from './sim/scenarios.ts';
+export * from './sim/hold.ts';

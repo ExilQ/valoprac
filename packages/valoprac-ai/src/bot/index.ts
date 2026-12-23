@@ -8,3 +8,7 @@ export * from './brain.ts';
 export * from './director.ts';
 export * from './squad.ts';
 export * from './habits.ts';
+export * from './belief.ts';
+export * from './target.ts';
+export * from './feet.ts';
+export * from './peek.ts';
