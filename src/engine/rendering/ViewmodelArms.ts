@@ -168,7 +168,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  const rigs:{root:T.Bone;wrist:T.Bone;finger:T.Bone[];rest:T.Vector3;wristRest:T.Vector3;grip:T.Vector3;curl:T.Vector3}[]=[],skeletons:T.Skeleton[]=[];
  let boltPhase=0;
  // 13.11: the gun's pose relative to the shoulders (an inspect turn); the hands follow it and the forearms swing to reach.
- let hold:T.Matrix4|null=null;const holdTurn=new T.Quaternion(),holdPoint=new T.Vector3();
+ let hold:T.Matrix4|null=null,releaseAmount=0;const holdTurn=new T.Quaternion(),holdPoint=new T.Vector3();
  // 13.10 (M47): the trigger blade turns back on its top pin when a shot breaks, and the index pad follows it:
  // the finger bends at its middle joint (two-link reach, both links keep their length) instead of staying still.
  let triggerAmount=0,press:{base:T.Bone;joint:T.Bone;turn:T.Quaternion;rest:T.Vector3;pressed:T.Vector3;pad:T.Quaternion}|undefined;
@@ -520,6 +520,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
     r.wrist.position.addScaledVector(new T.Vector3(...action.at).add(stroke).add(new T.Vector3(...(action.clear??[0,0,0]))).sub(r.grip),reach);
     r.wrist.position.x+=KNOB_SWING*Math.sin(Math.PI*reach);open=Math.sqrt(Math.sin(Math.PI*reach));fist=reach;}
   }
+  if(i===0&&releaseAmount>0)open=Math.max(open,releaseAmount);
   if(hold){r.wrist.position.copy(holdPoint.copy(r.root.position).add(r.wrist.position).applyMatrix4(hold)).sub(r.root.position);
    r.wrist.quaternion.premultiply(holdTurn);}
   // 13.07: a moved wrist carries the forearm with it (FOREARM_PIVOT); the wrist keeps its world turn.
@@ -541,5 +542,9 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   /** 13.10 (M47): 1 holds the trigger at the back of its travel, 0 lets it rest. */
   animateTrigger(amount:number){triggerAmount=T.MathUtils.clamp(amount,0,1);},
   animateAction(amount:number){actionAmount=T.MathUtils.clamp(amount,0,1);},
-  hold(m:T.Matrix4|null){hold=m;if(m)holdTurn.setFromRotationMatrix(m);}};
+  hold(m:T.Matrix4|null){hold=m;if(m)holdTurn.setFromRotationMatrix(m);},
+  /** 13.22: the firing hand's fingers open 0..1 off the grip (a gun inspect toss). */
+  release(amount:number){releaseAmount=T.MathUtils.clamp(amount,0,1);},
+  /** 13.22: the point between the two hands (weapon-root metres) a gun inspect turns the gun about. */
+  holdPoint(out=new T.Vector3()){return rigs.length?out.set(0,0,0).add(rigs[0].grip).add(rigs[rigs.length-1].grip).multiplyScalar(.5):out.set(0,0,0);}};
 }

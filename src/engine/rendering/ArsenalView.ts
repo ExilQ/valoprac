@@ -9,6 +9,7 @@ import {mergeStaticArchitecture} from './StaticGeometry';
 import {createArms,SUPPORT_THUMB_LIE,type GripSpec,type HandAction} from './ViewmodelArms';
 import type {WeaponVisual} from './WeaponView';
 import {createMuzzleEffect,type MuzzleCaliber,type MuzzleEffectSpec} from './MuzzleEffects';
+import {createGunInspectRig} from './GunInspectRig';
 
 /**
  * First-person models for the arsenal (13.01). Every layout
@@ -485,7 +486,9 @@ export function createArsenalView(id:ArsenalId,geometry:(g:T.BufferGeometry)=>T.
   for(const [surface,list] of groups){if(list.length<2)continue;const merged=mergeStaticArchitecture(list,'local');if(!merged)continue;const batch=new T.Mesh(geometry(merged),surface);
     batch.name='batched static detail';tagGunPart(batch);parent.add(batch);for(const part of list){parent.remove(part);part.geometry.dispose();}}
  }
+ const rig=createGunInspectRig(root,arms);
  return {root,sights,magazine,cylinder,hammer,muzzle,muzzleEffect:effect,accent,animate(time,speed,reload,kick,ads){arms.animate(time,speed,reload,kick,ads);},animateTrigger:arms.animateTrigger,
+  inspect:rig.apply,
   animateAction(amount){const a=Math.max(0,Math.min(1,amount));
   arms.animateAction(a);
    action.position.set(travel[0]*a,travel[1]*a,travel[2]*a);},dispose(){arms.dispose();if(!surfaceLibrary)surfaces.dispose();}};

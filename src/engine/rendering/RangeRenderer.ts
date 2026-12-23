@@ -68,6 +68,7 @@ import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type 
 import {HdGunLibrary} from './HdGunModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
 import {cycleAction,drawPose,drawStyle,triggerPress} from '../../config/draw';
+import {GUN_INSPECT_REST,gunInspectFrame,gunInspectPhase} from './gunInspect';
 import { createKnifeView, KNIFE_SWING_SECONDS, knifeInspectPhase, nextKnifeCombo, type KnifeVisual } from './KnifeView';
 import {detectGraphicsCapabilities,type GraphicsCapabilities} from './GraphicsCapabilities';
 import {automaticGraphicsPatch,renderPixelRatio} from '../../config/graphicsPolicy';
@@ -734,7 +735,8 @@ export class RangeRenderer {
   /** 13.11: eXiL's FORM STUDY rifles load in the background. They replace the built-in Vandal and
    * Phantom only if they arrive before shader preparation (which waits up to FORM_STUDY_WAIT_MS for them),
    * so a slow download never swaps a model, or compiles a shader, in the middle of play. */
-  // 13.11: the inspect key plays eXiL's Inspect clip on a FORM STUDY rifle; the other guns have no inspect motion yet.
+  // 13.11: the inspect key played eXiL's Inspect clip on a FORM STUDY rifle only.
+  // 13.22: every gun has its own inspect (gunInspect.ts), started here and posed in render().
   private inspectRequested=false;private inspectStart:number|null=null;private inspectWeapon:string|null=null;
   inspect(){this.inspectRequested=true;this.invalidate();}
   private formStudyLoad:Promise<void>|null=null;private formStudyClosed=false;private readonly studyPose={position:new THREE.Vector3(),quaternion:new THREE.Quaternion()};
@@ -1369,30 +1371,34 @@ export class RangeRenderer {
         v.root.visible=id===s.weaponId;
         if(id!==s.weaponId)continue;
         // 13.11: eXiL's Equip clip raises a FORM STUDY rifle at its authored speed (the draw motion of poseViewmodel is off for it).
-        const study=formStudyTemplate(id),equipClip=study?.clips.get('Equip'),inspectClip=study?.clips.get('Inspect');
+        const study=formStudyTemplate(id),equipClip=study?.clips.get('Equip');
         // Firing, aiming, reloading or drawing cuts an inspect short, as in the shooters it comes from.
         const busy=equip>0||w.reloadingUntil!==null||this.adsBlend>.05||s.time-s.lastShotAt<.05;
-        if(this.inspectRequested){this.inspectRequested=false;if(inspectClip&&!busy){this.inspectStart=s.time;this.inspectWeapon=id;}}
-        const inspectTime=this.inspectStart===null?-1:s.time-this.inspectStart;
-        if(this.inspectStart!==null&&(busy||this.inspectWeapon!==id||!inspectClip||inspectTime>inspectClip.duration))this.inspectStart=null;
+        // 13.22: a press during a running inspect is ignored (it plays to its end).
+        const running=this.inspectWeapon===id?gunInspectPhase(id,this.inspectStart,s.time):null;
+        if(this.inspectRequested){this.inspectRequested=false;if(!busy&&running===null){this.inspectStart=s.time;this.inspectWeapon=id;}}
+        const inspectPhase=busy||this.inspectWeapon!==id?null:gunInspectPhase(id,this.inspectStart,s.time);
+        if(inspectPhase===null)this.inspectStart=null;
+        const ins=inspectPhase===null?GUN_INSPECT_REST:gunInspectFrame(id,inspectPhase);
         if(equipClip&&equip>0){sampleFormStudyClip(equipClip,(1-equip)*w.profile.equipTime,this.studyPose);v.root.position.copy(this.studyPose.position);v.root.quaternion.copy(this.studyPose.quaternion);}
         else if(study){v.root.position.set(0,0,0);v.root.quaternion.identity();}
-        // The inspect turns the gun alone; the hands follow it and the shoulders stay at the screen edge.
-        if(inspectClip&&this.inspectStart!==null){sampleFormStudyClip(inspectClip,inspectTime,this.studyPose);
-          v.inspect?.(this.studyPose.position,this.studyPose.quaternion);this.invalidate();}
-        else if(study)v.inspect?.(null);
+        // The inspect brings the whole viewmodel in a little and turns the gun alone; the hands follow it
+        // and the shoulders stay at the screen edge.
+        if(inspectPhase!==null){const [x,y,z,pitch,yaw,roll]=ins.view;this.weapon.position.x+=x;this.weapon.position.y+=y;this.weapon.position.z+=z;
+          this.weapon.rotation.x+=pitch;this.weapon.rotation.y+=yaw;this.weapon.rotation.z+=roll;v.inspect?.(ins);this.invalidate();}
+        else v.inspect?.(null);
         // 13.06: the magazine drops from where its model seats it; a fixed
         // -0.06 pulled arsenal magazines out of their wells (Stinger 24 mm)
         // and pistol baseplates 6 cm below the grip.
-        poseMagazine(v.magazine,rf.magazine,rf.magazineTilt,rf.magazineZ,magazineLip(v.magazine));v.magazine.visible=rf.magazineShown;
-        v.cylinder.position.x=-rf.cylinder*0.09;
-        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+rf.spin;
+        poseMagazine(v.magazine,rf.magazine+ins.magazine,rf.magazineTilt+ins.magazineTilt,rf.magazineZ,magazineLip(v.magazine));v.magazine.visible=rf.magazineShown;
+        v.cylinder.position.x=-Math.min(1,rf.cylinder+ins.cylinder)*0.09;
+        v.cylinder.rotation.z=-w.magazineShot*Math.PI/3+rf.spin+ins.spin;
         v.hammer.rotation.x=-this.gunSlide*0.45;
         // 13.11: the original rifles carry real low iron sights, shown at the hip too.
         v.sights.visible=id==='operator'||id==='rifleA'||id==='rifleB'||this.adsBlend>.1;
         const draw=drawPose(drawStyle(id),1-equip);
-        v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5));
-        v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot)));
+        v.animateBolt?.(Math.max(s.weapon.boltProgress,draw.action*.5,ins.bolt));
+        v.animateAction?.(Math.max(draw.action,cycleAction(id,s.time-w.lastShot),ins.action));
         v.animateTrigger?.(triggerPress(s.time-w.lastShot,w.profile.fireRate,w.profile.fireMode==='auto'));
         if(id==='sheriff')v.cylinder.rotation.z-=draw.action*Math.PI*2;
         // 13.11: flash phases, smoke and heat glow run on the time since the shot (any frame rate);
@@ -1404,7 +1410,7 @@ export class RangeRenderer {
             enabled:this.settings.effectsQuality!=='low'});
           if(v.muzzle.visible)this.invalidate();}
         else v.muzzle.visible=s.time-w.lastShot<0.027&&this.settings.effectsQuality!=='low';
-        v.animate?.(s.time,m.speed,rf.support,this.gunSlide,this.adsBlend);}
+        v.animate?.(s.time,m.speed,rf.support+ins.support,this.gunSlide,this.adsBlend);}
       if(this.knife){const knife=s.weaponId==='knife';
         this.knife.root.visible=knife;
         if(knife){const swing=this.meleeSwing,phase=swing?(s.time-swing.start)/KNIFE_SWING_SECONDS[swing.kind]:2;

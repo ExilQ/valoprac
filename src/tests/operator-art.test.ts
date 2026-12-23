@@ -23,7 +23,8 @@ describe('Operator original viewmodel and tactical architecture',()=>{
    const stock=v.root.getObjectByName('stock') as Mesh;
    expect(new Raycaster(new Vector3(1,-.012,.25),new Vector3(-1,0,0)).intersectObject(stock)).toHaveLength(0);
    const bolt=v.root.getObjectByName('articulated bolt assembly')!;
-   expect(bolt.parent).toBe(v.root);expect(v.magazine.parent).toBe(v.root);
+   // 13.22: they sit in the gun group (turned as one by the inspect), never inside a batch.
+   const gun=v.root.getObjectByName('gun')!;expect(gun.parent).toBe(v.root);expect(bolt.parent).toBe(gun);expect(v.magazine.parent).toBe(gun);
    const rig=v.root.getObjectByName('dominant arm · articulated glove') as SkinnedMesh,wrist=rig.skeleton.bones[1],rest=wrist.position.clone();
    // 13.07 (M34): the forearm swings to carry the wrist, so the hand's travel is read in the arm's frame.
    const hand=()=>{v.root.updateMatrixWorld(true);return wrist.parent!.parent!.worldToLocal(wrist.getWorldPosition(new Vector3()));},restHand=hand();
