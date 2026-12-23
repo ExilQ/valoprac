@@ -1,5 +1,5 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
-import {intersectCharacterPart} from './CharacterShape';
+import {intersectCharacterPart,missesCharacterPart} from './CharacterShape';
 import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
   type CharacterGeometryVersion} from './characterProfile';
 import {AIR_TUCK,FOOTWORK,airLegs,emptyGaitPose,gaitAdvance,gaitPose,travelTwist} from './gait';
@@ -267,7 +267,9 @@ export class Target {
   intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{
     if(!this.active)return null;let distance=Infinity;let zone:HitZone='miss';
     for(let i=0;i<this.parts.length;i++){
-      const p=this.parts[i];if(matrices){if(!matrices[i])continue;model.copy(matrices[i]);}else model.copy(p.node.matrixWorld).scale(p.size);
+      const p=this.parts[i];
+      if(matrices){if(!matrices[i]||missesCharacterPart(ray,matrices[i],null,i,this.characterGeometry))continue;model.copy(matrices[i]);}
+      else{if(missesCharacterPart(ray,p.node.matrixWorld,p.size,i,this.characterGeometry))continue;model.copy(p.node.matrixWorld).scale(p.size);}
       modelInverse.copy(model).invert();localRay.copy(ray).applyMatrix4(modelInverse);
       const hit=intersectCharacterPart(localRay,i,localHit,this.characterGeometry);
       if(hit){worldHit.copy(localHit).applyMatrix4(model);
