@@ -122,3 +122,22 @@ jobs:
           exit 1
       - name: Check that valoprac.trade serves this build
         run: node scripts/verify-live-deploy.mjs
+      - name: Verify live usage admission and tagged writes
+        run: |
+          node --input-type=module <<'JS'
+          const origin='https://valoprac.trade';
+          async function post(path,body,expected,token) {
+            const result=await fetch(origin+path,{
+              method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
+              headers:{Origin:origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+              body:JSON.stringify(body)
+            });
+            if(result.status!==expected) throw Error(path+' returned HTTP '+result.status+'; expected '+expected);
+            return result;
+          }
+          const grant=await (await post('/api/usage/session',{test:true},200)).json();
+          if(grant.test!==true||typeof grant.token!=='string'||typeof grant.id!=='string')throw Error('Test grant was not valid');
+          await post('/api/usage',{test:true,id:grant.id,type:'view',path:'/',source:'unknown',seq:1},204,grant.token);
+          await post('/api/usage',{test:true,id:grant.id,type:'start'},204,grant.token);
+          console.log('Live usage verification passed: tagged session, view, and training start (200/204/204).');
+          JS
