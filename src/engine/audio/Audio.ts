@@ -45,9 +45,7 @@ export const AUDIO_MIX={
   rolloff:{firing:{ref:10,factor:1,max:140},remoteFiring:{ref:16,factor:.7,max:180},footsteps:{ref:7,factor:.6,max:60},other:{ref:8,factor:1,max:80}} as const,
   /** Air absorption: open low-pass cutoff falls with distance (Hz). */
   airCutoff:(distance:number)=>Math.max(2800,20000*Math.exp(-distance/55)),
-  /** 13.23: a shot now peaks in its first 3 ms and settles behind it, so it carries less average level;
-   * the gain gives some of that back, still under enemy fire (12.56). */
-  playerFireGain:1.05,
+  playerFireGain:.95,
   /** 12.56: enemy fire is louder, rolls off later, sends less to the room
    * (so its direction stays sharp) and loses less through cover. */
   remoteFireGain:1.1,remoteFireOcclusion:{gain:.7,cutoffHz:3800},killStreakSeconds:2.5,

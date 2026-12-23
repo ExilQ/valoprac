@@ -36,20 +36,20 @@ const m=(freq:number,decayMs:number,amp:number):Mode=>({freq,decay:decayMs/1000,
  * the near mechanism drops out and the body becomes a low slap at its own pitch. */
 const thirdOf=(r:GunRecipe):NonNullable<GunRecipe['third']>=>r.third??{crackHi:.8,crackLevel:.9,lowpass:10500,mech:0,tail:1.2,slap:{freq:Math.max(180,r.body.freq*.55),q:1,decay:Math.min(.12,
   r.body.decay*.8),level:.75}};
-/** 13.23 impact (first person): what makes a shot hit rather than swell. Measured on the 13.20 set, the
- * loudest sample came 3-38 ms in, the first 5 ms were quieter than the next 15, and 120-400 Hz (the
- * band felt in the chest) sat 3-8 dB under the mid band. `snap` is the muzzle blast's front, over in
- * a few ms and laid on top of the saturated layers so nothing flattens it; `chest` is a short falling
- * knock that fills the gap; `settle` is the level the body drops to behind the front. */
-export interface ShotImpact {snap:number;snapLo:number;chest:{f0:number;f1:number;decay:number;level:number};settle:number}
+/** 13.23 weight (first person): a shot lands as one dense blow, not a click with noise behind it. On the
+ * 13.20 set 120-400 Hz, the band that reads as mass, sat 3-8 dB under the mid band. `blast` is a wide
+ * low-mid pressure burst that fills it, `knock` a falling tone that gives the burst a centre, `front` a
+ * short dull edge that marks the onset, `bite` a cut round 2.7 kHz, where a shot turns harsh, and
+ * `settle` the level the body eases to, just enough to keep the front ahead of it. */
+export interface ShotWeight {blast:{freq:number;decay:number;level:number};knock:{f0:number;f1:number;decay:number;level:number};front:number;bite:number;settle:number}
 const SUPPRESSED:readonly GunId[]=['rifleB','ghost','spectre'],quiet=(weapon:GunId)=>SUPPRESSED.includes(weapon);
 /** 0 for the lightest sidearms, 1 for the shotguns and snipers. */
 const heft=(r:GunRecipe)=>Math.min(1,Math.max(0,(r.punch.level-.3)/.5));
-export function impactOf(weapon:GunId):ShotImpact{
-  const soft=quiet(weapon),weight=heft(GUN_RECIPES[weapon]);
-  // Heavier guns knock lower and longer; suppressed guns keep a softer, duller front.
-  return {snap:soft?.66:.7+.12*weight,snapLo:soft?900:520,
-    chest:{f0:470-120*weight,f1:300-70*weight,decay:.02+.018*weight,level:soft?.6:.85+.25*weight},settle:soft?.84:.82-.08*weight};
+export function weightOf(weapon:GunId):ShotWeight{
+  const r=GUN_RECIPES[weapon],soft=quiet(weapon),h=heft(r);
+  // The burst follows the gun's own body length, so automatic fire stays clear between shots.
+  return {blast:{freq:350-100*h,decay:Math.min(.1,.022+r.body.decay*.5),level:soft?.8:1.05+.1*h},
+    knock:{f0:260-70*h,f1:135-45*h,decay:.026+.022*h,level:soft?.45:.6},front:soft?.2:.34,bite:soft?-5:-6,settle:soft?.94:.9-.06*h};
 }
 export const GUN_RECIPES:Readonly<Record<GunId,GunRecipe>>={
   // Full-power rifle: hard crack, a wide mid blast and a tight low punch.
@@ -171,20 +171,19 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     biquad(ch,rate,'highpass',28,.7);
     out.push(ch);
   }
-  if(perspective==='first'){const hit=impactOf(weapon),own=new Rng(r.seed*31+variant*977);
-    const chest=glideTone(length,rate,hit.chest.f0*pitch,hit.chest.f1*pitch,.012,hit.chest.decay,.0006);
-    for(const ch of out)mixInto(ch,chest,hit.chest.level,.0015,rate);
-    // The shelves give back what the front's headroom takes: the low end, and the edge that keeps a
-    // player's own shot brighter than a distant one.
-    for(const ch of out){saturate(ch,r.drive);biquad(ch,rate,'lowshelf',120,.7,quiet(weapon)?1:3-1.5*heft(r));biquad(ch,rate,'highshelf',4200,.7,3.5);}
-    // The front: broadband air, one ear-identical burst so it stays centred.
-    const snap=band(noise(samplesFor(.02,rate),own),rate,hit.snapLo,Math.min(rate*.45,9500),1);
-    for(let i=0;i<snap.length;i++)snap[i]*=envelope(i/rate,.0002,.0016);
-    unit(snap);
-    for(const ch of out){for(let i=0;i<length;i++){const t=i/rate-.004;if(t>0)ch[i]*=hit.settle+(1-hit.settle)*Math.exp(-t/.016);}
-      mixInto(ch,snap,hit.snap,.0012,rate);
-      // A soft knee over the front only: the peak stays first without costing the whole shot its level.
-      for(let i=0;i<length;i++){const a=Math.abs(ch[i]);if(a>.9)ch[i]=Math.sign(ch[i])*(.9+.5*Math.tanh((a-.9)/.5));}}
+  if(perspective==='first'){const w=weightOf(weapon),own=new Rng(r.seed*31+variant*977);
+    const blast=noise(length,own);biquad(blast,rate,'bandpass',w.blast.freq*pitch,.6);biquad(blast,rate,'lowpass',900,.7);
+    for(let i=0;i<length;i++){const t=i/rate;blast[i]*=.8*envelope(t,.0012,w.blast.decay)+.2*envelope(t,.0012,w.blast.decay*2.6);}
+    const knock=glideTone(length,rate,w.knock.f0*pitch,w.knock.f1*pitch,.018,w.knock.decay,.0008);
+    const front=band(noise(samplesFor(.03,rate),own),rate,700,6500,1);
+    for(let i=0;i<front.length;i++)front[i]*=envelope(i/rate,.0004,.0035);
+    unit(blast);unit(front);
+    // Ear-identical, so the blow stays centred while the recipe's body and tail keep the width.
+    for(const ch of out){mixInto(ch,blast,w.blast.level,.0012,rate);mixInto(ch,knock,w.knock.level,.0012,rate);
+      // Saturating the sum glues the layers and evens the peaks out: density instead of spikes.
+      biquad(ch,rate,'peaking',2700,.8,w.bite);biquad(ch,rate,'highshelf',4900,.7,6);
+      mixInto(ch,front,w.front,.0012,rate);saturate(ch,r.drive*1.1);biquad(ch,rate,'lowshelf',110,.7,1.2);
+      for(let i=0;i<length;i++){const t=i/rate-.008;if(t>0)ch[i]*=w.settle+(1-w.settle)*Math.exp(-t/.02);}}
   }else for(const ch of out)saturate(ch,r.drive);
   for(const ch of out)fadeEdges(ch,rate,.0002,.04);
   // Manual actions are worked after every shot (Bucky pump, Marshal bolt), in
