@@ -1,4 +1,15 @@
 {
+  "13.37": {
+    "title": "Tell the AI coach what goes wrong",
+    "description": "Describe a problem in your own words and get likely causes, fixes, a routine and a test.",
+    "changes": [
+      "In Korean, open the new AI coach tab under Training and type what goes wrong, or pick one of the examples.",
+      "The coach lists likely causes. When your records cannot tell them apart, you pick the one that feels closest.",
+      "You get what to fix and a routine of 10, 15 or 25 minutes. Each training starts under its own conditions, and your settings return afterwards.",
+      "A test measures you before and after, and says you improved only when the difference is unlikely to be chance.",
+      "It answers within 20 prepared problems and does not understand everything you write. For now it is available in Korean only."
+    ]
+  },
   "13.36": {
     "title": "Angle holding, rebuilt",
     "description": "Angle holding practice gains five programs, a new map, and one thing to fix after every round.",

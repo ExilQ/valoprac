@@ -2,7 +2,7 @@
   if (location.origin !== 'https://valoprac.trade' || navigator.globalPrivacyControl ||
       navigator.doNotTrack === '1' || (navigator.webdriver && new URLSearchParams(location.search).get('analytics-check') !== '1')) return;
   const pages = new Set([
-    '/', '/training', '/maps', '/versus', '/weapons', '/aim', '/statistics', '/settings',
+    '/', '/training', '/maps', '/versus', '/coach', '/weapons', '/aim', '/statistics', '/settings',
     '/tools', '/results', '/guide', '/valorant-aim-trainer',
     '/aim-methodology', '/footsteps', '/tactical-guide'
   ]);
