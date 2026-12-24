@@ -2,7 +2,7 @@ import {courseFor,isDuelMap} from '../config/mapCourses';
 import {activeVersusLink} from '../versus/active';
 import {SCENARIO_ROUTE_TITLES} from '../training/scenarios/types';
 import type {SimulationOptions} from '../training/platform/SessionOptions';
-import {selectedTraining} from '../app/trainingNavigation';
+import {isFundamental,selectedTraining} from '../app/trainingNavigation';
 import {LEVEL_SPECS} from '../config/tactical';
 import type {Mode,Settings} from '../engine/types';
 import {MODES} from '../training/modes/modes';
@@ -17,7 +17,9 @@ export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOp
  const selection=selectedTraining(mode,s);
  if(mode==='free'&&isDuelMap(s.practiceMap))return activeVersusLink(s.practiceMap)?'실시간 1:1 대결':'1:1 봇 결투';
  if(selection==='hold')return '대기샷 훈련';
- if(selection==='tactical')return s.drill==='mixed'?'복합 전술 훈련':'각체크·피킹';
+ if(isFundamental(selection))return courseFor(selection)!.title;
+ if(selection==='mixed')return '복합 전술 훈련';
+ if(selection==='tactical')return '각체크·피킹';
  if(selection==='vertical')return '수직 각체크 훈련';
  if(selection==='braking')return '톡브레이킹 훈련';
  if(selection==='spray')return '반동 연습';
@@ -33,7 +35,10 @@ export function trainingDescription(mode:Mode,s:TrainingSettings,options?:Simula
  if(options?.scenario)return options.scenario.title+' · 직접 이동해 방어각을 확인하고 엄폐·제동·사격 결과를 비교하세요.';
  if(mode==='free'&&isDuelMap(s.practiceMap)&&activeVersusLink(s.practiceMap))return '친구와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저 5라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.';
  if(mode==='free'&&isDuelMap(s.practiceMap))return '서로 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 싸웁니다. 한쪽이 쓰러지면 1.6초 뒤 다음 라운드가 시작됩니다. 끝내면 조준선 위치, 첫 발, 이동 사격, 연사, 피킹 습관을 분석해 드립니다.';
- switch(selectedTraining(mode,s)){
+ const selection=selectedTraining(mode,s);
+ if(isFundamental(selection))return courseFor(selection)!.description;
+ switch(selection){
+  case 'mixed':return '상·하단과 좌우 진입로가 섞인 거점을 직접 이동하며 정리하세요. 각을 하나씩 끊고, 제동 뒤에 발사하세요.';
   case 'hold':return '각을 잡고 기다리다 나오는 봇을 먼저 쏘세요. 봇이 나오는 방향은 고른 쪽으로 정해져 있고, 나오는 시점과 방식은 라운드마다 달라집니다. 끝내면 조준선을 어디에 두어야 하는지 알려드립니다.';
   case 'tactical':return s.practiceMap==='tactical'
    ?'코너를 직접 피킹하고 발소리에 반응하는 표적을 확인하세요. 이 기존 코너 맵은 노출 사망을 지원하지 않습니다.'

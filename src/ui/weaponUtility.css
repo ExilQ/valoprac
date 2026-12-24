@@ -98,3 +98,9 @@ html[data-theme=dark] .weapon-selection.precision-weapons{--weapon-metal:#a6b8bc
 .weapon-selection.precision-weapons .knife-skin>svg{grid-area:check;color:var(--accent)}
 .weapon-selection.precision-weapons .knife-selection-current{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
+
+/* 13.28: the inventory is grouped by weapon type, with links to each group. */
+.weapon-selection.precision-weapons .weapon-group-links{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.weapon-selection.precision-weapons .weapon-group-links button{min-height:36px;padding:6px 12px;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:2px}
+.weapon-selection.precision-weapons .weapon-group-links button:hover{border-color:var(--accent);color:var(--accent)}
+.weapon-selection.precision-weapons .weapon-group-title{margin:0;padding:12px 14px 8px;font-size:13px;font-weight:650;color:var(--muted);background:var(--surface-raised);border-bottom:1px solid var(--line);scroll-margin-top:12px}

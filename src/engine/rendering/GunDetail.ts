@@ -16,6 +16,8 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 export type GunDetail='game'|'hd';
 let current:GunDetail='game';
 export const gunDetail=():GunDetail=>current;
+/** 13.29: added to texture coordinates (metres) that a builder laid out itself; the HD export keeps those (see gunUVs). */
+export const HD_UV_MARK=100;
 export const isHdDetail=()=>current==='hd';
 /** Runs `build` with the given detail level (restored afterwards, also on errors). */
 export function withGunDetail<R>(detail:GunDetail,build:()=>R):R{

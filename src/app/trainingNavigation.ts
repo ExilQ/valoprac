@@ -1,7 +1,11 @@
 import type {Mode,Settings} from '../engine/types';
-import {isHoldMap} from '../config/mapCourses';
+import {FUNDAMENTAL_COURSES,isDuelMap,isHoldMap} from '../config/mapCourses';
 
-export type TrainingNavigation='free'|'timed'|'braking'|'spray'|'hold'|'tactical'|'vertical'|'bunny'|'wallbang';
+export type FundamentalId=(typeof FUNDAMENTAL_COURSES)[number]['id'];
+export type TrainingNavigation='free'|'timed'|'braking'|'spray'|'hold'|'tactical'|'vertical'|'mixed'|'bunny'|'wallbang'|'duel'|FundamentalId;
+export const isFundamental=(id:string):id is FundamentalId=>FUNDAMENTAL_COURSES.some(course=>course.id===id);
+/** Tasks fought against defenders on an authored map, where the map is the player's choice. */
+export const picksTacticalMap=(id:TrainingNavigation)=>id==='tactical'||id==='vertical'||id==='mixed';
 
 /** One interpretation of the selected task, shared by cards and sidebar. */
 export function selectedTraining(mode:Mode,settings:Pick<Settings,'practiceMap'|'drill'>):TrainingNavigation{
@@ -12,14 +16,19 @@ export function selectedTraining(mode:Mode,settings:Pick<Settings,'practiceMap'|
  if(settings.practiceMap==='wallbang')return 'wallbang';
  if(settings.practiceMap==='range')return 'free';
  if(isHoldMap(settings.practiceMap))return 'hold';
+ if(isDuelMap(settings.practiceMap))return 'duel';
+ if(isFundamental(settings.practiceMap))return settings.practiceMap;
+ if(settings.drill==='mixed')return 'mixed';
  if(settings.drill==='vertical'&&['mid','tower','multi'].includes(settings.practiceMap))return 'vertical';
  return 'tactical';
 }
 
 /** Entering a named training task supplies its relevant defaults. Other saved
  * preferences (sensitivity, weapon, audio and bindings) are left to the store. */
-export function trainingChoice(id:TrainingNavigation):{mode:Mode;settings:Partial<Settings>}{
+export function trainingChoice(id:Exclude<TrainingNavigation,'duel'>):{mode:Mode;settings:Partial<Settings>}{
+ if(isFundamental(id))return{mode:'free',settings:{practiceMap:id,drill:'none',targetCount:12,analysisWall:false,exposureEnabled:false,eliminationRule:'damage'}};
  switch(id){
+  case 'mixed':return{mode:'free',settings:{practiceMap:'multi',drill:'mixed',targetCount:3,combatMode:'gunfight',analysisWall:false,exposureEnabled:true,eliminationRule:'damage'}};
   case 'free':return{mode:'free',settings:{practiceMap:'range',drill:'none',analysisWall:false}};
   case 'timed':return{mode:'precision',settings:{practiceMap:'range',drill:'none',analysisWall:false}};
   case 'braking':return{mode:'braking',settings:{practiceMap:'range',drill:'tapAD',analysisWall:false}};

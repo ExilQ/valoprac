@@ -47,7 +47,7 @@ export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',on
   </nav>
   <section className="pause-view" aria-label={view==='settings'?'설정':'훈련 정보'}>
    {notice}
-   {view==='settings'?<div className="pause-view-settings"><SettingsPanel initialTab="controls"/></div>:<>
+   {view==='settings'?<div className="pause-view-settings"><SettingsPanel/></div>:<>
     <dl className="pause-facts">{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     {overview}
    </>}

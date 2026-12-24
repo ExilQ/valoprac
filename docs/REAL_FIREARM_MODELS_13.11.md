@@ -18,13 +18,13 @@ manufacturer's logo or trademark. Each gun is a generic member of a real *type*.
 | frenzy | select-fire 9 mm machine pistol (G18 class) | crown |
 | ghost | suppressed .45 pistol (USP class) | suppressor |
 | bandit | compensated 1911 | top-ported compensator (`comp`) |
-| stinger | compact 9 mm SMG (MP5K class) | flash hider |
+| stinger | compact polymer 9 mm SMG with a folding stock (13.29) | flash hider |
 | spectre | integrally suppressed SMG (MP5SD class) | suppressor |
 | bucky | pump-action 12 gauge (870 class) | choke |
-| judge | magazine-fed automatic 12 gauge (Saiga/AA-12 class) | brake |
-| bulldog | M4-class carbine | flash hider |
+| judge | drum-fed automatic 12 gauge (Saiga class) | brake |
+| bulldog | one-piece-upper 5.56 carbine with a folding stock (SCAR class, 13.29) | flash hider |
 | guardian | 7.62 semi-auto DMR (SR-25 class) | brake |
-| warden | Vz 58/SKS-class 7.62x39 rifle | compensator |
+| warden | wood-and-steel 7.62 battle rifle (FAL class, 13.29) | compensator |
 | marshal | bolt-action hunting rifle (700 class) | brake |
 | outlaw | side-by-side double rifle | crown |
 | ares | RPK-class light machine gun | flash hider |
@@ -193,3 +193,11 @@ about 200 MB of models and 130 MB of finish textures.
   arsenal guns load on their first equip and swap in when ready. A model that does not match the
   gun's current build (a stale export) is refused, and the procedural gun stays.
 - The models stay out of the response worker and the Unreal package (the whole `models` folder).
+
+## 13.29 Long guns rebuilt
+
+The twelve long guns above were still stacked chamfered blocks with different handguards. `LongGunParts.ts` holds the
+shape tools (turned barrels and scopes, shells with windows cut through the skin, carved hulls whose section changes along
+the length, curved magazines, drums) and the shared parts; `LongGunView.ts` builds each gun, `OperatorVisual.ts` the Operator
+and `RifleFormView.ts` the Vandal and Phantom shown with a skin. Grips, sight lines and muzzles stayed where the hands,
+aiming and effects expect them. `userData.trim` marks raised detail that the finger fit skips and the edge wear leaves alone.

@@ -12,6 +12,7 @@ import {PeekingMapSelection} from '../ui/PeekingMapSelection';
 import {TacticalControls} from '../ui/TacticalControls';
 import {GameHUD} from '../ui/GameHUD';
 import {MainMenu} from '../ui/MainMenu';
+import {TacticalMapSelection} from '../ui/TacticalMapSelection';
 import {DeathReplay,OperatorFeedback,PeekingFeedback} from '../ui/PeekingFeedback';
 import {INITIAL_TELEMETRY} from '../engine/Runtime';
 import type {PeekReport} from '../engine/tactical/DefenderAI';
@@ -60,8 +61,9 @@ describe('Operator and peeking interface contracts (server markup, not browser g
  it('retains every existing tactical map and exposes a real timed-peeking configuration',()=>{
   state({settings:{...DEFAULT_SETTINGS,practiceMap:'complex',peekingTimed:true,duration:60}});
   const html=renderToStaticMarkup(<TacticalControls menu/>);
-  for(const id of LEVEL_IDS)expect(html).toContain(LEVEL_SPECS[id].title);
-  expect(html).toContain('기본 사격장');expect(html).toContain('기존 코너 피킹');
+  const maps=renderToStaticMarkup(<TacticalMapSelection includeBase/>);
+  for(const id of LEVEL_IDS)expect(maps).toContain(LEVEL_SPECS[id].title);
+  expect(maps).toContain('기본 사격장');expect(maps).toContain('기존 코너 피킹');
   const durationStart=html.indexOf('aria-label="피킹 훈련 시간"'),duration=html.slice(durationStart,html.indexOf('</section>',durationStart));
   expect(duration).toContain('시간제 피킹');for(const n of [30,60,120])expect(duration).toContain(`${n}초`);
   expect(duration.match(/aria-pressed="true"/g)).toHaveLength(1);

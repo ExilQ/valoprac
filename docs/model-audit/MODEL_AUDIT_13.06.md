@@ -1010,7 +1010,19 @@ hand closed at rest).
   hands takes 60-90 ms in Node (135-200 before): `chunkedRaycast.ts` skips triangles a fitting ray cannot reach.
 - Test: sidearm-models-1325, chunked-raycast-1325.
 
-## Open (after M54)
+## M55 — Long gun models (13.29, twelve guns and the skinned Vandal and Phantom)
+- Checked: close-up renders from both sides, first-person renders at the hip and aiming, share of the screen covered, every
+  gun point inside the firing hand, finger, thumb, trigger and floating-part tests.
+- Found: all of them were chamfered blocks (2500-6000 triangles) with flat-plate grips and stocks, differing mainly in the handguard.
+- Fixed: rebuilt with `LongGunParts.ts`, `LongGunView.ts`, `RifleFormView.ts` and `OperatorVisual.ts`. While modelling, the
+  Bulldog's sling loop (7 mm), the Warden's (4 mm) and Ares' (2 mm) rear receiver corner stood inside the hand; moved or cut back.
+  The oval grips bulged up to 1.9 mm into the curled fingers between their rings, so these guns give the fingers 0.6 mm more
+  room (`GripSpec.pad`).
+- Result: 9600-15800 triangles, 17-21 draws. Hip coverage is lower on all twelve and zero in the upper half of the screen.
+  High-detail files: 7-17 MB per gun (was 12-31), for all 18 guns that have one. The exporter smoothed normals over whole centimetres, which split highlights and wood grain into patches and kept vertices from joining; it now works at 0.01 mm. Long guns split edges at 5.5 mm (`HD_LONG_EDGE`).
+- Test: long-gun-models-1329.
+
+## Open (after M55)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

@@ -17,7 +17,7 @@ describe('13.01 arsenal design depth',()=>{
      for(const m of Array.isArray(o.material)?o.material:[o.material])expect(materials.has(m)).toBe(true);
        expect(o.geometry.getAttribute('position').array.every(Number.isFinite),`${id} ${o.name}`).toBe(true);if(o instanceof SkinnedMesh)skins++;else{draws++;
          triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;}});
-   expect(skins,id).toBe(2);expect(draws,id).toBeLessThanOrEqual(24);expect(triangles,id).toBeLessThan(14000);
+   expect(skins,id).toBe(2);expect(draws,id).toBeLessThanOrEqual(24);expect(triangles,id).toBeLessThan(16000);
    expect(v.root.getObjectByName('receiver'),id).toBeTruthy();
    v.dispose?.();
   }

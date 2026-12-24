@@ -6,6 +6,46 @@ const LEGACY=['rifleA','rifleB','operator','sheriff'];
 const DIRS=[new T.Vector3(.31,.88,.36),new T.Vector3(-.8,.1,.55),new T.Vector3(.2,-.4,-.9)].map(d=>d.normalize());
 const BARYCENTRIC=[[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]];
 
+/** Exact point queries on a closed triangle mesh. The triangles are binned once per ray
+ * direction (on the plane across it), so a query tests a few triangles instead of all. */
+class Solid{
+ private readonly spheres:T.Sphere[];
+ private readonly grids:{u:T.Vector3;v:T.Vector3;cells:Map<number,T.Triangle[]>}[];
+ private readonly ray=new T.Ray();private readonly hit=new T.Vector3();
+ constructor(private readonly tris:T.Triangle[],private readonly cell=.004){
+  this.spheres=tris.map(t=>new T.Sphere().setFromPoints([t.a,t.b,t.c]));
+  this.grids=DIRS.map(dir=>{
+   const u=new T.Vector3(1,0,0).cross(dir).normalize(),v=new T.Vector3().crossVectors(dir,u),cells=new Map<number,T.Triangle[]>();
+   for(const t of tris){
+    const us=[t.a,t.b,t.c].map(q=>q.dot(u)),vs=[t.a,t.b,t.c].map(q=>q.dot(v)),pad=1e-6;
+    for(let i=this.bin(Math.min(...us)-pad);i<=this.bin(Math.max(...us)+pad);i++)for(let j=this.bin(Math.min(...vs)-pad);j<=this.bin(Math.max(...vs)+pad);j++){
+     const key=this.key(i,j),list=cells.get(key);if(list)list.push(t);else cells.set(key,[t]);}
+   }
+   return {u,v,cells};
+  });
+ }
+ private bin(x:number){return Math.floor(x/this.cell);}
+ private key(i:number,j:number){return (i+32768)*65536+j+32768;}
+ /** Parity along each direction; inside when at least two of the three agree. */
+ contains(p:T.Vector3){
+  let odd=0;
+  for(let d=0;d<DIRS.length;d++){
+   const g=this.grids[d];this.ray.set(p,DIRS[d]);let hits=0;
+   for(const t of g.cells.get(this.key(this.bin(p.dot(g.u)),this.bin(p.dot(g.v))))??[])if(this.ray.intersectTriangle(t.a,t.b,t.c,false,this.hit))hits++;
+   odd+=hits%2;
+  }
+  return odd>=2;
+ }
+ /** Distance to the nearest triangle; one whose bounding sphere is already farther is skipped. */
+ distance(p:T.Vector3){
+  let near=Infinity;
+  for(let i=0;i<this.tris.length;i++){
+   const s=this.spheres[i],reach=near+s.radius+1e-9;if(s.center.distanceToSquared(p)>reach*reach)continue;
+   this.tris[i].closestPointToPoint(p,this.hit);near=Math.min(near,this.hit.distanceTo(p));}
+  return near;
+ }
+}
+
 /** Points on the gun's surface (parts `include` accepts) inside the firing glove at rest:
  * 3-ray parity against the posed glove, depth to the glove's nearest triangle. */
 export function gunInsideFiringGlove(id:string,include:(part:T.Mesh)=>boolean,depth:number){
@@ -27,7 +67,7 @@ export function gunInsideGlove(id:string,include:(part:T.Mesh)=>boolean,depth:nu
  });
  const box=glove!.geometry.boundingBox!,gp=glove!.geometry.attributes.position,gi=glove!.geometry.index!,tris:T.Triangle[]=[];
  for(let i=0;i<gi.count;i+=3)tris.push(new T.Triangle(...[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(gp,gi.getX(i+k))) as [T.Vector3,T.Vector3,T.Vector3]));
- const ray=new T.Raycaster(),p=new T.Vector3(),c=new T.Vector3();let deep=0,worst=0;
+ const solid=new Solid(tris),p=new T.Vector3();let deep=0,worst=0;
  v.root.traverseVisible(o=>{
   if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||!include(o))return;
   const pos=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:pos.count;
@@ -35,8 +75,8 @@ export function gunInsideGlove(id:string,include:(part:T.Mesh)=>boolean,depth:nu
   for(let t=0;t<n;t+=3){const a=at(t),b=at(t+1),d=at(t+2);
    for(const [wa,wb,wd] of BARYCENTRIC){
     p.set(0,0,0).addScaledVector(a,wa).addScaledVector(b,wb).addScaledVector(d,wd);if(!box.containsPoint(p))continue;
-    if(DIRS.filter(dir=>{ray.set(p,dir);return ray.intersectObject(glove!,false).length%2===1;}).length<2)continue;
-    let near=Infinity;for(const tr of tris){tr.closestPointToPoint(p,c);near=Math.min(near,c.distanceTo(p));}
+    if(!solid.contains(p))continue;
+    const near=solid.distance(p);
     worst=Math.max(worst,near);if(near>depth)deep++;}}
  });
  return {deep,worst};

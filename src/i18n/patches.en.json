@@ -1,4 +1,27 @@
 {
+  "13.29": {
+    "title": "New long guns",
+    "description": "Every submachine gun, shotgun, rifle, sniper rifle and machine gun has a new model based on real firearms. They look more detailed and cover less of the screen.",
+    "changes": [
+      "Rebuilt all twelve: Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Warden, Marshal, Outlaw, Ares, Odin and Operator. Each follows a different kind of real firearm.",
+      "Barrels, scopes and suppressors are round, stocks and grips are shaped to the hand, and vents and ejection ports are cut through the metal.",
+      "The Vandal and Phantom have the same level of detail when a weapon skin is equipped.",
+      "At the hip every one of the twelve covers less of the screen than before, and none reaches into the upper half. Sights and aiming are unchanged.",
+      "The high-detail versions for Medium texture quality and above were made again, sidearms included. Highlights and wood grain no longer break into patches, and the downloads are about half the size."
+    ]
+  },
+  "13.28": {
+    "title": "Menus and settings where you expect them",
+    "description": "Trainings, 1v1 and settings are regrouped by what you want to do. Every function, saved setting and record is kept.",
+    "changes": [
+      "One training page lists every training, grouped into aim and shooting, angles and fights, and movement. The one-minute warmup, flash evasion, exposure reaction, pre-aim and flick trainings are now in this list.",
+      "Choosing by map and making your own training are tabs at the top of the training page.",
+      "A new 1v1 menu holds both real-time matches against people and duels against a bot.",
+      "Settings are regrouped into sensitivity, crosshair, controls and keys, graphics, on-screen info, sound, movement and rules, and general and diagnostics. Settings that appeared in several places now have one.",
+      "Settings have a search field that takes you straight to the control you name.",
+      "Weapons are grouped by type, and records are split into results and trends, replays, and export and delete."
+    ]
+  },
   "13.27": {
     "title": "Slowed when hit, and spread on the move",
     "description": "Being shot now slows you and the bots as in VALORANT, and shots fired on the move scatter the way they do there.",

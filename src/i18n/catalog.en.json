@@ -15982,9 +15982,44 @@
       "en": "Jiggles two or three times, then crouches as it stops on the next peek."
     },
     {
-      "id": "msg_6a2bd12ed9cc",
-      "source": "썸띵 스타일 (불규칙 ADAD)",
-      "en": "Something style (irregular ADAD)"
+      "id": "msg_d63d4528c027",
+      "source": "한 발 와이드",
+      "en": "Tap & Wide"
+    },
+    {
+      "id": "msg_c9adade2e7ec",
+      "source": "업다운 사격",
+      "en": "Up-Down Fire"
+    },
+    {
+      "id": "msg_639aac1e91ce",
+      "source": "앉아 무빙",
+      "en": "Crouch Strafe"
+    },
+    {
+      "id": "msg_58ff20dacddf",
+      "source": "속공 선사격",
+      "en": "Rapid Pre-fire"
+    },
+    {
+      "id": "msg_e78a42ece284",
+      "source": "멈춰 앉기",
+      "en": "Crouch Stop"
+    },
+    {
+      "id": "msg_a6dc26f5cad7",
+      "source": "흔들고 스프레이",
+      "en": "Strafe to Spray"
+    },
+    {
+      "id": "msg_9830408bd00c",
+      "source": "논스톱 와이드",
+      "en": "Nonstop Wide"
+    },
+    {
+      "id": "msg_9440d3d1eb48",
+      "source": "교전 무빙",
+      "en": "Fight movement"
     },
     {
       "id": "msg_5170b701a53c",
@@ -15992,19 +16027,9 @@
       "en": "Strafes of uneven length with short crouch taps."
     },
     {
-      "id": "msg_410ce8189a30",
-      "source": "프리미 스타일 (앉았다 일어서기)",
-      "en": "Primmie style (crouch bobbing)"
-    },
-    {
       "id": "msg_313d0b9a6f95",
       "source": "좌우로 움직이며 쏠 때마다 앉았다 일어서기를 번갈아 합니다.",
       "en": "Strafes and alternates crouching and standing on each shot."
-    },
-    {
-      "id": "msg_6c1d2c0b8289",
-      "source": "플래시백 스타일 (앉아서 좌우 이동)",
-      "en": "FlashBack style (crouch strafing)"
     },
     {
       "id": "msg_9d51ab49ef0a",
@@ -16012,29 +16037,14 @@
       "en": "Strafes while crouched and shoots."
     },
     {
-      "id": "msg_8ec2570a7004",
-      "source": "텍스처 스타일 (빠른 템포 선사격)",
-      "en": "Texture style (fast-tempo pre-fire)"
-    },
-    {
       "id": "msg_3116a807dd3f",
       "source": "숨는 시간 없이 빠르게 튀어나와, 멈추자마자 예상 위치에 쏩니다.",
       "en": "Re-peeks with almost no pause and fires the moment it stops."
     },
     {
-      "id": "msg_a4c9923e396e",
-      "source": "카론 스타일 (브레이킹 때 앉기)",
-      "en": "Karon style (crouch on braking)"
-    },
-    {
       "id": "msg_ff9e1c7b0829",
       "source": "서서 움직이다 멈출 때 앉아서 헤드라인을 피하며 쏩니다.",
       "en": "Moves standing and crouches as it brakes, dodging the head line."
-    },
-    {
-      "id": "msg_357abae3909b",
-      "source": "팝핀 스윙",
-      "en": "Poppin swing"
     },
     {
       "id": "msg_84d3e4e6fc92",
@@ -16067,11 +16077,6 @@
       "en": "Peeks"
     },
     {
-      "id": "msg_d7ebfc3fe8cb",
-      "source": "프로 선수 무빙 참고",
-      "en": "Pro-inspired movement"
-    },
-    {
       "id": "msg_0f7187da48d0",
       "source": "봇마다 ",
       "en": "Each bot picks one of "
@@ -16087,9 +16092,9 @@
       "en": "Bots hold their angle and reposition (as before)."
     },
     {
-      "id": "msg_01bb1b07206a",
-      "source": "봇도 플레이어와 같은 규칙을 따릅니다. 멈춰서 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 정확히 쏩니다. 선수 무빙은 공개된 설명을 바탕으로 만든 연습용 근사이며, 해당 선수와 관련이 없습니다.",
-      "en": "Bots follow the player's rules: they shoot accurately only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. Pro styles are training approximations from public descriptions, not affiliated with the players."
+      "id": "msg_c44f677e37a7",
+      "source": "봇도 플레이어와 같은 규칙을 따릅니다. 멈춰서 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 정확히 쏩니다. 무빙은 연습을 위해 단순화한 근사입니다.",
+      "en": "Bots follow the player's rules: they shoot accurately only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. The movements are simplified approximations for training."
     },
     {
       "id": "msg_a87024e39758",
@@ -16117,19 +16122,9 @@
       "en": " · opponent movement "
     },
     {
-      "id": "msg_e9ed2af7e125",
-      "source": "썸띵 스타일 (대충 브레이킹 한 발 → 와이드)",
-      "en": "Something style (rough-brake tap → wide swipe)"
-    },
-    {
       "id": "msg_d7b5db1d1fbe",
       "source": "짧게 나와 브레이킹을 대충 걸고 한 발 쏜 뒤, 멈추지 않고 같은 방향으로 와이드를 긁고 다시 멈춰 쏩니다.",
       "en": "Peeks briefly, brakes only roughly for one tap, then swipes wide the same way without settling and stops to shoot again."
-    },
-    {
-      "id": "msg_ed7a2905d2b2",
-      "source": "케인제라 스타일 (방향 전환 데드존 원탭)",
-      "en": "Canezerra style (deadzone tap on direction change)"
     },
     {
       "id": "msg_277a66a4d777",
@@ -16137,19 +16132,9 @@
       "en": "Strafes fast without settling and taps once as its speed drops through the deadzone on each direction change, mixing short and long strafes and sometimes going the same way again."
     },
     {
-      "id": "msg_401a1d51f96f",
-      "source": "케인제라 스타일 (첫발 뒤 판단)",
-      "en": "Canezerra style (decide after the first shot)"
-    },
-    {
       "id": "msg_f22975085996",
       "source": "빠르게 짧게 나와 데드존에서 한 발. 맞으면 멈춘 채 이어 쏘고, 빗나가면 가까운 엄폐물 뒤로 완전히 빠졌다가 다시 나오며, 엄폐물이 없으면 한 방향으로 한 번만 옮겨 다시 쏩니다.",
       "en": "Peeks fast and short and taps in the deadzone. On a hit it stays and keeps shooting; on a miss it falls fully behind nearby cover and re-peeks, or with no cover moves once one way and shoots again."
-    },
-    {
-      "id": "msg_daf49fc44e88",
-      "source": "케인제라 스타일 (빠른 좌우·앉기·데드존·서서 스프레이)",
-      "en": "Canezerra style (fast strafes · crouch · deadzone · standing spray)"
     },
     {
       "id": "msg_ebac85f2a558",
@@ -18520,6 +18505,336 @@
       "id": "msg_8525a070c9c2",
       "source": "구글 계정을 연동하면 리플레이를 그 계정에도 저장합니다.",
       "en": "If you link a Google account, replays are saved there too."
+    },
+    {
+      "id": "msg_b98878ac74e2",
+      "source": "설정 찾기",
+      "en": "Find a setting"
+    },
+    {
+      "id": "msg_eaba7138df16",
+      "source": "예: 정조준, 프레임, 앉기",
+      "en": "e.g. aim, frame rate, crouch"
+    },
+    {
+      "id": "msg_5069f258e142",
+      "source": "마우스 감도와 정조준 배율을 맞추고, 다른 게임의 감도를 옮겨 옵니다.",
+      "en": "Set mouse sensitivity and aim-down-sights multipliers, or bring your sensitivity over from another game."
+    },
+    {
+      "id": "msg_f97be456653e",
+      "source": "감도 연구실에서 비교해 보세요",
+      "en": "compare candidates in the Sensitivity Lab"
+    },
+    {
+      "id": "msg_e9dd076a794f",
+      "source": "어떤 감도가 맞는지 모르겠다면",
+      "en": "Not sure which sensitivity suits you?"
+    },
+    {
+      "id": "msg_062ab1482d0d",
+      "source": "화면 정보",
+      "en": "On-screen info"
+    },
+    {
+      "id": "msg_42253e032570",
+      "source": "이동·규칙",
+      "en": "Movement & rules"
+    },
+    {
+      "id": "msg_8176600bf7b4",
+      "source": "일반·진단",
+      "en": "General & diagnostics"
+    },
+    {
+      "id": "msg_f5169fd46714",
+      "source": "조작·키",
+      "en": "Controls & keys"
+    },
+    {
+      "id": "msg_71cb17c09d19",
+      "source": "키를 지정하고 정조준·앉기·스코프를 누르는 방식을 정합니다.",
+      "en": "Assign keys and choose toggle or hold for aiming, crouching and the scope."
+    },
+    {
+      "id": "msg_40f66e70b318",
+      "source": "키 지정",
+      "en": "Key bindings"
+    },
+    {
+      "id": "msg_20370e8771ba",
+      "source": "기본 앉기는 C입니다. Ctrl도 지원하지만 Ctrl+W는 브라우저 탭을 닫을 수 있습니다. 전체화면·키 잠금은 지원 브라우저에서만 단축키를 캡처합니다.",
+      "en": "Crouch is C by default. Ctrl also works, but Ctrl+W can close the browser tab. Fullscreen with key lock captures shortcuts only in browsers that support it."
+    },
+    {
+      "id": "msg_a33c7710fc91",
+      "source": "총 살펴보기 키",
+      "en": "Inspect weapon key"
+    },
+    {
+      "id": "msg_833fe5ad6400",
+      "source": "총 살펴보기",
+      "en": "Inspect weapon"
+    },
+    {
+      "id": "msg_3eadd93696a9",
+      "source": "화면 비율, 프레임, 품질과 적·배경이 보이는 방식을 정합니다.",
+      "en": "Choose aspect ratio, frame rate, quality, and how enemies and the background look."
+    },
+    {
+      "id": "msg_b5361f64b2ea",
+      "source": "화면",
+      "en": "Display"
+    },
+    {
+      "id": "msg_37dd1c4c2a32",
+      "source": "프레임 옵션 설명",
+      "en": "About the frame options"
+    },
+    {
+      "id": "msg_e7612b954bef",
+      "source": "적과 배경",
+      "en": "Enemies and background"
+    },
+    {
+      "id": "msg_0cf975cba521",
+      "source": "성능 확인",
+      "en": "Check performance"
+    },
+    {
+      "id": "msg_0a62ce04dce1",
+      "source": "훈련 중 화면에 띄울 정보를 고릅니다. 조준선과 표적 판정에는 영향이 없습니다.",
+      "en": "Choose what is shown on screen while training. The crosshair and hit detection are not affected."
+    },
+    {
+      "id": "msg_601b9971ebfb",
+      "source": "기본 정보",
+      "en": "Basics"
+    },
+    {
+      "id": "msg_0fb42d6f53a2",
+      "source": "사격과 이동 피드백",
+      "en": "Shooting and movement feedback"
+    },
+    {
+      "id": "msg_b1dc0fc2afe0",
+      "source": "게이지와 지도는 봇의 청각 판정을 바꾸지 않습니다.",
+      "en": "The gauge and map do not change what bots can hear."
+    },
+    {
+      "id": "msg_1ec1df46a5d1",
+      "source": "발사·발소리·확인음·음악의 균형을 맞춥니다.",
+      "en": "Balance gunfire, footsteps, confirmation sounds and music."
+    },
+    {
+      "id": "msg_245eb9c1a9a2",
+      "source": "이동 물리와 발소리 누적, 훈련의 무작위성을 정합니다.",
+      "en": "Choose movement physics, footstep build-up and how random each session is."
+    },
+    {
+      "id": "msg_68dfb8ab1890",
+      "source": "두 방식 모두 독립 보정 모델이며 실제 게임의 비공개 상수와 완전히 일치한다고 보증하지 않습니다.",
+      "en": "Both are independently calibrated models; an exact match with the games' unpublished constants is not guaranteed."
+    },
+    {
+      "id": "msg_06ddef70713a",
+      "source": "걷기로 바꿔도 누적이 남고, 실제 정지 후 회복됩니다.",
+      "en": "Build-up remains when you switch to walking and recovers after you actually stop."
+    },
+    {
+      "id": "msg_5a41468ba6ad",
+      "source": "화면 테마와 데이터 보관, 문제를 살필 때 쓰는 진단입니다.",
+      "en": "Theme, stored data, and diagnostics for looking into problems."
+    },
+    {
+      "id": "msg_bcd953bde3e5",
+      "source": "조준과 사격",
+      "en": "Aim and shooting"
+    },
+    {
+      "id": "msg_ffbace8c6bfd",
+      "source": "각과 교전",
+      "en": "Angles and fights"
+    },
+    {
+      "id": "msg_595bbd3e3972",
+      "source": "이동 반복 연습",
+      "en": "Movement repetition"
+    },
+    {
+      "id": "msg_f196a9e33995",
+      "source": "지나가는 표적 빠르게 제거",
+      "en": "Clear passing targets quickly"
+    },
+    {
+      "id": "msg_3b46579241d2",
+      "source": "사방의 적을 큰 각도로 끊어 치기",
+      "en": "Wide flicks to enemies on every side"
+    },
+    {
+      "id": "msg_3db174da9787",
+      "source": "먼 거리의 작은 머리 맞히기",
+      "en": "Small heads at long range"
+    },
+    {
+      "id": "msg_9f2c766ce4b9",
+      "source": "일곱 각을 하나씩 확인하기",
+      "en": "Clear seven angles one by one"
+    },
+    {
+      "id": "msg_09c8c9e903c9",
+      "source": "모서리 전에 조준점 맞춰 두기",
+      "en": "Set your crosshair before each corner"
+    },
+    {
+      "id": "msg_293558590eaf",
+      "source": "고저차와 여러 진입로를 한 번에",
+      "en": "Height changes and several entries at once"
+    },
+    {
+      "id": "msg_faaec442a4b4",
+      "source": "잠깐 나타나는 표적 맞히기",
+      "en": "Hit targets that appear briefly"
+    },
+    {
+      "id": "msg_b88f809fc50d",
+      "source": "신호를 보고 시야 돌리기",
+      "en": "Turn away on the cue"
+    },
+    {
+      "id": "msg_94ad4ffda67e",
+      "source": "1:1 대결 화면에서 시작",
+      "en": "Starts on the 1v1 page"
+    },
+    {
+      "id": "msg_59f40042af96",
+      "source": "위치 저장 · 복원 · 고스트 비교",
+      "en": "Save, restore and compare with a ghost"
+    },
+    {
+      "id": "msg_c6fbfeb2206c",
+      "source": "훈련 조건",
+      "en": "Training conditions"
+    },
+    {
+      "id": "msg_5cb9f27558a7",
+      "source": "훈련으로 고르기",
+      "en": "By training"
+    },
+    {
+      "id": "msg_2af81c6d4065",
+      "source": "맵으로 고르기",
+      "en": "By map"
+    },
+    {
+      "id": "msg_200bb7d11a9c",
+      "source": "직접 만들기",
+      "en": "Make your own"
+    },
+    {
+      "id": "msg_b9d1b82099cb",
+      "source": "훈련 찾는 방법",
+      "en": "Ways to find a training"
+    },
+    {
+      "id": "msg_2d74f4da1c8c",
+      "source": "평면도를 불러오는 중",
+      "en": "Loading the floor plan"
+    },
+    {
+      "id": "msg_60ef20e2f666",
+      "source": "상·하단과 좌우 진입로가 섞인 거점을 직접 이동하며 정리하세요. 각을 하나씩 끊고, 제동 뒤에 발사하세요.",
+      "en": "Clear a site with upper, lower and side entries on foot. Take one angle at a time and shoot after braking."
+    },
+    {
+      "id": "msg_b3f3f6b17cb8",
+      "source": "봇과 교전",
+      "en": "Bots and fights"
+    },
+    {
+      "id": "msg_509e04383b05",
+      "source": "과제와 봇",
+      "en": "Task and bots"
+    },
+    {
+      "id": "msg_f847debde8d1",
+      "source": "세부 과제",
+      "en": "Drill"
+    },
+    {
+      "id": "msg_5a30348fb291",
+      "source": "1:1 대결",
+      "en": "1v1"
+    },
+    {
+      "id": "msg_0e9d0ee7e67f",
+      "source": "다른 사람과 실시간으로 맞붙거나, 봇과 라운드제로 싸웁니다.",
+      "en": "Fight another person in real time, or a bot in rounds."
+    },
+    {
+      "id": "msg_1a8062f3340e",
+      "source": "이 맵의 훈련 조건 바꾸기",
+      "en": "Change the conditions for this map"
+    },
+    {
+      "id": "msg_1b2f9b46391f",
+      "source": "준비된 경로에서 시작하거나, 봇 위치와 규칙을 직접 정해 내 드릴로 저장합니다.",
+      "en": "Start from a ready-made route, or set bot positions and rules yourself and save them as a drill."
+    },
+    {
+      "id": "msg_e3227a372694",
+      "source": "직접 만들기 분류",
+      "en": "Make your own sections"
+    },
+    {
+      "id": "msg_70de9a8ed331",
+      "source": "결과와 추이",
+      "en": "Results and trends"
+    },
+    {
+      "id": "msg_e5d1547f3093",
+      "source": "내보내기·삭제",
+      "en": "Export and delete"
+    },
+    {
+      "id": "msg_d039a89702ee",
+      "source": "기록 분류",
+      "en": "Record sections"
+    },
+    {
+      "id": "msg_1c058f627ba5",
+      "source": "무기 종류로 이동",
+      "en": "Jump to a weapon type"
+    },
+    {
+      "id": "msg_5742b9f225f3",
+      "source": "맞는 설정이 없습니다. 표적·봇·탄약은 훈련 화면의 훈련 조건에서 바꿉니다.",
+      "en": "No matching setting. Targets, bots and ammo are under Training conditions on the training page."
+    },
+    {
+      "id": "msg_5575ab063eb7",
+      "source": "훈련을 준비합니다…",
+      "en": "Preparing the training…"
+    },
+    {
+      "id": "msg_297bac11e2bc",
+      "source": "기록 내보내기와 삭제",
+      "en": "Export and delete records"
+    },
+    {
+      "id": "msg_78d71b65a3e9",
+      "source": "기록을 파일로 내보내거나 이 브라우저에서 지웁니다.",
+      "en": "Export records to a file or delete them from this browser."
+    },
+    {
+      "id": "msg_90a1e5e664a1",
+      "source": "봇 · 표적 · 탄약",
+      "en": "Bots · targets · ammo"
+    },
+    {
+      "id": "msg_2266c83e73c3",
+      "source": "표적 · 탄약",
+      "en": "Targets · ammo"
     }
   ]
 }

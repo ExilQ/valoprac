@@ -17,12 +17,12 @@ function state(patch:Partial<ReturnType<typeof useApp.getState>>){Object.assign(
 afterEach(()=>{Object.assign(useApp.getInitialState(),initial);useApp.setState(initial);});
 
 describe('Precision Utility navigation preserves training routes and real map data',()=>{
- it('offers six primary destinations and keeps tools within the training section',()=>{
-  for(const tab of ['training','maps','weapons','aim','history','settings','tools'] as const){
+ it('offers six primary destinations and keeps maps and tools within the training section',()=>{
+  for(const tab of ['training','versus','maps','weapons','aim','history','settings','tools'] as const){
    state({screen:'menu',activeTab:tab,settings:structuredClone(DEFAULT_SETTINGS)});const html=renderToStaticMarkup(<App/>),nav=html.slice(html.indexOf('<nav aria-label="주 메뉴"'),html.indexOf('</nav>'));
    expect(nav.match(/<a /g)).toHaveLength(6);expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
-   for(const label of ['훈련','맵','무기','감도 연구실','기록','설정'])expect(nav).toContain(label);
-   if(tab==='tools')expect(nav.match(/<a [^>]*class="active"[^>]*>[\s\S]*?<\/a>/)?.[0]).toContain('훈련');
+   for(const label of ['훈련','1:1 대결','무기','감도 연구실','기록','설정'])expect(nav).toContain(label);
+   if(tab==='tools'||tab==='maps')expect(nav.match(/<a [^>]*class="active"[^>]*>[\s\S]*?<\/a>/)?.[0]).toContain('훈련');
    expect(html).not.toContain('PRACTICE WITH PURPOSE');
   }
  });
@@ -32,7 +32,7 @@ describe('Precision Utility navigation preserves training routes and real map da
  });
  it('keeps the current task start before advanced controls and allows quick target configuration',()=>{
   state({screen:'menu',activeTab:'training',mode:'free',settings:{...DEFAULT_SETTINGS,targetCount:4},history:[]});const html=renderToStaticMarkup(<MainMenu/>);
-  expect(html).toContain('aria-label="빠른 표적 수"');expect(html).toContain('value="4"');expect(html.indexOf('class="start-button"')).toBeLessThan(html.indexOf('<details class="training-configuration"'));expect(html).toContain('훈련장 종류');expect(html).toContain('훈련 도구와 시나리오');expect(html).not.toContain('TRAINING GROUND');
+  expect(html).toContain('aria-label="빠른 표적 수"');expect(html).toContain('value="4"');expect(html.indexOf('class="start-button"')).toBeLessThan(html.indexOf('<details class="training-configuration"'));expect(html).toContain('훈련 종류');expect(html).toContain('직접 만들기');expect(html).not.toContain('TRAINING GROUND');
  });
  it('lists every existing original map and all physical peeking sectors without changing their geometry',()=>{
   state({settings:{...DEFAULT_SETTINGS,practiceMap:'complex'}});const level=levelFor('complex')!,before=JSON.stringify(level),html=renderToStaticMarkup(<MapLibrary/>);

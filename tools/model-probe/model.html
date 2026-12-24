@@ -19,10 +19,13 @@ const cam=new T.PerspectiveCamera(viewmodelVerticalFov(W/H),W/H,.01,10);scene.ad
 for(const l of viewmodelLights())cam.add(l);if(!q.get('env')&&!q.get('min'))scene.add(new T.HemisphereLight(0xffffff,0x444444,.6));
 const v=id==='knife'?createKnifeView(g=>g,m=>m,undefined,q.get('skin')||'field'):ARSENAL_IDS.includes(id)?createArsenalView(id,g=>g,m=>m):createWeaponView(id,g=>g,m=>m);
 cam.add(v.root);
+if(q.get('hd')){const {HdGunLibrary}=await import('/src/engine/rendering/HdGunModels.ts'),{GLTFLoader}=await import('three/examples/jsm/loaders/GLTFLoader.js');
+ const lib=new HdGunLibrary('/','medium',4,data=>new GLTFLoader().parseAsync(data,''));await lib.load(id);if(!lib.upgrade(id,v))throw new Error('no HD model');
+ r.render(scene,cam);await new Promise(done=>setTimeout(done,+(q.get('wait')||2500)));}
 const t=+(q.get('t')||0),ads=+(q.get('ads')||0),reload=+(q.get('reload')||0),equip=+(q.get('equip')||1),kick=+(q.get('kick')||0);
 poseViewmodel(id,ads,kick,equip,reload,t,0,0,0,v.root);if(q.get('phase'))v.animateAction?.(+q.get('phase'));if(q.get('bolt'))v.animateBolt?.(+q.get('bolt'));if(q.get('trig'))v.animateTrigger?.(+q.get('trig'));v.animate?.(t,0,reload,kick,ads);
 if(id==='knife'&&(q.get('atk')||q.get('draw')))v.animate(t,0,q.get('atk')?{kind:q.get('atk'),phase:+q.get('ph'),combo:+(q.get('combo')||0)}:null,+(q.get('draw')||0));
-if(q.get('hands'))v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false;});
+if(q.get('nohands'))v.root.traverse(o=>{if(o.isSkinnedMesh)o.visible=false;});if(q.get('hands'))v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false;});
 if(q.get('hide')){const hs=q.get('hide').split(',');v.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&hs.some(h=>(o.name||'?').startsWith(h)||o.parent?.name===h))o.visible=false;});}
 if(q.get('ds'))v.root.traverse(o=>{if(o.isSkinnedMesh)for(const m of [].concat(o.material))m.side=2;});
 if(q.get('game'))v.magazine.position.y=(q.get('game')==='old'?-0.06:v.magazine.position.y)-reload*0.18;

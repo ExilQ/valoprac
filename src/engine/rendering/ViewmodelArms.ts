@@ -26,6 +26,8 @@ export interface GripSpec {
  /** 13.06: how far (metres) the whole hand sits further down `axis`, wrist and elbow with it. Under a
   * deep receiver or a high stock the web of the hand otherwise met the receiver's corner and the stock. */
  drop?:number;
+ /** 13.29: extra room (metres) between the curled fingers and a rounded grip, whose curve bulges between the finger's rings. */
+ pad?:number;
  /** Finger wrap angles (degrees): the knuckle angle, past the palm, and the tip angle the
   * curl was authored for on a round part of `radius`. Since 13.06 fingers curl a fixed
   * length along the measured surface from the knuckle angle, and stop at the tip angle (M27). */
@@ -126,7 +128,8 @@ export const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>
  // clears the long trigger guard's bottom bar instead of passing through it.
  // The trigger point sits on the rear face of the swept-back blade, not inside it.
  operator:[
-  {center:[0,-.096,.102],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.014],thumb:{along:-.048,
+  {center:[0,-.096,.102],axis:[0,-.955,.297],side:[.72,.18,.67],toward:[0,0,-1],radius:.025,pad:.0006,wrap:[58,232],wrist:[.044,-.14,.17],elbow:[.11,-.36,.43],trigger:[.009,-.064,.014],
+   thumb:{along:-.048,
     turn:[-35,-150]}},
   {center:[0,0,-.33],axis:[0,0,1],side:[-.36,-.93,0],toward:[1,0,0],radius:.03,wrap:[52,205],wrist:[-.03,-.072,-.258],elbow:[-.36,-.3,.08],thumb:{along:-.03,turn:[-28,-118],lie:SUPPORT_THUMB_LIE}},
  ],
@@ -441,7 +444,8 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
    }else{
     // 13.06: rings placed on the surface between the joints too; the tube drawn
     // straight between joints cut handguard ribs, vents and grip corners.
-    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1],until:spec.wrap[1],wall:cupping?Infinity:FINGER_WALL_STEP})];
+    points=[knuckles[f],...curl((f-1.5)*.0198,spec.wrap[0],FINGER_CURL_LENGTH*lengths[f],{marks:[.19,.38,.55,.72,.86,1],until:spec.wrap[1],
+     clearance:FINGER_CLEARANCE+(spec.pad??0),wall:cupping?Infinity:FINGER_WALL_STEP})];
     radii=[[.0108,.0104],[.0106,.0102],[.0104,.0099],[.0101,.0096],[.0097,.0092],[.0091,.0086],[.0084,.0079]];
    }
    const curled=points.length===7&&!thumb;

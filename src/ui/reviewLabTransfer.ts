@@ -1,10 +1,11 @@
 import type { SessionData } from '../engine/types';
-import { selectedTraining } from '../app/trainingNavigation';
+import { isFundamental, selectedTraining, type TrainingNavigation } from '../app/trainingNavigation';
 import {ALL_WEAPONS} from '../config/weapons';
 import { trainingMapTitle, trainingTitle } from './trainingPresentation';
 
 export const REVIEW_LAB_URL = 'https://valoprac.trade/review/';
 
+const PEEKING_TASKS: ReadonlySet<TrainingNavigation> = new Set<TrainingNavigation>(['tactical', 'vertical', 'mixed', 'duel']);
 const hit = (zone: string) => ['head', 'torso', 'arm', 'leg'].includes(zone);
 const rate = (count: number, total: number) => total > 0 ? 100 * count / total : null;
 const average = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
@@ -17,7 +18,7 @@ export function reviewLabSession(session: SessionData) {
     .map(shot => shot.angularError).filter((value): value is number => value != null && Number.isFinite(value));
   const combat = session.peeking?.combatSummary;
   const task = selectedTraining(session.mode, session.settings);
-  const mode = session.sessionOptions?.scenario || task === 'tactical' || task === 'vertical' ? 'peeking' :
+  const mode = session.sessionOptions?.scenario || PEEKING_TASKS.has(task) || isFundamental(task) ? 'peeking' :
     task === 'braking' || task === 'bunny' ? 'movement' :
     task === 'free' || task === 'wallbang' ? (session.sessionOptions?.exercise ? 'timed' : 'free') : 'timed';
   return {
