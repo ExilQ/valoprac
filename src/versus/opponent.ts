@@ -16,16 +16,30 @@ import {poseWeaponHold,releaseWeaponHold} from '../engine/targets/weaponHold';
 import {ARSENAL_SPECS} from '../config/arsenal';
 import type {TacticalLevel} from '../engine/tactical/levels';
 import type {LegacyGunId,Vec3,WeaponId} from '../engine/types';
-import type {VersusFeed} from './link';
-import {VERSUS_FIRST_TO,type Role} from './protocol';
+import type {EndReason,VersusFeed} from './link';
+import type {Role} from './protocol';
+import {DEFAULT_SETUP,type MatchSetup} from './rules';
 
 export const VERSUS_HEALTH=150;
-export interface VersusReport {role:Role;wins:number;losses:number;firstTo:number;complete:boolean;}
+export type VersusOutcome='win'|'loss'|'void';
+export interface VersusReport {role:Role;wins:number;losses:number;firstTo:number;complete:boolean;
+  /** Protocol 2 and later. A match that stopped early is void: neither won nor lost. */
+  outcome?:VersusOutcome;
+  /** Why it is void: this player ended it, the other did, or a connection broke. */
+  reason?:'quit'|EndReason;
+  setup?:MatchSetup;}
+/** How a match ended, also for results saved before `outcome` existed. */
+export function versusOutcome(r:VersusReport):VersusOutcome{
+  return r.outcome??(r.wins>=r.firstTo?'win':r.losses>=r.firstTo?'loss':'void');
+}
 export interface VersusLive {waiting:boolean;opponentPaused:boolean;
   /** Quick match: the other player left for good (optional so older HUD snapshots still read). */
   opponentLeft?:boolean;
   /** This player lost the connection to the relay, so the match cannot go on. */
-  connectionLost?:boolean;}
+  connectionLost?:boolean;
+  /** Round trip to the other player (ms). */
+  latency?:number|null;
+  setup?:MatchSetup;}
 /** The gun target 0 shows the other player holding: its weapon's silhouette class, hold (1 = aimed) and aim pitch. */
 export interface VersusHeld {weapon:LegacyGunId;pose:number;pitch:number;}
 /** Third-person silhouette for a weapon: sidearms as the pistol, snipers as the bolt rifle, the rest as the rifle; none for the knife. */
@@ -48,11 +62,14 @@ export class VersusOpponent {
   started=false;
   /** 13.10: the gun target 0 holds, or null (knife out, or nothing shown). */
   held:VersusHeld|null=null;
-  readonly spawn:Vec3;readonly yaw:number;readonly firstTo=VERSUS_FIRST_TO;
+  readonly spawn:Vec3;readonly yaw:number;readonly setup:MatchSetup;
+  /** Why the match stopped early, once it did. */
+  endReason:EndReason|null=null;
   constructor(readonly feed:VersusFeed,level:TacticalLevel,private readonly clock:()=>number=()=>performance.now()){
     // The duel arenas are point-symmetric: the guest starts at the bot's post, turned around.
     const post=level.angles[0]?.position??level.spawn,entry=level.entryYaw??0;
     this.spawn=feed.role==='host'?{...level.spawn}:{...post};
+    this.setup=feed.setup??DEFAULT_SETUP;
     this.yaw=feed.role==='host'?entry:entry+Math.PI;
   }
   get role(){return this.feed.role;}
@@ -88,6 +105,10 @@ export class VersusOpponent {
     t.root.updateMatrixWorld(true);
   }
   live():VersusLive{const now=this.clock(),s=this.feed.sample(now);
-    return {waiting:!this.ready(),opponentPaused:!!s&&!s.playing,...(this.feed.gone?.()?{opponentLeft:true}:{}),...(this.feed.lost?.()?{connectionLost:true}:{})};}
-  report(wins:number,losses:number):VersusReport{return {role:this.role,wins,losses,firstTo:this.firstTo,complete:wins>=this.firstTo||losses>=this.firstTo};}
+    return {waiting:!this.ready(),opponentPaused:!!s&&!s.playing,...(this.feed.gone?.()?{opponentLeft:true}:{}),...(this.feed.lost?.()?{connectionLost:true}:{}),
+      ...(this.feed.latency?{latency:this.feed.latency(now)}:{}),...(this.feed.setup?{setup:this.setup}:{})};}
+  report(wins:number,losses:number):VersusReport{
+    const firstTo=this.setup.first,outcome=wins>=firstTo?'win':losses>=firstTo?'loss':'void';
+    return {role:this.role,wins,losses,firstTo,complete:outcome!=='void',outcome,...(outcome==='void'?{reason:this.endReason??'quit'}:{}),setup:{...this.setup}};
+  }
 }

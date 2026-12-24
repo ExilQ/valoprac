@@ -9,8 +9,9 @@ import {setLocale,missingTranslations,clearMissingTranslations} from '../i18n/lo
 import {INTERPOLATION_DELAY,MAX_INTERPOLATION_DELAY,MIN_INTERPOLATION_DELAY,VERSUS_RELAY_URL,VersusLink,versusSocketURL,type RemoteSample,type VersusFeed} from '../versus/link';
 import {VersusOpponent,VERSUS_HEALTH} from '../versus/opponent';
 import {
- createRoomCode,inviteURL,isRoomCode,MAX_SHOT_DAMAGE,STATE_RATE,parsePeerMessage,parseRelayMessage,roomFromHash,VERSUS_FIRST_TO,WIRE_WEAPONS,type Role,type StateMessage,
+ createRoomCode,inviteURL,isRoomCode,MAX_SHOT_DAMAGE,STATE_RATE,parsePeerMessage,parseRelayMessage,roomFromHash,WIRE_WEAPONS,type Role,type StateMessage,
 } from '../versus/protocol';
+import {DEFAULT_SETUP} from '../versus/rules';
 import {useVersus,setVersusLinkFactory} from '../versus/store';
 import {VersusLobby} from '../ui/VersusLobby';
 import {DuelHud,VersusResult} from '../ui/DuelReport';
@@ -40,7 +41,7 @@ describe('13.10 versus protocol',()=>{
  it('lists every weapon the game knows',()=>{expect([...WIRE_WEAPONS].sort()).toEqual(Object.keys(ALL_WEAPONS).sort());});
  it('drops malformed or out-of-range messages',()=>{
   expect(parsePeerMessage(JSON.stringify(state()))).toEqual(state());
-  for(const bad of [state({p:[1e9,0,0]}),state({c:2}),state({w:'bfg' as never}),state({l:-1}),{t:'go',map:'range',v:1},{t:'x'},[1,2]])expect(parsePeerMessage(JSON.stringify(bad))).toBeNull();
+  for(const bad of [state({p:[1e9,0,0]}),state({c:2}),state({w:'bfg' as never}),state({l:-1}),{t:'go',v:2,n:1,setup:{...DEFAULT_SETUP,map:'range' as never}},{t:'x'},[1,2]])expect(parsePeerMessage(JSON.stringify(bad))).toBeNull();
   expect(parsePeerMessage('{"t":"s"')).toBeNull();expect(parsePeerMessage('x'.repeat(2000))).toBeNull();
   const shot={t:'f',o:[0,1,0],i:[0,1,-5],w:'rifleA',h:'head',d:MAX_SHOT_DAMAGE+1,l:1};
   expect(parsePeerMessage(JSON.stringify(shot))).toBeNull();
@@ -89,12 +90,15 @@ describe('13.10 versus link',()=>{
   now-=25;const s=link.sample()!;expect(s.position.x).toBeGreaterThan(197);expect(s.position.x).toBeLessThan(199.6);
  });
  it('lets only the host start, and the guest follows the start message',()=>{
-  const guest=new VersusLink('ABC234',new FakeSocket(),()=>0);let started='';guest.onGo=m=>{started=m.map;};
-  guest.receive('{"t":"hello","role":"guest","peer":true}');expect(guest.go('duel')).toBe(false);
-  guest.receive('{"t":"go","map":"duel-close","v":1}');expect(started).toBe('duel-close');expect(guest.started).toBe('duel-close');
-  const socket=new FakeSocket(),host=new VersusLink('ABC234',socket,()=>0);host.receive('{"t":"hello","role":"host","peer":true}');
-  expect(host.go('duel')).toBe(true);expect(JSON.parse(socket.sent[0])).toEqual({t:'go',map:'duel',v:1});
-  host.receive('{"t":"peer","present":false}');host.receive('{"t":"peer","present":true}');expect(JSON.parse(socket.sent.at(-1)!)).toEqual({t:'go',map:'duel',v:1});
+  const setup={...DEFAULT_SETUP,map:'duel-close' as const},say=(m:object)=>JSON.stringify(m);
+  const guest=new VersusLink('ABC234',new FakeSocket(),()=>0);let started='';guest.onGo=m=>{started=m.setup.map;};
+  guest.receive('{"t":"hello","role":"guest","peer":true}');guest.receive(say({t:'h',v:2}));guest.receive(say({t:'u',k:1,n:0,setup}));expect(guest.go('duel')).toBe(false);
+  expect(guest.setReady(true)).toBe(true);
+  guest.receive(say({t:'go',v:2,n:1,setup}));expect(started).toBe('duel-close');expect(guest.started).toBe('duel-close');
+  const socket=new FakeSocket(),host=new VersusLink('ABC234',socket,()=>0);host.receive('{"t":"hello","role":"host","peer":true}');host.receive(say({t:'h',v:2}));
+  expect(host.go()).toBe(false);host.receive(say({t:'r',n:1,k:0,y:1}));
+  expect(host.go()).toBe(true);expect(JSON.parse(socket.sent.at(-1)!)).toEqual({t:'go',v:2,n:1,setup:DEFAULT_SETUP});
+  guest.close();host.close();
  });
 });
 
@@ -148,7 +152,7 @@ describe('13.10 versus in the simulation',()=>{
  });
  it('ends the match when a player reaches five rounds',()=>{
   const {host,guest,tick}=match();tick(2);let finished=0;host.sim.onFinish=()=>{finished++;};
-  for(let round=0;round<VERSUS_FIRST_TO;round++){const life=guest.opponent.life;guest.sim.versusHit(VERSUS_HEALTH,life);host.sim.versusOpponentDied(life);tick(200);}
+  for(let round=0;round<DEFAULT_SETUP.first;round++){const life=guest.opponent.life;guest.sim.versusHit(VERSUS_HEALTH,life);host.sim.versusOpponentDied(life);tick(200);}
   expect(finished).toBe(1);expect(host.sim.completed).toBe(true);
   const data=host.sim.snapshot();expect(data.versus).toMatchObject({role:'host',wins:5,losses:0,complete:true});expect(data.duel!.rounds).toHaveLength(5);
  });
@@ -174,7 +178,7 @@ describe('13.10 versus lobby',()=>{
   html.push(renderToStaticMarkup(h(DuelHud,{live:{round:2,wins:1,losses:0,between:false,lastResult:null,resumeIn:0},versus:{waiting:true,opponentPaused:false}})));
   html.push(renderToStaticMarkup(h(VersusResult,{report:{role:'host',wins:5,losses:3,firstTo:5,complete:true}})));
   expect(missingTranslations()).toEqual([]);
-  expect(html[1]).toContain('Waiting for an opponent');expect(html[2]).toContain('Start match');expect(html[3]).toContain('already has two players');
+  expect(html[1]).toContain('Waiting for an opponent');expect(html[2]).toContain('Checking the connection');expect(html[3]).toContain('already has two players');
   expect(sockets).toHaveLength(1);useVersus.getState().leave();expect(sockets[0].readyState).toBe(3);
  });
 });

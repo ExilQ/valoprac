@@ -10,7 +10,7 @@ import {FrameProfiler,type EngineProfile} from './profiling/FrameProfiler';
 import {FramePacer} from './rendering/FramePacer';
 import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
-import {activeVersusLink} from '../versus/active';
+import {activeVersusLink,matchAllows} from '../versus/active';
 import {bindVersus,type VersusBridge} from '../versus/bridge';
 import type {VersusLink} from '../versus/link';
 import { FixedClock } from './simulation/FixedClock';
@@ -153,11 +153,12 @@ export class Runtime {
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
     // 13.10: the other player is outside the input record, so a match keeps no replay.
-    if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,publish:()=>this.publishTelemetry()});
+    if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,
+      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});
       this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
     else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{const id=weaponForSlot(slot,
-      this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
+      this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId||this.versusLink&&!matchAllows(id))return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     this.input.onInspect=()=>this.renderer.inspect();
     this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);
     this.input.aimKey=()=>resolveAimKey(loadAimKey(),this.simulation.settings);

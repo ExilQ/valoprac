@@ -2,6 +2,7 @@ import { ChallengeShare } from './ChallengeCard';
 import { MotionComparison } from './MotionComparison';
 import { ReviewLabLink } from './ReviewLabLink';
 import { CoachPanel } from './CoachPanel';
+import { VersusRematch } from './VersusRematch';
 import { DrillOutcome } from './DrillOutcome';
 import { DailyDone } from './DailyTraining';
 import {scenarioComparisonKey, sessionScenario} from '../training/scenarios/library';
@@ -9,7 +10,7 @@ import {scenarioWithDifferentPlacement} from '../training/scenarios/compile';
 import { ArrowLeft, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../app/store';
 import { ALL_WEAPONS } from '../config/weapons';
-import { trainingTitle, scenarioTitleIsLiteral } from './trainingPresentation';
+import { sessionTitle, scenarioTitleIsLiteral } from './trainingPresentation';
 import './analytics.css';
 export {Trend,ResultDetails} from './ResultDetails';
 import {Trend,ResultDetails} from './ResultDetails';
@@ -22,5 +23,6 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
     : !sessionScenario(record)&&record.mode===session.mode&&record.sessionOptions?.coach?.drill===drill&&(record.runtime??'browser')===(session.runtime??'browser'));
   const different=scenario&&session.runtime!=='unreal'?scenarioWithDifferentPlacement(scenario):null;
   const best=related.reduce<number|null>((top, record)=>record.tactical?Math.max(top??0,record.tactical.clears):top,null);
-  return <section className="results-page"><button className="back-button" onClick={menu}><ArrowLeft size={16}/> 훈련장으로</button><div className="results-heading"><div><p className="eyebrow"><CheckCircle2 size={14}/> 훈련 완료</p><h1>훈련 결과</h1><p><span data-locale={scenarioTitleIsLiteral(session.sessionOptions)?'literal':undefined}>{trainingTitle(session.mode,session.settings,session.sessionOptions)}</span> <span>·</span> {Math.round(session.duration)}초 <span>·</span> {ALL_WEAPONS[session.weapon].name}</p></div><div className="scenario-route-actions"><button className="primary-button" onClick={()=>drill?startDrill(drill):scenario?startSession({scenario},session.weapon):session.sessionOptions?.exercise?startSession(session.sessionOptions,session.weapon):start()}><RotateCcw size={17}/> 다시 훈련하기</button>{different&&<button className="secondary-button" onClick={()=>startSession({scenario:different})}>다른 배치로 훈련</button>}</div></div>{notice&&<div className="inline-notice">{notice}</div>}<DailyDone session={session}/>{drill&&<DrillOutcome session={session}/>}<div className="review-lab-actions"><ReviewLabLink session={session}/></div><ChallengeShare session={session}/><CoachPanel session={session} history={history}/><h2 className="results-section-label">상세 분석</h2><MotionComparison session={session} history={history} onStart={scenario=>startSession({scenario})}/><ResultDetails session={session}/><section className="data-card"><h3>최근 기록과 비교<span>{scenario||drill?'같은 조건':'같은 모드'} · 최근 14회</span></h3>{scenario&&best!==null&&<p>개인 최고 · {best}각 클리어</p>}<Trend sessions={related}/></section><p className="result-footnote">이동·반동 곡선과 회복 계수는 조정 가능한 추정 모델입니다. 결과는 이 훈련장 안에서의 성과를 나타냅니다.</p></section>;
+  return <section className="results-page"><button className="back-button" onClick={menu}><ArrowLeft size={16}/> 훈련장으로</button><div className="results-heading"><div><p className="eyebrow"><CheckCircle2 size={14}/> 훈련 완료</p><h1>훈련 결과</h1><p><span data-locale={scenarioTitleIsLiteral(session.sessionOptions)?'literal':undefined}>{sessionTitle(session)}</span> <span>·</span> {Math.round(session.duration)}초 <span>·</span> {ALL_WEAPONS[session.weapon].name}</p></div><div className="scenario-route-actions">{!session.versus&&<button className="primary-button" onClick={()=>drill?startDrill(drill):scenario?startSession({scenario},session.weapon):session.sessionOptions?.exercise?startSession(session.sessionOptions,session.weapon):start()}><RotateCcw size={17}/> 다시 훈련하기</button>}{different&&<button className="secondary-button" onClick={()=>startSession({scenario:different})}>다른 배치로 훈련</button>}</div></div>{notice&&<div className="inline-notice">{notice}</div>}{session.versus&&<VersusRematch/>}
+    <DailyDone session={session}/>{drill&&<DrillOutcome session={session}/>}<div className="review-lab-actions"><ReviewLabLink session={session}/></div><ChallengeShare session={session}/><CoachPanel session={session} history={history}/><h2 className="results-section-label">상세 분석</h2><MotionComparison session={session} history={history} onStart={scenario=>startSession({scenario})}/><ResultDetails session={session}/><section className="data-card"><h3>최근 기록과 비교<span>{scenario||drill?'같은 조건':'같은 모드'} · 최근 14회</span></h3>{scenario&&best!==null&&<p>개인 최고 · {best}각 클리어</p>}<Trend sessions={related}/></section><p className="result-footnote">이동·반동 곡선과 회복 계수는 조정 가능한 추정 모델입니다. 결과는 이 훈련장 안에서의 성과를 나타냅니다.</p></section>;
 }

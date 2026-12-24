@@ -14,6 +14,7 @@ import type {Mode,WeaponId,Settings} from '../engine/types';
 import {KNIFE_SKINS,slotOf, ALL_WEAPONS} from '../config/weapons';
 import {loadKnifeSkin} from '../config/weaponFinishes';
 import {useApp} from '../app/store';
+import {matchAllows} from '../versus/active';
 import {trainingTitle,trainingTimed,scenarioTitleIsLiteral,trainingKeyLabel} from './trainingPresentation';
 import {FootstepHUD} from './FootstepHUD';
 import {knifeInspectKey} from '../engine/input/knifeInspect';
@@ -31,7 +32,8 @@ export type HudRuntime=Pick<Runtime,'simulation'|'input'>;
 /** Number-row loadout: 1 primary, 2 sidearm, 3 knife. */
 function WeaponSlots({weapon}:{weapon:WeaponId}){
  const primary=useApp(s=>s.primaryWeapon),secondary=useApp(s=>s.secondaryWeapon),active=slotOf(weapon);
- const items:[1|2|3,string][]=[[1,ALL_WEAPONS[primary].name],[2,ALL_WEAPONS[secondary].name],[3,'칼']];
+ // A 1:1 match may allow only one of the guns.
+ const items=([[1,ALL_WEAPONS[primary].name,primary],[2,ALL_WEAPONS[secondary].name,secondary],[3,'칼','knife']] as [1|2|3,string,WeaponId][]).filter(([,,id])=>matchAllows(id));
  return <ol className="weapon-slots-hud" aria-label="무기 슬롯">{items.map(([slot,name])=><li key={slot} data-active={slot===active?'true':undefined}><kbd>{slot}</kbd><span>{name}</span></li>)}</ol>;
 }
 

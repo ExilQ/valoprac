@@ -15,15 +15,19 @@ import {tagSlow} from '../config/combat';
 import {ALL_WEAPONS} from '../config/weapons';
 import {VersusOpponent} from './opponent';
 import {ShotGuard} from './shotGuard';
+import type {EndReason} from './link';
+import {countsHit} from './rules';
 import {MAX_SHOT_DAMAGE,wireVec,wireZone,type ShotMessage,type StateMessage} from './protocol';
 
-export interface VersusView {audio:TrainingAudio;renderer:RangeRenderer;damage:DamageFeed;publish:()=>void;}
+export interface VersusView {audio:TrainingAudio;renderer:RangeRenderer;damage:DamageFeed;publish:()=>void;
+  /** Ends the session and shows its result. */
+  finish:()=>void;}
 export interface VersusBridge {shot(s:ShotEvent):void;melee(e:MeleeEvent):void;unbind():void;}
 const round=(v:number)=>Math.round(v*1e4)/1e4;
 const vec=(v:readonly number[]):Vec3=>({x:v[0],y:v[1],z:v[2]});
 
 export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):VersusBridge{
-  const opponent=new VersusOpponent(link,sim.level!),guard=new ShotGuard();
+  const opponent=new VersusOpponent(link,sim.level!),setup=opponent.setup,guard=new ShotGuard(undefined,setup);
   sim.attachVersus(opponent);
   /** combat-v18: how much the other player's hit slows this one; the knife does not. */
   const slowOf=(weapon:ShotMessage['w'],from:Vec3)=>{const p=sim.movement.position;
@@ -33,7 +37,10 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
   link.provider=():StateMessage=>{const m=sim.movement,yaw=sim.viewYaw;
     return {t:'s',l:opponent.life,p:wireVec(m.position),v:wireVec(m.velocity),y:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),x:round(sim.viewPitch),
       c:round(Math.max(0,Math.min(1,m.crouch))),a:opponent.alive?1:0,g:sim.running?1:0,w:sim.weaponId,f:m.grounded?0:1};};
+  // Everything the other player sent before is already counted, so a last round that was decided still decides the match.
+  const over=(reason:EndReason)=>{opponent.endReason=reason;view.finish();};
   link.handlers={
+    over,
     shot:m=>{
       const time=sim.time,origin=vec(m.o),impact=vec(m.i),before=opponent.health;sim.versusShot();
       if(m.w!=='knife'){view.audio.enemyShot(m.w,origin,time,'versus');view.renderer.addDefenderShot({origin,impact});}
@@ -45,12 +52,14 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
       view.publish();},
     died:m=>{if(sim.versusOpponentDied(m.l))view.publish();},
   };
+  // The match may have stopped while this training was still loading.
+  const late=setTimeout(()=>{if(link.ended)over(link.ended);},0);
   const send=(m:ShotMessage)=>link.send(m);
   return {
-    shot(s){const hit=s.targetId===0&&(s.damage??0)>0;
+    shot(s){const hit=s.targetId===0&&(s.damage??0)>0&&countsHit(setup,s.weapon,wireZone(s.hit));
       send({t:'f',o:wireVec(eye()),i:wireVec(s.impact),w:s.weapon,h:hit?wireZone(s.hit):'miss',d:hit?Math.min(MAX_SHOT_DAMAGE,Math.round(s.damage!*100)/100):0,l:opponent.remoteLife});},
-    melee(e){if(e.targetId!==0||!(e.damage>0))return;const o=eye();
+    melee(e){if(e.targetId!==0||!(e.damage>0)||!countsHit(setup,'knife',wireZone(e.hit)))return;const o=eye();
       send({t:'f',o:wireVec(o),i:wireVec(e.impact??o),w:'knife',h:wireZone(e.hit),d:Math.min(MAX_SHOT_DAMAGE,e.damage),l:opponent.remoteLife});},
-    unbind(){link.provider=null;link.handlers={};sim.onVersusDeath=undefined;},
+    unbind(){clearTimeout(late);link.provider=null;link.handlers={};sim.onVersusDeath=undefined;},
   };
 }

@@ -7,6 +7,7 @@ import {VERSUS_RELAY_URL,VersusLink,versusQueueURL} from '../versus/link';
 import {activeVersusLink} from '../versus/active';
 import {VersusOpponent} from '../versus/opponent';
 import {parseRelayMessage,VERSUS_MAPS,VERSUS_PROTOCOL} from '../versus/protocol';
+import {quickSetup} from '../versus/rules';
 import {AUTO_START_MS,ONLINE_BUSY_ERROR,REQUEUE_DELAY_MS,SEARCH_LIMIT_MS,onlineBusy,setVersusLinkFactory,useVersus} from '../versus/store';
 import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
 import {VersusLobby} from '../ui/VersusLobby';
@@ -16,6 +17,7 @@ import {DuelHud} from '../ui/DuelReport';
 // opponent. The relay pairs two waiting players (server/versus-relay), the one who waited
 // longer hosts and starts on a random arena, and a quick-match room ends when either leaves.
 
+const HELLO='{"t":"h","v":2}',go=(map:'duel'|'duel-close')=>JSON.stringify({t:'go',v:2,n:1,setup:quickSetup(map)});
 class FakeSocket{readyState=1;sent:string[]=[];onopen=null;onmessage=null;onclose:(()=>void)|null=null;onerror=null;
  send(text:string){this.sent.push(text);}close(){this.readyState=3;}}
 
@@ -38,7 +40,7 @@ describe('quick match link',()=>{
   expect(link.quick).toBe(true);expect(link.code).toBeNull();
   link.receive('{"t":"queued"}');expect(link.status).toBe('searching');
   link.receive('{"t":"hello","role":"guest","peer":true,"open":true}');expect(link.status).toBe('paired');expect(link.role).toBe('guest');
-  link.receive('{"t":"go","map":"duel-close","v":1}');expect(activeVersusLink('duel-close')).toBeNull();
+  link.receive(HELLO);link.receive(go('duel-close'));expect(activeVersusLink('duel-close')).toBeNull();
   link.receive('{"t":"peer","present":false}');expect(link.status).toBe('left');expect(link.gone()).toBe(true);expect(link.peer).toBe(false);
   // The relay then closes the socket; the link stays "left" so the player is told why.
   socket.onclose?.();expect(link.status).toBe('left');
@@ -56,7 +58,7 @@ describe('quick match link',()=>{
   const link=new VersusLink(null,new FakeSocket(),()=>0);
   link.receive('{"t":"hello","role":"host","peer":true,"open":true}');
   const opponent=new VersusOpponent(link,{angles:[],spawn:{x:0,y:0,z:0}} as never,()=>0);
-  expect(opponent.live()).toEqual({waiting:true,opponentPaused:false});
+  expect(opponent.live()).toMatchObject({waiting:true,opponentPaused:false,latency:null});expect(opponent.live().opponentLeft).toBeUndefined();
   link.receive('{"t":"peer","present":false}');
   const live=opponent.live();expect(live.opponentLeft).toBe(true);
   await setLocale('en');clearMissingTranslations();
@@ -100,22 +102,23 @@ describe('quick match lobby',()=>{
  it('the host starts the match by itself on a duel arena; the guest waits for it',()=>{
   vi.useFakeTimers();const made=fake();
   useVersus.getState().findMatch();const host=useVersus.getState().link!;
-  host.receive('{"t":"hello","role":"host","peer":true,"open":true}');
-  expect(useVersus.getState().startsAt).not.toBeNull();expect(made[0].socket.sent).toEqual([]);
-  vi.advanceTimersByTime(AUTO_START_MS-1);expect(made[0].socket.sent).toEqual([]);
+  host.receive('{"t":"hello","role":"host","peer":true,"open":true}');host.receive(HELLO);
+  expect(useVersus.getState().startsAt).not.toBeNull();expect(made[0].socket.sent).toEqual([HELLO]);
+  vi.advanceTimersByTime(AUTO_START_MS-1);expect(made[0].socket.sent).toEqual([HELLO]);
   vi.advanceTimersByTime(1);
-  const go=JSON.parse(made[0].socket.sent[0]);expect(go.t).toBe('go');expect(VERSUS_MAPS).toContain(go.map);
-  expect(useVersus.getState().started).toBe(go.map);expect(useApp.getState().screen).toBe('training');
-  expect(activeVersusLink(go.map)).toBe(host);
+  const start=JSON.parse(made[0].socket.sent[1]);expect(start.t).toBe('go');expect(VERSUS_MAPS).toContain(start.setup.map);expect(start.setup).toEqual(quickSetup(start.setup.map));
+  expect(useVersus.getState().started).toBe(start.setup.map);expect(useApp.getState().screen).toBe('training');
+  expect(activeVersusLink(start.setup.map)).toBe(host);
  });
  it('does not start when the opponent leaves during the countdown, and a guest never starts',()=>{
   vi.useFakeTimers();const made=fake();
   useVersus.getState().findMatch();const host=useVersus.getState().link!;
   host.receive('{"t":"hello","role":"host","peer":true,"open":true}');host.receive('{"t":"peer","present":false}');
-  vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[0].socket.sent).toEqual([]);expect(useVersus.getState().notice).toContain('상대가 나갔습니다');
+  vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[0].socket.sent).toEqual([HELLO]);expect(useVersus.getState().notice).toContain('상대가 나갔습니다');
   useVersus.getState().findMatch();useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');
   // The guest sees the same countdown but never sends the start itself.
-  expect(useVersus.getState().startsAt).not.toBeNull();vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[1].socket.sent).toEqual([]);
+  useVersus.getState().link!.receive(HELLO);
+  expect(useVersus.getState().startsAt).not.toBeNull();vi.advanceTimersByTime(AUTO_START_MS*2);expect(made[1].socket.sent).toEqual([HELLO]);
  });
 
  it('keeps searching across the relay timeout, with the same clock, until the limit',()=>{
@@ -141,7 +144,7 @@ describe('quick match lobby',()=>{
   useVersus.getState().findMatch();expect(made).toHaveLength(1);expect(useVersus.getState().error).toBe(ONLINE_BUSY_ERROR);expect(useVersus.getState().quick).toBe(false);
   useVersus.getState().leave();expect(onlineBusy(useVersus.getState())).toBe(false);
   useVersus.getState().findMatch();const quick=useVersus.getState().link!;expect(onlineBusy(useVersus.getState())).toBe(false);
-  quick.receive('{"t":"hello","role":"guest","peer":true,"open":true}');quick.receive('{"t":"go","map":"duel","v":1}');
+  quick.receive('{"t":"hello","role":"guest","peer":true,"open":true}');quick.receive(HELLO);quick.receive(go('duel'));
   expect(onlineBusy(useVersus.getState())).toBe(true);useVersus.getState().findMatch();expect(made).toHaveLength(2);
   // Once the opponent has left, the match is over and a new search may start.
   quick.receive('{"t":"peer","present":false}');expect(onlineBusy(useVersus.getState())).toBe(false);
@@ -158,7 +161,7 @@ describe('quick match lobby',()=>{
   useVersus.getState().leave();useVersus.getState().create();useVersus.getState().link!.receive('{"t":"hello","role":"host","peer":false}');html.push(render());
   useVersus.getState().findMatch();html.push(render());
   useVersus.getState().leave();useVersus.getState().findMatch();
-  useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');useVersus.getState().link!.receive('{"t":"go","map":"duel","v":1}');html.push(render());
+  useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');useVersus.getState().link!.receive(HELLO);useVersus.getState().link!.receive(go('duel'));html.push(render());
   expect(missingTranslations()).toEqual([]);expect(made).toHaveLength(3);
   expect(html[0]).toContain('Quick match');expect(html[0]).toContain('Keep training');expect(html[0]).not.toContain('Searching for a match');
   expect(html[1]).toContain('Connecting to the quick match server');

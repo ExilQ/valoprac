@@ -1,4 +1,5 @@
-import type {VersusLive,VersusReport} from '../versus/opponent';
+import {versusOutcome,type VersusLive,type VersusReport} from '../versus/opponent';
+import {Latency,ruleLabels,RulesSummary} from './VersusRules';
 import {useState} from 'react';
 import {Swords,Target,TrendingUp,AlertTriangle,Dumbbell} from 'lucide-react';
 import {useApp} from '../app/store';
@@ -46,23 +47,29 @@ export function DuelSetup(){
   </section>;
 }
 
+const ROUND_RESULT={win:'라운드 승리',loss:'라운드 패배',draw:'동시에 쓰러져 무승부'};
 /** HUD scoreboard during the duel. */
 export function DuelHud({live,versus}:{live:DuelLive;versus?:VersusLive}){
   return <section className="duel-hud" aria-label="결투 점수" aria-live="polite">
     <span className="duel-score"><b>{live.wins}</b><small>나</small><i>:</i><small>{versus?'상대':'봇'}</small><b>{live.losses}</b></span>
     {versus&&(versus.connectionLost||versus.opponentLeft||versus.opponentPaused||versus.waiting)&&<span className="versus-status">
       {versus.connectionLost?'연결이 끊겼습니다. Esc로 끝내세요':versus.opponentLeft?'상대가 나갔습니다. Esc로 끝내세요':versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
-    <span className="duel-round">{live.between?(live.lastResult==='win'?'라운드 승리':'라운드 패배')+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
+    <span className="duel-round">{live.between?(ROUND_RESULT[live.lastResult??'loss'])+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
+    {versus?.setup&&<span className="versus-goal">{ruleLabels(versus.setup).join(' · ')}</span>}
+    {versus&&<Latency ms={versus.latency}/>}
   </section>;
 }
 
+const VOID_REASON:Record<NonNullable<VersusReport['reason']>,string>={quit:'끝까지 마치지 않아 무효입니다. 패배로 세지 않습니다.',
+  opponent:'상대가 먼저 나가 무효입니다. 패배로 세지 않습니다.',connection:'연결이 끊겨 무효입니다. 패배로 세지 않습니다.'};
 /** 13.10: the outcome of a real-time 1:1 match (the analysis below reads the same rounds). */
 export function VersusResult({report}:{report:VersusReport}){
-  const won=report.wins>=report.firstTo,lost=report.losses>=report.firstTo;
+  const outcome=versusOutcome(report);
   return <section className="data-card duel-report" aria-label="실시간 1:1 결과">
     <h3><Swords size={18} aria-hidden="true"/> 실시간 1:1 결과<span data-locale="literal">{report.wins} : {report.losses}</span></h3>
-    <p>{won?'승리했습니다!':lost?'이번 대결은 졌습니다. 아래 분석으로 다음 대결을 준비하세요.':'끝까지 마치지 않은 대결입니다.'}</p>
-    <p className="field-note">아래 분석의 ‘봇’은 이번 대결의 상대 플레이어입니다. 동시에 쓰러진 라운드는 양쪽 모두 패배로 기록됩니다.</p>
+    <p>{outcome==='win'?'승리했습니다!':outcome==='loss'?'이번 대결은 졌습니다. 아래 분석으로 다음 대결을 준비하세요.':VOID_REASON[report.reason??'quit']}</p>
+    {report.setup&&<RulesSummary setup={report.setup}/>}
+    <p className="field-note">아래 분석의 ‘봇’은 이번 대결의 상대 플레이어입니다. {report.setup?'동시에 쓰러진 라운드는 세지 않습니다.':'동시에 쓰러진 라운드는 양쪽 모두 패배로 기록됩니다.'}</p>
   </section>;
 }
 
