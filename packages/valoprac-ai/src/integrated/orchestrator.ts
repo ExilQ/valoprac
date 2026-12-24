@@ -13,6 +13,7 @@ import { skillOutlooks, type SkillOutlook } from '../coach/outlook.ts';
 import { cleanDuelDetail, renderDuelReview, reviewDuels, type DuelDetail, type DuelRecord, type DuelReview } from '../coach/duels.ts';
 import { BotBrain } from '../bot/brain.ts';
 import { PlayerHabits, type HabitSnapshot } from '../bot/habits.ts';
+import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
 import type { Squad } from '../bot/squad.ts';
 import { Director, type DirectorState, type EngagementOutcome } from '../bot/director.ts';
 import { nearestTier, profileForDifficulty, STYLES, type BotStyleId } from '../bot/profiles.ts';
@@ -79,6 +80,8 @@ export interface ValopracAISnapshot {
   assist?: { usage: UsageState; tips: TipState };
   /** Where the player tends to appear (optional; older saves start empty). */
   habits?: HabitSnapshot;
+  /** Which of the bots' peeks work on this player (optional). */
+  peeks?: PeekPlannerSnapshot;
   /** Milestone rungs reached per skill and the recent achievement log. */
   milestones?: MilestoneState;
   /** Recent engagements against bots, with whatever details the host measured. */
@@ -146,7 +149,8 @@ export interface BotRequest {
   squad?: Squad;
   /**
    * Record where the player appears and pre-aim there (default true). Turn off
-   * for scripted drills where the entry is fixed by design.
+   * for scripted drills where the entry is fixed by design. The same switch
+   * covers the bots' choice of peeks, learnt from who wins.
    */
   learnHabits?: boolean;
 }
@@ -167,6 +171,10 @@ export class ValopracAI {
   readonly spelling: SpellCorrector;
   /** Where the player tends to appear; shared by every bot this instance creates. */
   readonly habits: PlayerHabits;
+  /** Which peeks work on this player; shared like `habits`, scored by recordEngagement. */
+  readonly peeks: PeekPlanner;
+  /** Bots made since the last recorded fight. */
+  private fielded: BotBrain[] = [];
   private sessions: CoachSession[] = [];
   private cached: Diagnosis | null = null;
   private active: ActivePlanState | null = null;
@@ -197,6 +205,7 @@ export class ValopracAI {
     this.utcOffset = options.utcOffsetMinutes ?? 540;
     this.player = new PlayerModel(state?.player);
     this.habits = PlayerHabits.restore(state?.habits);
+    this.peeks = PeekPlanner.restore(state?.peeks);
     this.commands = new CommandIndex(undefined, new UsageLog(state?.assist?.usage));
     if (options.settings) this.commands.registerSettings(options.settings);
     this.tips = new TipMonitor(state?.assist?.tips, options.tips);
@@ -240,6 +249,8 @@ export class ValopracAI {
     if (this.active) snap.activePlan = structuredClone(this.active);
     snap.assist = { usage: this.commands.usage.snapshot(), tips: this.tips.snapshot() };
     if (this.habits.entries.length) snap.habits = this.habits.snapshot();
+    const peeks = this.peeks.snapshot();
+    if (Object.keys(peeks).length) snap.peeks = peeks;
     if (Object.keys(this.milestones.levels).length) snap.milestones = structuredClone(this.milestones);
     if (this.duels.length) snap.duels = structuredClone(this.duels);
     if (this.focus) snap.focus = this.focus;
@@ -291,6 +302,8 @@ export class ValopracAI {
       : this.spawned.length ? this.spawned.reduce((a, b) => a + b, 0) / this.spawned.length
       : this.lastBot ?? this.director.difficulty;
     this.spawned = [];
+    if (outcome !== 'draw') for (const b of this.fielded) if (b.peekedAs) this.peeks.record(b.peekedAs, outcome === 'loss');
+    this.fielded = [];
     this.duels = [...this.duels, { ...cleanDuelDetail(detail), outcome, at: this.now(), difficulty: fought }].slice(-MAX_DUELS);
     this.cached = null; // any fight can move the review window that the diagnosis reads
     const rating = this.player.duelRating;
@@ -393,8 +406,9 @@ export class ValopracAI {
       world: request.world,
       seed: Math.floor(this.rng.next() * 2 ** 32),
       ...(startAnchor !== undefined ? { startAnchor } : {}),
-      ...(request.learnHabits !== false ? { habits: this.habits } : {}),
+      ...(request.learnHabits !== false ? { habits: this.habits, peeks: this.peeks } : {}),
     });
+    this.fielded = [...this.fielded, brain].slice(-10);
     request.squad?.add(brain);
     return brain;
   }

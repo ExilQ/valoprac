@@ -19,6 +19,9 @@ export interface SpreadModel {
   crouchFactor: number;
 }
 
+/** m: head sphere radius (VALOPRAC targets: 0.34 m across). */
+export const HEAD_RADIUS = 0.17;
+
 const deg = (d: number) => (d * Math.PI) / 180;
 
 /** Provisional rifle-like values (not measured from any game). */

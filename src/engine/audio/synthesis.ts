@@ -36,7 +36,7 @@ const m=(freq:number,decayMs:number,amp:number):Mode=>({freq,decay:decayMs/1000,
  * the near mechanism drops out and the body becomes a low slap at its own pitch. */
 const thirdOf=(r:GunRecipe):NonNullable<GunRecipe['third']>=>r.third??{crackHi:.8,crackLevel:.9,lowpass:10500,mech:0,tail:1.2,slap:{freq:Math.max(180,r.body.freq*.55),q:1,decay:Math.min(.12,
   r.body.decay*.8),level:.75}};
-/** 13.23 feel (first person). A shot lands as one dense, springy blow, built from four things:
+/** 13.24 feel (first person). A shot lands as one dense, springy blow, built from four things:
  * - `low`: where its weight sits (Hz). One tone drops onto it from about four times higher within some
  *   20 ms, the give that makes a shot feel elastic. On 13.20 the weight sat at 35-90 Hz, under most headsets.
  * - a centred low-mid pressure burst (120-400 Hz), 3-8 dB short on 13.20, which made shots loud but thin.

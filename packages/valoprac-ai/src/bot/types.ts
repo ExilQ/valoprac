@@ -17,7 +17,13 @@ export interface PlayerObservation {
 
 export interface BotPerceptionInput {
   time: number;
-  self: { position: Vec3; velocity: Vec3; health: number };
+  self: {
+    position: Vec3;
+    velocity: Vec3;
+    health: number;
+    /** 0 standing … 1 fully crouched. Hosts that report it let the bot crouch in fights; without it the bot stays standing. */
+    crouch?: number;
+  };
   player: PlayerObservation | null;
   sounds: readonly SoundCue[];
 }

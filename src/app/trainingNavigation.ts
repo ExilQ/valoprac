@@ -1,6 +1,7 @@
 import type {Mode,Settings} from '../engine/types';
+import {isHoldMap} from '../config/mapCourses';
 
-export type TrainingNavigation='free'|'timed'|'braking'|'spray'|'tactical'|'vertical'|'bunny'|'wallbang';
+export type TrainingNavigation='free'|'timed'|'braking'|'spray'|'hold'|'tactical'|'vertical'|'bunny'|'wallbang';
 
 /** One interpretation of the selected task, shared by cards and sidebar. */
 export function selectedTraining(mode:Mode,settings:Pick<Settings,'practiceMap'|'drill'>):TrainingNavigation{
@@ -10,6 +11,7 @@ export function selectedTraining(mode:Mode,settings:Pick<Settings,'practiceMap'|
  if(settings.practiceMap==='bunny')return 'bunny';
  if(settings.practiceMap==='wallbang')return 'wallbang';
  if(settings.practiceMap==='range')return 'free';
+ if(isHoldMap(settings.practiceMap))return 'hold';
  if(settings.drill==='vertical'&&['mid','tower','multi'].includes(settings.practiceMap))return 'vertical';
  return 'tactical';
 }
@@ -25,6 +27,7 @@ export function trainingChoice(id:TrainingNavigation):{mode:Mode;settings:Partia
   case 'bunny':return{mode:'free',settings:{practiceMap:'bunny',drill:'bunny',analysisWall:false,exposureEnabled:false,combatMode:'learning'}};
   case 'wallbang':return{mode:'free',settings:{practiceMap:'wallbang',drill:'wallbang',analysisWall:false,targetCount:3,eliminationRule:'damage',combatMode:'learning',exposureEnabled:false}};
   case 'vertical':return{mode:'free',settings:{practiceMap:'mid',drill:'vertical',analysisWall:false,targetCount:3,combatMode:'gunfight',exposureEnabled:true,eliminationRule:'damage'}};
+  case 'hold':return{mode:'free',settings:{practiceMap:'hold-mid',targetCount:1,combatMode:'gunfight',eliminationRule:'damage',drill:'none',analysisWall:false,exposureEnabled:false}};
   case 'tactical':return{mode:'free',settings:{practiceMap:'complex',peekScenario:'free',targetCount:11,combatMode:'gunfight',eliminationRule:'damage',drill:'none',analysisWall:false,exposureEnabled:true}};
  }
 }

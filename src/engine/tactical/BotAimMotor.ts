@@ -44,6 +44,16 @@ export function resolveBotProfile(settings:Settings,weapon:WeaponId):BotControlP
   compensationSpeed:clamp(8+(s.defenderRecoilControl??.6)*14,8,24)*p.compensation*RAD,
   tactics:clamp((s.defenderTactics??.55)*p.tactics,.08,.96)};
 }
+/** 13.23: seconds this motor needs to bring the crosshair within `tolerance` (rad) of a still point `error` away,
+ * starting at `speed` (rad/s): the controller below, run ahead along the straight line to the point. */
+export function aimArrival(error:number,speed:number,tolerance:number,profile:Pick<BotControlProfile,'maxSpeed'|'maxAcceleration'>){
+ const dt=1/120;let left=error,v=speed,time=0;
+ while(left>tolerance&&time<1){
+  const wanted=Math.min(profile.maxSpeed,Math.sqrt(2*profile.maxAcceleration*left),left*12),change=profile.maxAcceleration*dt;
+  v+=Math.max(-change,Math.min(change,wanted-v));left-=v*dt;time+=dt;
+ }
+ return time;
+}
 export interface AimMotorSnapshot {yaw:number;
   pitch:number;
   desiredYaw:number;

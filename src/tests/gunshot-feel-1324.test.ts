@@ -3,7 +3,7 @@ import {FIRE_VARIANTS,GUN_RECIPES,SHOT_FEEL,synthesizeShot} from '../engine/audi
 import {biquad,peakOf,windowRms,type Pcm} from '../engine/audio/dsp';
 import type {GunId} from '../engine/types';
 
-// 13.23: a player's own shot is one dense, springy blow. The 13.20 set was thin (120-400 Hz up to 8 dB under
+// 13.24: a player's own shot is one dense, springy blow. The 13.20 set was thin (120-400 Hz up to 8 dB under
 // the mid band), had no drop in pitch, no second beat, and washed out instead of closing.
 const RATE=48000,dB=(x:number)=>20*Math.log10(x),guns=Object.keys(GUN_RECIPES) as GunId[];
 const heavy:readonly GunId[]=['sheriff','operator','marshal','outlaw','shorty','bucky','judge','guardian','warden'];
@@ -14,7 +14,7 @@ const level=(x:Pcm,lo:number,hi:number)=>dB(rms(band(x,lo,hi),0,.1));
 const pitchOf=(x:Pcm,from:number,to:number)=>{let e=0,d=0;for(let i=Math.round(from*RATE)+1;i<to*RATE;i++){e+=x[i]**2;d+=(x[i]-x[i-1])**2;}return Math.sqrt(d/e)*RATE/2/Math.PI;};
 const mean=(gun:GunId,of:(x:Pcm)=>number)=>Array.from({length:FIRE_VARIANTS},(_,v)=>of(synthesizeShot(gun,RATE,v)[0])).reduce((a,b)=>a+b)/FIRE_VARIANTS;
 
-describe('13.23 gunshot feel (first person)',()=>{
+describe('13.24 gunshot feel (first person)',()=>{
  it.each(guns)('%s is full, not harsh, and strikes at once without a spike',gun=>{
   for(let v=0;v<FIRE_VARIANTS;v++){const channels=synthesizeShot(gun,RATE,v),x=channels[0];
    expect(peakOf(channels)).toBeLessThanOrEqual(.97);

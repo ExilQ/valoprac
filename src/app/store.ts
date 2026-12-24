@@ -1,5 +1,7 @@
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
+import {isHoldMap} from '../config/mapCourses';
+import {holdMemory} from '../training/hold/holdTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
 import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
@@ -41,7 +43,9 @@ export const useApp=create<AppState>((set,get)=>({
     get().graphics?.kind));const saved=persistSettings(settings);set({settings,...(!saved?{notice:'설정을 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.'}:{})});},
   setMode:mode=>set({mode}),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
-  start:()=>{navigate('/training.html');set({screen:'training',paused:true,result:null,notice:'',sessionOptions:{}});},
+  start:()=>{navigate('/training.html');const {mode,settings,history}=get();
+    // 13.23: hold practice starts from what worked against this player in the saved rounds.
+    set({screen:'training',paused:true,result:null,notice:'',sessionOptions:mode==='free'&&isHoldMap(settings.practiceMap)?{hold:holdMemory(history)}:{}});},
   startSession:(options,weapon)=>{const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,

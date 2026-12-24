@@ -70,8 +70,8 @@ export interface BotSkillProfile {
     /** SD (s) of when the counter-strafe key is released: late release drives the bot back the other way. */
     releaseNoise: number;
     /**
-     * 0..1: chance of strafing sideways (A/D) after a tap that did not end the
-     * fight, then counter-strafing to be still again for the next tap. Moving
+     * 0..1: chance of strafing sideways (A/D) once the taps so far should have
+     * ended the fight and did not (scaled by how likely that was), then counter-strafing to be still again for the next tap. Moving
      * between shots makes the bot harder to hit; stopping for each shot keeps
      * its own shots accurate. Needs the coordination above to pay off.
      */
@@ -91,6 +91,15 @@ export interface BotSkillProfile {
    * rises with the tier; it never changes the bot's mechanics or what it can see.
    */
   offAngle: number;
+  /** What the bot makes of the situation (see belief.ts and tactics.ts): game sense, not faster hands. */
+  sense: {
+    /** 0..1: how far the crosshair follows the bot's own estimate of where an unseen player will show, instead of resting on the watch point. */
+    read: number;
+    /** SD (s) of when a click lands against when it was meant to. A click may be timed to the end of a flick; the sloppier the timing, the later it is safe. */
+    clickTiming: number;
+    /** 0..1: chance of ducking with a shot, which takes the head out of the opponent's crosshair. Needs a host that reports `self.crouch`. */
+    crouch: number;
+  };
 }
 
 export type BotTier = 'novice' | 'intermediate' | 'advanced' | 'pro' | 'elite';
@@ -108,6 +117,7 @@ export const TIER_PROFILES: Record<BotTier, BotSkillProfile> = {
     movement: { speedScale: 0.85 },
     coupling: { compensation: 0.2, disturbance: deg(0.012), coordination: 0.1, releaseNoise: 0.045, strafe: 0.05 },
     adaptation: 0.2, offAngle: 0,
+    sense: { read: 0, clickTiming: 0.06, crouch: 0 },
   },
   intermediate: {
     reaction: { mu: 0.2, sigma: 0.025, tau: 0.075 },
@@ -118,6 +128,7 @@ export const TIER_PROFILES: Record<BotTier, BotSkillProfile> = {
     movement: { speedScale: 0.92 },
     coupling: { compensation: 0.45, disturbance: deg(0.007), coordination: 0.35, releaseNoise: 0.03, strafe: 0.25 },
     adaptation: 0.4, offAngle: 0.1,
+    sense: { read: 0.3, clickTiming: 0.04, crouch: 0.3 },
   },
   advanced: {
     reaction: { mu: 0.17, sigma: 0.02, tau: 0.055 },
@@ -128,6 +139,7 @@ export const TIER_PROFILES: Record<BotTier, BotSkillProfile> = {
     movement: { speedScale: 1 },
     coupling: { compensation: 0.65, disturbance: deg(0.004), coordination: 0.6, releaseNoise: 0.018, strafe: 0.5 },
     adaptation: 0.6, offAngle: 0.25,
+    sense: { read: 0.6, clickTiming: 0.025, crouch: 0.6 },
   },
   pro: {
     reaction: { mu: 0.15, sigma: 0.015, tau: 0.04 },
@@ -138,6 +150,7 @@ export const TIER_PROFILES: Record<BotTier, BotSkillProfile> = {
     movement: { speedScale: 1 },
     coupling: { compensation: 0.82, disturbance: deg(0.002), coordination: 0.82, releaseNoise: 0.01, strafe: 0.75 },
     adaptation: 0.8, offAngle: 0.45,
+    sense: { read: 0.85, clickTiming: 0.016, crouch: 0.8 },
   },
   /**
    * Headroom above 'pro' so the Director still has room against the strongest
@@ -154,6 +167,7 @@ export const TIER_PROFILES: Record<BotTier, BotSkillProfile> = {
     movement: { speedScale: 1 },
     coupling: { compensation: 0.92, disturbance: deg(0.001), coordination: 0.95, releaseNoise: 0.006, strafe: 0.9 },
     adaptation: 0.9, offAngle: 0.7,
+    sense: { read: 1, clickTiming: 0.012, crouch: 0.9 },
   },
 };
 

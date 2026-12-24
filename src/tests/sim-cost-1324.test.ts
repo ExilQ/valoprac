@@ -7,7 +7,7 @@ import {characterPartSourceGeometry} from '../engine/rendering/CharacterGeometry
 import {Target} from '../engine/targets/Target';
 import {SeededRandom} from '../engine/simulation/random';
 
-/* 13.23: a tick costs about half as much and gives the same bits. Hit shapes and replay checksums
+/* 13.24: a tick costs about half as much and gives the same bits. Hit shapes and replay checksums
  * depend on the poses, so each shortcut is checked against the code it replaced. */
 const portable=<T>(run:()=>T)=>withMath('portable-1',run);
 /** The 24-step bisection used up to 13.22. */
@@ -15,7 +15,7 @@ const bisected=(distance:number)=>{let lo=-2.4,hi=0;const d=Math.min(.615,Math.m
  for(let i=0;i<24;i++){const b=(lo+hi)/2,r=Math.hypot(.4+.22*Math.cos(b),.025-.22*Math.sin(b));if(r>d)hi=b;else lo=b;}return (lo+hi)/2;};
 afterEach(()=>vi.restoreAllMocks());
 
-describe('13.23 elbow bend',()=>{
+describe('13.24 elbow bend',()=>{
  it.each(['native','portable-1'] as const)('gives the bisection’s bits for every reach (%s math)',mode=>withMath(mode,()=>{
   let wrong=0;for(let i=0;i<40000;i++){const d=.28+.36*i/40000;if(!Object.is(bendFor(d),bisected(d)))wrong++;}
   // Reaches that land exactly on a bisection point, where only measuring the arm decides.
@@ -54,7 +54,7 @@ function referenceHold(t:Target,pose:number,pitch:number,yaw:number){
 const target=()=>{const t=new Target(1,'stationary',new SeededRandom(7));t.enabled=true;t.spawn(0,-8,0);return t;};
 const matrices=(t:Target)=>{t.root.updateMatrixWorld(true);return t.parts.map(p=>[...p.node.matrixWorld.elements]);};
 
-describe('13.23 weapon hold',()=>{
+describe('13.24 weapon hold',()=>{
  it('poses both arms with the bits of the solve it replaced',()=>portable(()=>{
   const a=target(),b=target(),rng=new SeededRandom(11);
   for(let i=0;i<60;i++){const pose=rng.next(),pitch=rng.range(-.5,.5),yaw=rng.range(-.3,.3);
@@ -62,7 +62,7 @@ describe('13.23 weapon hold',()=>{
  }));
 });
 
-describe('13.23 hit test early-out',()=>{
+describe('13.24 hit test early-out',()=>{
  it('never skips a part the full test hits, and skips most of the rest',()=>{
   const t=target(),rng=new SeededRandom(5),ray=new Ray(),local=new Ray(),model=new Matrix4(),out=new Vector3();
   let hits=0,skippedHits=0,misses=0,skipped=0;t.root.updateMatrixWorld(true);

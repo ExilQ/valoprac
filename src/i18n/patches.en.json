@@ -1,4 +1,49 @@
 {
+  "13.24": {
+    "title": "Heavier, springier gunshots and a lighter simulation",
+    "description": "Every gun has a new shot that hits heavily and closes fast, and matches with bots cost the processor about half as much.",
+    "changes": [
+      "All 20 guns have a new first-person shot: a heavier blow that drops in pitch, closes quickly, and lands the bolt as a second beat on guns whose action cycles.",
+      "Every gun has its own low end, higher than before, where headsets can play it. Harsh treble is lower.",
+      "Silenced guns stay soft, and enemy gunfire is unchanged, so it still tells you which gun is shooting and from where.",
+      "The simulation runs up to twice as fast on maps with armed bots, which leaves more time for frames on slower computers.",
+      "Movement, hit detection and recorded replays give exactly the same results as before."
+    ]
+  },
+  "13.23": {
+    "title": "Angle holding: hold a corner, shoot first, and learn where to aim",
+    "description": "A new practice mode where you wait on an angle and one bot comes out at an unpredictable moment. Afterwards you see where your crosshair was and where it should have been.",
+    "changes": [
+      "Angle holding is in the training list and on the Maps page. Three arenas put the bot about 10, 14 or 20 m away, and every round picks a wall corner, a wall open on both sides, or a doorway.",
+      "The bot peeks wide, tight, after showing a shoulder, on quiet steps or while crouching. It remembers which of these beat you, also between sessions, and uses them more often.",
+      "The bot's feet and aim now work together in this mode: it keeps moving until its crosshair is about to arrive, then stops and shoots, so there is less time to hit it standing still.",
+      "The result shows where your crosshair waited in each round, how far the bot's head was from the corner by the time you fired, and your win rate against each kind of peek.",
+      "After 8 rounds you get up to three things to change, with numbers from your own rounds and a practice for most of them.",
+      "Rounds restart by themselves after 1.6 seconds. If nobody has won 10 seconds after the bot set off, the round is a draw."
+    ]
+  },
+  "13.22": {
+    "title": "Every gun gets a detailed inspect",
+    "description": "The inspect key now plays a longer, more detailed motion on every gun, with moves of its own for each kind of gun.",
+    "changes": [
+      "Every gun now has an inspect on the inspect key (F by default). Before, only the Vandal and Phantom in their original finish had one.",
+      "Each kind of gun has its own motion. Rifles show both sides, check the chamber on the charging handle and pull the magazine out a little before tapping it home. SMGs turn on their side in one hand and rock the magazine. Heavy guns dip under their weight and run the charging handle.",
+      "Pistols are tossed up with a full roll and caught in the same hand. The Sheriff swings its cylinder out and spins it, closes it with a flick of the wrist, then is tossed end over end.",
+      "The Bucky racks its pump half way and slams it home. The Operator and Marshal lift the bolt and draw it a little. The Shorty and Outlaw tip down as on the hinge and snap shut.",
+      "The gun keeps moving slightly while it holds each view, and settles back into the hold with a small overshoot.",
+      "Firing, aiming, reloading or switching weapons stops the inspect, as before. Moving does not."
+    ]
+  },
+  "13.21": {
+    "title": "A longer, more detailed knife inspect",
+    "description": "Inspecting the knife with Y now runs longer, with more steps and a move of each knife's own.",
+    "changes": [
+      "The inspect runs 5.2 seconds instead of 3.4: a small wind-up, one side of the blade, the other side, the point turned toward you, a move of the knife's own, then it settles back into the grip.",
+      "The hand keeps moving slightly while it holds each view, instead of stopping at every step.",
+      "Field, Aether and Obsidian are tossed end over end and caught. The Tanto rolls twice between the fingers. The Karambit spins twice round the index finger. The Kunai flips in the hand and is then tossed.",
+      "The knife slides out of the open fingers before it turns, so it never passes through the hand or the sleeve."
+    ]
+  },
   "13.20": {
     "title": "The AI coach says why your shots missed",
     "description": "The AI coach now reads each shot of a session and names the strongest reason the misses had in common, with the practice that fixes it.",

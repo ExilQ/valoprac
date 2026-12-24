@@ -46,13 +46,11 @@ export const KNIFE_CONTACT_PHASE={slash:.12,stab:.16} as const;
 /** 13.11: phase of the wind-up (wrist cocked, fist chambered). Attacks start from the rest pose and pass
  * through it on the way to contact: before, the fist jumped to the wind-up on the press frame. */
 export const KNIFE_WINDUP_PHASE={slash:.05,stab:.07} as const;
-/** 13.10: length of the knife inspection (Y). The fist brings the knife up, shows
- * one flat, turns the wrist to show the other and the point, then returns; the
- * karambit spins once round the index finger and the kunai flips end over end
- * near the end. Cosmetic only: the simulation never sees it. */
-export const KNIFE_INSPECT_SECONDS=3.4;
-/** Inspection progress window of the karambit spin / kunai flip. */
-export const KNIFE_INSPECT_FLOURISH=[.6,.8] as const;
+/** 13.10: length of the knife inspection (Y). 13.21: longer, with more beats: a small wind-up, the
+ * knife raised to show one flat, a turn to the other flat, the point sighted toward the camera, then a
+ * flourish of its own per design (see KNIFE_INSPECTS) and a settle back into the grip. Cosmetic only:
+ * the simulation never sees it. */
+export const KNIFE_INSPECT_SECONDS=5.2;
 /** Inspection progress at `time` for an inspection started at `start`, or null
  * once it has finished (or before it started). */
 export function knifeInspectPhase(start:number|null,time:number):number|null{
@@ -111,28 +109,61 @@ const v3=(a:readonly number[])=>new T.Vector3(a[0],a[1],a[2]);
 export function knifeRestRotation(g:KnifeGripPose){const z=v3(g.pinky).normalize(),y=v3(g.elbow).addScaledVector(z,-v3(g.elbow).dot(z)).normalize(),x=new T.Vector3().crossVectors(y,z);
   return new T.Quaternion().setFromAxisAngle(z,g.roll).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)));}
 
-/** 13.10 inspection key, see INSPECTS in createKnifeView. */
+/** 13.10 inspection key: at progress t the wrist moves by `d` (camera space, m) and the fist turns round
+ * the wrist, first by `roll` about the resting forearm line (pronation and supination), then by `r`
+ * (camera Euler YXZ). 13.21: the keys are joined channel by channel on a monotone cubic, so the hand
+ * travels through a key without stopping and only holds where two neighbouring keys are close. */
 export interface KnifeInspectKey {t:number;d:[number,number,number];roll:number;r:[number,number,number];}
-const INSPECT_START:KnifeInspectKey={t:0,d:[0,0,0],roll:0,r:[0,0,0]},INSPECT_END:KnifeInspectKey={t:1,d:[0,0,0],roll:0,r:[0,0,0]};
-/** Forward and saber grips: up to the screen centre with the flat square to the
- * camera, a pronating turn to the other flat, the point turned toward the camera, back. */
-export const INSPECT_FORWARD:readonly KnifeInspectKey[]=[INSPECT_START,
-  {t:.15,d:[-.106,.066,.001],roll:-1.75,r:[-.63,.71,-.01]},
-  {t:.34,d:[-.11,.07,.004],roll:-1.62,r:[-.58,.66,0]},
-  {t:.5,d:[-.077,.074,-.009],roll:.63,r:[.18,.42,.01]},
-  {t:.68,d:[-.109,.103,.036],roll:1.3,r:[.9,.82,.61]},
-  {t:.84,d:[-.05,.045,.015],roll:.5,r:[.35,.3,.2]},
-  INSPECT_END];
-/** Reverse and ring grips: the flat, the spine with the point toward the camera,
- * then the karambit spin / kunai flip in KNIFE_INSPECT_FLOURISH, held where the
- * turning blade passes at least 6 mm clear of the sleeve. */
-export const INSPECT_REVERSE:readonly KnifeInspectKey[]=[INSPECT_START,
-  {t:.15,d:[-.052,.106,.012],roll:-.52,r:[.01,.38,.01]},
-  {t:.3,d:[-.055,.11,.015],roll:-.42,r:[.04,.44,.01]},
-  {t:.46,d:[-.071,.053,.004],roll:-1.6,r:[0,.31,0]},
-  {t:.58,d:[-.095,.092,-.019],roll:-1.35,r:[.3,-.33,.52]},
-  {t:.84,d:[-.09,.088,-.017],roll:-1.3,r:[.28,-.3,.5]},
-  INSPECT_END];
+/** 13.21 flourish in a window of inspection progress. spin: the hand opens and the knife turns round the
+ * finger axis (karambit round the ring, kunai about the middle of the handle); roll: the knife turns about
+ * its own handle axis between the loosened fingers; toss: the hand opens, the knife leaves it toward
+ * `lift` (camera space, m, at the top of the flight), wheels about the face normal round its own middle
+ * and lands back in the grip, leaving and entering the open fingers along `exit` (knife-local, m). `turns` are whole turns, so the grip after it is the grip before it. */
+export interface KnifeInspectFlourish {kind:'spin'|'roll'|'toss';from:number;to:number;turns:number;lift?:[number,number,number];exit?:[number,number,number];}
+export interface KnifeInspectPlan {keys:readonly KnifeInspectKey[];flourishes:readonly KnifeInspectFlourish[];}
+type V3=[number,number,number];
+const ik=(t:number,d:V3,roll:number,r:V3):KnifeInspectKey=>({t,d,roll,r});
+const INSPECT_REST=(t:number)=>ik(t,[0,0,0],0,[0,0,0]);
+/** Wind-up (the wrist cocks back before it lifts) and settle (a little past the grip, then into it). */
+const INSPECT_WINDUP=ik(.045,[.006,-.012,.008],.08,[.07,-.05,0]),INSPECT_SETTLE=ik(.945,[.003,-.007,.002],-.04,[-.03,.02,0]);
+// Forward and saber grips. Views fitted so each hold is square to the camera and on screen, the forearm
+// turn under 100 degrees and the forearm swing under 35 (src/tests/knife-inspect-1321.test.ts).
+const F_FLAT=ik(0,[-.106,.066,.001],-1.75,[-.63,.71,-.01]),F_FLAT_DRIFT=ik(0,[-.11,.07,.004],-1.62,[-.58,.66,0]);
+const F_OTHER=ik(0,[-.077,.074,-.009],.63,[.18,.42,.01]),F_OTHER_DRIFT=ik(0,[-.083,.078,-.006],.72,[.22,.46,.03]);
+const F_POINT=ik(0,[-.109,.103,.036],1.3,[.9,.82,.61]),F_POINT_DRIFT=ik(0,[-.104,.1,.034],1.36,[.94,.86,.64]);
+const F_SHOW=ik(0,[-.095,.072,-.045],.63,[.18,.42,.01]),F_LATE=ik(0,[-.05,.045,.015],.5,[.35,.3,.2]);
+// Reverse and ring grips: the flat, the spine with the point toward the camera, the flourish view.
+const R_FLAT=ik(0,[-.052,.106,.012],-.52,[.01,.38,.01]),R_FLAT_DRIFT=ik(0,[-.055,.11,.015],-.42,[.04,.44,.01]);
+const R_SPINE=ik(0,[-.071,.053,.004],-1.6,[0,.31,0]),R_SPINE_DRIFT=ik(0,[-.074,.056,.006],-1.52,[.03,.34,.02]);
+const R_SHOW=ik(0,[-.095,.092,-.019],-1.35,[.3,-.33,.52]),R_SHOW_DRIFT=ik(0,[-.09,.088,-.017],-1.3,[.28,-.3,.5]);
+const R_LATE=ik(0,[-.045,.05,-.006],-.6,[.12,-.12,.22]);
+const at=(t:number,k:KnifeInspectKey,d:V3=[0,0,0]):KnifeInspectKey=>ik(t,[k.d[0]+d[0],k.d[1]+d[1],k.d[2]+d[2]],k.roll,[...k.r]);
+/** Toss beat around a toss in [from, to]: the hand dips as it throws, drops away under the wheeling
+ * knife, comes back up to meet it and gives a little as it catches. */
+const tossBeat=(from:number,to:number,k:KnifeInspectKey,drop:V3)=>[at(from-.03,k),at(from+(to-from)*.12,k,[drop[0]*.25,drop[1]*.25-.006,drop[2]*.25]),
+  at(from+(to-from)*.5,k,drop),at(to-(to-from)*.06,k),at(to+.03,k,[.004,-.012,.004])];
+const FORWARD_HEAD=[INSPECT_REST(0),INSPECT_WINDUP,at(.14,F_FLAT),at(.25,F_FLAT_DRIFT),at(.37,F_OTHER),at(.45,F_OTHER_DRIFT),at(.53,F_POINT),at(.6,F_POINT_DRIFT)];
+const FORWARD_TAIL=[at(.86,F_LATE),INSPECT_SETTLE,INSPECT_REST(1)];
+const FORWARD_TOSS:KnifeInspectFlourish={kind:'toss',from:.7,to:.795,turns:1,lift:[-.075,.12,-.02],exit:[0,-.04,-.02]};
+const TOSS_FORWARD:KnifeInspectPlan={flourishes:[FORWARD_TOSS],
+  keys:[...FORWARD_HEAD,...tossBeat(FORWARD_TOSS.from,FORWARD_TOSS.to,F_SHOW,[.035,-.05,0]),...FORWARD_TAIL]};
+// The saber grip carries the blade along the forearm, so between the flats the fist swings out and away
+// first (S_TURN): the straight turn took the tanto's pommel 3 mm into the sleeve.
+const S_TURN=ik(.31,[-.134,.072,.018],-.8,[-.4,.34,.005]);
+const ROLL_SABER:KnifeInspectPlan={flourishes:[{kind:'roll',from:.68,to:.8,turns:2}],
+  keys:[...FORWARD_HEAD.slice(0,4),S_TURN,...FORWARD_HEAD.slice(4),at(.66,F_SHOW),at(.74,F_SHOW,[.004,.006,0]),at(.81,F_SHOW,[.002,-.004,0]),...FORWARD_TAIL]};
+const REVERSE_HEAD=[INSPECT_REST(0),INSPECT_WINDUP,at(.13,R_FLAT),at(.23,R_FLAT_DRIFT),at(.34,R_SPINE),at(.42,R_SPINE_DRIFT)];
+const RING_SPIN:KnifeInspectPlan={flourishes:[{kind:'spin',from:.54,to:.72,turns:2}],
+  keys:[...REVERSE_HEAD,at(.51,R_SHOW),at(.62,R_SHOW,[.004,.004,0]),at(.74,R_SHOW_DRIFT),at(.82,R_SHOW_DRIFT,[.006,.004,0]),at(.88,R_LATE),INSPECT_SETTLE,INSPECT_REST(1)]};
+const KUNAI_TOSS:KnifeInspectFlourish={kind:'toss',from:.7,to:.795,turns:1,lift:[-.08,.11,-.02]};
+const FLIP_TOSS_REVERSE:KnifeInspectPlan={flourishes:[{kind:'spin',from:.5,to:.6,turns:1},KUNAI_TOSS],
+  keys:[...REVERSE_HEAD,at(.48,R_SHOW),at(.62,R_SHOW_DRIFT),...tossBeat(KUNAI_TOSS.from,KUNAI_TOSS.to,R_SHOW_DRIFT,[.035,-.05,0]),
+    at(.88,R_LATE),INSPECT_SETTLE,INSPECT_REST(1)]};
+/** 13.21 inspection per design: field, aether and obsidian toss the knife end over end; the tanto rolls
+ * twice between the fingers; the karambit spins twice round the index finger; the kunai flips in the hand
+ * and is then tossed. Original choreography for this trainer. */
+export const KNIFE_INSPECTS:Record<KnifeSkinId,KnifeInspectPlan>={field:TOSS_FORWARD,aether:TOSS_FORWARD,obsidian:TOSS_FORWARD,
+  tanto:ROLL_SABER,karambit:RING_SPIN,kunai:FLIP_TOSS_REVERSE};
 
 export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaceLibrary?:SurfaceMaterialLibrary,initial:KnifeSkinId='field'):KnifeVisual{
   const surfaces=surfaceLibrary??new SurfaceMaterialLibrary();
@@ -411,6 +442,9 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     for(const p of o)if(p[0]<tip[0])tip=p;
     return[id,new T.Vector3(0,tip[1],tip[0])];})) as Record<KnifeSkinId,T.Vector3>;
 
+  /** 13.21: middle of each design along its length (knife-local z), the axis a tossed knife wheels round. */
+  const CENTRES=Object.fromEntries([...skins].map(([id,design])=>{const box=new T.Box3().setFromObject(design);return [id,(box.min.z+box.max.z)/2];})) as Record<KnifeSkinId,number>;
+
   /** Attack keys: phase, the blade tip's screen position `at` = [x, y, depth
    * offset] (x, y in half screen widths from the crosshair, so [0,0] is on the
    * crosshair) or a plain fist offset `d`, and the fist rotation `r` (camera
@@ -462,16 +496,9 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   const ATTACKS:Record<KnifeGrip,{slash:Key[][];stab:Key[]}>={forward:{slash:slashForward,stab:stabForward},saber:{slash:slashForward,stab:stabForward},
     reverse:{slash:slashReverse,stab:stabReverse},ring:{slash:slashRing,stab:stabRing}};
 
-  /** 13.10 inspection keys: the wrist moves by `d` (camera space, m) and the fist
-   * turns round the wrist: first `roll` about the resting forearm line
-   * (pronation and supination), then `r` (camera Euler YXZ). The values were
-   * fitted per grip family (forearm turn under 100 degrees, forearm swing about
-   * 30 degrees) so each held view is square to the camera and on screen;
-   * src/tests/knife-inspect-1310.test.ts checks those views. */
+  /** 13.10 inspection keys, 13.21 per design (KNIFE_INSPECTS): the fist turns round the wrist, see
+   * KnifeInspectKey; src/tests/knife-inspect-1321.test.ts checks the held views. */
   type InspectKey=KnifeInspectKey;
-  const INSPECTS:Record<KnifeGrip,readonly InspectKey[]>={
-    forward:INSPECT_FORWARD,saber:INSPECT_FORWARD,reverse:INSPECT_REVERSE,ring:INSPECT_REVERSE,
-  };
 
   let current:KnifeSkinId=initial,grip:KnifeGrip=KNIFE_GRIPS[initial];
   const tipLocal=new T.Vector3(),scratch=new T.Vector3(),qa=new T.Quaternion(),qb=new T.Quaternion(),ea=new T.Euler(0,0,0,'YXZ');
@@ -496,6 +523,18 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   const inspectPose=(k:InspectKey,q:T.Quaternion,d:T.Vector3)=>{
     q.setFromAxisAngle(forearmAxis,k.roll).premultiply(qc.setFromEuler(ea.set(k.r[0],k.r[1],k.r[2],'YXZ'))).multiply(rest);
     turned.copy(WRIST_H).applyQuaternion(q);d.copy(restAt).add(wristRest).sub(turned).add(scratch.set(k.d[0],k.d[1],k.d[2]));
+  };
+  /** 13.21: the inspection key at progress p, each channel (offset, roll, Euler) on a monotone cubic
+   * Hermite through the keys like the attacks: no overshoot past a key, a hold where neighbours agree. */
+  const inspectAt=(keys:readonly InspectKey[],p:number):InspectKey=>{
+    const n=keys.length,ch=(k:InspectKey,c:number)=>c<3?k.d[c]:c===3?k.roll:k.r[c-4];
+    let i=0;while(i<n-2&&p>keys[i+1].t)i++;
+    const h=keys[i+1].t-keys[i].t,s=T.MathUtils.clamp((p-keys[i].t)/h,0,1),s2=s*s,s3=s2*s,out=[0,0,0,0,0,0,0];
+    const tangent=(j:number,c:number)=>{if(j===0||j===n-1)return 0;
+      const ha=keys[j].t-keys[j-1].t,hb=keys[j+1].t-keys[j].t,a=(ch(keys[j],c)-ch(keys[j-1],c))/ha,b=(ch(keys[j+1],c)-ch(keys[j],c))/hb;if(a*b<=0)return 0;
+      const m=(a*hb+b*ha)/(ha+hb);return Math.sign(m)*Math.min(Math.abs(m),3*Math.abs(a),3*Math.abs(b));};
+    for(let c=0;c<7;c++)out[c]=(2*s3-3*s2+1)*ch(keys[i],c)+(s3-2*s2+s)*h*tangent(i,c)+(-2*s3+3*s2)*ch(keys[i+1],c)+(s3-s2)*h*tangent(i+1,c);
+    return {t:p,d:[out[0],out[1],out[2]],roll:out[3],r:[out[4],out[5],out[6]]};
   };
   /** Pose of one key: fist offset and rotation in camera space. */
   const keyPose=(k:Key,q:T.Quaternion,d:T.Vector3)=>{
@@ -523,7 +562,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     for(let c=0;c<6;c++)out[c]=(2*s3-3*s2+1)*v[i][c]+(s3-2*s2+s)*h*tangent(i,c)+(-2*s3+3*s2)*v[i+1][c]+(s3-s2)*h*tangent(i+1,c);
     d.set(out[0],out[1],out[2]);q.setFromEuler(ea.set(out[3],out[4],out[5],'YXZ')).multiply(rest);
   };
-  const da=new T.Vector3(),db=new T.Vector3();
+  const da=new T.Vector3();
 
   const visual:KnifeVisual={
     root,
@@ -542,11 +581,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       if(attack){
         const set=ATTACKS[grip],keys=attack.kind==='stab'?set.stab:set.slash[((attack.combo??0)%3+3)%3],p=T.MathUtils.clamp(attack.phase,0,1);
         attackPose(keys,p,qa,da);q=qa;
-      }else if(inspecting){
-        const keys=INSPECTS[grip];let i=0;while(i<keys.length-2&&ip>keys[i+1].t)i++;
-        const a=keys[i],b=keys[i+1],u=smooth(a.t,b.t,ip);
-        inspectPose(a,qa,da);inspectPose(b,qb,db);q=qa.slerp(qb,u);da.lerp(db,u);
-      }
+      }else if(inspecting){inspectPose(inspectAt(KNIFE_INSPECTS[current].keys,ip),qa,da);q=qa;}
       // Running pumps the arm with the stride (one footstep per 1.6 m), and
       // breathing keeps a small idle motion. Damped during attacks (13.11: faded out over the first 8% of
       // the attack, so the press frame is still the rest pose) and, to 40%, while inspecting (13.10).
@@ -560,21 +595,34 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       da.x+=.04*lift;da.y-=.2*lift;da.z+=.04*lift;
       if(lift>0){qb.setFromEuler(ea.set(.9*lift,0,-.5*lift,'YXZ'));q=qb.multiply(q);}
       spin.rotation.set(0,0,0);spin.position.set(0,0,0);
-      // 13.10: the inspection's flourish reuses the draw spin, running from 1 to 0
-      // across its window; the kunai turns a full turn instead of the draw's half.
-      const [f0,f1]=KNIFE_INSPECT_FLOURISH,flourish=inspecting&&ip>f0&&ip<f1?1-(ip-f0)/(f1-f0):0;
-      const twirl=e>0?e:flourish,turns=e>0?(grip==='ring'?Math.PI*2:Math.PI):Math.PI*2;
-      // 13.06: the hand opens while the knife spins in it (ring and reverse grips).
-      const clear=SPIN_CLEAR[grip],open=clear?smooth(.08,.2,twirl)*(1-smooth(.8,.92,twirl)):0,held=spinHands.get(current)!;
+      // 13.21: the inspection's flourish (KnifeInspectFlourish) in its window, as progress u (0..1).
+      const flourish=inspecting?KNIFE_INSPECTS[current].flourishes.find(f=>ip>f.from&&ip<f.to):undefined,u=flourish?(ip-flourish.from)/(flourish.to-flourish.from):0;
+      // The spin runs its progress from 1 to 0 like the draw (13.10), so it turns the same way.
+      const twirl=e>0?e:flourish?.kind==='spin'?1-u:0,turns=e>0?(grip==='ring'?Math.PI*2:Math.PI):Math.PI*2*(flourish?.turns??0);
+      // 13.06: the hand opens while the knife spins in it (ring and reverse grips). 13.21: and while a toss
+      // is in the air (all of the way) or a roll turns between the fingers (a third of the way).
+      const clear=SPIN_CLEAR[grip],held=spinHands.get(current)!,bump=(x:number)=>smooth(.08,.2,x)*(1-smooth(.8,.92,x));
+      const open=twirl>0?(clear?bump(twirl):0):flourish?.kind==='toss'?bump(u):flourish?.kind==='roll'?bump(u)/3:0;
       const stage=Math.min(2,Math.floor(open*3)),blend=open*3-stage;
       for(const o of held.fingers){const w=o.morphTargetInfluences!;w.fill(0);if(stage>0)w[stage-1]=1-blend;if(open>0)w[stage]=open>=1?1:blend;}
-      held.thumb.position.copy(held.thumbRest);if(clear)held.thumb.position.addScaledVector(clear.thumb,open);
+      held.thumb.position.copy(held.thumbRest);if(clear&&twirl>0)held.thumb.position.addScaledVector(clear.thumb,open);
       if(twirl>0&&(grip==='ring'||grip==='reverse')){
         const turn=turns*smooth(.15,.85,twirl);
         // Spin round the ring (karambit) or the middle of the handle (kunai), about the finger axis (x).
         const pivotZ=grip==='ring'?.107:.05;spin.position.set(0,0,pivotZ);spin.rotateX(grip==='ring'?turn:-turn);spin.translateZ(-pivotZ);
       }
-      if(clear)spin.position.addScaledVector(clear.knife,open);
+      if(clear&&twirl>0)spin.position.addScaledVector(clear.knife,open);
+      if(flourish?.kind==='roll')spin.rotateZ(turns*smooth(.1,.9,u));
+      if(flourish?.kind==='toss'){
+        // Thrown just after the hand opens, caught just before it closes: a parabola toward `lift` while the
+        // knife wheels about its face normal round its middle (CENTRES, knife-local z).
+        const f=T.MathUtils.clamp((u-.2)/.6,0,1),c=CENTRES[current],lift=flourish.lift??[0,.1,0];
+        // The knife first slides out of the open fingers along `exit` (knife-local) and only turns once it is
+        // clear of them, so it never sweeps through the hand on the way out or in.
+        spin.position.set(0,0,c);spin.rotateX(-turns*smooth(.15,.85,f));spin.translateZ(-c);
+        const exit=flourish.exit??[0,0,0];spin.position.x+=exit[0]*open;spin.position.y+=exit[1]*open;spin.position.z+=exit[2]*open;
+        qb.copy(q).multiply(mount.quaternion).invert();spin.position.add(scratch.set(lift[0],lift[1],lift[2]).multiplyScalar(4*f*(1-f)).applyQuaternion(qb));
+      }
       arm.position.copy(da);arm.quaternion.copy(q);
       // Forearm from the wrist to the elbow anchor, which follows the fist a
       // little (the shoulder and elbow absorb most of a swing).

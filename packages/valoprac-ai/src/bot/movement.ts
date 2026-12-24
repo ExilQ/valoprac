@@ -21,6 +21,11 @@ export const VALOPRAC_MOVEMENT: MovementParams = {
   walkModifier: 0.48, crouchModifier: 0.36, accuracyVelocityThreshold: 0.65,
 };
 
+/** Eye heights (m) and how fast a crouch goes in (share per second), as in VALOPRAC. */
+export const EYE_HEIGHT_STANDING = 1.64;
+export const EYE_HEIGHT_CROUCHED = 1.12;
+export const CROUCH_RATE = 4;
+
 export interface MoveIntent { moveDirection: { x: number; z: number }; walk: boolean; crouch: boolean; speedScale?: number }
 
 /** Advance horizontal velocity by one fixed step. Mutates and returns `velocity`. */
