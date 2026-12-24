@@ -195,6 +195,8 @@ export function upgradeEliminationRule(settings:Settings):Settings{
  * bundles move to the current bundles once; customised profiles are kept.
  */
 export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setItem'>):Settings{
+  // loadSettings may save an old profile again with today's fields, so keep it as the player left it.
+  let original:unknown=null;try{original=JSON.parse((storage??localStorage).getItem(SETTINGS_KEY)??'null');}catch{/* Blocked or damaged storage: nothing to keep. */}
   const settings=loadSettings(storage);
   try{
     const target=storage??localStorage,raw=target.getItem(SETTINGS_KEY),saved=raw!==null;let upgraded=settings;
@@ -205,7 +207,7 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     // A saved profile moves once; a headshot-only choice made after that is the player's own and stays.
     if(!saved||target.getItem(KILL_RULE_MIGRATION_KEY)!=='1')upgraded=upgradeEliminationRule(upgraded);
     target.setItem(KILL_RULE_MIGRATION_KEY,'1');
-    if(raw!==null)upgraded=keepChosenHud(upgraded,JSON.parse(raw));
+    upgraded=keepChosenHud(upgraded,original);
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
