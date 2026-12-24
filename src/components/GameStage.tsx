@@ -51,7 +51,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
     },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.reseed=reseed;
-      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>setShop(true);
+      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>{if(!useApp.getState().sessionOptions.listen)setShop(true);};
       r.onRangeConsole=patch=>useApp.getState().updateSettings(patch);useApp.getState().reportGraphics(r.renderer.capabilities);}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
     return ()=>{runtime.current=null;r.dispose();};
@@ -114,7 +114,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
       {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button"
         onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
       {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} shopKey={settings.bindings.weapons} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
-      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)} shopKey={settings.bindings.weapons}
+      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
+        hint={options.listen&&<><kbd>Esc</kbd> 메뉴 · <kbd>1 2 3</kbd> 거리와 층 고르기 · <kbd>{trainingKeyLabel(settings.bindings.reload)}</kbd> 다시 듣기</>} shopKey={settings.bindings.weapons}
         ready={telemetry.graphicsReady!==false}
         facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,
           options)?`${duration}초`:options.listen?`${LISTEN_QUESTIONS}문제`:'무제한'],['경과',`${telemetry.time.toFixed(0)}초`]]}

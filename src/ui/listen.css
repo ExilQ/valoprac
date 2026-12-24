@@ -15,7 +15,7 @@
 .listen-answer b{font-size:18px}
 .listen-right{color:#9be3b4}
 .listen-wrong{color:#ffd08a}
-.listen-report .listen-report-title{margin-left:0;color:inherit;font-weight:inherit}
+:root[data-theme] .listen-report h3 .listen-report-title{margin-left:0;font-size:1.05rem;color:inherit;font-weight:650}
 .listen-score strong{font-size:2rem;font-variant-numeric:tabular-nums}
 .listen-score span{color:var(--muted)}
 .listen-table td{color:var(--ink);font-variant-numeric:tabular-nums}
