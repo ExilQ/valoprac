@@ -84,6 +84,15 @@ describe('13.32 training results in every linked browser',()=>{
   const again=await A.open();await again.history.saveSession(session('later',Date.now()+1000));await again.syncNow();expect(await again.ids()).toEqual(['session-later']);
   b=await B.open();await b.syncNow();expect(await b.ids()).toEqual(['session-later']);
  });
+ it('sends a result again when another browser\'s delete took the file it had just gone into',async()=>{
+  const A=browser(),B=browser(),a=await A.open();await a.link();await a.history.saveSession(session('old',NOW-DAY));await a.syncNow();
+  const later=Date.now()+60_000;await a.history.saveSession(session('later',later));await a.syncNow();
+  // B's delete listed the files before that upload and removes them after it.
+  const b=await B.open();await b.link();await b.syncNow();await b.sync.clearAccountHistory();
+  expect([...google.files.values()].some(f=>f.name.startsWith('history-'))).toBe(false);
+  const again=await A.open();await again.syncNow();expect(await again.ids()).toEqual(['session-later']);
+  expect([...google.files.values()].filter(f=>f.name.startsWith('history-'))).toHaveLength(1);
+ });
  it('starts over for another account and after the app folder was emptied by hand',async()=>{
   const a=await browser().open();await a.history.saveSession(session('a',NOW));await a.link();await a.syncNow();
   google.files.clear();await a.syncNow();expect([...google.files.values()].filter(f=>f.name.startsWith('history-'))).toHaveLength(1);
@@ -135,6 +144,37 @@ describe('13.32 preferences in every linked browser',()=>{
   const b=await B.open();await b.link();await b.syncNow();b.set({sensitivity:.5});await b.syncNow();
   a=await A.open();a.app.setState({screen:'training'});await a.syncNow();expect(a.settings().sensitivity).toBe(.42);
   a.app.setState({screen:'menu'});await a.syncNow();expect(a.settings().sensitivity).toBe(.5);
+ });
+ it('leaves the settings alone when training starts while they are on their way',async()=>{
+  const A=browser(),B=browser();let a=await A.open();a.set({sensitivity:.42});await a.link();await a.syncNow();
+  const b=await B.open();await b.link();await b.syncNow();b.set({sensitivity:.5});await b.syncNow();
+  a=await A.open();const go=globalThis.fetch;let downloads=0;
+  vi.stubGlobal('fetch',async(path:string,init?:RequestInit)=>{const reply=await go(path,init);
+   if(path.startsWith('/api/sync/')&&!init?.method){downloads++;a.app.setState({screen:'training'});}return reply;});
+  await a.syncNow();expect(downloads).toBeGreaterThan(0);expect(a.settings().sensitivity).toBe(.42);
+  vi.stubGlobal('fetch',go);a.app.setState({screen:'menu'});await a.syncNow();expect(a.settings().sensitivity).toBe(.5);
+ });
+ it('joins saved drills and best scores of a browser and an account that never met, whichever side is kept',async()=>{
+  const drills='valoprac-saved-drills-v1',best='valoprac-exercise-records-v1',list=(...codes:string[])=>JSON.stringify(codes.map(code=>({code}))),score=(n:number)=>JSON.stringify([{key:'k',score:n,recordedAt:1}]);
+  const a=await filled({[drills]:list('a'),[best]:score(5)})(browser()).open();a.set({sensitivity:.42});await a.link();await a.syncNow();
+  for(const choice of [undefined,'account','browser'] as const){
+   const B=filled({[drills]:list('b-'+choice),[best]:score(choice?9:3)})(browser()),b=await B.open();
+   if(choice)b.set({sensitivity:.6});await b.link();await b.syncNow(choice);
+   expect(b.view().choice).toBe(false);const codes=(JSON.parse(B.stored.get(drills)!) as {code:string}[]).map(d=>d.code);
+   expect(codes).toContain('a');expect(codes).toContain('b-'+choice);expect(B.stored.get(best)).toBe(score(choice?9:5));
+  }
+ });
+ it('syncs by itself after a preference with a storage key of its own changed, and then rests',async()=>{
+  const A=browser(),a=await A.open();await a.link();await a.syncNow();
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout','setInterval','clearInterval']});
+  try{
+   const settle=async()=>{await vi.waitFor(()=>expect(a.view().phase).toBe('idle'));await a.sync.syncAccount();};
+   a.sync.startAccountSync();await settle();requests=[];
+   await vi.advanceTimersByTimeAsync(60_000);expect(requests).toEqual([]);
+   const {storeAimKey}=await import('../config/aimKey');storeAimKey('KeyQ');await vi.advanceTimersByTimeAsync(20_000);
+   await vi.waitFor(()=>expect(requests).toContain('PUT /api/sync/settings'));await settle();requests=[];
+   await vi.advanceTimersByTimeAsync(60_000);expect(requests).toEqual([]);
+  }finally{a.sync.resetAccountSync();vi.useRealTimers();}
  });
  it('combines lists both sides added to and keeps the better score',async()=>{
   const {mergeEntries,baseOf}=await import('../app/sync/entries'),key='store/valoprac-saved-drills-v1',best='store/valoprac-exercise-records-v1';

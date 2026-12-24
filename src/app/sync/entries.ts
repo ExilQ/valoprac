@@ -131,6 +131,9 @@ function stable(value:unknown):string{
 }
 export type Base=Record<string,string>;
 export const baseOf=(entries:Entries):Base=>Object.fromEntries(Object.entries(entries).map(([name,value])=>[name,fingerprint(value)]));
+/** The base for a browser and an account that never met: the side given yields. Lists and records belong to neither
+ * side alone, so they have no base and are combined. */
+export const firstBase=(yields:Entries):Base=>baseOf(Object.fromEntries(Object.entries(yields).filter(([name])=>!byEntry.get(name)?.merge)));
 /**
  * Three-way merge by entry. `base` is what both sides held after the last sync: the side that differs from it
  * changed. When both did, lists are combined and a single value keeps this browser's, the one in use.
