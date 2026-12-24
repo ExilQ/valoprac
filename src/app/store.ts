@@ -72,14 +72,11 @@ const released=(state:AppState):Partial<AppState>=>state.drill?{...returned(stat
 export const useApp=create<AppState>((set,get)=>({
   drill:null,stage:0,
   startDrill:(id,step=null)=>{
-<<<<<<< HEAD
-    const hearing=id===LISTEN_DRILL,conditions=hearing?{settings:LISTEN_SETTINGS,mode:'free' as const,weapon:undefined}:drillConditions(id);if(!conditions)return;
-=======
+    if(id===LISTEN_DRILL){get().startBorrowed({id,mode:'free',settings:LISTEN_SETTINGS,options:{listen:{version:1}}},step);return;}
     const conditions=drillConditions(id);if(!conditions)return;
     get().startBorrowed({id,mode:conditions.mode,settings:conditions.settings,weapon:conditions.weapon,options:{coach:{version:1,drill:id}}},step);
   },
   startBorrowed:(run,step=null)=>{
->>>>>>> origin/claude/project-thread-cyjll3
     // Also what a challenge still holds on the results page: a drill starts from the player's own settings.
     set({...returned(get()),...released(get())});
     const {mode,weapon,primaryWeapon,secondaryWeapon,stage}=get();
@@ -87,13 +84,8 @@ export const useApp=create<AppState>((set,get)=>({
     const gun=run.weapon??(weapon==='knife'?primaryWeapon:weapon);
     get().borrowSettings(run.settings);
     navigate('/training.html');
-<<<<<<< HEAD
-    set({drill:{id,step,own:{mode,weapon,primaryWeapon,secondaryWeapon}},stage:stage+1,mode:conditions.mode,
-      screen:'training',sessionOptions:hearing?{listen:{version:1}}:{coach:{version:1,drill:id}},seedPinned:false,locked:false,paused:true,result:null,notice:''});
-=======
     set({drill:{id:run.id,step,own:{mode,weapon,primaryWeapon,secondaryWeapon}},stage:stage+1,mode:run.mode,
       screen:'training',sessionOptions:structuredClone(run.options),seedPinned:false,locked:false,paused:true,result:null,notice:''});
->>>>>>> origin/claude/project-thread-cyjll3
     get().setWeapon(gun);
   },
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};

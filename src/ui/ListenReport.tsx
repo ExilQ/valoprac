@@ -7,7 +7,7 @@ import './listen.css';
 const degrees=(v:number|null)=>v===null?'—':`${Math.round(v)}°`;
 const seconds=(v:number|null)=>v===null?'—':`${v.toFixed(1)}초`;
 const rate=({right,asked}:ListenRate)=>asked?`${Math.round(right/asked*100)}%`:'—';
-const points=(v:number|null)=>v===null?'—':`${Math.round(v)}점`;
+const points=(v:number|null)=>v===null?'—':String(Math.round(v));
 /** Off by this many people at least, before the report calls a side weak. */
 const ENOUGH=3;
 
