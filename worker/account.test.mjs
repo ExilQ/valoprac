@@ -1,5 +1,5 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {gzipSync} from 'node:zlib';
-import {createAccountHandler,MAX_REPLAY_BYTES,replayMeta,seal,unseal} from './account.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {gunzipSync,gzipSync} from 'node:zlib';
+import {createAccountHandler,MAX_REPLAY_BYTES,MAX_SYNC_BYTES,replayMeta,seal,unseal} from './account.js';
 import worker from './cloudflare.js';
 import {fakeGoogle} from './testing/fakeGoogle.mjs';
 const origin='https://valoprac.trade',env={GOOGLE_CLIENT_ID:'client.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only-client-secret'};
@@ -98,7 +98,28 @@ test('cookies are sealed: another secret, name, time or a changed byte opens not
  assert.deepEqual(await unseal(secret,'a',text,99),{refresh:'r',exp:100});
  for(const args of [[secret+'x','a',text,99],[secret,'b',text,99],[secret,'a',text,100],[secret,'a',text.slice(0,-2)+(text.endsWith('AA')?'BB':'AA'),99],[secret,'a',null,99],[secret,'a','.',99]])assert.equal(await unseal(...args),null);
 });
+test('sync files are written by name, read by id and stay apart from the replays',async()=>{
+ const site=setup();await site.link();await site.save('session-0001');
+ const put=(name,text,headers={'content-type':'application/gzip'})=>site.go('/api/sync/'+name,{method:'PUT',body:gzipSync(text),headers});
+ const name='history-0123456789ab-202612c',first=await put(name,'one'),{id,version}=await first.json();assert.equal(first.status,201);
+ const second=await put(name,'two');assert.equal(second.status,200);const after=await second.json();assert.equal(after.id,id);assert.notEqual(after.version,version);
+ await put('settings','{}');const {files}=await (await site.go('/api/sync')).json();
+ assert.deepEqual(files.map(f=>f.name),['settings',name]);assert.equal(files[1].version,after.version);
+ assert.equal(gunzipSync(Buffer.from(await (await site.go('/api/sync/'+id)).arrayBuffer())).toString(),'two');
+ assert.deepEqual((await (await site.go('/api/replays')).json()).replays.map(r=>r.session),['session-0001']);
+ assert.equal((await site.go('/api/sync/'+id,{method:'DELETE'})).status,204);assert.equal((await (await site.go('/api/sync')).json()).files.length,1);
+});
+test('sync takes only its own names, gzip within the limit, this site and a linked account',async()=>{
+ const site=setup();assert.equal((await site.go('/api/sync')).status,401);await site.link();const gz={'content-type':'application/gzip'};
+ for(const name of ['other','history-x-202612c',"settings'%20or%20name='x",'cleared-','history-0123456789ab-202612d'])
+  assert.equal((await site.go('/api/sync/'+name,{method:'PUT',body:gzipSync('x'),headers:gz})).status,400,name);
+ assert.equal((await site.go('/api/sync/settings',{method:'PUT',body:Buffer.from('plain text, not gzip'),headers:gz})).status,400);
+ assert.equal((await site.go('/api/sync/settings',{method:'PUT',body:Buffer.alloc(MAX_SYNC_BYTES+1),headers:gz})).status,413);
+ for(const [path,method] of [['/api/sync','GET'],['/api/sync/settings','PUT']])assert.equal((await site.go(path,{method,headers:{'sec-fetch-site':'cross-site'}})).status,403);
+ assert.equal(site.google.files.size,0);
+});
 test('the Cloudflare Worker routes the account API and nothing beside it',async()=>{
  const get=path=>worker.fetch(new Request(origin+path,{headers:{'sec-fetch-site':'same-origin'}}),{ASSETS:{fetch:async()=>new Response('asset',{status:404})}});
- assert.deepEqual(await (await get('/api/account')).json(),{available:false,linked:false});assert.equal((await get('/api/replays')).status,503);assert.equal(await (await get('/api/accounts')).text().then(t=>t.includes('주소')),true);
+ assert.deepEqual(await (await get('/api/account')).json(),{available:false,linked:false});assert.equal((await get('/api/replays')).status,503);
+ assert.equal((await get('/api/sync')).status,503);assert.equal(await (await get('/api/accounts')).text().then(t=>t.includes('주소')),true);
 });
