@@ -11,7 +11,7 @@ interface DailyStore extends DailyState {
 }
 function load():DailyState{try{return readDaily(JSON.parse(localStorage.getItem(DAILY_STORAGE_KEY)??'null'));}catch{return readDaily(null);}}
 
-/** 13.30: today's training and the streak, saved in this browser. */
+/** 13.35: today's training and the streak, saved in this browser. */
 export const useDaily=create<DailyStore>((set,get)=>{
   const save=(patch:Partial<DailyState>)=>{
     const {minutes,run,days}={...get(),...patch};

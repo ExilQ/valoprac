@@ -49,7 +49,7 @@ function Streak({days}:{days:readonly string[]}){
  return count>0?<span className="daily-streak"><CalendarCheck size={15} aria-hidden="true"/><span>{`${count}일 연속`}</span></span>:null;
 }
 
-/** 13.30: one button at the top of the training page for the whole routine. */
+/** 13.35: one button at the top of the training page for the whole routine. */
 export function DailyCard(){
  const {minutes,days,setMinutes,run:saved}=useDaily(),{state,open}=useOpenDaily();
  const run=todaysRun(saved),at=nextStep(run),finished=!!run&&at<0,going=!!run&&!finished&&at>0;

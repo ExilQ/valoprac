@@ -50,7 +50,7 @@ export function GoalLines({verdict}:{verdict:DrillVerdict}){
   {[...new Set(lines.map(line=>NOTE[line.state]))].map(note=>note&&<p className="drill-goal-note" key={note}>{note}</p>)}</>;
 }
 
-/** 13.30, results screen: did this coach drill reach its goal? */
+/** 13.35, results screen: did this coach drill reach its goal? */
 export function DrillOutcome({session}:{session:SessionData}){
  const verdict=useDrillVerdict(session);
  if(!verdict||!verdict.warmup&&!verdict.goals.length)return null;

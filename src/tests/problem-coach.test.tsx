@@ -147,6 +147,15 @@ describe('around the training',()=>{
     useApp.getState().menu();
     expect(useApp.getState()).toMatchObject({mode:'tracking',weapon:'sheriff',settings:{duration:90,targetSize:1.6,practiceMap:'split'}});
   });
+  it('keeps an exercise under its conditions on its result, so it can start again there',async()=>{
+    useApp.setState({weapon:'sheriff',settings:{...DEFAULT_SETTINGS,duration:90,practiceMap:'split'}});
+    startProblemRun('t',TESTS.operator.run);
+    const {settings,mode,weapon,sessionOptions}=useApp.getState();
+    await useApp.getState().finish(new Simulation(mode,weapon,settings,validateSessionOptions(sessionOptions)).snapshot(),true);
+    expect(useApp.getState()).toMatchObject({screen:'training',weapon:'operator',settings:{practiceMap:settings.practiceMap,duration:settings.duration}});
+    useApp.getState().menu();
+    expect(useApp.getState()).toMatchObject({drill:null,weapon:'sheriff',settings:{duration:90,practiceMap:'split'}});
+  });
   it('reads back only usable saved cases',()=>{
     const good:ProblemCase={id:'a',problem:'spray',said:'x',createdAt:1,minutes:10,cause:'long',results:[{session:'s',at:2,bots:'normal',result:{kind:'value',value:.5}}]};
     expect(readProblems({version:1,cases:[good,{id:'b',problem:'gone',createdAt:1},{...good,minutes:9999,cause:'no',results:[{}]},null]}).cases)

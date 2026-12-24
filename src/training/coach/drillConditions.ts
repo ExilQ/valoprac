@@ -1,4 +1,4 @@
-// 13.30: the coach's drills as conditions this site can run. The drill list is the coach's own
+// 13.35: the coach's drills as conditions this site can run. The drill list is the coach's own
 // (packages/valoprac-ai); this module turns one into a mode, a weapon and a settings patch.
 import {DRILLS,type Drill} from '../../../packages/valoprac-ai/src/coach/drills';
 import type {Mode,Settings,WeaponId} from '../../engine/types';

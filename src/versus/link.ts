@@ -45,7 +45,9 @@ export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:numbe
 /** What the simulation side of a match reads from the link. */
 export interface VersusFeed {readonly role:Role;sample(now:number):RemoteSample|null;present(now:number):boolean;
   /** Quick match: the other player left and cannot come back. */
-  gone?():boolean;}
+  gone?():boolean;
+  /** This player's own connection to the relay ended. */
+  lost?():boolean;}
 export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;}
 interface Received {at:number;state:StateMessage}
 type SocketLike=Pick<WebSocket,'send'|'close'|'readyState'>&{onopen:((e:Event)=>void)|null;onmessage:((e:MessageEvent)=>void)|null;onclose:((e:CloseEvent)=>void)|null;
@@ -85,7 +87,8 @@ export class VersusLink implements VersusFeed {
     this.socket=socket??new WebSocket(code===null?versusQueueURL():versusSocketURL(code));
     this.socket.onopen=()=>{this.timer??=setInterval(()=>this.tick(),1000/STATE_RATE);};
     this.socket.onmessage=e=>this.receive(e.data);
-    this.socket.onclose=()=>{if(this.status!=='full'&&this.status!=='left'&&this.status!=='timeout')this.set('closed');this.stopTimer();};
+    // A browser follows a failed connection's error with a close: the error is the one to show.
+    this.socket.onclose=()=>{if(this.status!=='full'&&this.status!=='left'&&this.status!=='timeout'&&this.status!=='error')this.set('closed');this.stopTimer();};
     this.socket.onerror=()=>{if(this.status==='connecting')this.set('error');};
   }
   receive(data:unknown){
@@ -134,6 +137,7 @@ export class VersusLink implements VersusFeed {
     this.delay=this.delay<target?Math.min(target,this.delay+step):Math.max(target,this.delay-step);
   }
   gone(){return this.status==='left';}
+  lost(){return this.status==='closed'||this.status==='error';}
   present(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1;}
   sample(now=this.now()):RemoteSample|null{
     const list=this.states;if(!this.peer||!list.length)return null;

@@ -19267,9 +19267,14 @@
       "en": "Not counted, because it was ended early."
     },
     {
-      "id": "msg_6cc990e3758b",
-      "source": "AI 코치로 돌아가기",
-      "en": "Back to the AI coach"
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
     }
   ]
 }
