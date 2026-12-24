@@ -11,6 +11,8 @@ export interface MapCourse {
  duel?:true;
  /** 13.23: a hold-an-angle arena (one bot peeks at a time, automatic rounds); see training/hold/holdArena.ts. */
  hold?:true;
+ /** Hold arenas whose distance changes every round: nearest and furthest start, in metres from the wall. */
+ holdDepth?:readonly [number,number];
 }
 // Each plan is independently drawn. Rows run north to south; the builder adds the perimeter.
 // # wall, * landmark base, + cover, S start, A-G/I-R target positions (H is the deck),
@@ -320,6 +322,23 @@ export const MAP_COURSES = [
    '......#......#......#......',
    '..S...#......#......#......',
    '*.........................+',
+  ]},
+ // Booths alternate between a lane on the ground and one on a deck, so head height is never the same twice in a row.
+ {id:"hold-mixed",title:"실전 각 모음",description:"거리와 높이가 라운드마다 바뀝니다. 처음 보는 각에서도 머리 높이를 바로 찾는 연습을 합니다.",
+  hold:true,holdDepth:[8,20],style:"facility",landmark:"beacon",wall:"plasteredConcrete",floor:"rawConcrete",palette:[0xd3d8cf,0x54707a,0xd79a3c],cell:2,height:1.1,entryYaw:0,rows:[
+   '......#HHHHHH#......#......#HHHHHH#HHHHHH',
+   '.A....#HHHHHH#...B..#..C...#HHHHHH#HHHHHH',
+   '###...#..##..#...######.#######...#...###',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '......#......#......#......#......#......',
+   '..S...#......#......#......#......#......',
+   '*.......................................+',
   ]},
 ] as const satisfies readonly MapCourse[];
 export const TACTICAL_COURSES=MAP_COURSES.filter(course=>!('drill' in course)&&!('duel' in course)&&!('hold' in course));

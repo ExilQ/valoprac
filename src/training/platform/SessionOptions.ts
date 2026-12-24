@@ -1,7 +1,7 @@
 import {validateExerciseOptions,type ExerciseOptions} from '../exercises/types';
 import type {ScenarioDefinition} from '../scenarios/types';
 import {validateScenario} from '../scenarios/validation';
-import {HOLD_RECENT,type HoldOptions} from '../hold/holdTypes';
+import {HOLD_CELLS,HOLD_LEVELS,HOLD_RECENT,isHoldDrill,type HoldOptions} from '../hold/holdTypes';
 import {isDrillId,type DrillOptions} from '../coach/drillConditions';
 
 /** Initial, versioned session conditions. They are data, never executable hooks.
@@ -17,6 +17,8 @@ export interface SimulationOptions {
  readonly coach?:DrillOptions;
 }
 
+const HOLD_KEYS=['version','recent','side','program','level','rounds','cells'];
+const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 function object(value:unknown):value is Record<string,unknown>{
  return!!value&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
 }
@@ -38,9 +40,14 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
  }
  if(Object.hasOwn(raw,'hold')){
   const hold=raw.hold;
-  if(!object(hold)||Object.keys(raw).length!==1||Object.keys(hold).some(key=>key!=='version'&&key!=='recent'&&key!=='side')||hold.version!==1||
-   typeof hold.recent!=='string'||!HOLD_RECENT.test(hold.recent)||Object.hasOwn(hold,'side')&&hold.side!==1&&hold.side!==-1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
-  return freeze({hold:{version:1,recent:hold.recent,...(hold.side===1||hold.side===-1?{side:hold.side}:{})}});
+  if(!object(hold)||Object.keys(raw).length!==1||Object.keys(hold).some(key=>!HOLD_KEYS.includes(key))||hold.version!==1||
+   typeof hold.recent!=='string'||!HOLD_RECENT.test(hold.recent)||Object.hasOwn(hold,'side')&&hold.side!==1&&hold.side!==-1||
+   Object.hasOwn(hold,'program')&&!isHoldDrill(hold.program)||Object.hasOwn(hold,'level')&&!whole(hold.level,1,HOLD_LEVELS.length)||
+   Object.hasOwn(hold,'rounds')&&!whole(hold.rounds,1,200)||
+   Object.hasOwn(hold,'cells')&&(hold.program!=='weak'||typeof hold.cells!=='string'||!HOLD_CELLS.test(hold.cells)))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({hold:{version:1,recent:hold.recent,...(hold.side===1||hold.side===-1?{side:hold.side}:{}),
+   ...(isHoldDrill(hold.program)?{program:hold.program}:{}),...(typeof hold.level==='number'?{level:hold.level}:{}),
+   ...(typeof hold.rounds==='number'?{rounds:hold.rounds}:{}),...(typeof hold.cells==='string'?{cells:hold.cells}:{})}});
  }
  if(Object.hasOwn(raw,'coach')){
   const coach=raw.coach;

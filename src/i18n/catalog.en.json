@@ -19430,6 +19430,361 @@
       "id": "msg_bde16b30e5c5",
       "source": "분석 보기",
       "en": "Analysis view"
+    },
+    {
+      "id": "msg_34a13beea756",
+      "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀌지만 봇이 나오는 방향은 같습니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. 정한 라운드를 마치거나 Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
+      "en": "The angle changes every round between a wall corner, a wall open on both sides and a doorway, but the bot always comes out the same way. After 8 rounds you are told where to hold your crosshair. Finish the chosen rounds or press Esc to see the analysis in the results."
+    },
+    {
+      "id": "msg_83895e95fca0",
+      "source": "자리 익히기",
+      "en": "Learn the spot"
+    },
+    {
+      "id": "msg_3862a2b7a702",
+      "source": "실전 대기",
+      "en": "Realistic hold"
+    },
+    {
+      "id": "msg_de412e952b32",
+      "source": "빠른 반복",
+      "en": "Fast reps"
+    },
+    {
+      "id": "msg_199958b0d027",
+      "source": "두 명 연속",
+      "en": "Two in a row"
+    },
+    {
+      "id": "msg_7511170d651b",
+      "source": "조준선을 둘 자리를 화면에 고리로 보여 줍니다. 잘 맞추면 고리가 사라지고, 놓치면 다시 나옵니다.",
+      "en": "A ring shows where to hold your crosshair. It goes away once you hold well and comes back after a miss."
+    },
+    {
+      "id": "msg_bbfc3f37574f",
+      "source": "봇이 언제 나올지 알 수 없습니다. 실전처럼 오래 기다리는 라운드도 있습니다.",
+      "en": "You never know when the bot comes out. As in a match, some rounds make you wait a long time."
+    },
+    {
+      "id": "msg_be070e3e8e84",
+      "source": "기다리는 시간을 줄여 같은 시간에 더 많은 라운드를 합니다.",
+      "en": "Shorter waits, so you play more rounds in the same time."
+    },
+    {
+      "id": "msg_27d622aada4b",
+      "source": "자주 진 각과 방식을 더 자주 냅니다. 진 라운드는 두 라운드 뒤에 다시 나옵니다.",
+      "en": "Angles and peeks that beat you come up more often. A lost round returns two rounds later."
+    },
+    {
+      "id": "msg_361033287eb6",
+      "source": "첫 번째 봇에 이어 두 번째 봇이 나옵니다. 둘 다 잡아야 이깁니다.",
+      "en": "A second bot follows the first. You win only by taking down both."
+    },
+    {
+      "id": "msg_3f8ba40d60d8",
+      "source": "훈련 방식",
+      "en": "Program"
+    },
+    {
+      "id": "msg_bf9ef13043ff",
+      "source": "대기샷 훈련 방식",
+      "en": "Angle holding program"
+    },
+    {
+      "id": "msg_04d2858b4f66",
+      "source": "대기샷 라운드 수",
+      "en": "Angle holding rounds"
+    },
+    {
+      "id": "msg_609fb6b04fde",
+      "source": "라운드 수",
+      "en": "Rounds"
+    },
+    {
+      "id": "msg_31c9e8bdaf13",
+      "source": "직접 끝낼 때까지",
+      "en": "Until I stop"
+    },
+    {
+      "id": "msg_8d627feb6146",
+      "source": "실전 각 모음",
+      "en": "Mixed angles"
+    },
+    {
+      "id": "msg_fefbefdbfd8c",
+      "source": "8~20m, 높낮이",
+      "en": "8–20 m, high and low"
+    },
+    {
+      "id": "msg_4d0bf67969c0",
+      "source": "자동 (내 실력에 맞춤)",
+      "en": "Automatic (matches your level)"
+    },
+    {
+      "id": "msg_7a58cdc3b11c",
+      "source": "거리와 높이가 라운드마다 바뀝니다. 처음 보는 각에서도 머리 높이를 바로 찾는 연습을 합니다.",
+      "en": "Distance and height change every round. Practice finding head height at once, even on an angle you have not seen."
+    },
+    {
+      "id": "msg_e8ce3fe6c554",
+      "source": "좋은 자리였습니다. 그대로 유지하세요",
+      "en": "Good spot. Keep holding there"
+    },
+    {
+      "id": "msg_1d36422c67c2",
+      "source": "봇이 보이기 전에 쐈습니다. 머리가 보일 때 쏘세요",
+      "en": "You fired before the bot was visible. Shoot when you see the head"
+    },
+    {
+      "id": "msg_77bde201dee9",
+      "source": "봇 머리를 보기 전에 끝났습니다. 몸이 덜 드러나는 자리에 서세요",
+      "en": "The round ended before you saw the bot's head. Stand where less of you shows"
+    },
+    {
+      "id": "msg_94a134ab8a2d",
+      "source": "다른 곳을 보고 있었습니다. 봇이 나올 모서리부터 찾으세요",
+      "en": "You were looking elsewhere. Find the corner the bot comes from first"
+    },
+    {
+      "id": "msg_468b48eda91f",
+      "source": "조준선을 ",
+      "en": "Move your crosshair: "
+    },
+    {
+      "id": "msg_75c7ddbd758c",
+      "source": "cm 올리세요",
+      "en": " cm up"
+    },
+    {
+      "id": "msg_10bd70380e47",
+      "source": "cm 내리세요",
+      "en": " cm down"
+    },
+    {
+      "id": "msg_325d9e0db403",
+      "source": "cm 더 떨어뜨리세요",
+      "en": " cm further out"
+    },
+    {
+      "id": "msg_546a9daa33e2",
+      "source": "모서리 쪽으로 ",
+      "en": "Closer to the corner by "
+    },
+    {
+      "id": "msg_bd9475d6f378",
+      "source": "cm 당기세요",
+      "en": " cm"
+    },
+    {
+      "id": "msg_b3ed89648e15",
+      "source": "움직이면서 쐈습니다. 멈춘 채 기다리세요",
+      "en": "You fired while moving. Wait standing still"
+    },
+    {
+      "id": "msg_f9b4ddaf0ab6",
+      "source": "자리는 좋았고 첫 발이 ",
+      "en": "Good spot, but your first shot was late: "
+    },
+    {
+      "id": "msg_227fca0d204d",
+      "source": "초로 늦었습니다",
+      "en": " s"
+    },
+    {
+      "id": "msg_792f044bafde",
+      "source": "봇 단계",
+      "en": "Bot level"
+    },
+    {
+      "id": "msg_df38b8ec7ca5",
+      "source": "봇 단계 ",
+      "en": "Bot level "
+    },
+    {
+      "id": "msg_bf3d5617972b",
+      "source": "좋은 자리 ",
+      "en": "Good spot, "
+    },
+    {
+      "id": "msg_86522b3cf11e",
+      "source": "연속",
+      "en": " in a row"
+    },
+    {
+      "id": "msg_fd382a621a8e",
+      "source": "알맞은 조준 자리",
+      "en": "Right spot to hold"
+    },
+    {
+      "id": "msg_95fb91499922",
+      "source": "알맞은 자리에서 기다린 비율",
+      "en": "Rounds held in the right spot"
+    },
+    {
+      "id": "msg_e79e2056d0ba",
+      "source": "두 번째 봇까지 걸린 시간",
+      "en": "Time to the second bot"
+    },
+    {
+      "id": "msg_55ce06da1ce7",
+      "source": "각과 방식별 승률 (최근 5세트)",
+      "en": "Win rate by angle and peek (last 5 sets)"
+    },
+    {
+      "id": "msg_c23ea12dfb0f",
+      "source": "벽 모서리",
+      "en": "Wall corner"
+    },
+    {
+      "id": "msg_19c30f86d942",
+      "source": "양쪽이 열린 벽",
+      "en": "Wall open on both sides"
+    },
+    {
+      "id": "msg_15802872b87a",
+      "source": "문",
+      "en": "Doorway"
+    },
+    {
+      "id": "msg_a079945aa3cb",
+      "source": "지난 세트와 비교",
+      "en": "Compared with earlier sets"
+    },
+    {
+      "id": "msg_daa0de508557",
+      "source": "측정값",
+      "en": "Measure"
+    },
+    {
+      "id": "msg_3e9b6c058847",
+      "source": "이번",
+      "en": "This set"
+    },
+    {
+      "id": "msg_69bd1c5d180d",
+      "source": "지난 세트",
+      "en": "Last set"
+    },
+    {
+      "id": "msg_cfc40ab36584",
+      "source": "최근 5세트 평균",
+      "en": "Average of last 5"
+    },
+    {
+      "id": "msg_eb9c791e2104",
+      "source": "1분당 라운드",
+      "en": "Rounds per minute"
+    },
+    {
+      "id": "msg_de3301049c77",
+      "source": "이어서 훈련하기",
+      "en": "Train the next set"
+    },
+    {
+      "id": "msg_bb999b5d47e6",
+      "source": "다음 세트: ",
+      "en": "Next set: "
+    },
+    {
+      "id": "msg_69ea40eaf3c1",
+      "source": "조준선이 알맞은 자리에 있던 라운드가 ",
+      "en": "Rounds with your crosshair in the right spot: "
+    },
+    {
+      "id": "msg_f8634a88a8ce",
+      "source": "입니다. 자리를 보면서 먼저 익히세요.",
+      "en": ". Learn the spot with the ring first."
+    },
+    {
+      "id": "msg_9cc3d9bfaae4",
+      "source": "에서 ‘",
+      "en": ", “"
+    },
+    {
+      "id": "msg_cc9071aef7ae",
+      "source": "자리는 잡혔지만 첫 발까지 ",
+      "en": "You hold the right spot, but your first shot takes "
+    },
+    {
+      "id": "msg_505732b90d9c",
+      "source": "초 걸립니다. 짧은 라운드를 많이 반복하세요.",
+      "en": " s. Repeat many short rounds."
+    },
+    {
+      "id": "msg_624a48283489",
+      "source": "같은 거리에서는 안정적입니다. 거리와 높이가 바뀌는 각으로 넘어가세요.",
+      "en": "You are steady at a fixed distance. Move on to angles that change distance and height."
+    },
+    {
+      "id": "msg_6e636188c3f6",
+      "source": "한 명은 잘 잡습니다. 이어서 나오는 두 번째 봇까지 잡아 보세요.",
+      "en": "You handle one bot well. Try to take the second one that follows."
+    },
+    {
+      "id": "msg_b81f82d7740f",
+      "source": "같은 조건으로 한 세트 더 하면서 자리와 첫 발을 굳히세요.",
+      "en": "Play one more set like this to settle your spot and first shot."
+    },
+    {
+      "id": "msg_07e907b10eb7",
+      "source": "알맞은 자리는 모서리에서 ",
+      "en": "The right spot is "
+    },
+    {
+      "id": "msg_526dd4c94f07",
+      "source": "cm 떨어진 곳입니다.",
+      "en": " cm from the corner."
+    },
+    {
+      "id": "msg_425dd8abdd15",
+      "source": "cm 더 떨어뜨리세요. 반응하는 동안 봇은 모서리에서 멀어집니다.",
+      "en": " cm further from the corner. The bot moves away from it while you react."
+    },
+    {
+      "id": "msg_d149cb0b15a6",
+      "source": "문에서 ‘",
+      "en": "Doorway, “"
+    },
+    {
+      "id": "msg_ef9b4b54cfe7",
+      "source": "’에 진 라운드가 ",
+      "en": "”: "
+    },
+    {
+      "id": "msg_c002fb44dfd4",
+      "source": "라운드입니다. 이 조합을 모아서 연습하세요.",
+      "en": " lost. Practice this combination."
+    },
+    {
+      "id": "msg_a8ff62b0d78c",
+      "source": "20라운드",
+      "en": "20 rounds"
+    },
+    {
+      "id": "msg_3a04e995c982",
+      "source": "40라운드",
+      "en": "40 rounds"
+    },
+    {
+      "id": "msg_becc1833a51b",
+      "source": "60라운드",
+      "en": "60 rounds"
+    },
+    {
+      "id": "msg_66b1ab7b48d9",
+      "source": " / 20라운드",
+      "en": " / 20 rounds"
+    },
+    {
+      "id": "msg_dba2db2aee25",
+      "source": " / 40라운드",
+      "en": " / 40 rounds"
+    },
+    {
+      "id": "msg_357f06ae369e",
+      "source": " / 60라운드",
+      "en": " / 60 rounds"
     }
   ]
 }
