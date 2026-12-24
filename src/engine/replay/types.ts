@@ -42,7 +42,8 @@ export type ReplayCommand=
  |[7]|[8]|[9]|[10]
  |[11,boolean,boolean] // external running/completed flags
  |[12,MovementAction] // bounded practice-tool command; no coordinates/scripts
- |[13,1|2|3]; // hearing drill: the number key that answers
+ |[13,1|2|3] // hearing drill: the number key that answers
+ |[14,'harder'|'easier']; // adaptive bot: the player's request
 export interface ReplayHeader {
  gameVersion:string;simulationVersion:string;movementVersion:string;projectionVersion:string;calibrationFingerprint:string;
  /** Absent only on the historical simulation-2 format. The profile, seed,

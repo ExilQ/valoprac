@@ -38,6 +38,7 @@ export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   /** 13.38 hearing drill. */listen?:import('../training/listen/listenTypes').ListenLive;
   /** 13.14 free-range console: current values, flick run and last result. */
   rangeConsole?:import('../training/range/RangeConsole').RangeConsoleSnapshot;
+  /** 13.42 adaptive bot. */adaptive?:import('../training/adaptive/adaptive').AdaptiveLive;
   /** 13.10 real-time 1:1 state. */
   versus?:import('../versus/opponent').VersusLive;
   /** VWE 1: engine timing, present only while the engine overlay is on. */
@@ -456,7 +457,7 @@ export class Runtime {
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope||hasCombatOptic(s.weaponId)?s.adsAmount:0,
           operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
-          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
+          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),adaptive:s.adaptive?.live(),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
             reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
               accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,
                 release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,
@@ -488,6 +489,7 @@ export class Runtime {
     this.renderer.clearImpacts();
     this.latency.clearPending();
     this.publishTelemetry();}
+  shiftDifficulty(direction:'harder'|'easier'){this.simulation.shiftDifficulty(direction);this.publishTelemetry();}
   resetTargets(){this.simulation.resetTargets();this.publishTelemetry();}
   resetStatistics(){this.simulation.resetStatistics();this.renderer.clearImpacts();this.publishTelemetry();}
   dispose(){this.disposed=true;this.pacer?.dispose();this.pacer=null;

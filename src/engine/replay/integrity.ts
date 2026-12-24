@@ -85,9 +85,9 @@ function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unk
  * frame pacing only change how frames are drawn, so they stay out too.
  * randomSeed (13.13) only picks the seed before a session starts; the seed itself is hashed. holdSide (13.25)
  * likewise only fills in the session option, which is hashed with the hold session.
- * hudView only picks the readouts drawn over the picture. */
+ * hudView only picks the readouts drawn over the picture. defenderAuto (13.42) acts only through the adaptive bot, which is hashed. */
 const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance','engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide',
-  'holdProgram','holdRounds','holdAdaptive','hudView'] as const;
+  'holdProgram','holdRounds','holdAdaptive','hudView','defenderAuto'] as const;
 function withoutPresentation(settings:Simulation['settings']){const copy:Record<string,unknown>={...settings};
   for(const k of PRESENTATION_ONLY)delete copy[k];
   return copy as unknown as Simulation['settings'];}
@@ -101,7 +101,7 @@ export function deterministicState(s:Simulation){
   movement:serialize(s.movement),movementProfile:profile,braking:serialize(s.braking),guns:serialize(firearms(s.weapons)),targets:s.targets.map(t=>serialize(t)),
   rng:serialize(raw.rng),defenders:s.defenders?serialize(s.defenders):null,
   ...(s.playerTag?{playerTag:s.playerTag}:{}),
-  ...(s.hold?{hold:serialize(s.hold)}:{}),...(s.listen?{listen:serialize(s.listen)}:{}),
+  ...(s.hold?{hold:serialize(s.hold)}:{}),...(s.listen?{listen:serialize(s.listen)}:{}),...(s.adaptive?{adaptive:serialize(s.adaptive)}:{}),
   ...(s.drill?{drill:serialize(s.drill)}:{}),...(s.rangeConsole?{rangeConsole:serialize(s.rangeConsole)}:{}),angles:serialize(s.angles),hearing:serialize(s.hearing),exposure:serialize(s.exposure),
   shots:s.shots,kills:s.kills,reactions:s.reactions,tracking:s.tracking,stats:serialize(s.stats),operator:s.operatorStats,tap:serialize(s.tap),
   footsteps:serialize(s.footsteps),landings:serialize(s.landings),pendingBrake:raw.pendingBrakeShot??null,stoppedAt:s.stoppedAt,

@@ -1,4 +1,16 @@
 {
+  "13.42": {
+    "title": "A bot that matches your skill",
+    "description": "The bot in the 1v1 bot duel adjusts to your round results and keeps your chance to win near 55%.",
+    "changes": [
+      "The bot skill has a new choice, \"Automatic\". It runs from Beginner to Expert as 0 to 100 and moves by at most 5 when a round ends.",
+      "Reaction, aim speed, first-shot error, recoil control and tactics change together. The hardest step equals the existing Expert.",
+      "\"Easier\" and \"Harder\" change the bot at once. Find them in the duel setup, the pause menu and the results.",
+      "The first 10 rounds are shown as measuring. A round you restart does not count.",
+      "The results show today's bot difficulty and the change since last time. With a linked Google account it follows you to other computers.",
+      "If your bot skill was Normal, you start with Automatic. Any other skill you had chosen stays, and you can switch at any time."
+    ]
+  },
   "13.41": {
     "title": "First visit and phones",
     "description": "New players finish a first training in three steps, and a phone shows what works there.",
