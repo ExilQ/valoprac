@@ -40,8 +40,8 @@ describe('Korean and English presentation preserve canonical data',()=>{
   await setLocale('en');const settings=structuredClone(DEFAULT_SETTINGS);presentState({settings,mode:'free',activeTab:'training',screen:'menu',history:[],notice:''});const before=JSON.stringify(settings);
   await initializeLocale();expect(getLocale()).toBe('en');expect(values.get(LOCALE_STORAGE_KEY)).toBe('en');
   await setLocale('ko');expect(values.get(LOCALE_STORAGE_KEY)).toBe('ko');
-  const screens=[renderToStaticMarkup(<App/>),...(['general','controls','sensitivity','crosshair','graphics','audio','training','advanced'] as const).map(tab=>renderToStaticMarkup(<SettingsPanel initialTab={tab}/>)),renderToStaticMarkup(<WeaponSelection/>),renderToStaticMarkup(<History/>)];
-  const labels=['훈련','일반','조작','감도','조준점','그래픽','사운드','훈련','고급','밴달','훈련 기록'];
+  const screens=[renderToStaticMarkup(<App/>),...(['sensitivity','crosshair','controls','graphics','hud','audio','rules','general'] as const).map(tab=>renderToStaticMarkup(<SettingsPanel initialTab={tab}/>)),renderToStaticMarkup(<WeaponSelection/>),renderToStaticMarkup(<History/>)];
+  const labels=['훈련','감도','조준점','조작·키','그래픽','화면 정보','사운드','이동·규칙','일반·진단','밴달','훈련 기록'];
   for(let index=0;index<screens.length;index++){const visible=screens[index].replace(/<[^>]*>/g,' ');expect(visible).toContain(labels[index]);}
   expect(screens[0]).toContain('aria-label="Language"');expect(screens[0]).toContain('>English<');
   expect(useApp.getState().settings).toBe(settings);expect(JSON.stringify(settings)).toBe(before);

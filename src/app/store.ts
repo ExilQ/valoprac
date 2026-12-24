@@ -25,7 +25,7 @@ interface AppState {
   seedPinned:boolean;
   locked:boolean;
   paused:boolean;
-  history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
+  history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'versus'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
   updateSettings:(patch:Partial<Settings>)=>void;setMode:(mode:Mode)=>void;setWeapon:(weapon:WeaponId)=>void;
   setTab:(tab:AppState['activeTab'], fragment?: string)=>void;
   start:()=>void;

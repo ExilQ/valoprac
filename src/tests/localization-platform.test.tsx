@@ -43,7 +43,7 @@ describe('Korean product presentation covers the integrated training platform',(
   ] as const;
   const rendered=views.map(([name,element])=>({name,html:renderToStaticMarkup(element)}));
   for(const {name,html} of rendered){const visible=text(html);expect(hangul.test(visible),name+' has Korean presentation').toBe(true);expect(visible).not.toContain('PRACTICE / REVIEW / CREATE');expect(visible).not.toContain('60 SECONDS / ORIGINAL TRAINING');}
-  expect(rendered[0].html).toContain('훈련 도구와 시나리오');expect(rendered[1].html).toContain('1분 워밍업');expect(rendered[2].html).toContain('플래시 회피');expect(rendered[6].html).toContain('회피 성공');expect(rendered[7].html).toContain('이동 연습 도구');expect(rendered[9].html).toContain('시나리오');
+  expect(rendered[0].html).toContain('직접 만들기');expect(rendered[1].html).toContain('1분 워밍업');expect(rendered[2].html).toContain('플래시 회피');expect(rendered[6].html).toContain('회피 성공');expect(rendered[7].html).toContain('이동 연습 도구');expect(rendered[9].html).toContain('시나리오');
   expect(useApp.getState().settings).toBe(settings);expect(JSON.stringify(settings)).toBe(settingsBefore);expect(simulationChecksum(move)).toBe(movementBefore);expect(simulationChecksum(warm)).toBe(warmupBefore);expect(simulationChecksum(flash)).toBe(flashBefore);
   console.log(JSON.stringify({benchmark:'korean-platform-coverage',screens:views.length,taskAndMovementStateUnchanged:true}));
  });

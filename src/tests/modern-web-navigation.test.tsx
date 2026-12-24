@@ -18,7 +18,7 @@ describe('Modern web navigation retains native browser behavior',()=>{
   const html=renderToStaticMarkup(<App/>),nav=html.slice(html.indexOf('<nav'),html.indexOf('</nav>'));
   expect(html.match(/<main\b/g)).toHaveLength(1);expect(html).toContain('href="#app-content"');expect(html.indexOf('class="skip-link"')).toBeLessThan(html.indexOf('<nav'));
   expect(html).toContain('id="app-content" class="utility-content" tabindex="-1"');
-  for(const id of ['training','maps','weapons','aim','history','settings'] as const)expect(nav).toContain(`href="${TAB_PATHS[id]}"`);
+  for(const id of ['training','versus','weapons','aim','history','settings'] as const)expect(nav).toContain(`href="${TAB_PATHS[id]}"`);
   expect(nav).not.toContain('role="menu');expect(nav).not.toContain('tabindex');
  });
  it('does not mount the expensive game stage until preview or training is requested',()=>{

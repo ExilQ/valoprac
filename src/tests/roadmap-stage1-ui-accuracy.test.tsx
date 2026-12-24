@@ -9,7 +9,7 @@ import {FIXED_DT} from '../engine/simulation/FixedClock';
 import {emptyInput,type Settings} from '../engine/types';
 import {cameraVerticalFov,PROJECTION_CALIBRATION} from '../engine/rendering/projection';
 import {useApp} from '../app/store';
-import {trainingChoice,type TrainingNavigation} from '../app/trainingNavigation';
+import {trainingChoice} from '../app/trainingNavigation';
 import {trainingTitle,trainingDescription,trainingMapTitle} from '../ui/trainingPresentation';
 import {MainMenu} from '../ui/MainMenu';
 import {GameHUD} from '../ui/GameHUD';
@@ -73,9 +73,11 @@ describe('F5 actual seeded stationary ADS first-shot directions',()=>{
  });
 });
 
-describe('F7 all nine navigation tasks retain their name across menu, preparation, HUD, result and history',()=>{
- const labels:Record<TrainingNavigation,string>={free:'자유 훈련장',timed:'헤드샷 정밀도',braking:'톡브레이킹 훈련',spray:'반동 연습',tactical:'각체크·피킹',hold:'대기샷 훈련',vertical:'수직 각체크 훈련',bunny:'버니합 훈련',wallbang:'월샷 훈련'};
- for(const[id,title]of Object.entries(labels)as[TrainingNavigation,string][])it(`${id}: accurate task identity survives a free-mode-backed session`,()=>{
+describe('F7 every navigation task retain their name across menu, preparation, HUD, result and history',()=>{
+ const labels:Record<Parameters<typeof trainingChoice>[0],string>={
+  mixed:'복합 전술 훈련','fd-preaim':'프리에임 회랑','fd-angles':'각 체크 정원','fd-flick':'플릭 광장','fd-micro':'미세조정 레인',
+  free:'자유 훈련장',timed:'헤드샷 정밀도',braking:'톡브레이킹 훈련',spray:'반동 연습',tactical:'각체크·피킹',hold:'대기샷 훈련',vertical:'수직 각체크 훈련',bunny:'버니합 훈련',wallbang:'월샷 훈련'};
+ for(const[id,title]of Object.entries(labels)as[Parameters<typeof trainingChoice>[0],string][])it(`${id}: accurate task identity survives a free-mode-backed session`,()=>{
   const choice=trainingChoice(id),settings={...DEFAULT_SETTINGS,...choice.settings} as Settings,s=new Simulation(choice.mode,'rifleA',settings),session=s.snapshot();
   const state={...initial,mode:choice.mode,settings,history:[session],result:session};Object.assign(useApp.getInitialState(),state);useApp.setState(state);
   const menu=renderToStaticMarkup(<MainMenu/>),preparation=renderToStaticMarkup(<GameStage/>),hud=renderToStaticMarkup(<GameHUD runtime={null} settings={settings} telemetry={INITIAL_TELEMETRY} mode={choice.mode} weapon="rifleA"/>),result=renderToStaticMarkup(<Results/>),history=renderToStaticMarkup(<History/>);

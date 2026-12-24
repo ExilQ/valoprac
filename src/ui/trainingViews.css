@@ -1,0 +1,15 @@
+/* 13.28: one training section, three ways in; the 1:1 page; settings search. */
+.training-views{display:flex;gap:4px;margin:0 0 22px;border-bottom:1px solid var(--line);overflow-x:auto}
+.training-views a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:var(--muted);font-size:14px;font-weight:600;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.training-views a:hover{color:var(--ink)}
+.training-views a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
+.training-views a:focus-visible{outline-offset:-3px}
+.precision-home .utility-session-column>.utility-map-context,.precision-home .utility-session-column>.training-configuration{grid-column:1/-1;margin-top:0;min-width:0}
+.utility-session-column .utility-map-context .tactical-map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.utility-session-column .exercise-setup,.utility-session-column .movement-tool-setup{margin:0;max-width:none}
+.utility-session-column>.training-panel-slot{grid-column:1/-1;min-width:0}
+.versus-page{max-width:1540px;margin:auto;padding:30px 32px 0;word-break:keep-all}
+.versus-page>section{margin:0 0 22px}
+@media(max-width:900px){.utility-session-column .utility-map-context .tactical-map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.versus-page{padding:23px 16px 0}.training-views a{padding:0 11px;font-size:13px}}
+@media(forced-colors:active){.training-views a[aria-current=page]{border-bottom-color:Highlight}}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState, type CSSProperties } from 'react';
+import { Fragment, lazy, Suspense, useId, useState, type CSSProperties } from 'react';
 import { equipWeaponFinish, loadWeaponFinishes, WEAPON_FINISHES } from '../config/weaponFinishes';
 import { Check, ArrowRight } from 'lucide-react';
 import { ALL_GUNS, isGun, isArsenal, slotOf, ALL_WEAPONS, weaponCategory} from '../config/weapons';
@@ -41,6 +41,8 @@ export function WeaponSilhouette({id}:{id:WeaponId}) {
 }
 
 const CATEGORY_LABEL:Record<WeaponCategory,string>={sidearm:'권총',smg:'기관단총',shotgun:'산탄총',rifle:'소총',sniper:'저격총',heavy:'중화기'};
+/** Primary weapons first, then the slot-2 sidearms. */
+const CATEGORY_ORDER:readonly WeaponCategory[]=['rifle','sniper','smg','shotgun','heavy','sidearm'];
 const CATEGORY:Partial<Record<GunId,string>>={rifleA:'자동 소총',rifleB:'소음 소총',sheriff:'정밀 리볼버',operator:'볼트 액션 저격총'};
 const categoryOf=(id:GunId)=>CATEGORY[id]??CATEGORY_LABEL[weaponCategory(id)];
 const PURPOSE:Partial<Record<GunId,string>>={rifleA:'거리에 흔들리지 않는 첫 발을 연습하세요.',rifleB:'짧은 연사와 이동 뒤 멈추는 타이밍을 익히세요.',sheriff:'한 번의 조준과 한 발의 정확도에 집중하세요.',operator:'스코프 조준과 볼트 회복 사이의 판단을 연습하세요.'};
@@ -66,14 +68,18 @@ export function WeaponSelection({compact=false}:{compact?:boolean}) {
  return <section className={`weapon-selection precision-weapons ${compact?'compact':''}`}>
   {!compact&&<header className="view-title weapon-utility-heading"><p className="eyebrow">훈련 장비</p><h1>무기 선택</h1><p>조준 방식과 훈련 목적에 맞춰 선택하세요. 장착은 바로 적용됩니다.</p></header>}
   <div className="inventory-layout weapon-utility-layout">
-   <div className="weapon-inventory"><div className="weapon-inventory-caption"><span>사용할 무기</span><span>1 주무기 · 2 보조 · 3 칼</span></div><div className="weapon-card-grid weapon-inventory-list"
+   <div className="weapon-inventory"><div className="weapon-inventory-caption"><span>사용할 무기</span><span>1 주무기 · 2 보조 · 3 칼</span></div>{!compact&&<nav className="weapon-group-links" aria-label="무기 종류로 이동">{CATEGORY_ORDER.map(category=><button type="button" key={category}
+     onClick={()=>document.getElementById(`${finishGroup}-${category}`)?.scrollIntoView({block:'start'})}>{CATEGORY_LABEL[category]}</button>)}
+     <button type="button" onClick={()=>document.querySelector('.knife-selection')?.scrollIntoView({block:'start'})}>칼</button></nav>}
+   <div className="weapon-card-grid weapon-inventory-list"
      role="group" aria-label="무기 선택">
-    {ALL_GUNS.map(id=>{const item=ALL_WEAPONS[id],active=equipped===id;return <button type="button" className={`weapon-card${active?' selected':''}`} aria-pressed={active}
+    {CATEGORY_ORDER.map(category=><Fragment key={category}><h3 className="weapon-group-title" id={`${finishGroup}-${category}`}>{CATEGORY_LABEL[category]}</h3>
+     {ALL_GUNS.filter(id=>weaponCategory(id)===category).map(id=>{const item=ALL_WEAPONS[id],active=equipped===id;return <button type="button" className={`weapon-card${active?' selected':''}`} aria-pressed={active}
       aria-label={`${item.name} 선택`} onClick={()=>choose(id)} key={id}>
      <span className="weapon-row-index" aria-hidden="true">{slotOf(id)}</span><span className="weapon-row-art"><WeaponSilhouette id={id}/></span>
      <span className="weapon-row-info"><span className="weapon-row-category">{categoryOf(id)}</span><strong>{item.name}</strong><span className="weapon-row-summary">{item.magazine}발 · {zoomLabel(id)==='미지원'?'정조준 없음':`정조준 ${zoomLabel(id)}`}</span></span>
      <span className="weapon-row-marker">{active?<><Check size={16} aria-hidden="true"/><span>장착</span></>:<span>선택</span>}</span>
-    </button>;})}
+    </button>;})}</Fragment>)}
    </div><p className="weapon-inventory-note">무기를 바꿔도 감도와 훈련 설정은 유지됩니다. 1번 키는 마지막으로 고른 주무기, 2번 키는 마지막으로 고른 보조 무기를 꺼냅니다. 훈련 중에는 B 키로 상점을 열 수 있습니다.</p>{!compact&&<KnifeSelection/>}</div>
    {!compact&&<article className="weapon-equipment-sheet"
      aria-label="선택한 무기 정보"><header className="weapon-sheet-header"><div><p>{categoryOf(selected)}</p><h2>{weapon.name}</h2></div>{equipped===selected?<span className="weapon-equipped"><Check size={14}

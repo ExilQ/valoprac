@@ -2,7 +2,7 @@ import {signToken,verifyToken,privateDigest,bearer,validLifetime} from '../secur
 import {admissionReply,validAdmissionRequest} from './admission.js';
 const publicOrigin='https://valoprac.trade';
 const knownPages = new Set([
-  '/', '/training', '/maps', '/weapons', '/aim', '/statistics', '/settings',
+  '/', '/training', '/maps', '/versus', '/weapons', '/aim', '/statistics', '/settings',
   '/tools', '/results', '/guide', '/valorant-aim-trainer',
   '/aim-methodology', '/footsteps', '/tactical-guide'
 ]);

@@ -1,4 +1,16 @@
 {
+  "13.28": {
+    "title": "Menus and settings where you expect them",
+    "description": "Trainings, 1v1 and settings are regrouped by what you want to do. Every function, saved setting and record is kept.",
+    "changes": [
+      "One training page lists every training, grouped into aim and shooting, angles and fights, and movement. The one-minute warmup, flash evasion, exposure reaction, pre-aim and flick trainings are now in this list.",
+      "Choosing by map and making your own training are tabs at the top of the training page.",
+      "A new 1v1 menu holds both real-time matches against people and duels against a bot.",
+      "Settings are regrouped into sensitivity, crosshair, controls and keys, graphics, on-screen info, sound, movement and rules, and general and diagnostics. Settings that appeared in several places now have one.",
+      "Settings have a search field that takes you straight to the control you name.",
+      "Weapons are grouped by type, and records are split into results and trends, replays, and export and delete."
+    ]
+  },
   "13.27": {
     "title": "Slowed when hit, and spread on the move",
     "description": "Being shot now slows you and the bots as in VALORANT, and shots fired on the move scatter the way they do there.",

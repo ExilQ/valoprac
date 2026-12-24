@@ -11,9 +11,9 @@ const original={...useApp.getInitialState()};
 function settings(patch:Partial<typeof DEFAULT_SETTINGS>={}){const settings={...DEFAULT_SETTINGS,...patch};Object.assign(useApp.getInitialState(),{settings});useApp.setState({settings});return settings;}
 afterEach(()=>{Object.assign(useApp.getInitialState(),original);useApp.setState(original);});
 describe('Selectable movement controls and honest live diagnostics',()=>{
- it('places the two real physics choices in the keyboard-addressable controls tab',()=>{
-  settings();const html=renderToStaticMarkup(<SettingsPanel initialTab="controls"/>);
-  expect(html).toContain('id="settings-panel-controls"');expect(html).toContain('aria-label="이동 물리엔진"');expect(html).toContain('value="valorant" selected=""');expect(html).toContain('발로란트 물리엔진');expect(html).toContain('카운터 스트라이크 물리엔진');expect(html).toContain('모든 기존 훈련과 맵에 적용');expect(html).toContain('감도와 무기 설정은 유지');expect(html).toContain('마우스 휠 점프');expect(html).toContain('이동 물리 진단 표시');expect(html).toContain('수평 속도와 대기 입력을 초기화');
+ it('places the two real physics choices in the keyboard-addressable rules tab',()=>{
+  settings();const html=renderToStaticMarkup(<SettingsPanel initialTab="rules"/>);
+  expect(html).toContain('id="settings-panel-rules"');expect(html).toContain('aria-label="이동 물리엔진"');expect(html).toContain('value="valorant" selected=""');expect(html).toContain('발로란트 물리엔진');expect(html).toContain('카운터 스트라이크 물리엔진');expect(html).toContain('모든 기존 훈련과 맵에 적용');expect(html).toContain('감도와 무기 설정은 유지');expect(renderToStaticMarkup(<SettingsPanel initialTab="controls"/>)).toContain('마우스 휠 점프');expect(renderToStaticMarkup(<SettingsPanel initialTab="general"/>)).toContain('이동 물리 진단 표시');expect(html).toContain('수평 속도와 대기 입력을 초기화');
  });
  it('identifies the optional permissive Source preset separately from the CS2 comparison model',()=>{
   settings({movementPhysics:'counterStrike',csMovementPreset:'sourceClassic'});const html=renderToStaticMarkup(<MovementPhysicsSettings/>);
