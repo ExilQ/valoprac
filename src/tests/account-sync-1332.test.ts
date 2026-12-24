@@ -100,6 +100,22 @@ describe('13.32 training results in every linked browser',()=>{
   await a.link('other@example.test');await a.syncNow();
   expect([...google.files.values()].filter(f=>f.owner==='other@example.test').map(f=>f.name).sort()).toEqual([expect.stringMatching(/^history-/),'settings']);
  });
+ it('sends its own older results even when newer ones from the account fill this browser',async()=>{
+  const a=await browser().open();await a.link();
+  for(let i=0;i<3;i++)await a.history.saveSession(session('far'+i,NOW-i*DAY));
+  await a.syncNow();
+  const b=await browser().open();await b.history.saveSession(session('own',NOW-60*DAY));await b.link();
+  const keep=b.history.RETENTION as {sessions:number},before=keep.sessions;keep.sessions=3;
+  try{await b.syncNow();}finally{keep.sessions=before;}
+  expect(await b.ids()).toEqual(['session-far0','session-far1','session-far2']);
+  const c=await browser().open();await c.link();await c.syncNow();expect(await c.ids()).toContain('session-own');
+ });
+ it('asks for the account again when the first question went unanswered',async()=>{
+  const A=browser(),a=await A.open();await a.link();await a.syncNow();
+  online=false;const again=await A.open();expect(again.account.useReplayAccount.getState().status).toBe('unavailable');
+  await again.history.saveSession(session('a',NOW));online=true;
+  expect((await again.syncNow()).some(r=>r.startsWith('PUT /api/sync/history-'))).toBe(true);
+ });
  it('skips results it cannot read instead of failing',async()=>{
   const {readSessions,writeSessions}=await import('../app/sync/sessions'),good=session('good',NOW);
   const text=writeSessions([good,{...good,id:'<b>'},{...good,mode:'future'} as never,{...good,summary:{}} as never]);
@@ -153,6 +169,21 @@ describe('13.32 preferences in every linked browser',()=>{
    if(path.startsWith('/api/sync/')&&!init?.method){downloads++;a.app.setState({screen:'training'});}return reply;});
   await a.syncNow();expect(downloads).toBeGreaterThan(0);expect(a.settings().sensitivity).toBe(.42);
   vi.stubGlobal('fetch',go);a.app.setState({screen:'menu'});await a.syncNow();expect(a.settings().sensitivity).toBe(.5);
+ });
+ it('merges again when another computer saved its settings in between',async()=>{
+  const A=browser(),B=browser(),a=await A.open();await a.link();await a.syncNow();
+  const world=()=>({fetch:globalThis.fetch,localStorage,indexedDB});
+  const enter=(w:ReturnType<typeof world>)=>{for(const [name,value] of Object.entries(w))vi.stubGlobal(name,value);};
+  const b=await B.open(),atB=world();await b.link();await b.syncNow();b.set({volume:.1});
+  const again=await A.open(),atA=world();again.set({sensitivity:.42});
+  // Two computers share no lock.
+  let crossed=false;vi.stubGlobal('navigator',{});
+  vi.stubGlobal('fetch',async(path:string,init?:RequestInit)=>{
+   if(path==='/api/sync/settings'&&!crossed){crossed=true;enter(atB);await b.sync.syncAccount();enter(atA);}
+   return atA.fetch(path,init);});
+  await again.syncNow();expect(crossed).toBe(true);expect(again.view().phase).toBe('idle');
+  expect(again.settings()).toMatchObject({sensitivity:.42,volume:.1});
+  const c=await browser().open();await c.link();await c.syncNow();expect(c.settings()).toMatchObject({sensitivity:.42,volume:.1});
  });
  it('joins saved drills and best scores of a browser and an account that never met, whichever side is kept',async()=>{
   const drills='valoprac-saved-drills-v1',best='valoprac-exercise-records-v1';

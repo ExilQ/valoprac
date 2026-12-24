@@ -56,8 +56,9 @@ type (`application/x-valoprac-sync`). No new permission, server storage or paid 
   the first time with settings of its own asks which side to keep.
 - Graphics, screen shape, diagnostics and the training being set up are left out (`LOCAL_FIELDS`). A new setting
   syncs by itself; a new preference with its own storage key must be added to `PREFERENCES`.
-- Nothing is applied while a session runs. Drive has no conditional write: if two browsers save preferences in the same
-  second, the later one wins and the other's change is lost.
+- Nothing is applied while a session runs. A browser says which version its preferences were merged from
+  (`X-Sync-Over`); if the account holds another by then, the Worker answers 409 and the browser merges again. Drive has
+  no conditional write, so two saves that reach Google within the same moment can still overwrite each other.
 - 3,000 results are about 0.7 MB in some 50 files; a session sends its own period again, up to some 15 KB.
 
 ## Tests
