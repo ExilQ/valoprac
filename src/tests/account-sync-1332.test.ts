@@ -8,7 +8,7 @@ import {CURRENT_SETTINGS_REVISION,DEFAULT_SETTINGS} from '../config/settings';
 import {Simulation} from '../engine/simulation/Simulation';
 import {emptyInput,type SessionData,type Settings} from '../engine/types';
 
-// 13.33: results and preferences follow the player between browsers. Each "browser" here is a fresh copy of the
+// 13.32: results and preferences follow the player between browsers. Each "browser" here is a fresh copy of the
 // site's own modules with its own storage and cookies; behind them stand the real Worker code and one stand-in Google.
 const env={GOOGLE_CLIENT_ID:'client.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only-client-secret'},origin='https://valoprac.trade';
 let google:ReturnType<typeof fakeGoogle>,requests:string[],online:boolean;
@@ -51,7 +51,7 @@ function browser(){
 }
 const filled=(over:Record<string,string>)=>(b:ReturnType<typeof browser>)=>{for(const [k,v] of Object.entries(over))b.stored.set(k,v);return b;};
 
-describe('13.33 training results in every linked browser',()=>{
+describe('13.32 training results in every linked browser',()=>{
  it('asks the server nothing while no account is linked',async()=>{
   const a=await browser().open();await a.history.saveSession(session('a',NOW));expect(await a.syncNow()).toEqual([]);
  });
@@ -105,7 +105,7 @@ describe('13.33 training results in every linked browser',()=>{
  });
 });
 
-describe('13.33 preferences in every linked browser',()=>{
+describe('13.32 preferences in every linked browser',()=>{
  it('gives a new browser the account\'s preferences without asking, and leaves its graphics alone',async()=>{
   const a=await browser().open();a.set({sensitivity:.42,crosshairColor:'#ff00ff',graphicsPreset:'ultra',practiceMap:'duel'});
   const {storeAimKey}=await import('../config/aimKey');storeAimKey('KeyQ');await a.link();await a.syncNow();
@@ -146,7 +146,18 @@ describe('13.33 preferences in every linked browser',()=>{
  });
 });
 
-describe('13.33 the settings file',()=>{
+describe('13.32 today\'s training on two computers',()=>{
+ it('counts every finished day and goes on with the routine that is further along',async()=>{
+  const {mergeEntries}=await import('../app/sync/entries'),key='store/valoprac-daily-v1';
+  const daily=(days:string[],day:string,...done:boolean[])=>JSON.stringify({minutes:20,run:{day,steps:done.map(d=>({done:d}))},days});
+  const merged=(a:string,b:string)=>JSON.parse(String(mergeEntries({[key]:a},{[key]:b},{})[key])) as {days:string[];run:{day:string;steps:{done:boolean}[]}};
+  const same=merged(daily(['2026-12-20','2026-12-22'],'2026-12-24',true,false),daily(['2026-12-21','2026-12-22'],'2026-12-24',true,true));
+  expect(same.days).toEqual(['2026-12-20','2026-12-21','2026-12-22']);expect(same.run.steps.every(s=>s.done)).toBe(true);
+  expect(merged(daily([],'2026-12-24',false),daily([],'2026-12-23',true)).run.day).toBe('2026-12-24');
+ });
+});
+
+describe('13.32 the settings file',()=>{
  it('carries preferences over and refuses other files',async()=>{
   const a=await browser().open();a.set({sensitivity:.42,graphicsPreset:'ultra'});const text=JSON.stringify(a.entries.settingsDocument(a.entries.readEntries()));
   expect(text).not.toContain('graphicsPreset');

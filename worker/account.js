@@ -1,4 +1,4 @@
-// 13.26: replays saved to the player's own Google account. 13.33: training results and preferences too (/api/sync).
+// 13.26: replays saved to the player's own Google account. 13.32: training results and preferences too (/api/sync).
 //
 // The browser only ever talks to this origin (the CSP and cross-origin isolation stay as strict as before). This
 // module runs Google's authorization code flow and passes replay files through to the hidden app folder of the

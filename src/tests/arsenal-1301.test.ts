@@ -54,7 +54,7 @@ describe('13.01 arsenal: every VALORANT firearm',()=>{
   expect(1/gap(0,4)).toBeLessThan(13.2);expect(1/gap(shots.length-9,shots.length-1)).toBeCloseTo(15.6,0);
  });
  it('fires Stinger and Bulldog ADS bursts at the in-burst rate with the official burst cadence',()=>{
-  for(const [id,count,rate,bursts] of [['stinger',4,18,2.118],['bulldog',3,13.333,2.105]] as const){
+  for(const [id,count,rate,bursts] of [['stinger',4,18,2.118],['bulldog',3,13.323,2.105]] as const){
    const tap=run(id,.5,n=>({ads:true,firePresses:n===0?1:0}));
    expect(tap.shots).toHaveLength(count);expect((tap.shots[count-1]-tap.shots[0])/(count-1)).toBeCloseTo(1/rate,2);
    const hold=run(id,3,()=>({ads:true,fire:true}));

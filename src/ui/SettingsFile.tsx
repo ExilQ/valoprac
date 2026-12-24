@@ -8,7 +8,7 @@ function save(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(settingsDocument(readEntries()),null,1)],{type:'application/json'})),link=document.createElement('a');
  link.href=url;link.download='valoprac-settings.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-/** 13.33: the same preferences the account sync carries, as a file for a backup or another computer. */
+/** 13.32: the same preferences the account sync carries, as a file for a backup or another computer. */
 export function SettingsFile(){
  const picker=useRef<HTMLInputElement>(null),update=useApp(s=>s.updateSettings),[message,setMessage]=useState(''),[failed,setFailed]=useState(false);
  const open=async(file:File|undefined)=>{if(!file)return;

@@ -12,7 +12,7 @@ function linkResult(){
  try{history.replaceState(history.state,'',location.pathname+(rest?'?'+rest:'')+location.hash);}catch{/* shown again after a reload */}
  return LINK_RESULTS[result]??'';
 }
-/** 13.33: the one place that links the Google account. It covers results, preferences and replays, so it stands above
+/** 13.32: the one place that links the Google account. It covers results, preferences and replays, so it stands above
  * the tabs of the history page. A copy of the site without an account server shows nothing here. */
 export function AccountPanel(){
  const status=useReplayAccount(s=>s.status),email=useReplayAccount(s=>s.email);

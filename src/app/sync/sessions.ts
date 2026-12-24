@@ -4,7 +4,7 @@ import type {SessionData} from '../../engine/types';
 import {summaryOnly} from '../../storage/history';
 import {MODES} from '../../training/modes/modes';
 
-/** 13.33: training results as they are kept in the account. One file per browser and ten-day period, so two browsers
+/** 13.32: training results as they are kept in the account. One file per browser and ten-day period, so two browsers
  * never write the same file, and finishing a session sends only the current period again. */
 export const periodOf=(at:number)=>{const d=new Date(at),third='abc'[Math.min(2,Math.floor((d.getUTCDate()-1)/10))];
  return`${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,'0')}${third}`;};
