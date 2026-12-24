@@ -51,6 +51,9 @@ export interface CommandHit {
   repairedQuery?: string;
 }
 
+/** Title first, then aliases, prepared once per command. */
+const LABELS = new WeakMap<Command, Prepared[]>();
+
 /** Ties between equally good matches go to things people do, then to answers. */
 const TIE = 0.02;
 const KIND_ORDER: Record<CommandKind, number> = { mode: 0, drill: 1, ai: 2, page: 3, setting: 4, help: 5 };
@@ -63,8 +66,6 @@ const KIND_ORDER: Record<CommandKind, number> = { mode: 0, drill: 1, ai: 2, page
 export class CommandIndex {
   private commands: Command[];
   private settings = new Map<string, SettingSpec>();
-  /** Title first, then aliases, prepared once per command. */
-  private readonly labels = new WeakMap<Command, Prepared[]>();
 
   constructor(commands: readonly Command[] = defaultCommands(), readonly usage = new UsageLog()) {
     this.commands = [...commands];
@@ -106,8 +107,8 @@ export class CommandIndex {
   }
 
   private prepared(command: Command): Prepared[] {
-    let p = this.labels.get(command);
-    if (!p) this.labels.set(command, (p = [command.title, ...command.aliases].map(prepare)));
+    let p = LABELS.get(command);
+    if (!p) LABELS.set(command, (p = [command.title, ...command.aliases].map(prepare)));
     return p;
   }
 

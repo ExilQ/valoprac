@@ -297,13 +297,6 @@ function signTest(all: readonly ShotLike[], axis: 'vertical' | 'horizontal'): bo
   return m >= MIN_GROUP && Math.abs(pos - neg) / Math.sqrt(m) >= Z_MIN;
 }
 
-/** Korean lines for the top patterns, for chat or a results card. */
-export function renderShotAnalysis(a: ShotAnalysis, max = 2): string[] {
-  if (a.shotsRead < MIN_SHOTS) return [`탄 기록이 ${a.shotsRead}발이라 원인 분석은 ${MIN_SHOTS}발부터 해요.`];
-  if (!a.patterns.length) return ['빗나간 탄에서 뚜렷하게 반복되는 원인은 보이지 않아요.'];
-  return a.patterns.slice(0, max).map((p) => `${p.headline} ${p.advice}`);
-}
-
 /** What a stored session keeps of its shot analysis: pattern ids and their cost, nothing else. */
 export interface StoredShotPattern { id: ShotPatternId; cost: number }
 
@@ -317,7 +310,6 @@ const PATTERN_LABEL: Record<ShotPatternId, string> = {
   moving: '움직이며 사격', burstDecay: '연사 후반 흔들림', aimLow: '조준점 낮음', aimHigh: '조준점 높음',
   sideBias: '좌우 치우침', far: '먼 표적 오차', lateDrop: '후반 집중 저하',
 };
-export const describeShotPattern = (id: ShotPatternId) => PATTERN_LABEL[id];
 
 export function storeShotPatterns(a: ShotAnalysis): StoredShotPattern[] {
   return a.patterns.slice(0, 4).map((p) => ({ id: p.id, cost: Math.round(p.cost * 10) / 10 }));

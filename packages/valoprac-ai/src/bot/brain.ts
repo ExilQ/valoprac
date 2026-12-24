@@ -22,10 +22,11 @@ const ANTICIPATE_MARGIN = 0.3;  // s around the player's usual re-peek window
 const STRAFE_DOUBT = 2;
 /** s of A or D between taps before counter-strafing: short and uneven, so it cannot be led. */
 const STRAFE_MIN = 0.08, STRAFE_MAX = 0.16;
+/** A strafe is over by this share of the tap interval, so that it does not delay the next tap. */
+const STRAFE_FIT = 0.8;
 const THREAT_RATE = 4;            // /s: chance per second of being shot first while holding fire in a duel
 const WAIT_MARGIN = 0.05;        // a wait must be judged this much better than firing now
 const LEAD = 1;                  // share of the reaction the held aim runs ahead of an appearance
-const FULL_SHARE = 0.25;         // share of guesses about to show at which the estimate is followed fully
 const CLICK_POINT = 0.7;        // share of a flick after which the crosshair is close enough to click
 const PEEK_CLICK = 0.08;         // s from noticing the player to the click on a planned peek
 const PEEK_PAUSE = 0.25;         // s a planned peek stands still for before moving on
@@ -61,9 +62,6 @@ export interface TeamLink {
   /** False when a teammate already reported this sighting (shared habit model). */
   claimSighting?(time: number, self: BotBrain): boolean;
 }
-
-/** `from` moved a share `k` of the way to `to`. */
-const toward = (from: Aim, to: Aim, k: number): Aim => ({ yaw: from.yaw + wrapAngle(to.yaw - from.yaw) * k, pitch: from.pitch + (to.pitch - from.pitch) * k });
 
 export const headAngularRadius = (eye: Vec3, head: Vec3) =>
   Math.atan2(HEAD_RADIUS, Math.max(0.5, Math.hypot(head.x - eye.x, head.y - eye.y, head.z - eye.z)));
@@ -164,7 +162,7 @@ export class BotBrain {
     this.pickHoldSpot(this.anchorIndex);
     const anchor = this.anchors[this.anchorIndex]!;
     const start = this.eye(this.holdPoint);
-    const usual = this.usualEntry(start, anchor.watch), at = usual ? toward(aimAt(start, anchor.watch), usual.aim, usual.trust) : aimAt(start, anchor.watch);
+    const at = this.belief.aimFor(aimAt(start, anchor.watch), 0, null, this.usualEntry(start, anchor.watch));
     this.aimCtl = new AimController({ yaw: at.yaw + this.holdOffset.yaw, pitch: at.pitch + this.holdOffset.pitch }, this.rng.fork(2));
   }
 
@@ -178,7 +176,7 @@ export class BotBrain {
     return spot && spot.anchor === this.anchorIndex ? spot.position : this.anchors[this.anchorIndex]!.position;
   }
 
-  /** Swap mechanical skill between rounds (e.g. from the Director). */
+  /** Swap mechanical skill between rounds (e.g. from the matchmaker). */
   setProfile(profile: BotSkillProfile): void {
     this.profile = profile;
   }
@@ -333,7 +331,7 @@ export class BotBrain {
         if (this.willStop && this.rng.chance(this.profile.coupling.strafe * (1 - this.unsettled) ** STRAFE_DOUBT)) {
           // Alternate sides, but only onto ground the bot can stand on.
           const side = this.feet.nextSide(self.position, targetAim);
-          if (side) this.strafe = { side, until: time + this.rng.range(STRAFE_MIN, STRAFE_MAX) };
+          if (side && this.strafePays(time, width)) this.strafe = { side, until: time + Math.min(this.rng.range(STRAFE_MIN, STRAFE_MAX), STRAFE_FIT * this.profile.fire.tapInterval) };
         }
       }
     }
@@ -484,16 +482,12 @@ export class BotBrain {
     if (this.action === 'retreat' && p.lastSeen) return aimAt(eye, p.lastSeen.position);
     const anchor = this.anchors[this.action === 'reposition' ? this.destinationAnchor : this.anchorIndex]!;
     const read = this.profile.sense?.read ?? 0;
-    // From the least to the most telling: the watch point this bot was given,
-    // what the map and the sounds suggest, where this player usually shows.
-    let at = aimAt(eye, anchor.watch);
-    const next = read > 0 ? this.belief.look({
+    // The watch point this bot was given, what the map and the sounds suggest, and
+    // where this player usually shows, weighed as one question: which one spot to watch.
+    const at = this.belief.aimFor(aimAt(eye, anchor.watch), read, read > 0 ? {
       time, eye, velocity, watch: anchor.watch, aim: this.aimCtl.aim, ground: position.y,
       lead: LEAD * reactionMedian(this.profile.reaction), attacking: this.action === 'peek',
-    }) : null;
-    if (next) at = toward(at, next.aim, read * Math.min(1, next.share / FULL_SHARE));
-    const usual = this.usualEntry(eye, anchor.watch);
-    if (usual) at = toward(at, usual.aim, usual.trust);
+    } : null, this.usualEntry(eye, anchor.watch));
     return { yaw: at.yaw + this.holdOffset.yaw, pitch: at.pitch + this.holdOffset.pitch };
   }
 
@@ -523,6 +517,18 @@ export class BotBrain {
     const still = this.headHitChance(aimError, radius, threshold);
     const gain = still * Math.max(0, 1 - THREAT_RATE * wait) - now;
     return this.profile.coupling.coordination * gain > WAIT_MARGIN;
+  }
+
+  /**
+   * Whether to press A or D now. Standing, a strafe makes the opponent's aim
+   * follow. Ducked, the bot is slow and its head has already moved: a strafe
+   * is worth it only to someone who would also shoot at that speed; anyone who
+   * has to stop first only delays the next tap.
+   */
+  private strafePays(time: number, width: number): boolean {
+    if (!this.ducking && time >= this.duckUntil) return true;
+    const m = this.movement;
+    return this.headHitChance(0, width, m.maxSpeed * m.crouchModifier * this.profile.movement.speedScale) >= this.profile.fire.minHitChance;
   }
 
   /**

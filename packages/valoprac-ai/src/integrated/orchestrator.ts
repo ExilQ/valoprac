@@ -1,6 +1,6 @@
 import type { Command, SettingSpec, UiAction } from '../assist/catalog.ts';
 import { repairLayout } from '../assist/hangul.ts';
-import { SpellCorrector, helpVocabulary } from '../assist/spell.ts';
+import { Understanding, type Intent, type SearchHit } from '../assist/understand.ts';
 import { explainSession, renderSessionExplanation, type SessionExplanation } from '../coach/explain.ts';
 import { advanceMilestones, renderAchievement, type Achievement, type MilestoneState } from '../coach/milestones.ts';
 import { interpret, isImperative, type InterpretContext, type Interpretation } from '../assist/interpret.ts';
@@ -15,44 +15,39 @@ import { BotBrain } from '../bot/brain.ts';
 import { PlayerHabits, type HabitSnapshot } from '../bot/habits.ts';
 import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
 import type { Squad } from '../bot/squad.ts';
-import { Director, type DirectorState, type EngagementOutcome } from '../bot/director.ts';
+import { Matchmaker, strengthOf, type EngagementOutcome, type MatchmakerState } from '../bot/matchmaker.ts';
 import { nearestTier, profileForDifficulty, STYLES, type BotStyleId } from '../bot/profiles.ts';
 import type { Anchor, BotWorld } from '../bot/types.ts';
 import { diagnose } from '../coach/diagnose.ts';
-import { classifyIntent, HELP_THRESHOLD, type Intent } from '../coach/intent.ts';
-import { HelpIndex, type SearchHit } from '../coach/retrieval.ts';
 import { SKILLS } from '../coach/skills.ts';
 import type { CoachSession, Diagnosis, SkillId } from '../coach/types.ts';
 import { ungroundedNumbers, type GroundedFacts } from '../llm/facts.ts';
 import { replyUI } from '../genui/emit.ts';
 import { guardProgram } from '../genui/guard.ts';
 import { serialize } from '../genui/lang.ts';
-import type { Designer } from '../genui/remote.ts';
-import type { Narrator } from '../llm/remote.ts';
+import type { Writer } from '../llm/remote.ts';
 import { josa } from '../shared/korean.ts';
 import { clamp } from '../shared/math.ts';
 import { SeededRandom } from '../shared/rng.ts';
 import { blockSuccess, buildPlan, type TrainingPlan } from './planner.ts';
-import { botRating, expectedScore, PlayerModel, type PlayerModelState } from './playerModel.ts';
-import { sanitizeSnapshot, type SanitizeResult } from './sanitize.ts';
+import { sanitizeSnapshot } from './sanitize.ts';
 import { evaluatePlan, startPlan, type ActivePlanState, type PlanProgress } from './progress.ts';
 import {
   renderBotStatus, renderDiagnosis, renderDifficultyChange, renderGreeting, renderHelp, renderPlan, renderProgress, renderUnknown, TIER_KO,
 } from './render.ts';
 
-export const STATE_VERSION = 2;
-/** v1 difficulty spanned novice..pro; v2 adds an elite tier, so pro sits at 0.75. */
-const V1_DIFFICULTY_SCALE = 0.75;
+export const STATE_VERSION = 3;
 const MAX_SESSIONS = 200;
 const MAX_DUELS = 60;
-const PLAN_WORDS = /추천|계획|루틴|커리큘럼|뭐|무엇|뭘|어떤|오늘|다음/;
-
-
 
 export interface ValopracAIOptions {
   seed?: number;
   targetWinRate?: number;
-  narrator?: Narrator;
+  /**
+   * Optional model that rewrites the template answer, at most one call each:
+   * the card when `genui` is on, else the text. Its output is checked first.
+   */
+  writer?: Writer;
   now?: () => number;
   /** Settings the host lets the assistant search and change. */
   settings?: readonly SettingSpec[];
@@ -64,15 +59,13 @@ export interface ValopracAIOptions {
    * same analysis as the text, offline. Default false.
    */
   genui?: boolean;
-  /** Optional model that may rework the layout; its output is checked by guardProgram. Implies `genui`. */
-  designer?: Designer;
 }
 
 export interface ValopracAISnapshot {
   version: typeof STATE_VERSION;
   sessions: CoachSession[];
-  player: PlayerModelState;
-  director: DirectorState;
+  /** How strong the player is and the bot that suits them (v3; before that two separate estimates). */
+  match: MatchmakerState;
   seed: number;
   /** The plan the player last asked for, with progress counters (added in v2). */
   activePlan?: ActivePlanState;
@@ -91,28 +84,7 @@ export interface ValopracAISnapshot {
 }
 
 /** A snapshot after sanitizing: sections that could not be read are absent. */
-export type RestorableState = Omit<ValopracAISnapshot, 'player' | 'director'> & Partial<Pick<ValopracAISnapshot, 'player' | 'director'>>;
-
-function restorable(state: SanitizeResult['state']): RestorableState {
-  if (state.version === 1) {
-    const director = state.director as DirectorState | undefined;
-    return { ...(state as unknown as RestorableState), version: STATE_VERSION, ...(director ? { director: { ...director, difficulty: director.difficulty * V1_DIFFICULTY_SCALE } } : {}) };
-  }
-  return state as unknown as RestorableState;
-}
-
-export type LegacySnapshotV1 = Omit<ValopracAISnapshot, 'version' | 'activePlan'> & { version: 1 };
-
-/** Brings an older saved state onto the current difficulty scale. */
-export function migrateSnapshot(snapshot: ValopracAISnapshot | LegacySnapshotV1): ValopracAISnapshot {
-  const version = (snapshot as { version: unknown }).version;
-  if (version === STATE_VERSION) return snapshot as ValopracAISnapshot;
-  if (version === 1) {
-    const { director } = snapshot;
-    return { ...snapshot, version: STATE_VERSION, director: { ...director, difficulty: director.difficulty * V1_DIFFICULTY_SCALE } };
-  }
-  throw new Error(`Unsupported AI state version ${String(version)}`);
-}
+export type RestorableState = Omit<ValopracAISnapshot, 'match'> & Partial<Pick<ValopracAISnapshot, 'match'>>;
 
 export interface ChatReply {
   intent: Intent;
@@ -132,9 +104,7 @@ export interface ChatReply {
   choices?: Command[];
   /** The Hangul the message was read as, when it was typed with the English layout. */
   repairedFrom?: string;
-  /** Words the assistant read differently ("스프래이" → "스프레이"). */
-  corrected?: { from: string; to: string }[];
-  /** The answer as an OpenUI Lang program (see `valoprac-ai/genui`), when `genui` or `designer` is set. */
+  /** The answer as an OpenUI Lang program (see `valoprac-ai/genui`), when `genui` is on. */
   ui?: { program: string; source: 'template' | 'llm' };
 }
 
@@ -142,7 +112,7 @@ export interface BotRequest {
   anchors: readonly Anchor[];
   world: BotWorld;
   style?: BotStyleId;
-  /** Added to the Director's difficulty (e.g. a plan block's offset). */
+  /** Added to the suggested difficulty (e.g. a plan block's offset). */
   difficultyOffset?: number;
   startAnchor?: number;
   /** Join this squad (shared anchors, callouts, turn-taking). Without startAnchor, a free anchor is used. */
@@ -160,15 +130,14 @@ export interface BotRequest {
  * session → diagnosis → player model → plan → bots → engagement → rating.
  */
 export class ValopracAI {
-  readonly player: PlayerModel;
-  readonly director: Director;
-  readonly help = new HelpIndex();
+  /** One estimate of the player's strength; picks the bots' level. */
+  readonly match: Matchmaker;
+  /** Reads what a message asks for: one index over the coach's abilities and the help articles. */
+  get understanding(): Understanding { return Understanding.shared; }
   /** Command palette: fuzzy search over modes, drills, pages, settings and help. */
   readonly commands: CommandIndex;
   /** Friction detector that offers occasional tips. */
   readonly tips: TipMonitor;
-  /** Fixes misspelt terms in questions ("스프래이" → "스프레이") against the help base and command names. */
-  readonly spelling: SpellCorrector;
   /** Where the player tends to appear; shared by every bot this instance creates. */
   readonly habits: PlayerHabits;
   /** Which peeks work on this player; shared like `habits`, scored by recordEngagement. */
@@ -189,35 +158,30 @@ export class ValopracAI {
   private readonly rng: SeededRandom;
   private readonly seed: number;
   private readonly now: () => number;
-  private readonly narrator: Narrator | undefined;
-  private readonly designer: Designer | undefined;
+  private readonly writer: Writer | undefined;
   private readonly genui: boolean;
   private readonly utcOffset: number;
 
-  /** `state` may lack `player` or `director` (a restore that had to drop them): those start fresh. */
+  /** `state` may lack `match` (a restore that had to drop it): it starts fresh, from the coach's measurements. */
   constructor(options: ValopracAIOptions = {}, state?: RestorableState) {
     this.seed = state?.seed ?? options.seed ?? 1;
     this.rng = new SeededRandom(this.seed);
     this.now = options.now ?? Date.now;
-    this.narrator = options.narrator;
-    this.designer = options.designer;
-    this.genui = options.genui === true || options.designer !== undefined;
+    this.writer = options.writer;
+    this.genui = options.genui === true;
     this.utcOffset = options.utcOffsetMinutes ?? 540;
-    this.player = new PlayerModel(state?.player);
     this.habits = PlayerHabits.restore(state?.habits);
     this.peeks = PeekPlanner.restore(state?.peeks);
     this.commands = new CommandIndex(undefined, new UsageLog(state?.assist?.usage));
     if (options.settings) this.commands.registerSettings(options.settings);
     this.tips = new TipMonitor(state?.assist?.tips, options.tips);
-    this.spelling = new SpellCorrector([...helpVocabulary(), ...this.commands.all().flatMap((c) => [c.title, ...c.aliases])]);
-    this.director = state?.director
-      ? Director.restore(state.director)
-      : new Director({ targetWinRate: options.targetWinRate ?? 0.6, initialDifficulty: this.player.suggestedDifficulty() });
+    this.match = new Matchmaker({ targetWinRate: options.targetWinRate ?? 0.6 }, state?.match);
     if (state) this.sessions = [...state.sessions];
     if (state?.activePlan) this.active = structuredClone(state.activePlan);
     if (state?.milestones) this.milestones = structuredClone(state.milestones);
     if (state?.duels) this.duels = structuredClone(state.duels);
     if (state?.focus) this.focus = state.focus;
+    if (state && !state.match) this.anchorMatch(this.diagnosis());
   }
 
   /**
@@ -226,8 +190,8 @@ export class ValopracAI {
    * saved state or comes from an unknown (newer) version, so a host never
    * overwrites data it cannot read.
    */
-  static restore(snapshot: ValopracAISnapshot | LegacySnapshotV1 | unknown, options: ValopracAIOptions = {}): ValopracAI {
-    return new ValopracAI(options, restorable(sanitizeSnapshot(snapshot).state));
+  static restore(snapshot: unknown, options: ValopracAIOptions = {}): ValopracAI {
+    return new ValopracAI(options, sanitizeSnapshot(snapshot).state as unknown as RestorableState);
   }
 
   /**
@@ -238,14 +202,14 @@ export class ValopracAI {
   static tryRestore(snapshot: unknown, options: ValopracAIOptions = {}): { ai: ValopracAI; dropped: string[]; reset: boolean } {
     try {
       const { state, dropped } = sanitizeSnapshot(snapshot);
-      return { ai: new ValopracAI(options, restorable(state)), dropped, reset: false };
+      return { ai: new ValopracAI(options, state as unknown as RestorableState), dropped, reset: false };
     } catch {
       return { ai: new ValopracAI(options), dropped: ['*'], reset: true };
     }
   }
 
   snapshot(): ValopracAISnapshot {
-    const snap: ValopracAISnapshot = { version: STATE_VERSION, sessions: [...this.sessions], player: this.player.snapshot(), director: this.director.snapshot(), seed: this.seed };
+    const snap: ValopracAISnapshot = { version: STATE_VERSION, sessions: [...this.sessions], match: this.match.snapshot(), seed: this.seed };
     if (this.active) snap.activePlan = structuredClone(this.active);
     snap.assist = { usage: this.commands.usage.snapshot(), tips: this.tips.snapshot() };
     if (this.habits.entries.length) snap.habits = this.habits.snapshot();
@@ -276,11 +240,16 @@ export class ValopracAI {
     this.sessions = [...this.sessions.filter((s) => s.id !== session.id), session].sort((a, b) => a.createdAt - b.createdAt).slice(-MAX_SESSIONS);
     this.cached = null;
     const d = this.diagnosis();
-    this.player.absorbDiagnosis(d);
     this.fresh = advanceMilestones(this.milestones, d.estimates, session.id, this.now());
-    // Until the player has fought bots, keep the Director anchored to the coach's view.
-    if (this.director.engagements === 0) this.director.difficulty = this.player.suggestedDifficulty();
+    this.anchorMatch(d);
     return d;
+  }
+
+  /** Until the player has fought bots, the coach's measurements say where to start. */
+  private anchorMatch(d: Diagnosis): void {
+    const scores = d.estimates.filter((e) => e.confidence !== 'insufficient').map((e) => e.score);
+    // A score of 100 means "at the goal reference", which corresponds to the pro tier (0.75).
+    if (scores.length) this.match.startAt((0.75 * scores.reduce((a, b) => a + b, 0)) / scores.length / 100);
   }
 
   diagnosis(): Diagnosis {
@@ -295,26 +264,23 @@ export class ValopracAI {
    * After each fight. `detail` (all optional: first-shot times, first-shot
    * result, speeds at shots…) lets the coach explain recurring losses.
    */
-  recordEngagement(outcome: EngagementOutcome, detail: DuelDetail = {}, options: { difficulty?: number } = {}): { difficulty: number; duelRating: number } {
-    // The bot's own difficulty, not the Director's: plan blocks fight easier or harder bots.
+  recordEngagement(outcome: EngagementOutcome, detail: DuelDetail = {}, options: { difficulty?: number } = {}): { difficulty: number; rating: number } {
+    // The bot's own difficulty, not the suggested one: plan blocks fight easier or harder bots.
     const given = options.difficulty;
     const fought = typeof given === 'number' && Number.isFinite(given) ? clamp(given, 0, 1)
       : this.spawned.length ? this.spawned.reduce((a, b) => a + b, 0) / this.spawned.length
-      : this.lastBot ?? this.director.difficulty;
+      : this.lastBot ?? this.match.difficulty;
     this.spawned = [];
     if (outcome !== 'draw') for (const b of this.fielded) if (b.peekedAs) this.peeks.record(b.peekedAs, outcome === 'loss');
     this.fielded = [];
     this.duels = [...this.duels, { ...cleanDuelDetail(detail), outcome, at: this.now(), difficulty: fought }].slice(-MAX_DUELS);
     this.cached = null; // any fight can move the review window that the diagnosis reads
-    const rating = this.player.duelRating;
-    const adjust = expectedScore(rating, botRating(this.director.difficulty)) - expectedScore(rating, botRating(fought));
-    this.player.recordDuel(outcome, fought);
     if (this.active) {
       this.active.duels[outcome]++;
       // What the player's level at the plan's start predicts against this bot.
-      if (this.active.duels.expected !== undefined) this.active.duels.expected += expectedScore(this.active.rating ?? rating, botRating(fought));
+      if (this.active.duels.expected !== undefined) this.active.duels.expected += this.match.winChance(fought, this.active.rating === undefined ? undefined : strengthOf(this.active.rating));
     }
-    return { difficulty: this.director.record(outcome, adjust), duelRating: this.player.duelRating };
+    return { difficulty: this.match.record(outcome, fought), rating: this.match.rating };
   }
 
   /** The last 7 days against the player's own previous weeks. */
@@ -334,13 +300,13 @@ export class ValopracAI {
 
   /** A plan for the current diagnosis. Pure: it does not change what is being tracked. */
   plan(focus: SkillId | null = null): TrainingPlan {
-    return buildPlan(this.diagnosis(), this.director.difficulty, { focus, now: this.now() });
+    return buildPlan(this.diagnosis(), this.match.difficulty, { focus, now: this.now() });
   }
 
   /** Builds a plan and starts tracking progress against it (replacing any earlier plan). */
   startPlan(focus: SkillId | null = null): TrainingPlan {
     const plan = this.plan(focus);
-    this.active = plan.blocks.length ? { ...startPlan(plan, this.diagnosis()), rating: this.player.duelRating } : null;
+    this.active = plan.blocks.length ? { ...startPlan(plan, this.diagnosis()), rating: this.match.rating } : null;
     if (this.active) this.active.duels.expected = 0;
     return plan;
   }
@@ -393,9 +359,9 @@ export class ValopracAI {
     }, limit);
   }
 
-  /** A bot whose skill comes from the Director and whose decisions follow the requested style. */
+  /** A bot whose skill suits the player and whose decisions follow the requested style. */
   createBot(request: BotRequest): BotBrain {
-    const difficulty = clamp(this.director.difficulty + (request.difficultyOffset ?? 0), 0, 1);
+    const difficulty = clamp(this.match.difficulty + (request.difficultyOffset ?? 0), 0, 1);
     this.spawned.push(difficulty);
     this.lastBot = difficulty;
     const startAnchor = request.startAnchor ?? request.squad?.freeAnchor(request.anchors.length);
@@ -420,51 +386,32 @@ export class ValopracAI {
    */
   async chat(message: string, options: { current?: InterpretContext['current'] } = {}): Promise<ChatReply> {
     let text = message.slice(0, 500);
-    let hits = this.help.search(text);
-    let { intent, skill } = classifyIntent(text, hits[0]?.score ?? 0);
+    const meaning = this.understanding.read(text);
+    const { skill, hits } = meaning;
+    let intent: Intent = meaning.intent;
+
+    // Typed with the keyboard left in English? Meaning is read from the keys, so
+    // it is the same either way; only the words shown and parsed below change.
     let repairedFrom: string | undefined;
-
-    // Typed with the keyboard left in English? Use the Hangul reading if it understands more.
     const repaired = repairLayout(text);
-    if (repaired) {
-      const rHits = this.help.search(repaired);
-      const r = classifyIntent(repaired, rHits[0]?.score ?? 0);
-      const better = (intent === 'unknown' && r.intent !== 'unknown') || (r.intent === 'help' && (rHits[0]?.score ?? 0) > (hits[0]?.score ?? 0) + 0.5);
-      if (better || (isImperative(repaired) && this.interpret(repaired))) {
-        repairedFrom = text;
-        text = repaired; hits = rHits; ({ intent, skill } = r);
-      }
+    if (repaired && (meaning.korean || (isImperative(repaired) && this.interpret(repaired)))) {
+      repairedFrom = text;
+      text = repaired;
     }
 
-    // Misspelt terms ("스프래이 반동", "발소래")? Correct them if that makes the question answerable.
-    let corrected: { from: string; to: string }[] | undefined;
-    if (intent === 'unknown' || (intent === 'help' && (hits[0]?.score ?? 0) < HELP_THRESHOLD * 2)) {
-      const fix = this.spelling.correct(text);
-      if (fix.changes.length) {
-        const fHits = this.help.search(fix.text);
-        const f = classifyIntent(fix.text, fHits[0]?.score ?? 0);
-        if ((intent === 'unknown' && f.intent !== 'unknown') || (fHits[0]?.score ?? 0) > (hits[0]?.score ?? 0) + 0.3) {
-          corrected = fix.changes;
-          text = fix.text; hits = fHits; ({ intent, skill } = f);
-        }
-      }
-    }
-
-    // Requests to do something ("헤드샷 2분 시작", "감도 0.4로 바꿔") become UI actions.
+    // Requests to do something ("헤드샷 2분 시작", "감도 0.4로 바꿔") become UI
+    // actions, unless they plainly ask the coach ("스프레이 연습 추천해줘").
     let interpretation: Interpretation | null = null;
-    // "헤드샷 측정 드릴 해줘" names one drill: run it. "스프레이 연습 추천해줘" still asks for a plan.
-    const commandable = intent === 'help' || intent === 'unknown' || intent === 'greeting' || (intent === 'plan' && !PLAN_WORDS.test(text));
-    if (commandable && isImperative(text)) {
+    const asksCoach = intent !== 'help' && intent !== 'unknown' && intent !== 'greeting';
+    if (isImperative(text) && !(asksCoach && meaning.score >= 0.8)) {
       interpretation = this.interpret(text, options.current);
-      if (interpretation && interpretation.confidence >= 0.6) {
-        if (interpretation.action.type === 'askAI') { intent = interpretation.action.intent; interpretation = null; }
-        else intent = 'command';
-      } else interpretation = null;
+      if (!interpretation || (asksCoach && interpretation.confidence < meaning.score)) interpretation = null;
+      else if (interpretation.action.type === 'askAI') { if (!asksCoach) intent = interpretation.action.intent; interpretation = null; }
+      else intent = 'command';
     }
 
     const reply: ChatReply = { intent, text: '', source: 'template' };
     if (repairedFrom !== undefined) reply.repairedFrom = repairedFrom;
-    if (corrected) reply.corrected = corrected;
     const facts: GroundedFacts = { intent, message: text, draft: '' };
 
     switch (intent) {
@@ -504,8 +451,8 @@ export class ValopracAI {
       }
       case 'bot_harder':
       case 'bot_easier': {
-        this.director.shiftTarget(intent === 'bot_harder' ? 'harder' : 'easier');
-        reply.text = renderDifficultyChange(intent === 'bot_harder' ? 'harder' : 'easier', this.director.snapshot());
+        this.match.shiftTarget(intent === 'bot_harder' ? 'harder' : 'easier');
+        reply.text = renderDifficultyChange(intent === 'bot_harder' ? 'harder' : 'easier', this.match);
         facts.bot = this.botFacts();
         break;
       }
@@ -530,7 +477,7 @@ export class ValopracAI {
         break;
       }
       case 'bot_status':
-        reply.text = renderBotStatus(this.director.snapshot(), this.player.duelRating, this.habits.readability(), this.habits.delayWindow());
+        reply.text = renderBotStatus(this.match, this.habits.readability(), this.habits.delayWindow());
         facts.bot = this.botFacts();
         break;
       case 'help':
@@ -555,27 +502,22 @@ export class ValopracAI {
         }
       }
     }
-    if (corrected) reply.text = `(${corrected.map((c) => `‘${c.from}’ → ‘${c.to}’`).join(', ')}로 고쳐 읽었어요.)\n${reply.text}`;
     if (repairedFrom !== undefined) reply.text = `(한/영 전환을 잊으신 것 같아 ${josa(`“${text}”`, '으로/로')} 읽었어요.)\n${reply.text}`;
 
     facts.draft = reply.text.slice(0, 4000);
-    if (this.genui) {
-      const program = serialize(replyUI(reply, facts.bot ? { bot: facts.bot } : {}));
-      reply.ui = { program, source: 'template' };
-      if (this.designer && intent !== 'greeting' && intent !== 'unknown' && intent !== 'command') {
-        const designed = await this.designer.design(facts, program).catch(() => null);
-        // Checked here too, not only on the server: a layout that fails is never shown.
-        const checked = designed ? guardProgram(designed, facts, program) : null;
-        if (checked?.ok) reply.ui = { program: checked.program, source: 'llm' };
-      }
-    }
-    if (this.narrator && intent !== 'greeting' && intent !== 'unknown' && intent !== 'command') {
-      const narrated = await this.narrator.narrate(facts);
-      // A rewrite that brings in a number the analysis never produced is not used.
-      if (narrated && ungroundedNumbers(narrated, facts).length === 0) {
-        reply.text = narrated;
-        reply.source = 'llm';
-      }
+    const card = this.genui ? serialize(replyUI(reply, facts.bot ? { bot: facts.bot } : {})) : undefined;
+    if (card) reply.ui = { program: card, source: 'template' };
+    if (!this.writer || intent === 'greeting' || intent === 'unknown' || intent === 'command') return reply;
+
+    const written = await this.writer.write(facts, card).catch(() => null);
+    if (!written) return reply;
+    // Checked here too, not only on the server: an answer with a number the analysis never produced is not shown.
+    if (card) {
+      const checked = guardProgram(written, facts, card);
+      if (checked.ok) reply.ui = { program: checked.program, source: 'llm' };
+    } else if (ungroundedNumbers(written, facts).length === 0) {
+      reply.text = written;
+      reply.source = 'llm';
     }
     return reply;
   }
@@ -586,14 +528,14 @@ export class ValopracAI {
   }
 
   private botFacts(): NonNullable<GroundedFacts['bot']> {
-    const s = this.director.snapshot();
+    const s = this.match;
     return {
       difficulty: Math.round(s.difficulty * 100) / 100,
       tier: TIER_KO[nearestTier(s.difficulty)],
       targetWinRate: s.targetWinRate,
-      smoothedWinRate: Math.round(s.smoothedWinRate * 100) / 100,
-      engagements: s.engagements,
-      duelRating: Math.round(this.player.duelRating),
+      recentWinRate: Math.round(s.recentWinRate * 100) / 100,
+      fights: s.fights,
+      rating: Math.round(s.rating),
       ...this.readabilityFact(),
     };
   }

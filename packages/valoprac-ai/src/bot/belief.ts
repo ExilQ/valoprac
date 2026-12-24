@@ -1,4 +1,4 @@
-import { aimAt, aimToDirection, horizontalDistance, type Aim, type Vec3 } from '../shared/math.ts';
+import { aimAt, aimToDirection, horizontalDistance, wrapAngle, type Aim, type Vec3 } from '../shared/math.ts';
 import type { SeededRandom } from '../shared/rng.ts';
 import type { BotWorld } from './types.ts';
 
@@ -26,6 +26,10 @@ const HEAD = 1.68;
 const NOTICE = 1.6;              // reaction times a guess may stand in view before it is given up
 const KNOWN_SPOT = 0.5;          // share of holders taken to stand exactly on the known spot
 const OFF_SPOT = 1.3;            // m, SD of the others across the line of fire
+const FULL_SHARE = 0.25;         // share of guesses about to show at which the estimate is followed fully
+const NEAR = 0.02;               // rad: how far off the aim may be before the flick starts to cost time
+
+interface Spot { aim: Aim; weight: number }
 
 interface Guess { x: number; z: number; vx: number; vz: number; turnAt: number; /** s this guess has stood in plain view. */ shown: number }
 
@@ -59,6 +63,8 @@ export class Belief {
   private memo = new Map<number, boolean>();
   private memoEye: Vec3 | null = null;
   private appearance: Appearance | null = null;
+  /** Where the guesses behind `appearance` would show. */
+  private spots: Spot[] = [];
   /** When the cloud was last set up or pulled together by a sighting or a sound. */
   private freshAt = -Infinity;
 
@@ -99,6 +105,25 @@ export class Belief {
       };
     });
     this.nextAt = -Infinity;
+  }
+
+  /**
+   * Where to hold the crosshair. The point the bot was told to watch counts for
+   * what the estimate leaves open (`read`: how far this bot follows it), and
+   * the player's usual entry for as much as it is trusted. With a habit to
+   * weigh, the bot picks the one place from which all of these are the
+   * shortest flicks: halfway between two exits is aimed at neither.
+   */
+  aimFor(watch: Aim, read: number, view: BeliefView | null, usual: { aim: Aim; trust: number } | null): Aim {
+    const next = view ? this.look(view) : null, known = next ? read * Math.min(1, next.share / FULL_SHARE) : 0;
+    if (!usual) return next ? { yaw: watch.yaw + wrapAngle(next.aim.yaw - watch.yaw) * known, pitch: watch.pitch + (next.aim.pitch - watch.pitch) * known } : watch;
+    const rest = 1 - usual.trust, all: Spot[] = [{ aim: usual.aim, weight: usual.trust }, { aim: watch, weight: rest * (1 - known) }], from = [usual.aim, watch];
+    if (next) {
+      const total = this.spots.reduce((t, s) => t + s.weight, 0);
+      for (const s of this.spots) all.push({ aim: s.aim, weight: (rest * known * s.weight) / total });
+      from.push(next.aim);
+    }
+    return cheapest(from, all);
   }
 
   /** Advance the cloud (a few times a second) and return where a head should show next, if anywhere. */
@@ -166,7 +191,7 @@ export class Belief {
 
   /** The aim that is closest, on the scale the hand cares about, to where the guesses would show. */
   private expect(view: BeliefView): Appearance | null {
-    const spots: { aim: Aim; weight: number }[] = [];
+    const spots: Spot[] = this.spots = [];
     const eye = { ...view.eye }, moving = Math.hypot(view.velocity.x, view.velocity.z) > 0.3;
     for (const g of this.guesses) {
       for (let t = 0; t <= HORIZON; t += LOOK_STEP) {
@@ -181,18 +206,9 @@ export class Belief {
       }
     }
     if (!spots.length) return null;
-    // A dozen of them as candidates is plenty; chords stand in for angles.
-    const dirs = spots.map((c) => aimToDirection(c.aim)), stride = Math.max(1, Math.floor(spots.length / 12));
-    let best = spots[0]!.aim, least = Infinity;
-    for (let i = 0; i < spots.length; i += stride) {
-      const c = dirs[i]!;
-      let cost = 0;
-      for (let k = 0; k < spots.length; k++) {
-        const d = dirs[k]!, chord = Math.sqrt((c.x - d.x) ** 2 + (c.y - d.y) ** 2 + (c.z - d.z) ** 2);
-        cost += spots[k]!.weight * Math.log2(1 + chord / 0.02);
-      }
-      if (cost < least) { least = cost; best = spots[i]!.aim; }
-    }
+    // A dozen of them as candidates is plenty.
+    const stride = Math.max(1, Math.floor(spots.length / 12));
+    const best = cheapest(spots.filter((_, i) => i % stride === 0).map((s) => s.aim), spots);
     return { aim: best, share: spots.length / this.guesses.length };
   }
 
@@ -216,4 +232,20 @@ export class Belief {
     if (v === undefined) this.memo.set(key, (v = this.world.lineOfSight(this.memoEye!, { x: i * CELL, y: this.headY(), z: j * CELL })));
     return v;
   }
+}
+
+/** The candidate from which flicks to the weighted spots cost least (Fitts: time grows with the log of the angle; chords stand in for angles). */
+function cheapest(candidates: readonly Aim[], spots: readonly Spot[]): Aim {
+  const dirs = spots.map((s) => aimToDirection(s.aim));
+  let best = candidates[0]!, least = Infinity;
+  for (const candidate of candidates) {
+    const c = aimToDirection(candidate);
+    let cost = 0;
+    for (let k = 0; k < dirs.length; k++) {
+      const d = dirs[k]!;
+      cost += spots[k]!.weight * Math.log2(1 + Math.sqrt((c.x - d.x) ** 2 + (c.y - d.y) ** 2 + (c.z - d.z) ** 2) / NEAR);
+    }
+    if (cost < least) { least = cost; best = candidate; }
+  }
+  return best;
 }
