@@ -343,6 +343,8 @@ export function buildSidearm(id:SidearmId,spec:SidearmSpec,materials:SidearmMate
 
 /** Face of the Sheriff's muzzle in weapon space. */
 export const REVOLVER_MUZZLE:[number,number,number]=[0,.031,-.226];
+/** Middle of the gap between the cylinder's front face and the barrel, where the side jets of the flash leave. */
+export const REVOLVER_GAP_Z=-.015;
 export interface RevolverMaterials {steel:M;cylinder:M;edge:M;dark:M;wood:M;inlay:M;brass:M;}
 /**
  * The Sheriff: a large-frame double-action .44 with a 6.5 inch barrel. Round barrel with a vented rib and a full underlug,

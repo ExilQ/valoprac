@@ -22,11 +22,13 @@ export class GunplayRecoil extends Recoil {
     if(index>=profile.protectedBullets&&time+1e-9>=this.nextSwitchAt&&rng.next()<profile.yawSwitchChance){
       this.horizontalDirection*=-1;this.switches++;this.nextSwitchAt=time+profile.yawSwitchTime;}
     const [step0,side]=profile.recoil[Math.min(index,profile.recoil.length-1)],scale=(1+(profile.crouchRecoil-1)*crouch)*(1+(g.ads-1)*stance.ads),jitter=profile.randomness;
+    // The top moves with the stance as the kicks do: running climbs higher, crouching and aiming stay lower.
+    const lift=(1+(g.run-1)*stance.run)*scale;
     // At the top of the spray a kick only makes up what has settled since the last one, so the pattern stays level.
-    const rise=g.top===undefined?step0:Math.min(step0,Math.max(0,g.top-this.pitch));
+    const rise=g.top===undefined?step0:Math.min(step0,Math.max(0,g.top-this.pitch/lift));
     const step=index<profile.protectedBullets?side*this.horizontalDirection:swayStep(this.sway,this.horizontalDirection,side,g.width);
     this.sway+=step;
-    this.pitch+=(rise*(1+(g.run-1)*stance.run)+rng.range(-jitter,jitter)*.35)*scale;
+    this.pitch+=rise*lift+rng.range(-jitter,jitter)*.35*scale;
     this.yaw+=(step+rng.range(-jitter,jitter)*.3)*scale;
     this.cameraPitch=this.pitch*profile.cameraScale;this.cameraYaw=this.yaw*profile.cameraScale;
   }
