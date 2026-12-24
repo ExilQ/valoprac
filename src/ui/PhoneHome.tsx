@@ -38,7 +38,9 @@ export function PhoneStage({versus}:{versus:boolean}){
 export function PhoneHome(){
  const setTab=useApp(s=>s.setTab),recent=useApp(s=>s.history[0]),locale=useLocale();
  const items=[
-  {tab:'history',hash:undefined,Icon:History,label:'훈련 기록',note:recent?<><span>최근 기록</span> {new Date(recent.createdAt).toLocaleDateString(localeTag())} · <span>헤드샷</span> {recent.summary.headshotAccuracy.toFixed(1)}%</>:'결과와 점수 추이 보기'},
+  {tab:'history',hash:undefined,Icon:History,label:'훈련 기록',
+   note:recent?<><span>최근 기록</span> {new Date(recent.createdAt).toLocaleDateString(localeTag())} ·
+    {' '}<span>헤드샷</span> {recent.summary.headshotAccuracy.toFixed(1)}%</>:'결과와 점수 추이 보기'},
   {tab:'history',hash:'replays',Icon:Clapperboard,label:'리플레이',note:'지난 훈련 다시 보기'},
   // The coach understands and writes Korean only.
   ...(locale==='ko'?[{tab:'coach',hash:undefined,Icon:MessageCircle,label:'AI 코치에게 묻기',note:'안 되는 점을 적고 원인과 훈련법 받기'} as const]:[]),
@@ -51,7 +53,8 @@ export function PhoneHome(){
    <SendToComputer url={siteAddress()}/></div>
   <h2 className="phone-list-title">휴대폰에서 할 수 있는 것</h2>
   <ul className="phone-list">{items.map(({tab,hash,Icon,label,note})=><li key={label}><a href={TAB_PATHS[tab]+(hash?'#'+hash:'')}
-   onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();setTab(tab,hash);}}}><Icon size={20} strokeWidth={1.6} aria-hidden="true"/><span><strong>{label}</strong><small>{note}</small></span></a></li>)}</ul>
+   onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();setTab(tab,hash);}}}>
+   <Icon size={20} strokeWidth={1.6} aria-hidden="true"/><span><strong>{label}</strong><small>{note}</small></span></a></li>)}</ul>
   <p className="phone-note">구글 계정을 연동하지 않으면 기록과 설정은 기기마다 따로 저장됩니다.</p>
   <details className="utility-search-guide"><summary>훈련 소개와 사용 방법</summary><SearchIntroduction/></details>
  </section>;

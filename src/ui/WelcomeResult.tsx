@@ -23,7 +23,8 @@ export function WelcomeResult({session}:{session:SessionData}){
  const [run,setRun]=useState<DailyRun|null>(null);
  useEffect(()=>{if(!good)return;let live=true;
   // The coach has to know the trial before it can plan from it.
-  void coachAfterSave(session,useApp.getState().history).then(()=>prepareDaily()).then(made=>{if(live)setRun(made);}).catch(()=>{/* The button makes the routine itself. */});
+  void coachAfterSave(session,useApp.getState().history).then(()=>prepareDaily())
+   .then(made=>{if(live)setRun(made);}).catch(()=>{/* The button makes the routine itself. */});
   return()=>{live=false;};},[session.id]);
  const focus=run?.steps.find(step=>step.kind==='focus'),next=drillOf(focus?.drill);
  return <section className="welcome-card welcome-result" aria-labelledby="welcome-result-title"><WelcomeSteps current={2}/>
@@ -33,7 +34,8 @@ export function WelcomeResult({session}:{session:SessionData}){
     <div><dt>다음 훈련</dt><dd><strong>{next?.title??'오늘의 훈련'}</strong>
      <p>오늘의 훈련에 넣어 두었습니다. 손풀기부터 실전 적용까지 차례로 이어집니다.</p></dd></div>
    </dl>
-   <div className="welcome-actions"><button type="button" className="primary-button" disabled={state==='busy'} onClick={()=>open()}><Play size={16} fill="currentColor" aria-hidden="true"/><span>오늘의 훈련 시작</span></button>
+   <div className="welcome-actions"><button type="button" className="primary-button" disabled={state==='busy'} onClick={()=>open()}>
+     <Play size={16} fill="currentColor" aria-hidden="true"/><span>오늘의 훈련 시작</span></button>
     {run&&<span className="welcome-time">약 {Math.ceil(runSeconds({steps:run.steps.filter(step=>!step.done)})/60)}분</span>}
     <button type="button" className="secondary-button" onClick={()=>useApp.getState().menu()}>다른 훈련 둘러보기</button></div>
    {state==='failed'&&<p role="alert">훈련을 준비하지 못했습니다. 다시 눌러 주세요.</p>}</>

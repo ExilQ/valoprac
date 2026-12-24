@@ -24,7 +24,8 @@ const storage=new Map<string,string>();
 const sync=()=>{Object.assign(useApp.getInitialState(),useApp.getState());Object.assign(useWelcome.getInitialState(),useWelcome.getState());};
 const html=(node:React.ReactElement)=>{sync();return renderToStaticMarkup(node);};
 const originalApp={...useApp.getInitialState()},originalWelcome={...useWelcome.getInitialState()};
-beforeEach(()=>{storage.clear();vi.stubGlobal('localStorage',{getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>{storage.set(k,v);},removeItem:(k:string)=>{storage.delete(k);}});});
+beforeEach(()=>{storage.clear();vi.stubGlobal('localStorage',{getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>{storage.set(k,v);},removeItem:(k:string)=>{storage.delete(k);
+ }});});
 afterEach(async()=>{
  Object.assign(useApp.getInitialState(),originalApp);Object.assign(useWelcome.getInitialState(),originalWelcome);
  useWelcome.setState({...welcome,seen:false},true);useApp.setState({...app},true);useChallenge.setState({challenge:null,error:''});
@@ -32,12 +33,14 @@ afterEach(async()=>{
 function device(precise:boolean){
  const moves=new Set<(e:{pointerType:string})=>void>();
  vi.stubGlobal('window',{matchMedia:()=>({matches:precise,addEventListener(){}}),addEventListener:(_:string,f:never)=>moves.add(f),removeEventListener:(_:string,f:never)=>moves.delete(f),
-  location:{origin:'https://valoprac.trade',href:'https://valoprac.trade/versus.html#versus=ABC234',hash:'',pathname:'/',search:''},history:{pushState(){},replaceState(){},state:null},dispatchEvent(){}});
+  location:{origin:'https://valoprac.trade',href:'https://valoprac.trade/versus.html#versus=ABC234',hash:'',pathname:'/',search:''},history:{pushState(){},replaceState(){},state:null},
+   dispatchEvent(){}});
  detectMouse();return(pointerType:string)=>moves.forEach(f=>f({pointerType}));
 }
 function session(patch:Partial<SessionData['summary']>={}):SessionData{
  const {mode,weapon,settings}=useApp.getState(),s={...new Simulation(mode,weapon,settings).snapshot(),id:'trial',createdAt:Date.now()} as SessionData;
- s.sessionOptions={coach:{version:1,drill:WELCOME_DRILL}};s.duration=60;s.summary={...s.summary,shots:60,heads:30,eliminations:24,headshotAccuracy:50,hitAccuracy:75,firstShotHeadshot:40,...patch};return s;
+ s.sessionOptions={coach:{version:1,drill:WELCOME_DRILL}};s.duration=60;s.summary={...s.summary,shots:60,heads:30,eliminations:24,headshotAccuracy:50,hitAccuracy:75,firstShotHeadshot:40,...patch};
+  return s;
 }
 
 describe('who sees the first-visit guide',()=>{
@@ -127,7 +130,9 @@ it('is complete in English',async()=>{
  await setLocale('en');clearMissingTranslations();
  html(<Welcome/>);useWelcome.setState({step:'trial'});html(<Welcome/>);html(<SettingsPanel initialTab="general" routed/>);html(<SettingsPanel initialTab="general"/>);
  useWelcome.getState().startTrial();await useApp.getState().finish(session());
- for(const patch of [{},{headshotAccuracy:90},{hitAccuracy:100,headshotAccuracy:0,firstShotHeadshot:0},{shots:2},{eliminations:0}]){useApp.setState({result:{...session(),summary:{...session().summary,...patch}}});html(<Results/>);}
- const history=[session()];device(false);html(<PhoneHome/>);useApp.setState({history});html(<PhoneHome/>);html(<PhoneStage versus/>);html(<PhoneStage versus={false}/>);html(<SettingsPanel initialTab="general"/>);
+ for(const patch of [{},{headshotAccuracy:90},{hitAccuracy:100,headshotAccuracy:0,firstShotHeadshot:0},{shots:2},
+  {eliminations:0}]){useApp.setState({result:{...session(),summary:{...session().summary,...patch}}});html(<Results/>);}
+ const history=[session()];device(false);html(<PhoneHome/>);useApp.setState({history});html(<PhoneHome/>);html(<PhoneStage versus/>);html(<PhoneStage versus={false}/>);
+  html(<SettingsPanel initialTab="general"/>);
  expect(missingTranslations()).toEqual([]);
 });
