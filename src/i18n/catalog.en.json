@@ -19867,11 +19867,6 @@
       "en": "When the test conditions change, so does their number. Scores with different numbers are never compared."
     },
     {
-      "id": "msg_d5d3394dfc34",
-      "source": "이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계는 유지됩니다. 필요한 기록은 먼저 내보내세요.",
-      "en": "Deletes the training results in this browser and their linked replays. Sensitivity and control settings, and your skill test scores and levels, are kept. Export any records you need first."
-    },
-    {
       "id": "msg_f1d20e14c145",
       "source": "주간 리포트",
       "en": "Weekly report"
@@ -21500,6 +21495,261 @@
       "id": "msg_4f6f4b43f195",
       "source": "경기를 이 기기에만 보관하고 서버에는 올리지 않습니다.",
       "en": "matches are kept on this device only and never uploaded."
+    },
+    {
+      "id": "msg_d08cdb394755",
+      "source": "이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계, 무기별 과제의 최고 기록은 유지됩니다. 필요한 기록은 먼저 내보내세요.",
+      "en": "Deletes the training results in this browser and their linked replays. Sensitivity and control settings, your skill test scores and levels, and your weapon task records are kept. Export any records you need first."
+    },
+    {
+      "id": "msg_19bc7e29ebc9",
+      "source": "무기별 과제",
+      "en": "Weapon tasks"
+    },
+    {
+      "id": "msg_59491b0b9da5",
+      "source": "무기 과제",
+      "en": "Weapon task"
+    },
+    {
+      "id": "msg_ecd513e8dfb3",
+      "source": "무기별 과제 선택",
+      "en": "Choose a weapon task"
+    },
+    {
+      "id": "msg_692e01ca9d8a",
+      "source": "과제에 쓸 무기",
+      "en": "Gun for the task"
+    },
+    {
+      "id": "msg_0e6e9b45b7d4",
+      "source": "과제 봇 실력",
+      "en": "Bot skill for the task"
+    },
+    {
+      "id": "msg_882ee0780320",
+      "source": "과제 시작",
+      "en": "Start task"
+    },
+    {
+      "id": "msg_3dcb98c4a405",
+      "source": "저격총, 소총, 권총, 근거리 무기의 핵심 기술",
+      "en": "The key skill of snipers, rifles, pistols and close-range guns"
+    },
+    {
+      "id": "msg_4a5039ca9f57",
+      "source": "무기마다 꼭 필요한 기술 하나를 따로 연습하고 잽니다. 무기와 훈련 조건은 과제 동안만 바뀌고, 끝나면 원래대로 돌아옵니다.",
+      "en": "Practise and measure the one skill each gun really needs. Your gun and training conditions change only for the task and come back afterwards."
+    },
+    {
+      "id": "msg_9491ee3665a6",
+      "source": "저격총 한 발 끊기",
+      "en": "One clean sniper shot"
+    },
+    {
+      "id": "msg_c2c7da7d8036",
+      "source": "소총 조준 옮기기",
+      "en": "Rifle target transfers"
+    },
+    {
+      "id": "msg_ad0c9be6d1de",
+      "source": "권총으로 소총 상대하기",
+      "en": "Pistol against a rifle"
+    },
+    {
+      "id": "msg_d1e1dd34908c",
+      "source": "근거리 움직이며 싸우기",
+      "en": "Close fights on the move"
+    },
+    {
+      "id": "msg_697e57ee7977",
+      "source": "산탄총 · 기관단총",
+      "en": "Shotgun · SMG"
+    },
+    {
+      "id": "msg_913dc56aff7b",
+      "source": "깔끔한 저격",
+      "en": "Clean shots"
+    },
+    {
+      "id": "msg_ac9b30562dc3",
+      "source": "표적이 나오면 스코프를 켜고 바로 쏜 뒤, 1초 안에 다른 무기로 바꾸세요. 저격총을 다시 들고 스코프를 끈 채 기다리면 다음 표적이 나옵니다.",
+      "en": "When a target appears, scope in and fire at once, then switch to another weapon within 1 second. Take the sniper rifle back out and wait unscoped for the next target."
+    },
+    {
+      "id": "msg_985f4dfc24c9",
+      "source": "표적이 셋씩 나옵니다. 한 명을 잡으면 바로 다음 표적으로 조준을 옮기세요. 옮기는 동안에는 쏘지 마세요.",
+      "en": "Targets come in threes. As soon as one is down, move your aim to the next. Do not fire on the way."
+    },
+    {
+      "id": "msg_3858ac8df4bd",
+      "source": "소총을 든 봇과 10라운드를 싸웁니다. 엄폐를 끼고 가까이 붙은 뒤, 첫 발을 정확하게 쏘세요.",
+      "en": "Fight 10 rounds against a bot with a rifle. Use cover to get close, then make the first shot count."
+    },
+    {
+      "id": "msg_0bd3bb4d0aa4",
+      "source": "달려드는 봇과 가까운 거리에서 10라운드를 싸웁니다. 멈춰 서지 말고 좌우로 움직이면서 쏘세요.",
+      "en": "Fight 10 rounds at close range against a bot that rushes you. Do not stand still: strafe while you fire."
+    },
+    {
+      "id": "msg_4bcc595721a9",
+      "source": "무기 과제에 맞지 않는 훈련장입니다.",
+      "en": "This map does not fit the weapon task."
+    },
+    {
+      "id": "msg_3575b8af69c5",
+      "source": "최고 기록",
+      "en": "Best"
+    },
+    {
+      "id": "msg_5f0df351811d",
+      "source": "이전 최고 기록",
+      "en": "Previous best"
+    },
+    {
+      "id": "msg_ea254b18045f",
+      "source": "아직 없음",
+      "en": "None yet"
+    },
+    {
+      "id": "msg_5a67e4300eab",
+      "source": "첫 기록에 도전",
+      "en": "Set your first record"
+    },
+    {
+      "id": "msg_c30f6fd96044",
+      "source": "최근 점수",
+      "en": "Recent scores"
+    },
+    {
+      "id": "msg_571c167d3699",
+      "source": "최고 기록은 무기마다, 봇이 있는 과제는 봇 실력마다 따로 남습니다.",
+      "en": "Each gun keeps its own record, and tasks with a bot keep one for each bot skill."
+    },
+    {
+      "id": "msg_11bc8f486b40",
+      "source": "평균 노출",
+      "en": "Mean exposure"
+    },
+    {
+      "id": "msg_be3296e02f0d",
+      "source": "평균 옮기기",
+      "en": "Mean transfer"
+    },
+    {
+      "id": "msg_d942fd6b9bc4",
+      "source": "이길 때까지",
+      "en": "Time to win"
+    },
+    {
+      "id": "msg_147c5c2ee4b2",
+      "source": "맞은 횟수",
+      "en": "Hits taken"
+    },
+    {
+      "id": "msg_32f0ca473e4e",
+      "source": "켠 뒤 발사까지",
+      "en": "Scope to shot"
+    },
+    {
+      "id": "msg_0b4daf74c3b5",
+      "source": "짧을수록 스코프를 켜 둔 채 기다리지 않은 것입니다.",
+      "en": "Shorter means you did not wait with the scope up."
+    },
+    {
+      "id": "msg_afb685248b83",
+      "source": "표적이 나온 뒤 다른 무기로 바꿀 때까지의 평균입니다.",
+      "en": "Mean time from the target appearing to switching weapons."
+    },
+    {
+      "id": "msg_88c625057441",
+      "source": "조준 옮기는 시간",
+      "en": "Transfer time"
+    },
+    {
+      "id": "msg_6214242b62c0",
+      "source": "한 명을 잡은 뒤 다음 적을 처음 맞힐 때까지의 평균입니다.",
+      "en": "Mean time from a kill to the first hit on another target."
+    },
+    {
+      "id": "msg_5b46e5b561c3",
+      "source": "낭비한 총알",
+      "en": "Wasted bullets"
+    },
+    {
+      "id": "msg_79a450efc541",
+      "source": "싸운 거리",
+      "en": "Fight distance"
+    },
+    {
+      "id": "msg_283bfe1f68c6",
+      "source": "라운드가 끝난 순간의 평균 거리입니다.",
+      "en": "Mean distance at the moment a round ended."
+    },
+    {
+      "id": "msg_4f57b635fc50",
+      "source": "첫 발 명중",
+      "en": "First-shot hits"
+    },
+    {
+      "id": "msg_2a27bdf90c1a",
+      "source": "적게 맞을수록 잘 움직인 것입니다.",
+      "en": "Fewer hits mean better movement."
+    },
+    {
+      "id": "msg_36f26f39db19",
+      "source": "이동 중 명중률",
+      "en": "Accuracy on the move"
+    },
+    {
+      "id": "msg_f919b9104eec",
+      "source": "첫 기록입니다. 다음부터 이 기록과 비교합니다.",
+      "en": "Your first record. The next runs are compared with it."
+    },
+    {
+      "id": "msg_16700a13d5ab",
+      "source": "최고 기록을 새로 세웠습니다.",
+      "en": "New best."
+    },
+    {
+      "id": "msg_7ed1b615959c",
+      "source": "최고 기록에는 못 미쳤습니다.",
+      "en": "Below your best."
+    },
+    {
+      "id": "msg_a9c14f08098d",
+      "source": "도중에 훈련 조건이 바뀌어 기록에 넣지 않았습니다.",
+      "en": "Not recorded, because the training conditions changed on the way."
+    },
+    {
+      "id": "msg_97dd8a11bd9d",
+      "source": "이 무기에 필요한 기술",
+      "en": "The skill this gun needs"
+    },
+    {
+      "id": "msg_5dafdd5107a9",
+      "source": "한 번 더 재서 지난 기록과 비교해 보세요.",
+      "en": "Run it again and compare with your last record."
+    },
+    {
+      "id": "msg_a635f7058355",
+      "source": "아직 재 보지 않은 과제입니다.",
+      "en": "You have not tried this task yet."
+    },
+    {
+      "id": "msg_b8b393d552d9",
+      "source": "시작 자리로 돌아오면 다음 표적이 나옵니다",
+      "en": "Return to the start for the next target"
+    },
+    {
+      "id": "msg_7dd0c14c34e6",
+      "source": "저격총을 다시 드세요",
+      "en": "Take the sniper rifle back out"
+    },
+    {
+      "id": "msg_3baa0da0ebdb",
+      "source": "스코프를 끄고 기다리세요",
+      "en": "Unscope and wait"
     }
   ]
 }

@@ -20,9 +20,9 @@ describe('Korean React screen rendering (server markup, not browser QA)',()=>{
     const html=renderToString(<MainMenu/>);
     for(const title of ['자유 훈련장','시간제 훈련','톡브레이킹 훈련','반동 연습','각체크·피킹','대기샷 훈련','수직 각체크 훈련','버니합 훈련','월샷 훈련',
       '실력 측정','1분 워밍업','플릭 광장','미세조정 레인','각 체크 정원','프리에임 회랑','복합 전술 훈련','노출 반응','플래시 회피','이동 반복 연습',
-      '1:1 봇 결투','소리로 위치 맞히기'])expect(html).toContain(`<strong>${title}</strong>`);
+      '1:1 봇 결투','소리로 위치 맞히기','무기별 과제'])expect(html).toContain(`<strong>${title}</strong>`);
     const rows=html.match(/<button[^>]*aria-pressed="(?:true|false)"[^>]*class="mode-card[^"]*"/g)??[];
-    expect(rows).toHaveLength(20);
+    expect(rows).toHaveLength(21);
     expect(html).toMatch(/<a[^>]*href="\/versus\.html"/);
     expect(rows.filter(row=>row.includes('aria-pressed="true"'))).toHaveLength(1);
     expect(html).toContain('훈련 시작');expect(html).toContain('직접 종료할 때까지');

@@ -10,8 +10,10 @@ export const useProblemRun=create<{last:{title:string;run:ProblemRun;startedAt:n
 
 /** Opens a test or a routine step. The player's own settings and weapon come back afterwards. */
 export function startProblemRun(title:string,run:ProblemRun){
-  const app=useApp.getState(),weapon=runWeapon(run),id=`problem:${title}`;
+  const app=useApp.getState();
   useProblemRun.setState({last:{title,run,startedAt:Date.now()}});
+  if(run.kind==='task'){app.startWeaponTask(run.task);return;}
+  const weapon=runWeapon(run),id=`problem:${title}`;
   if(run.kind==='exercise'){
     app.startBorrowed({id,mode:'free',weapon,options:{exercise:run.options},settings:{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}});
     return;

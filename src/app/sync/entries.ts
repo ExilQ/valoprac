@@ -10,6 +10,8 @@ import type {KnifeSkinId,Settings} from '../../engine/types';
 import {DAILY_STORAGE_KEY} from '../../training/daily/daily';
 import {joinSkillTests,parseSkillTest,SKILL_TEST_STORAGE_KEY} from '../../training/skillTest/skillTest';
 import {useSkillTest} from '../../training/skillTest/useSkillTest';
+import {joinTaskRecords,parseTaskRecords,WEAPON_TASKS_STORAGE_KEY,writeTaskRecords} from '../../training/weaponTasks/records';
+import {useWeaponTasks} from '../../training/weaponTasks/useWeaponTasks';
 import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
 import {mergeProblems,PROBLEMS_STORAGE_KEY,useProblems} from '../../training/coach/problems/useProblems';
 import {ADAPTIVE_STORAGE_KEY,adaptiveText,mergeAdaptive,parseAdaptive,useAdaptive} from '../../training/adaptive/useAdaptive';
@@ -87,6 +89,8 @@ export const PREFERENCES:readonly Preference[]=[
  {key:WELCOME_KEY,limit:8,apply:()=>useWelcome.getState().markSeen()},
  {key:SKILL_TEST_STORAGE_KEY,limit:200_000,apply:raw=>useSkillTest.getState().adopt(raw),
   merge:(mine,theirs)=>JSON.stringify({version:1,...joinSkillTests(parseSkillTest(mine),parseSkillTest(theirs))})},
+ {key:WEAPON_TASKS_STORAGE_KEY,limit:400_000,apply:raw=>useWeaponTasks.getState().adopt(raw),
+  merge:(mine,theirs)=>writeTaskRecords(joinTaskRecords(parseTaskRecords(mine),parseTaskRecords(theirs)))},
  {key:WEEKLY_SEEN_KEY,limit:16,merge:(mine,theirs)=>mine>theirs?mine:theirs},
  {key:ADAPTIVE_STORAGE_KEY,limit:4096,apply:raw=>useAdaptive.getState().adopt(raw),merge:(mine,theirs)=>adaptiveText(mergeAdaptive(parseAdaptive(mine),parseAdaptive(theirs)))},
  {key:PROBLEMS_STORAGE_KEY,limit:200_000,apply:raw=>useProblems.getState().adopt(raw),merge:problemMerge},

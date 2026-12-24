@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "release": "13.0.43",
-  "patchLabel": "13.43",
-  "generatedAt": "2026-12-24T18:34:54.837Z",
+  "release": "13.0.44",
+  "patchLabel": "13.44",
+  "generatedAt": "2026-12-24T21:31:22.133Z",
   "tests": {
-    "application": 3096,
+    "application": 3121,
     "hosting": 63,
     "passed": true,
     "renderSchedules": [
@@ -17286,7 +17286,7 @@
       "renderedFrames": 3600,
       "commands": 70801,
       "rawBytes": 909170,
-      "gzipBytes": 134841,
+      "gzipBytes": 134840,
       "verification": {
         "passed": true,
         "mismatches": [],
@@ -17330,7 +17330,7 @@
         "hits": 103,
         "deaths": 0
       },
-      "gzipBytes": 8079,
+      "gzipBytes": 8081,
       "method": "Deterministic scripted test input aims at the real target; product contains no automatic aiming or movement."
     },
     "flash": {
@@ -18212,7 +18212,7 @@
         "routeSamples": 141,
         "maxThreats": 1,
         "codeBytes": 753,
-        "replayGzipBytes": 3690
+        "replayGzipBytes": 3691
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18228,7 +18228,7 @@
         "routeSamples": 141,
         "maxThreats": 1,
         "codeBytes": 752,
-        "replayGzipBytes": 3693
+        "replayGzipBytes": 3691
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18276,7 +18276,7 @@
         "routeSamples": 116,
         "maxThreats": 1,
         "codeBytes": 742,
-        "replayGzipBytes": 3306
+        "replayGzipBytes": 3307
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18308,7 +18308,7 @@
         "routeSamples": 171,
         "maxThreats": 1,
         "codeBytes": 769,
-        "replayGzipBytes": 3706
+        "replayGzipBytes": 3707
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18388,7 +18388,7 @@
         "routeSamples": 291,
         "maxThreats": 1,
         "codeBytes": 834,
-        "replayGzipBytes": 6240
+        "replayGzipBytes": 6239
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18436,7 +18436,7 @@
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 1000,
-        "replayGzipBytes": 7338
+        "replayGzipBytes": 7339
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18468,7 +18468,7 @@
         "routeSamples": 566,
         "maxThreats": 1,
         "codeBytes": 1008,
-        "replayGzipBytes": 7727
+        "replayGzipBytes": 7726
       },
       {
         "benchmark": "scenario-common-replay",

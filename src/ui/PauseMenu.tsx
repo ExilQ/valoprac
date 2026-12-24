@@ -14,10 +14,12 @@ type Confirm='restart'|'exit'|null;
  * the left (resume, shop, settings, restart, end, exit) and the selected view
  * on the right. Restart and exit without saving ask for a second click.
  */
-export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',fixed=false,onResume,onResumeLocked,onShop,onRestart,onFinish,onExit,onInspect,onDiagnostics,notice,hint}:{
+export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',fixed=false,restart=true,onResume,onResumeLocked,onShop,onRestart,onFinish,onExit,onInspect,onDiagnostics,notice,hint}:{
  title:string;subtitle:string;facts:[string,string][];ready:boolean;overview:ReactNode;notice?:ReactNode;shopKey?:string;
- /** The conditions are set (skill test): no shop and no second try from here. */
+ /** The training sets the gun and the conditions: no shop. */
  fixed?:boolean;
+ /** Whether it may start over from here; a skill test may not. */
+ restart?:boolean;
  onResume:()=>void;onResumeLocked:()=>void;onShop:()=>void;onRestart:()=>void;onFinish:()=>void;onExit:()=>void;onInspect:()=>void;onDiagnostics:()=>void;
  /** Replaces the weapon keys, for a training without weapon changes: the shop is gone too. */
  hint?:ReactNode;
@@ -37,7 +39,7 @@ export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',fi
    <button type="button" className="pause-item" aria-current={view==='settings'?'page':undefined} onClick={()=>setView('settings')}><SettingsIcon size={17} aria-hidden="true"/><span>설정</span></button>
    {!fixed&&!hint&&<button type="button" className="pause-item" onClick={onShop}><ShoppingBag size={17} aria-hidden="true"/><span>무기 상점</span><kbd>{shopLabel}</kbd></button>}
    <div className="pause-rail-divider" role="separator"/>
-   {!fixed&&<button type="button" className="pause-item" data-confirm={confirm==='restart'?'true':undefined} onClick={()=>ask('restart',onRestart)}><RotateCcw size={17}
+   {restart&&<button type="button" className="pause-item" data-confirm={confirm==='restart'?'true':undefined} onClick={()=>ask('restart',onRestart)}><RotateCcw size={17}
      aria-hidden="true"/><span>{confirm==='restart'?'한 번 더 눌러 다시 시작':'훈련 다시 시작'}</span></button>}
    <button type="button" className="pause-item" onClick={onFinish}><Save size={17} aria-hidden="true"/><span>훈련 종료 · 기록 저장</span></button>
    <button type="button" className="pause-item pause-danger" data-confirm={confirm==='exit'?'true':undefined} onClick={()=>ask('exit',onExit)}><LogOut size={17}

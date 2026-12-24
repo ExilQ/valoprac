@@ -1,4 +1,16 @@
 {
+  "13.44": {
+    "title": "Weapon tasks",
+    "description": "Practise and record the one skill that snipers, rifles, pistols and close-range guns each really need.",
+    "changes": [
+      "Start them from Training, under Aim and shooting. There is one task each for sniper rifles, rifles, pistols and close-range guns.",
+      "The sniper task trains scoping in, firing at once and switching weapons. The rifle task trains moving your aim to the next target after a kill. Each lasts 60 seconds.",
+      "With a pistol you close in on a bot that has a rifle. With a shotgun or SMG you fight a rushing bot on the move. Each lasts 10 rounds.",
+      "The results show what matters for that gun, such as exposure time, wasted bullets, first-shot hits and accuracy on the move.",
+      "Best scores are kept for each gun, and for each bot skill where there is a bot. With a linked Google account they follow you to other computers.",
+      "If your gun does not fit the task, it is swapped for the task only, and your own gun and settings return afterwards. Today's training and the coach recommend the tasks too."
+    ]
+  },
   "13.43": {
     "title": "Live 1v1 replays",
     "description": "Watch your live 1v1 matches again from three views and see what decided each round.",
