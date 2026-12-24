@@ -27,6 +27,6 @@ export function visibleHud(settings:Settings,mode:Mode,s:HudSimulation|null):Hud
  // The hold bot comes to the player, who stands still; every other bot match can be lost to a footstep.
  const listened=!!(s?.defenders||s?.hearing)&&!s.hold,speed=mode==='braking'||SPEED_DRILLS.includes(drill)||s?.practiceMap==='bunny';
  return{...none,hints:true,slots:true,coaching:true,speed,steps:listened,soundMap:listened&&!s?.duel,
-  stats:mode==='free'&&s?.practiceMap==='range'&&!speed&&!s.options.exercise,
+  stats:mode==='free'&&s?.practiceMap==='range'&&!speed&&!s.options.exercise&&!s.options.weaponTask,
   physics:settings.movementPhysics!=='valorant'};
 }

@@ -187,6 +187,8 @@ export interface SessionData {
   versus?:import('../versus/report').VersusReport;
   sessionOptions?:import('../training/platform/SessionOptions').SimulationOptions;
   exercise?:import('../training/exercises/types').ExerciseReport;
+  /** What a weapon task measured. */
+  weaponTask?:import('../training/weaponTasks/WeaponTaskRun').WeaponTaskReport;
   movementPractice?:import('../training/movementTools/types').MovementPracticeSnapshot;
   replay?:import('./replay/types').ReplayRecording;
   replayIssue?:string;

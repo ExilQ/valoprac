@@ -28,17 +28,19 @@ export const trainingStartLabel=trainingTitle;
 const NAVIGATION_KEY='valoprac-training-navigation-open';
 const ExerciseSetup=lazy(()=>import('./ExerciseTraining').then(m=>({default:m.ExerciseSetup})));
 const SkillTestSetup=lazy(()=>import('./SkillTestPanel').then(m=>({default:m.SkillTestSetup})));
+const WeaponTaskSetup=lazy(()=>import('./WeaponTaskPanel').then(m=>({default:m.WeaponTaskSetup})));
 const ListenSetup=lazy(()=>import('./ListenSetup').then(m=>({default:m.ListenSetup})));
 const ClutchSetup=lazy(()=>import('./ClutchTraining').then(m=>({default:m.ClutchSetup})));
 const SmokeSetup=lazy(()=>import('./SmokeTraining').then(m=>({default:m.SmokeSetup})));
 const SiteSetup=lazy(()=>import('./SiteTraining').then(m=>({default:m.SiteSetup})));
 const MovementToolSetup=lazy(()=>import('./MovementToolSetup').then(m=>({default:m.MovementToolSetup})));
 /** Entries with their own setup instead of the shared task panel. */
-type PanelId=ExerciseKind|'movement'|'listen'|'skill-test'|'clutch'|'site'|'smoke';
+type PanelId=ExerciseKind|'movement'|'listen'|'skill-test'|'weapon-task'|'clutch'|'site'|'smoke';
 /** 13.28: every training, grouped by what it trains. An entry is listed once. */
 const TRAINING_ROWS=[
  {id:'free',name:'자유 훈련장',desc:'시간 제한 없는 기본기 연습',category:'조준과 사격',Icon:Infinity},
  {id:'skill-test',name:'실력 측정',desc:'같은 조건으로 여섯 가지 기술 재기',category:'조준과 사격',Icon:Gauge},
+ {id:'weapon-task',name:'무기별 과제',desc:'저격총, 소총, 권총, 근거리 무기의 핵심 기술',category:'조준과 사격',Icon:Crosshair},
  {id:'warmup',name:'1분 워밍업',desc:'지나가는 표적 빠르게 제거',category:'조준과 사격',Icon:Flame},
  {id:'timed',name:'시간제 훈련',desc:'첫 발 정밀도와 표적 추적',category:'조준과 사격',Icon:Timer},
  {id:'spray',name:'반동 연습',desc:'연사 탄착군과 보정 궤적',category:'조준과 사격',Icon:Activity},
@@ -63,7 +65,7 @@ const TRAINING_ROWS=[
 ] as const;
 type RowId=(typeof TRAINING_ROWS)[number]['id'];
 const CATEGORIES=['조준과 사격','각과 교전','이동'] as const;
-const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test'||id==='clutch'||id==='site'||id==='smoke';
+const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test'||id==='weapon-task'||id==='clutch'||id==='site'||id==='smoke';
 const BRAKING_DRILLS:readonly Drill[]=['tapAD','tapDA','release','wide','repeat','stopMoving','moving'];
 
 export function MainMenu(){
@@ -112,7 +114,7 @@ export function MainMenu(){
    </section>
    <div className="utility-session-container"><div className="utility-session-column">
     {panel?<div className="training-panel-slot"><Suspense fallback={<p className="utility-loading" role="status">훈련을 준비합니다…</p>}>
-     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>:panel==='smoke'?<SmokeSetup/>
+     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>:panel==='smoke'?<SmokeSetup/>
       :<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
     <section className="utility-task-panel" aria-labelledby="selected-training-title">
      <header className="training-brief">

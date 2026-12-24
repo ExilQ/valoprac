@@ -2,6 +2,7 @@ import {square} from '../math/deterministic';
 import {bindMathMode,CURRENT_MATH_MODE,enterPortableMath,exitPortableMath,type MathMode} from '../math/deterministic';
 import {validateSessionOptions,type SimulationOptions} from '../../training/platform/SessionOptions';
 import {Exercises} from '../../training/exercises/Exercises';
+import {WeaponTaskRun} from '../../training/weaponTasks/WeaponTaskRun';
 import {compileScenario,selectScenarioPlacements} from '../../training/scenarios/compile';
 import {crossesEntryGate} from '../../training/scenarios/entryGate';
 import type {CompiledScenario} from '../../training/scenarios/types';
@@ -99,6 +100,8 @@ class SimulationCore {
   duel:DuelRecorder|null=null;
   /** 13.23 hold practice: plans the rounds and measures how the angle was held (rounds restart like a duel's). */
   hold:HoldSession|null=null;
+  /** One of the four weapon tasks: places its targets, or counts its duel rounds. */
+  weaponTask:WeaponTaskRun|null=null;
   /** 13.45 clutch rounds against several bots. Only with the session option. */
   clutch:ClutchSession|null=null;
   /** 13.46 site defence and retake. Only with the session option. */
@@ -178,6 +181,7 @@ class SimulationCore {
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario||this.options.listen)this.mode='free';
+    if(this.options.weaponTask){this.mode='free';this.weaponId=this.options.weaponTask.weapon;}
     if(this.scenario)this.weaponId=this.scenario.weapon;
     this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.listen?{practiceMap:LISTEN_MAP,drill:'none' as const}:{}),...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),
       bindings:{...settings.bindings}};
@@ -263,11 +267,14 @@ class SimulationCore {
     if(this.defenders&&isHoldMap(this.practiceMap)){this.hold=new HoldSession(courseFor(this.practiceMap)!,settings.seed^0xB01D,this.weaponId,this.options.hold);this.resetEncounter();}
     if(this.options.listen){this.listen=new ListenSession(settings.seed^0x115E,this.options.listen);this.resetTargets();}
     if(this.options.exercise){this.exercise=new Exercises(this.options.exercise,this.settings.seed);this.exercise.initialize(this);}
+    if(this.options.weaponTask){this.weaponTask=new WeaponTaskRun(this.options.weaponTask,this.settings.seed);
+      if(this.weaponTask.range!==(this.practiceMap==='range')||!this.weaponTask.range&&!this.duel)throw new Error('무기 과제에 맞지 않는 훈련장입니다.');
+      this.weaponTask.initialize(this);}
   }
   private movementContext(){return{movement:this.movement,map:this.practiceMap,bounds:this.practiceBounds,yaw:this.yaw,pitch:this.pitch,time:this.time,ticks:this.ticks};}
   trainingAction(action:MovementAction):MovementActionResult{
     if(this.listen||this.squadRounds)return{ok:false,message:'이 훈련에서는 이동 연습 도구를 쓸 수 없습니다.'};
-    if(!isMovementAction(action)||!this.settings.movementTools?.enabled)return{ok:false,message:'이동 연습 도구를 먼저 켜세요.'};
+    if(!isMovementAction(action)||!this.settings.movementTools?.enabled||this.weaponTask)return{ok:false,message:'이동 연습 도구를 먼저 켜세요.'};
     const result=this.movementPractice.action(action,this.movementContext());
     if(result.ok&&result.restored){
       this.yaw=result.restored.yaw;this.pitch=result.restored.pitch;this.braking=new Braking();this.pendingBrakeShot=null;this.stoppedAt=null;
@@ -276,7 +283,8 @@ class SimulationCore {
     }
     return result;
   }
-  trainingState(){return{options:this.options,exercise:this.exercise?.integrityState()??null,movement:this.movementPractice.trainingState()};}
+  trainingState(){return{options:this.options,exercise:this.exercise?.integrityState()??null,movement:this.movementPractice.trainingState(),
+    ...(this.weaponTask?{weaponTask:this.weaponTask.integrityState()}:{})};}
   private scenarioSectors:ReturnType<typeof selectScenarioPlacements>=[];
   private applyScenarioTargets(){
     if(!this.options.scenario||!this.scenario)return;
@@ -379,6 +387,8 @@ class SimulationCore {
         else for(let tries=0;tries<12;tries++){x=this.rng.range(-8,8);if(this.flickSpot(x,z,t.scale))break;}}}
     t.spawn(x,z,this.time);
   }
+  /** Whether a weapon task's target can stand here in plain sight. */
+  clearSpot(x:number,z:number){return this.flickSpot(x,z,1);}
   /** A flick target needs room to stand and a clear line from the player's eye to its head. */
   private flickSpot(x:number,z:number,scale:number){const eye=this.movement.position,height=this.movement.eyeHeight;
     return standingSpace(this.obstacles,{x,y:0,z},.4*scale)&&visibleBetween(this.obstacles,{x:eye.x,y:eye.y+height,z:eye.z},{x,y:1.6*scale,z},this.rules);}
@@ -407,8 +417,9 @@ class SimulationCore {
   tickTargets(dt:number){this.stepTargets(dt);}
   tickCombat(dt:number){return this.stepCombat(dt);}
   tickWeapons(dt:number,input:InputState){this.stepWeapons(dt,input);}
-  tickAfter(dt:number){this.exercise?.afterStep(this,dt);}
+  tickAfter(dt:number){this.exercise?.afterStep(this,dt);this.weaponTask?.afterStep(this,this.ads&&this.adsChangedAt===this.time);}
   tickFinished(){
+    if(this.weaponTask)return this.weaponTask.done(this)&&(this.weaponTask.range||this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt);
     const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
     return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit||!!this.listen?.done||!!(this.hold??this.squadRounds)?.done&&this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt;
   }
@@ -417,7 +428,7 @@ class SimulationCore {
   private stepRoundGate(input:InputState):InputState{
     if(this.listen)return this.stepListen(this.listen,input);
     // 12.53 duel: between rounds the player is frozen; then both sides reset.
-    if((this.duel||this.hold||this.squadRounds)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt&&!this.hold?.done&&!this.squadRounds?.done){this.duelResetAt=null;
+    if((this.duel||this.hold||this.squadRounds)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt&&!this.hold?.done&&!this.squadRounds?.done&&!this.weaponTask?.done(this)){this.duelResetAt=null;
       this.resetEncounter();
       this.duelBriefed=false;
       if(this.versus&&this.finishVersus())return emptyInput();
@@ -517,7 +528,7 @@ class SimulationCore {
       if(!t.active&&this.botsReturn&&this.time-t.deadAt>=this.settings.botRespawnDelay)this.respawnBot(t);
       if(this.rangeConsole?.flick&&t.active&&this.rangeConsole.expired(t.spawnAt,this.time)){t.eliminate(this.time);this.rangeConsole.timedOut();}
       const respawnDelay=this.rangeConsole?.flick?this.rangeConsole.respawnDelay:this.mode==='free'?this.settings.spawnInterval:0.55;
-      if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>respawnDelay)this.spawn(t);
+      if(!this.exercise&&!this.weaponTask&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>respawnDelay)this.spawn(t);
       if(this.defenders)continue;
       if(this.angles)this.angles.step(t,this.time,dt,asPlayer);else if(this.hearing)this.hearing.step(t,this.time,dt,asPlayer);else {t.step(this.time,dt,asPlayer);
         if(!standingSpace(this.obstacles,t.position,.4*t.scale)){t.position.copy(t.previous);
@@ -655,7 +666,8 @@ class SimulationCore {
     this.tap.shot(s,b.initialVX);
     this.stats.shot(s);
     this.shots.push(s);
-    this.duel?.shot(s);this.hold?.shot(s);this.smoke?.shot(this.time,s.targetId!==null);
+    this.duel?.shot(s);this.hold?.shot(s);this.weaponTask?.shot(this,s);
+    this.smoke?.shot(this.time,s.targetId!==null);
     if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);
     this.lastShotAt=this.time;
     if(!m.accurate)this.lastEarlyAt=this.time;
@@ -740,6 +752,7 @@ class SimulationCore {
     this.angles?.eliminated(t.id);
     this.drill?.eliminated(t,this.time);
     this.defenders?.eliminated(t.id);
+    this.weaponTask?.killed(this,t);
     if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);this.adaptive?.finish('win');
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
     if(this.hold&&this.duelResetAt===null){
@@ -829,7 +842,10 @@ class SimulationCore {
     if(usesCombatRules(this.rules))w.centerBias=true;
     w.infiniteReserve=this.settings.infiniteReserve;w.autoReload=this.settings.autoReload;if(this.settings.infiniteMagazine){w.infiniteMagazine=true;w.ammo=w.profile.magazine;
       w.reloadingUntil=null;}else delete w.infiniteMagazine;}}
-  switchWeapon(id:WeaponId){this.clearFireView();if(id===this.weaponId)return;this.meleeReadyAt=0;const old=this.weapon;old.reloadingUntil=null;this.weaponId=id;this.weapon=this.weapons[id];
+  /** A weapon task is played with its own gun. */
+  allowsWeapon(id:WeaponId){return !this.weaponTask||this.weaponTask.allows(id);}
+  switchWeapon(id:WeaponId){this.clearFireView();if(id===this.weaponId||!this.allowsWeapon(id))return;
+    this.meleeReadyAt=0;const old=this.weapon;old.reloadingUntil=null;this.weaponId=id;this.weapon=this.weapons[id];
     this.ads=false;this.weapon.equip(this.time);}
   configure(patch:Partial<Settings>){
     const targetChange=['targetCount','targetSize','targetSpeed','targetDistance','spawnInterval','behavior','analysisWall','peekScenario','randomDefenders','defenderWeapon',
@@ -844,6 +860,7 @@ class SimulationCore {
       this.physicsTransitions.push({time:this.time,profile:this.movement.profile.id,preset:this.movement.profile.preset});if(this.physicsTransitions.length>32)this.physicsTransitions.shift();
     }else if(bufferChanged)this.movement.clearJumpInput();
     this.settings.practiceMap=this.practiceMap;
+    this.weaponTask?.configured(this.settings);
     this.footsteps.configure(footstepProfile(this.settings));
     this.configureAmmo();
     this.weapon.configureScope(this.settings);
@@ -868,6 +885,7 @@ class SimulationCore {
     return;}
     if(this.exercise){this.exercise.resetTargets(this);
     return;}
+    if(this.weaponTask?.range)return;
     if(this.scenario){this.applyScenarioTargets();
     return;}
     if(this.practiceMap==='complex'){const sectors=activeAngles(this.settings.peekScenario).slice(0,this.settings.targetCount);
@@ -895,7 +913,7 @@ class SimulationCore {
     if(t.enabled)this.spawn(t);else t.active=false;}
     this.defenders?.retry();}
   retryTactical(){
-    if(this.versus||this.listen)return;
+    if(this.versus||this.listen||this.weaponTask)return;
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
     this.retrySignature=signature;this.running=false;if(this.hold||this.squadRounds)this.duelResetAt=null;this.resetEncounter();
@@ -1029,7 +1047,9 @@ class SimulationCore {
   }
   /** 13.10: the other player reports its death in life `life`. When both fell at once, both hear of it here and the round counts for neither. */
   versusOpponentDied(life:number){
-    const v=this.versus,t=this.targets[0];if(!v||!t||life!==v.remoteLife)return false;
+    const v=this.versus,t=this.targets[0];
+    // A slow screen may not have shown this life yet; the death still counts, or the two scores would part for good.
+    if(!v||!t||life<v.remoteLife)return false;
     if(t.active)this.eliminateTarget(t);else if(this.duelResetAt===null){this.duel?.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
     if(!v.alive)this.duel?.drawRound();
     return true;
@@ -1055,14 +1075,16 @@ class SimulationCore {
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
   /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
   private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
-  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.site?{site:this.site.record()}:{}),...(this.smoke?{smoke:this.smoke.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.site?{site:this.site.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+    ...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),...(this.smoke?{smoke:this.smoke.record()}:{}),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
         transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),
           tactical:this.level?{clears:this.defenders?.report.clears??this.angles?.clears??0,deaths:this.exposure.deaths,maxExposure:this.exposure.max,lastDeath:this.exposure.death}:undefined,
             drill:{...this.tap.stats},footsteps:{events:this.footsteps.totalEvents,botHeardEvents:this.defenders?.report.heardEvents??this.hearing?.heardEvents??this.angles?.heardEvents??0,
               finalAccumulation:this.footsteps.footstepAccumulation,recent:this.footsteps.historyRecent()},id:globalThis.crypto?.randomUUID?.()??`session-${Date.now()}-${this.settings.seed}`,
-                createdAt:Date.now(),mode:this.mode,weapon:this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.savedShots(),kills:this.kills.slice(),
+                createdAt:Date.now(),mode:this.mode,
+                  weapon:this.options.weaponTask?.weapon??this.weaponId,duration:this.time,seed:this.settings.seed,settings:{...this.settings},shots:this.savedShots(),kills:this.kills.slice(),
                   reactions:this.reactions.slice(),tracking:{...this.tracking},summary:this.summary(),weaponTotals:structuredClone(this.stats.weapons),detailLimit:DETAIL_LIMIT};}
 }
 

@@ -10,6 +10,7 @@ import type {Mode,SessionData} from '../../engine/types';
 import {duelsOf} from './drillGoal';
 import {composeDaily,type DailyMinutes,type DailyRun} from '../daily/daily';
 import {drillOf} from './drillConditions';
+import type {WeaponTaskId} from '../weaponTasks/conditions';
 import type {Baseline,DrillVerdict,JudgeContext} from './drillGoal';
 
 export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
@@ -146,15 +147,16 @@ export function judgeDrill(session:SessionData,history:readonly SessionData[],co
   const ai=taughtCoach(history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt)),since=context?.since??session.createdAt;
   const sessions=[...ai.snapshot().sessions.filter(s=>s.id!==session.id&&s.drillId===drill.id&&s.createdAt>=since),readSession(session)];
   const duels=context?.duels??duelsOf(session);
-  const progress=evaluatePlan({createdAt:since,focus:drill.skill,drillIds:[drill.id],kinds:[context?.kind??'focus'],baseline:context?.baseline??baselineOf(ai),
+  const progress=evaluatePlan({createdAt:since,focus:drill.skill,drillIds:[drill.id],kinds:[context&&context.kind!=='weapon'?context.kind:'focus'],baseline:context?.baseline??baselineOf(ai),
     duels:{win:duels.win,loss:duels.loss,draw:0}},sessions);
   return {drill:drill.id,warmup:context?.kind==='warmup',goals:progress.blocks[0]?.goals??[]};
 }
 
-/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.40: `weakest` is what the skill test found, if anything. */
-export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),hearing=false,weakest:SkillId|null=null):DailyRun{
+/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.40: `weakest` is what the skill test found, `task` the weapon task that is due, if anything. */
+export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),hearing=false,weakest:SkillId|null=null,
+  task:WeaponTaskId|null=null):DailyRun{
   const ai=taughtCoach(history),plan=ai.plan(weakest);
-  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now,hearing);
+  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now,hearing,task);
 }
 
 /** Forget the in-memory coach (tests). */
