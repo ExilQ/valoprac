@@ -23,11 +23,15 @@ export interface ActiveDrill {
   step:number|null;
   own:{settings:Partial<Settings>;mode:Mode;weapon:WeaponId;primaryWeapon:GunId;secondaryWeapon:GunId};
 }
+/** A training with its own conditions. Without a weapon it keeps the player's gun. */
+export interface BorrowedRun {id:string;mode:Mode;settings:Partial<Settings>;weapon?:WeaponId;options:SimulationOptions}
 interface AppState {
   drill:ActiveDrill|null;
   /** Counts drill starts: each opens a fresh training stage. */
   stage:number;
   startDrill:(id:string,step?:number|null)=>void;
+  /** Starts a training under borrowed conditions; what they replace comes back when it ends. */
+  startBorrowed:(run:BorrowedRun,step?:number|null)=>void;
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;
   mode:Mode;
@@ -41,7 +45,7 @@ interface AppState {
   seedPinned:boolean;
   locked:boolean;
   paused:boolean;
-  history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'versus'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
+  history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'coach'|'versus'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
   updateSettings:(patch:Partial<Settings>)=>void;setMode:(mode:Mode)=>void;setWeapon:(weapon:WeaponId)=>void;
   setTab:(tab:AppState['activeTab'], fragment?: string)=>void;
   start:()=>void;
@@ -64,14 +68,17 @@ export const useApp=create<AppState>((set,get)=>({
   drill:null,stage:0,
   startDrill:(id,step=null)=>{
     const conditions=drillConditions(id);if(!conditions)return;
+    get().startBorrowed({id,mode:conditions.mode,settings:conditions.settings,weapon:conditions.weapon,options:{coach:{version:1,drill:id}}},step);
+  },
+  startBorrowed:(run,step=null)=>{
     set(released(get()));
     const {settings,mode,weapon,primaryWeapon,secondaryWeapon,stage}=get();
-    const own=Object.fromEntries(Object.keys(conditions.settings).map(key=>[key,settings[key as keyof Settings]])) as Partial<Settings>;
+    const own=Object.fromEntries(Object.keys(run.settings).map(key=>[key,settings[key as keyof Settings]])) as Partial<Settings>;
     // A drill needs a gun; without one of its own it keeps the player's, or the last primary when a knife is out.
-    const gun=conditions.weapon??(weapon==='knife'?primaryWeapon:weapon);
+    const gun=run.weapon??(weapon==='knife'?primaryWeapon:weapon);
     navigate('/training.html');
-    set({drill:{id,step,own:{settings:own,mode,weapon,primaryWeapon,secondaryWeapon}},stage:stage+1,mode:conditions.mode,settings:sanitizeSettings({...settings,...conditions.settings}),
-      screen:'training',sessionOptions:{coach:{version:1,drill:id}},seedPinned:false,locked:false,paused:true,result:null,notice:''});
+    set({drill:{id:run.id,step,own:{settings:own,mode,weapon,primaryWeapon,secondaryWeapon}},stage:stage+1,mode:run.mode,settings:sanitizeSettings({...settings,...run.settings}),
+      screen:'training',sessionOptions:structuredClone(run.options),seedPinned:false,locked:false,paused:true,result:null,notice:''});
     get().setWeapon(gun);
   },
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
