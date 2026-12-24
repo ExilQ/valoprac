@@ -27,3 +27,12 @@ test('bundles served without the Worker keep every security header and immutable
  for(const [name,value] of Object.entries(SECURITY_HEADERS))assert.equal(all[name.toLowerCase()],value,name);
  assert.equal(assets['cache-control'],'public, max-age=31536000, immutable');
 });
+
+// A dashboard-only binding disappears when Wrangler replaces the Worker configuration.
+test('production analytics retains its D1 binding across deployments',()=>{
+ const db=config.d1_databases?.find(entry=>entry.binding==='DB');
+ assert.ok(db,'usage handler requires env.DB');
+ assert.equal(db.database_name,'valoprac-usage');
+ assert.match(db.database_id,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+ assert.equal(db.migrations_dir,'drizzle');
+});
