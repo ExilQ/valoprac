@@ -16,7 +16,7 @@ const WIKI:Record<GunId,{rate:number;mag:number;reload:number;equip:number;run:n
  sheriff:{rate:4,mag:6,reload:2.25,equip:1,run:5.4,damage:[[30,159,55,46],[50,145,50,42]]},
  bandit:{rate:5.1,mag:8,reload:1.5,equip:.75,run:5.4,damage:[[10,152,39,33],[30,128,39,33],[50,112,34,28]]},
  stinger:{rate:16,mag:20,reload:2.25,equip:.75,run:5.73,damage:[[15,67,27,22],[50,57,23,19]]},
- spectre:{rate:13.32,mag:30,reload:2.25,equip:.75,run:5.73,damage:[[15,78,26,22],[30,66,22,18],[50,60,20,17]]},
+ spectre:{rate:13.33,mag:30,reload:2.25,equip:.75,run:5.73,damage:[[15,78,26,22],[30,66,22,18],[50,60,20,17]]},
  bucky:{rate:1.1,mag:5,reload:2.5,equip:1,run:5.06,damage:[[8,34,17,14],[12,26,13,11],[50,18,9,7]]},
  judge:{rate:3.5,mag:5,reload:2.2,equip:1,run:5.06,damage:[[10,34,17,14],[15,20,10,8],[50,14,7,5]]},
  bulldog:{rate:10,mag:24,reload:2.5,equip:1,run:5.4,damage:[[50,115,35,29]]},
