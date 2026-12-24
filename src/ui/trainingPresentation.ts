@@ -88,7 +88,8 @@ export function trainingTimed(mode:Mode,s:Pick<Settings,'practiceMap'|'peekingTi
 
 /** How long a session is, on its briefing and pause menu. */
 export function trainingLength(mode:Mode,s:Pick<Settings,'practiceMap'|'peekingTimed'>,duration:number,options?:SimulationOptions){
-  return trainingTimed(mode,s,options)?`${duration}초`:options?.listen?`${LISTEN_QUESTIONS}문제`:options?.clutch?`${CLUTCH_RULES.rounds}라운드`:options?.site?`${SITE_RULES[options.site.task].rounds}라운드`:'무제한';}
+  return trainingTimed(mode,s,options)?`${duration}초`:options?.listen?`${LISTEN_QUESTIONS}문제`:options?.clutch?`${CLUTCH_RULES.rounds}라운드`
+   :options?.site?`${SITE_RULES[options.site.task].rounds}라운드`:'무제한';}
 
 export function scenarioTitleIsLiteral(options?:SimulationOptions){const d=options?.scenario;return !!d&&d.title!==SCENARIO_ROUTE_TITLES[d.routeId];}
 

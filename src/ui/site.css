@@ -2,7 +2,7 @@
 .site-zone{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:.3}
 .site-way{fill:var(--surface);stroke:var(--accent);stroke-width:.3}
 .site-way-name{fill:var(--ink);font-size:2.6px;font-weight:600;text-anchor:middle;dominant-baseline:central}
-.site-work{position:absolute;left:50%;top:62%;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;padding:10px 16px;border-radius:8px;background:#0b0f14b8;color:#f3f6f8;
+.site-work{position:absolute;left:50%;top:68%;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;padding:10px 16px;border-radius:8px;background:#0b0f14b8;color:#f3f6f8;
  font-size:14px;pointer-events:none}
 .site-bar{position:relative;width:240px;height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}
 .site-bar i{position:absolute;inset:0 auto 0 0;background:#38d6c4}

@@ -128,7 +128,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
         overview={<div className="pause-view-panel">
           {telemetry.adaptive&&<AdaptivePause live={telemetry.adaptive} onShift={direction=>runtime.current?.shiftDifficulty(direction)}/>}
           <GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
-          {!options.clutch&&!options.site&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
+          {!options.clutch&&!options.site&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
+            onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>}
           {review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person"

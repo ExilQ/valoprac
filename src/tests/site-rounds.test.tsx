@@ -36,7 +36,8 @@ import {trainingDescription} from '../ui/trainingPresentation';
 import {PLAYERS,VirtualSitePlayer} from './support/virtualPlayer';
 
 const MAPS=Object.keys(SITE_LAYOUTS);
-const settings=(map:string,patch:Partial<Settings>={})=>sanitizeSettings({...DEFAULT_SETTINGS,...siteSettings(map as Settings['practiceMap']),seed:11,defenderSkill:'expert',defenderAuto:false,...patch});
+const settings=(map:string,patch:Partial<Settings>={})=>sanitizeSettings({...DEFAULT_SETTINGS,...siteSettings(map as Settings['practiceMap']),seed:11,defenderSkill:'expert',defenderAuto:false,
+  ...patch});
 const start=(task:SiteTask,map='ascent',bots:number=SITE_BOTS[task][0],patch:Partial<Settings>={},adaptive?:AdaptiveOptions)=>{
   const sim=new Simulation('free','rifleA',settings(map,patch),{site:{version:1,task,bots},...(adaptive?{adaptive}:{})});sim.running=true;return sim;};
 const adaptiveFor=(task:SiteTask,bots:number):AdaptiveOptions=>({version:1,training:siteTraining(task,bots),state:firstAdaptiveState('normal')});
@@ -100,7 +101,8 @@ describe('defence',()=>{
     inner(sim).eliminateTarget(sim.targets[mind(sim).planting!]);tick(sim,.1);
     expect(sim.site!.siteLive()).toMatchObject({busy:false,progress:0});
     for(let i=0;i<120*20&&mind(sim).planting===null;i++)sim.step(1/120,emptyInput());
-    const next=mind(sim).planting!;expect(next).not.toBeNull();sim.defenders!.memories[next].visible=.2;mind(sim).guide(next,sim.targets,sim.defenders!.memories[next],{phase:'fight'} as never,sim.time);
+    const next=mind(sim).planting!;expect(next).not.toBeNull();sim.defenders!.memories[next].visible=.2;
+    mind(sim).guide(next,sim.targets,sim.defenders!.memories[next],{phase:'fight'} as never,sim.time);
     expect(mind(sim).planting).toBeNull();
   });
   it('is won by holding out for 60 seconds, or with nobody left',()=>{
@@ -188,7 +190,8 @@ describe('sessions',()=>{
     expect(validateSessionOptions({site:{version:1,task:'defend',bots:5},adaptive:adaptiveFor('defend',5)}).adaptive?.training).toBe('defend5');
     const site={version:1,task:'defend',bots:3};
     for(const bad of [{site:{...site,bots:2}},{site:{...site,task:'retake',bots:4}},{site:{...site,version:2}},{site:{...site,more:1}},{site:null},{site:{...site,task:'other'}},
-      {site,clutch:{version:1,bots:3}},{site,adaptive:adaptiveFor('defend',4)},{site,clutch:{version:1,bots:3},adaptive:adaptiveFor('defend',3)},{adaptive:adaptiveFor('defend',3)}])expect(()=>validateSessionOptions(bad)).toThrow();
+      {site,clutch:{version:1,bots:3}},{site,adaptive:adaptiveFor('defend',4)},{site,clutch:{version:1,bots:3},adaptive:adaptiveFor('defend',3)},{adaptive:adaptiveFor('defend',
+        3)}])expect(()=>validateSessionOptions(bad)).toThrow();
     expect(()=>start('defend','split')).toThrow();
   });
   it('leaves nothing behind in other trainings',()=>{
@@ -228,19 +231,22 @@ describe('key, sounds and marks',()=>{
     expect(PREFERENCES.some(p=>p.key==='valoprac-use-key-v1')).toBe(true);
   });
   it('has four sounds of its own, none silent or clipped',()=>{
-    const heard=BEACON_SOUNDS.map(kind=>{const [pcm]=renderSound(`beacon:${kind}`,48000)!,peak=Math.max(...pcm.map(Math.abs));expect(peak).toBeGreaterThan(.1);expect(peak).toBeLessThan(.95);expect(Math.abs(pcm.at(-1)!)).toBeLessThan(.001);return pcm.length+peak;});
+    const heard=BEACON_SOUNDS.map(kind=>{const [pcm]=renderSound(`beacon:${kind}`,48000)!,peak=Math.max(...pcm.map(Math.abs));expect(peak).toBeGreaterThan(.1);expect(peak).toBeLessThan(.95);
+    expect(Math.abs(pcm.at(-1)!)).toBeLessThan(.001);return pcm.length+peak;});
     expect(new Set(heard).size).toBe(4);expect(renderSound('beacon:other',48000)).toBeNull();
   });
   it('shows the beacon from the start of a retake, and in a defence once it is being set up',()=>{
     const retake=blind(start('retake','lotus',2)),marks=new SiteMarks(retake.site!.site);marks.update(retake);
     expect(marks.beacon.visible).toBe(true);expect(marks.marker.visible).toBe(true);expect(marks.beacon.position.x).toBe(retake.site!.beacon.x);
     const defend=blind(start('defend','lotus',5)),other=new SiteMarks(defend.site!.site);other.update(defend);expect(other.beacon.visible).toBe(false);
-    for(let i=0;i<120*40&&mind(defend).planting===null;i++)defend.step(1/120,emptyInput());tick(defend,1);other.update(defend);expect(other.beacon.visible).toBe(true);expect(other.marker.visible).toBe(false);
+    for(let i=0;i<120*40&&mind(defend).planting===null;i++)defend.step(1/120,emptyInput());tick(defend,1);other.update(defend);expect(other.beacon.visible).toBe(true);
+    expect(other.marker.visible).toBe(false);
     marks.dispose();other.dispose();
   });
 });
 
-const round=(index:number,patch:Partial<SiteRound>={}):SiteRound=>({index,result:'win',end:'clear',duration:30,left:30,one:2,many:0,contact:9,cuts:0,downs:[{at:9,x:-20,z:-30,alone:true,moved:null}],...patch});
+const round=(index:number,patch:Partial<SiteRound>={}):SiteRound=>({index,result:'win',end:'clear',duration:30,left:30,one:2,many:0,contact:9,cuts:0,downs:[{at:9,x:-20,z:-30,alone:true,
+  moved:null}],...patch});
 const defence=(rounds:SiteRound[]):SiteRecord=>({version:1,task:'defend',map:'ascent',bots:3,rounds}),retake=(rounds:SiteRound[]):SiteRecord=>({version:1,task:'retake',map:'ascent',bots:3,rounds});
 const six=(patch:(i:number)=>Partial<SiteRound>)=>Array.from({length:6},(_,i)=>round(i,patch(i)));
 describe('results',()=>{
@@ -249,7 +255,8 @@ describe('results',()=>{
     expect(reviewSite(late)).toMatchObject({rounds:6,wins:0,ways:[3,3],noticed:2,missed:3,arrivals:6,tooLate:2,contact:9});expect(reviewSite(late).advice).toEqual(['way','plant']);
     expect(reviewSite(defence(late.rounds.slice(0,4))).advice).toEqual([]);
     expect(reviewSite(defence(six(i=>({way:0,noticed:0,...(i<3?{feint:true,result:'loss',end:'fell'}:{feint:false})})))).advice).toEqual(['feint']);
-    expect(reviewSite(retake(six(i=>i<3?{result:'timeout',end:'late',cuts:2,idle:null,left:0}:{end:'defused',idle:6,left:4})))).toMatchObject({tooLate:3,cuts:6,idle:6,left:4,advice:['cuts','late','idle']});
+    expect(reviewSite(retake(six(i=>i<3?{result:'timeout',end:'late',cuts:2,idle:null,left:0}:{end:'defused',idle:6,left:4})))).toMatchObject({tooLate:3,cuts:6,idle:6,left:4,advice:['cuts',
+      'late','idle']});
     expect(reviewSite(defence(six(()=>({way:0,feint:false,noticed:0})))).advice).toEqual([]);expect(reviewSite(defence([])).winRate).toBeNull();
   });
   it('is not offered as a challenge and is compared only with the same task and number of bots',()=>{
@@ -259,18 +266,22 @@ describe('results',()=>{
   it('starts from the menu with borrowed settings and gives them back',()=>{
     useApp.setState({settings:sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'range',eliminationRule:'any',defenderAuto:true})});
     useApp.getState().startSite('sunset','retake',3);
-    expect(useApp.getState()).toMatchObject({screen:'training',mode:'free',sessionOptions:{site:{version:1,task:'retake',bots:3},adaptive:{training:'retake3'}},settings:{practiceMap:'sunset',eliminationRule:'damage'}});
+    expect(useApp.getState()).toMatchObject({screen:'training',mode:'free',sessionOptions:{site:{version:1,task:'retake',bots:3},adaptive:{training:'retake3'}},settings:{practiceMap:'sunset',
+      eliminationRule:'damage'}});
     useApp.getState().menu();expect(useApp.getState().settings).toMatchObject({practiceMap:'range',eliminationRule:'any'});
   });
   it('shows the setup, the round and the results in English without a Korean word left',async()=>{
     await setLocale('en');clearMissingTranslations();
     const rounds=new SquadRounds(SITE_RULES.retake,3);rounds.begin(0);const live=rounds.live(30,2),site={progress:.6,near:true,busy:false,kept:true,end:null};
     const hud=(task:SiteTask,patch={})=><SiteHud live={live} site={{task,...site,...patch}} settings={DEFAULT_SETTINGS}/>;
-    const bad=defence(six(i=>({result:i?'loss':'win',end:i?'planted':'clear',way:i%2 as 0|1,feint:i<4,noticed:3,many:3,fall:{x:-25,z:-30,alone:false},downs:[{at:4,x:-20,z:-30,alone:false,moved:null}]})));
+    const bad=defence(six(i=>({result:i?'loss':'win',end:i?'planted':'clear',way:i%2 as 0|1,feint:i<4,noticed:3,many:3,fall:{x:-25,z:-30,alone:false},downs:[{at:4,x:-20,z:-30,alone:false,
+      moved:null}]})));
     const slow=retake(six(i=>i<3?{result:'timeout',end:'late',cuts:2,idle:null,left:0}:{end:'defused',idle:6,left:4})),past={id:'a',createdAt:1,site:bad} as SessionData;
-    useApp.setState({history:[]});const first=renderToStaticMarkup(<SiteSetup/>);Object.assign(useApp.getInitialState(),{history:[{...past,site:slow}]});const second=renderToStaticMarkup(<SiteSetup/>);
+    useApp.setState({history:[]});const first=renderToStaticMarkup(<SiteSetup/>);Object.assign(useApp.getInitialState(),{history:[{...past,site:slow}]});
+    const second=renderToStaticMarkup(<SiteSetup/>);
     const pages=[first,second,...[hud('retake'),hud('retake',{busy:true}),hud('defend',{busy:true}),...(['clear','held','planted','defused','late','fell'] as const).map(end=>hud('defend',{end})),
-      <SiteReport record={bad} sessions={[]}/>,<SiteReport record={bad} sessions={[past]}/>,<SiteReport record={slow} sessions={[]}/>,<SiteReport record={defence(bad.rounds.slice(0,2))} sessions={[]}/>,<SiteReport record={retake([])} sessions={[]}/>,
+      <SiteReport record={bad} sessions={[]}/>,<SiteReport record={bad} sessions={[past]}/>,<SiteReport record={slow} sessions={[]}/>,<SiteReport record={defence(bad.rounds.slice(0,
+        2))} sessions={[]}/>,<SiteReport record={retake([])} sessions={[]}/>,
       <>{(['defend','retake'] as const).map(task=>trainingDescription('free',settings('ascent'),{site:{version:1,task,bots:3}}))}</>].map(page=>renderToStaticMarkup(page))];
     expect(pages.join('\n').match(/[가-힣]+/g)).toBeNull();expect(missingTranslations()).toEqual([]);
     expect(first).toContain('Site defence');expect(second).toContain('7 seconds');expect(pages[2]).toContain('<kbd>G</kbd>');

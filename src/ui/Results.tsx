@@ -23,7 +23,8 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
   const comparison=scenarioComparisonKey(session);
   const related=history.filter(record=>comparison!==null
     ? scenarioComparisonKey(record)===comparison
-    : !sessionScenario(record)&&!record.listen&&record.mode===session.mode&&record.clutch?.bots===session.clutch?.bots&&record.site?.task===session.site?.task&&record.site?.bots===session.site?.bots&&record.sessionOptions?.coach?.drill===drill
+    : !sessionScenario(record)&&!record.listen&&record.mode===session.mode&&record.clutch?.bots===session.clutch?.bots
+      &&record.site?.task===session.site?.task&&record.site?.bots===session.site?.bots&&record.sessionOptions?.coach?.drill===drill
       &&record.sessionOptions?.skillTest?.part===test?.part&&record.sessionOptions?.skillTest?.version===test?.version&&(record.runtime??'browser')===(session.runtime??'browser'));
   const different=scenario&&session.runtime!=='unreal'?scenarioWithDifferentPlacement(scenario):null;
   const best=related.reduce<number|null>((top, record)=>record.tactical?Math.max(top??0,record.tactical.clears):top,null);
