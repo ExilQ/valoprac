@@ -136,7 +136,9 @@ describe('13.10 versus in the simulation',()=>{
   const {host,guest,tick}=match();tick(2);
   const life=guest.opponent.life;let died=-1;guest.sim.onVersusDeath=l=>{died=l;};
   expect(guest.sim.versusHit(40,life-1)).toBe(false);expect(guest.opponent.health).toBe(VERSUS_HEALTH);
-  expect(guest.sim.versusHit(100,life)).toBe(true);expect(guest.sim.versusHit(100,life)).toBe(true);
+  // combat-v18: a bullet slows this player, the knife (no slow) does not.
+  expect(guest.sim.versusHit(100,life)).toBe(true);expect(guest.sim.playerTag).toBeUndefined();
+  expect(guest.sim.versusHit(100,life,.725)).toBe(true);expect(guest.sim.playerTag?.slow).toBe(.725);
   expect(guest.opponent.health).toBe(0);expect(died).toBe(life);expect(guest.sim.versusHit(10,life)).toBe(false);
   expect(host.sim.versusOpponentDied(life)).toBe(true);expect(host.sim.targets[0].active).toBe(false);
   expect(host.sim.duel!.live(host.sim.time)).toMatchObject({wins:1,losses:0,between:true});

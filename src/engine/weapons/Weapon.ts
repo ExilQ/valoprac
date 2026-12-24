@@ -1,7 +1,7 @@
 import {VALORANT_REFERENCE} from '../../config/valorantReference';
 import type {WeaponProfile} from '../../config/weapons';
 import {Weapon as EngineWeapon} from '../../../packages/vwe-physics/src/weapons/Weapon';
-import type {ReferenceSpreadRules,WeaponInput} from '../../../packages/vwe-physics/src/weapons/types';
+import type {ReferenceSpread,ReferenceSpreadRules,SpreadMover,WeaponInput} from '../../../packages/vwe-physics/src/weapons/types';
 import {GunplayRecoil} from './GunplayRecoil';
 /** VWE 6.3: the weapon model runs on VWE-physics. valoprac supplies its weapon
  * table (WeaponProfile) and the VALORANT reference spread constants.
@@ -16,11 +16,21 @@ export class Weapon extends EngineWeapon<WeaponProfile> {
   scopeDropped?:true;
   /** The gun is still cycling the scoped shot until this time. */
   cycleUntil?:number;
+  /** combat-v18: standing shots lean to the centre of their cone; moving, airborne and landing ones scatter evenly in it. */
+  declare centerBias?:true;
   private triggerDown?:boolean;
   /** An alternate shot asked for while the gun still cycles fires as soon as it can, if that is soon. */
   private altUntil?:number;
   constructor(profile:WeaponProfile,seed:number){super(profile,seed);if(profile.gunplay)this.recoil=new GunplayRecoil();}
   protected override get referenceRules():ReferenceSpreadRules{return VALORANT_REFERENCE;}
+  /** Pellets keep the even pattern: the bias is known for single bullets only. */
+  override calculateReferenceSpread(m:SpreadMover,ads:boolean,landing:boolean,ref:ReferenceSpread,running:boolean){
+    const s=super.calculateReferenceSpread(m,ads,landing,ref,running);
+    if(this.centerBias&&!this.profile.pellets&&this.shotKind!=='alt'&&s.movement+s.air+s.landing===0&&s.total>0){
+      // The base draw is sqrt(u) of the cone, even over its area; u of it is even over its radius.
+      const k=Math.hypot(s.x,s.y)/s.total;s.x*=k;s.y*=k;}
+    return s;
+  }
   private get loadsSingly(){return !!this.profile.gunplay&&!!this.profile.reloadPerRound;}
   override resetForEncounter(time=0,ready=false){super.resetForEncounter(time,ready);if(!this.profile.gunplay)return;
     this.recoil=new GunplayRecoil();delete this.loadedRounds;delete this.scopeDropped;delete this.cycleUntil;delete this.altUntil;}

@@ -33,7 +33,7 @@ export class AngleTraining {
    const a=this.level.angles[t.id],m=this.memories[t.id],difficulty=BOT_DIFFICULTY[this.settings.botDifficulty];
   // Never follows the live player through cover; only a bounded peek based on a real sound.
   const alert=time<m.alertUntil&&time>=m.reactAt,offset=alert?Math.sign(m.heardX-t.anchor.x)*a.radius*difficulty.reposition:0,goal=t.anchor.x+offset;
-  const dx=goal-t.position.x,desired=Math.abs(dx)<.04?0:Math.sign(dx)*Math.min(5.4*Math.min(1,Math.max(0,t.speedMultiplier)),Math.sqrt(2*20*Math.abs(dx)));
+  const dx=goal-t.position.x,desired=Math.abs(dx)<.04?0:Math.sign(dx)*Math.min(5.4*t.pace(time)*Math.min(1,Math.max(0,t.speedMultiplier)),Math.sqrt(2*20*Math.abs(dx)));
   t.velocity.x=approachVelocity(t.velocity.x,desired,dt);const x=t.position.x+t.velocity.x*dt;
   if(Math.abs(x-t.anchor.x)<=a.radius&&standingSpace(this.level.obstacles,{x,y:t.position.y,z:t.position.z},.4*t.scale))t.position.x=x;else t.velocity.x=0;
   t.updatePose(time);

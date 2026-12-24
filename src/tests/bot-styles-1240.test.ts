@@ -70,11 +70,14 @@ describe('12.40 bot movement styles',()=>{
  it('12.44 Canezerra style: fast strafes with deadzone taps and crouch taps, a standing spray after a hit, and no falling back',()=>{
   const r=results.canezerra;expect(r.moveSegment).toBeLessThan(.25);expect(r.flipsPerSecond).toBeGreaterThan(2);
   type State={phase:string;caneState:string};
-  const g=arena('canezerra',{combatMode:'gunfight',defenderSkill:'beginner'});let taps=0,sprays=0,returns=0,crouchFight=0,fight=0;const deadzone=VALORANT_REFERENCE.deadzone*5.4;
+  let taps=0,sprays=0,returns=0,crouchFight=0,fight=0;const deadzone=VALORANT_REFERENCE.deadzone*5.4;
+  // Three fights: since 13.27 a hit slows the player, so one fight can end within a few shots.
+  for(const seed of [3,1,4]){const g=arena('canezerra',{combatMode:'gunfight',defenderSkill:'beginner',seed});
   g.ai.onShot=()=>{const c=g.m.style as unknown as State,v=Math.hypot(g.bot.velocity.x,g.bot.velocity.z);
    if(c.caneState==='spray'){sprays++;expect(g.bot.crouch).toBeLessThan(.5);expect(v).toBeLessThanOrEqual(deadzone+1e-6);}
    else{taps++;expect(g.m.burstGoal===1||g.m.burstRemaining<=1).toBe(true);}};
   for(let i=0;i<120*8&&!g.ai.death;i++){g.s.step(DT,{...emptyInput(),strafe:Math.floor(i/40)%2?1:-1});const c=g.m.style as unknown as State;if(c.phase==='return')returns++;if(c.phase==='fight'){fight++;if(g.bot.crouch>.5)crouchFight++;}}
+  }
   expect(taps).toBeGreaterThan(1);expect(sprays).toBeGreaterThan(0);expect(returns).toBe(0);
   expect(crouchFight/fight).toBeGreaterThan(.05);expect(crouchFight/fight).toBeLessThan(.5);
  });
