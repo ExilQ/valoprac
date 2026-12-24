@@ -40,9 +40,12 @@ async function download(file:RemoteFile){
  const bytes=new Uint8Array(await (await api('/api/sync/'+file.id)).arrayBuffer());
  return(await streamed(bytes,new DecompressionStream('gzip'),MAX_PLAIN_BYTES)).text();
 }
-async function upload(name:string,text:string){
+/** `over`: the version this text was made from ('' for no file yet). If the account holds another by now, nothing is
+ * written and the error is `changed`. */
+async function upload(name:string,text:string,over?:string){
  const body=await streamed(Uint8Array.from(new TextEncoder().encode(text)),new CompressionStream('gzip'),MAX_PLAIN_BYTES);
- return await (await api('/api/sync/'+name,{method:'PUT',body,headers:{'Content-Type':'application/gzip'}})).json() as RemoteFile;
+ return await (await api('/api/sync/'+name,{method:'PUT',body,
+  headers:{'Content-Type':'application/gzip',...(over===undefined?{}:{'X-Sync-Over':over||'none'})}})).json() as RemoteFile;
 }
 const CLEARED=/^cleared-(\d{1,15})$/;
 async function list(){return((await (await api('/api/sync')).json()) as {files:RemoteFile[]}).files;}
@@ -58,6 +61,8 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
  const history=files.filter(f=>f.name.startsWith('history-')),present=new Set(history.map(f=>f.id));
  // Someone emptied the app folder by hand: what this browser had sent is sent again.
  if(Object.keys(state.seen).some(id=>!present.has(id))){await forgetAccountMarks();state.seen={};}
+ // Read before anything comes in: newer results may push these out of this browser, but not out of the account.
+ const pending=await sessionsToUpload();
  const own=new Map<string,SessionData[]>(),mine=`history-${state.device}-`;
  const read=async(file:RemoteFile)=>{const sessions=readSessions(await download(file)).filter(s=>s.createdAt>state.cleared);
   if(file.name.startsWith(mine))own.set(file.name,[...own.get(file.name)??[],...sessions]);return sessions;};
@@ -71,7 +76,7 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
   Object.assign(state.seen,versions);writeState(state);
  }}
  const periods=new Map<string,SessionData[]>();
- for(const session of await sessionsToUpload()){const name=historyFile(state.device,periodOf(session.createdAt));
+ for(const session of pending){const name=historyFile(state.device,periodOf(session.createdAt));
   if(session.createdAt>state.cleared)periods.set(name,[...periods.get(name)??[],session]);}
  for(const [name,sessions] of periods){
   if(!own.has(name))for(const file of history)if(file.name===name)await read(file);
@@ -80,6 +85,14 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
   await markUploaded(sessions.map(s=>s.id));state.seen[saved.id]=saved.version;writeState(state);
  }
  return changed;
+}
+/** Another computer may save its preferences between this one's reading and writing: then both are merged again. */
+async function settleSettings(state:SyncState,files:RemoteFile[],choice?:Choice){
+ for(let tries=1;;tries++)try{return await syncSettings(state,files,choice);}catch(error){
+  if(!(error instanceof AccountError)||error.code!=='changed')throw error;
+  if(tries===4)throw new AccountError('busy');
+  files=await list();
+ }
 }
 type Choice='account'|'browser';
 /** Preferences. Returns whether the player has to say which side to keep. */
@@ -103,7 +116,9 @@ async function syncSettings(state:SyncState,files:RemoteFile[],choice?:Choice){
  // Read back: the profile may refuse or adjust a value, and both sides must end on the same one.
  const final={...theirs,...readEntries()},result=baseOf(final);
  noted=stored();
- if(Object.keys(result).some(name=>result[name]!==there[name]))await upload('settings',JSON.stringify(settingsDocument(final)));
+ // What both sides hold now is settled, even if the rest has to be merged once more.
+ state.base={...base,...Object.fromEntries(Object.entries(result).filter(([name,mark])=>mark===there[name]))};
+ if(Object.keys(result).some(name=>result[name]!==there[name]))await upload('settings',JSON.stringify(settingsDocument(final)),file?.version??'');
  state.base=result;return false;
 }
 
@@ -125,7 +140,7 @@ async function run(choice?:Choice){
    const state=await stateFor(useReplayAccount.getState().email),files=await list();
    if(await syncHistory(state,files)){quiet=true;try{await useApp.getState().refreshHistory();}finally{quiet=false;}}
    // Preferences never change under a running session; the sync after it brings them.
-   if(!training())ask=await syncSettings(state,files,choice);
+   if(!training())ask=await settleSettings(state,files,choice);
    state.at=Date.now();writeState(state);
   });
   show({phase:'idle',at:Date.now(),choice:ask});
@@ -133,7 +148,9 @@ async function run(choice?:Choice){
 }
 /** One sync at a time; a request during one runs once more after it. */
 export function syncAccount(choice?:Choice):Promise<void>{
- if(useReplayAccount.getState().status!=='linked')return Promise.resolve();
+ const linked=()=>useReplayAccount.getState().status==='linked';
+ // The site opened without a connection: whether an account is linked was never answered, so it is asked again.
+ if(!linked())return accountHint.get()?loadAccount().then(()=>linked()?running??syncAccount(choice):undefined):Promise.resolve();
  if(running){again=true;return choice?running.then(()=>syncAccount(choice)):running;}
  running=run(choice).finally(()=>{running=null;if(again){again=false;void syncAccount();}});
  return running;
