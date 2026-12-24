@@ -101,7 +101,7 @@ export function isRun(session:SessionData,run:ProblemRun):boolean{
   const options=session.sessionOptions;
   if(run.kind==='exercise')return !!options?.exercise&&session.exercise?.completed===true&&same(validateExerciseOptions(options.exercise),validateExerciseOptions(run.options));
   if(options?.exercise||options?.scenario)return false;
-  if(options?.coach)return false;
+  if(options?.coach||options?.skillTest)return false;
   if(run.kind==='training'?session.mode!=='free'||selectedTraining('free',session.settings)!==run.training:session.mode!==run.mode)return false;
   if(session.duration<(run.settings?.duration===undefined?30:.8*run.settings.duration))return false;
   return Object.entries(run.settings??{}).every(([key,value])=>session.settings[key as keyof Settings]===value);

@@ -161,7 +161,9 @@ export class Runtime {
       this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
     else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{const id=weaponForSlot(slot,
-      this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
+      this.primary,this.sidearm);
+      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||id===this.simulation.weaponId)return;
+      this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     this.input.onInspect=()=>this.renderer.inspect();
     this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);
     this.input.aimKey=()=>resolveAimKey(loadAimKey(),this.simulation.settings);

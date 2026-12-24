@@ -6,10 +6,12 @@ import {drillOf} from '../training/coach/drillConditions';
 import type {StepKind} from '../training/coach/drillGoal';
 import {DAILY_MINUTES,dayOf,nextStep,runSeconds,stepSeconds,streak,type DailyRun} from '../training/daily/daily';
 import {useDaily} from '../training/daily/useDaily';
+import {weakestSkill} from '../training/skillTest/skillTest';
+import {useSkillTest} from '../training/skillTest/useSkillTest';
 import {GoalLines,useDrillVerdict} from './DrillOutcome';
 import './dailyTraining.css';
 
-const PART:Record<StepKind,string>={warmup:'손풀기',measure:'실력 측정',focus:'약점 집중',transfer:'실전 적용'};
+const PART:Record<StepKind,string>={warmup:'손풀기',measure:'기준 측정',focus:'약점 집중',transfer:'실전 적용'};
 /** The routine that is open or finished today; one left over from another day is gone. */
 const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 
@@ -20,7 +22,7 @@ async function openDaily(fresh=false){
  if(!run||nextStep(run)<0){
   if(!app.history.length)await app.refreshHistory();
   const {planDaily}=await import('../training/coach/aiCoach');
-  run=planDaily(daily.minutes,useApp.getState().history);daily.setRun(run);
+  run=planDaily(daily.minutes,useApp.getState().history,Date.now(),weakestSkill(useSkillTest.getState().records,Date.now()));daily.setRun(run);
  }
  const step=nextStep(run);
  useApp.getState().startDrill(run.steps[step].drill,step);

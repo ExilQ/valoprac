@@ -5,6 +5,7 @@
 // loads this module lazily so the coach stays out of the first page load.
 import {DRILLS,ValopracAI,analyzeShots,evaluatePlan,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
 import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
+import type {SkillId} from '../../../packages/valoprac-ai/src/coach/types';
 import type {Mode,SessionData} from '../../engine/types';
 import {duelsOf} from './drillGoal';
 import {composeDaily,type DailyMinutes,type DailyRun} from '../daily/daily';
@@ -150,9 +151,9 @@ export function judgeDrill(session:SessionData,history:readonly SessionData[],co
   return {drill:drill.id,warmup:context?.kind==='warmup',goals:progress.blocks[0]?.goals??[]};
 }
 
-/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. */
-export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now()):DailyRun{
-  const ai=taughtCoach(history),plan=ai.plan();
+/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.38: `weakest` is what the skill test found, if anything. */
+export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),weakest:SkillId|null=null):DailyRun{
+  const ai=taughtCoach(history),plan=ai.plan(weakest);
   return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now);
 }
 

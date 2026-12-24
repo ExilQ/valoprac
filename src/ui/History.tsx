@@ -30,6 +30,8 @@ function exportForReviewLab(history: SessionData[]) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const SkillTestHistory=lazy(()=>import('./SkillTestHistory').then(m=>({default:m.SkillTestHistory})));
+const WeeklyReport=lazy(()=>import('./WeeklyReport').then(m=>({default:m.WeeklyReport})));
 const ReplayLibrary=lazy(()=>import('./ReplayLibrary').then(m=>({default:m.ReplayLibrary})));
 /** 13.06: score trend of the one-minute tasks, one task at a time. */
 function ExerciseTrendSection({sessions}:{sessions:SessionData[]}){const [task,setTask]=useState<ExerciseKind>('warmup');
@@ -39,10 +41,10 @@ function ExerciseTrendSection({sessions}:{sessions:SessionData[]}){const [task,s
    <ExerciseTrend points={exerciseTrend(sessions,task)} label={SCORE_LABEL[task]}/></section>;}
 /** Rows shown at first and added by each press: thousands of rows at once would stall the page. */
 const PAGE=50;
-const VIEWS={records:'결과와 추이',replays:'리플레이',data:'내보내기·삭제'} as const;
+const VIEWS={records:'결과와 추이',weekly:'주간 리포트','skill-test':'실력 측정',replays:'리플레이',data:'내보내기·삭제'} as const;
 type HistoryView=keyof typeof VIEWS;
 const HISTORY_VIEWS=Object.entries(VIEWS).map(([id,label])=>({id:id as HistoryView,label}));
-const viewFromLocation=():HistoryView=>typeof location!=='undefined'&&location.hash==='#replays'?'replays':'records';
+const viewFromLocation=():HistoryView=>typeof location!=='undefined'&&HISTORY_VIEWS.find(v=>v.id!=='data'&&location.hash==='#'+v.id)?.id||'records';
 /** 13.28: results, replays and file handling each have a tab; replays were also listed under tools. */
 export function History(){const history=useApp(s=>s.history),refresh=useApp(s=>s.refreshHistory);
   const [view,setView]=useState<HistoryView>(viewFromLocation),[selected,setSelected]=useState<SessionData|null>(null),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState(''),[mode,setMode]=useState<Mode>('precision'),[runtime,setRuntime]=useState<'all'|'browser'|'unreal'>('all');
@@ -56,6 +58,8 @@ export function History(){const history=useApp(s=>s.history),refresh=useApp(s=>s
   <AccountPanel/>
   <Tabs items={HISTORY_VIEWS} value={view} onChange={setView} label="기록 분류" prefix="history-tab" className="platform-tabs"/>
   <section role="tabpanel" id="history-panel" tabIndex={0} aria-labelledby={`history-tab-${view}`}>
+  {view==='weekly'&&<Suspense fallback={<p role="status">리포트를 준비합니다…</p>}><WeeklyReport/></Suspense>}
+  {view==='skill-test'&&<Suspense fallback={<p role="status">측정 결과를 준비합니다…</p>}><SkillTestHistory/></Suspense>}
   {view==='replays'&&<section className="data-card"><Suspense fallback={<p role="status">리플레이 보관함을 준비합니다…</p>}><ReplayLibrary sessions={history}/></Suspense></section>}
   {view==='data'&&<section className="history-tools" aria-label="기록 내보내기와 삭제"><div><h2>기록 관리</h2><p>기록을 파일로 내보내거나 이 브라우저에서 지웁니다.</p></div>
    <div className="history-tool-actions"><ReviewLabLink/><button className="secondary-button" disabled={!filtered.length} onClick={()=>exportForReviewLab(filtered)}>복기 연구실용 파일 저장</button>
@@ -69,7 +73,7 @@ export function History(){const history=useApp(s=>s.history),refresh=useApp(s=>s
   </section>
   <dialog ref={deleteDialog} className="utility-confirm-dialog" aria-labelledby="delete-history-title" aria-describedby="delete-history-description">
    <p className="eyebrow">로컬 기록 관리</p><h2 id="delete-history-title">훈련 기록을 모두 지울까요?</h2>
-   <p id="delete-history-description">이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정은 유지됩니다. 필요한 기록은 먼저 내보내세요.</p>
+   <p id="delete-history-description">이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계는 유지됩니다. 필요한 기록은 먼저 내보내세요.</p>
    {linked&&<p><strong>구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.</strong></p>}
    <p>구글 계정에 저장한 리플레이는 그대로 남습니다.</p>
    {deleteError&&<p className="utility-delete-error" role="alert">{deleteError}</p>}

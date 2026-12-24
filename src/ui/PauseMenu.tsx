@@ -14,8 +14,10 @@ type Confirm='restart'|'exit'|null;
  * the left (resume, shop, settings, restart, end, exit) and the selected view
  * on the right. Restart and exit without saving ask for a second click.
  */
-export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',onResume,onResumeLocked,onShop,onRestart,onFinish,onExit,onInspect,onDiagnostics,notice}:{
+export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',fixed=false,onResume,onResumeLocked,onShop,onRestart,onFinish,onExit,onInspect,onDiagnostics,notice}:{
  title:string;subtitle:string;facts:[string,string][];ready:boolean;overview:ReactNode;notice?:ReactNode;shopKey?:string;
+ /** The conditions are set (skill test): no shop and no second try from here. */
+ fixed?:boolean;
  onResume:()=>void;onResumeLocked:()=>void;onShop:()=>void;onRestart:()=>void;onFinish:()=>void;onExit:()=>void;onInspect:()=>void;onDiagnostics:()=>void;
 }){
  const [view,setView]=useState<View>('overview'),[confirm,setConfirm]=useState<Confirm>(null);
@@ -31,10 +33,10 @@ export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',on
    <button type="button" className="pause-item" aria-current={view==='overview'?'page':undefined} onClick={()=>setView('overview')}><LayoutList size={17}
      aria-hidden="true"/><span>훈련 정보</span></button>
    <button type="button" className="pause-item" aria-current={view==='settings'?'page':undefined} onClick={()=>setView('settings')}><SettingsIcon size={17} aria-hidden="true"/><span>설정</span></button>
-   <button type="button" className="pause-item" onClick={onShop}><ShoppingBag size={17} aria-hidden="true"/><span>무기 상점</span><kbd>{shopLabel}</kbd></button>
+   {!fixed&&<button type="button" className="pause-item" onClick={onShop}><ShoppingBag size={17} aria-hidden="true"/><span>무기 상점</span><kbd>{shopLabel}</kbd></button>}
    <div className="pause-rail-divider" role="separator"/>
-   <button type="button" className="pause-item" data-confirm={confirm==='restart'?'true':undefined} onClick={()=>ask('restart',onRestart)}><RotateCcw size={17}
-     aria-hidden="true"/><span>{confirm==='restart'?'한 번 더 눌러 다시 시작':'훈련 다시 시작'}</span></button>
+   {!fixed&&<button type="button" className="pause-item" data-confirm={confirm==='restart'?'true':undefined} onClick={()=>ask('restart',onRestart)}><RotateCcw size={17}
+     aria-hidden="true"/><span>{confirm==='restart'?'한 번 더 눌러 다시 시작':'훈련 다시 시작'}</span></button>}
    <button type="button" className="pause-item" onClick={onFinish}><Save size={17} aria-hidden="true"/><span>훈련 종료 · 기록 저장</span></button>
    <button type="button" className="pause-item pause-danger" data-confirm={confirm==='exit'?'true':undefined} onClick={()=>ask('exit',onExit)}><LogOut size={17}
      aria-hidden="true"/><span>{confirm==='exit'?'한 번 더 눌러 나가기 (저장 안 함)':'메인 메뉴로 나가기'}</span></button>
@@ -51,7 +53,7 @@ export function PauseMenu({title,subtitle,facts,ready,overview,shopKey='KeyB',on
     <dl className="pause-facts">{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     {overview}
    </>}
-   <p className="pause-hint"><kbd>Esc</kbd> 메뉴 · <kbd>{shopLabel}</kbd> 상점 · <kbd>1</kbd> 주무기 · <kbd>2</kbd> 보조 무기 · <kbd>3</kbd> 칼</p>
+   <p className="pause-hint"><kbd>Esc</kbd> 메뉴{!fixed&&<> · <kbd>{shopLabel}</kbd> 상점 · <kbd>1</kbd> 주무기 · <kbd>2</kbd> 보조 무기 · <kbd>3</kbd> 칼</>}</p>
   </section>
  </div>;
 }

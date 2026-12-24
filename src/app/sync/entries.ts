@@ -8,6 +8,9 @@ import {equipKnifeSkin} from '../../config/weaponFinishes';
 import {CALIBRATION_PROFILE_LIMIT,CALIBRATION_PROFILES_KEY} from '../../aim/precision/profiles';
 import type {KnifeSkinId,Settings} from '../../engine/types';
 import {DAILY_STORAGE_KEY} from '../../training/daily/daily';
+import {joinSkillTests,parseSkillTest,SKILL_TEST_STORAGE_KEY} from '../../training/skillTest/skillTest';
+import {useSkillTest} from '../../training/skillTest/useSkillTest';
+import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
 import {useDaily} from '../../training/daily/useDaily';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
 
@@ -76,6 +79,9 @@ export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-exercise-records-v1',limit:64_000,merge:bestScores},
  {key:'valoprac-ai-coach-v1',limit:2_000_000,merge:coachMerge},
  {key:DAILY_STORAGE_KEY,limit:64_000,apply:raw=>useDaily.getState().adopt(raw),merge:dailyMerge},
+ {key:SKILL_TEST_STORAGE_KEY,limit:200_000,apply:raw=>useSkillTest.getState().adopt(raw),
+  merge:(mine,theirs)=>JSON.stringify({version:1,...joinSkillTests(parseSkillTest(mine),parseSkillTest(theirs))})},
+ {key:WEEKLY_SEEN_KEY,limit:16,merge:(mine,theirs)=>mine>theirs?mine:theirs},
 ];
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));
 const fieldOf=(name:string)=>{const field=name.startsWith('settings/')?name.slice(9) as keyof Settings:null;return field&&SYNCED_FIELDS.includes(field)?field:null;};
