@@ -30,14 +30,14 @@ import {HELD_ANGLE_TIMING_CALIBRATION} from '../tactical/BotAimMotor';
 import type {Simulation} from '../simulation/Simulation';
 import type {ReplayHeader,ReplayOutcome} from './types';
 import {COMBAT_REFERENCE} from '../../config/combat';
-import {CURRENT_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,GAMEPLAY_SIMULATION_RULES,AIR_CONTROL_SIMULATION_RULES,usesResistedAirRules,ARSENAL_SIMULATION_RULES,usesAirControlRules,CONTACT_SIMULATION_RULES,
+import {CURRENT_SIMULATION_RULES,STANCE_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,GAMEPLAY_SIMULATION_RULES,AIR_CONTROL_SIMULATION_RULES,usesResistedAirRules,ARSENAL_SIMULATION_RULES,usesAirControlRules,CONTACT_SIMULATION_RULES,
   usesArsenalRules,BRAKING_SIMULATION_RULES,REFERENCE_SIMULATION_RULES,ACCELERATION_SIMULATION_RULES,CONSISTENCY_SIMULATION_RULES,AUDIO_SIMULATION_RULES,TRAINING_SIMULATION_RULES,
   WEAPONS_SIMULATION_RULES,BUNNY_HOP_SIMULATION_RULES,AIR_STEERING_SIMULATION_RULES,MATERIALS_SIMULATION_RULES,LEGACY_SIMULATION_RULES,usesCurrentWeapons,usesTrainingRules,
   usesAudioRules,usesConsistencyRules,usesRecoveryAcceleration,usesReferenceRules,usesBrakingRules,usesGunplayRules,usesCombatRules,usesStanceRules,type SimulationRulesId} from '../simulation/rules';
 import {LEGACY_REPLAY_SIMULATION_VERSION,MATERIALS_REPLAY_SIMULATION_VERSION,AIR_STEERING_REPLAY_SIMULATION_VERSION,BUNNY_HOP_REPLAY_SIMULATION_VERSION,WEAPONS_REPLAY_SIMULATION_VERSION,
   TRAINING_REPLAY_SIMULATION_VERSION,AUDIO_REPLAY_SIMULATION_VERSION,CONSISTENCY_REPLAY_SIMULATION_VERSION,ACCELERATION_REPLAY_SIMULATION_VERSION,REFERENCE_REPLAY_SIMULATION_VERSION,
   BRAKING_REPLAY_SIMULATION_VERSION,CONTACT_REPLAY_SIMULATION_VERSION,ARSENAL_REPLAY_SIMULATION_VERSION,AIR_CONTROL_REPLAY_SIMULATION_VERSION,GAMEPLAY_REPLAY_SIMULATION_VERSION,
-  GUNPLAY_REPLAY_SIMULATION_VERSION,COMBAT_REPLAY_SIMULATION_VERSION,REPLAY_INPUT_VERSION,REPLAY_SIMULATION_VERSION,REPLAY_WEAPON_VERSION,ReplayError} from './types';
+  GUNPLAY_REPLAY_SIMULATION_VERSION,COMBAT_REPLAY_SIMULATION_VERSION,STANCE_REPLAY_SIMULATION_VERSION,REPLAY_INPUT_VERSION,REPLAY_SIMULATION_VERSION,REPLAY_WEAPON_VERSION,ReplayError} from './types';
 
 /** Non-cryptographic reproducibility checksum. It never authenticates an online
  * score: verification always re-executes the complete compatible simulation. */
@@ -84,8 +84,9 @@ function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unk
  * The engine profiler overlay (13.12) only measures, and dynamic resolution and
  * frame pacing only change how frames are drawn, so they stay out too.
  * randomSeed (13.13) only picks the seed before a session starts; the seed itself is hashed. holdSide (13.25)
- * likewise only fills in the session option, which is hashed with the hold session. */
-const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance','engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide'] as const;
+ * likewise only fills in the session option, which is hashed with the hold session.
+ * hudView only picks the readouts drawn over the picture. */
+const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance','engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide','hudView'] as const;
 function withoutPresentation(settings:Simulation['settings']){const copy:Record<string,unknown>={...settings};
   for(const k of PRESENTATION_ONLY)delete copy[k];
   return copy as unknown as Simulation['settings'];}
@@ -172,7 +173,7 @@ const VERSION_OF_RULES=Object.fromEntries([
  [BRAKING_SIMULATION_RULES,BRAKING_REPLAY_SIMULATION_VERSION],[CONTACT_SIMULATION_RULES,CONTACT_REPLAY_SIMULATION_VERSION],
  [ARSENAL_SIMULATION_RULES,ARSENAL_REPLAY_SIMULATION_VERSION],[AIR_CONTROL_SIMULATION_RULES,AIR_CONTROL_REPLAY_SIMULATION_VERSION],
  [GAMEPLAY_SIMULATION_RULES,GAMEPLAY_REPLAY_SIMULATION_VERSION],[GUNPLAY_SIMULATION_RULES,GUNPLAY_REPLAY_SIMULATION_VERSION],
- [COMBAT_SIMULATION_RULES,COMBAT_REPLAY_SIMULATION_VERSION],[CURRENT_SIMULATION_RULES,REPLAY_SIMULATION_VERSION]]) as Record<SimulationRulesId,string>;
+ [COMBAT_SIMULATION_RULES,COMBAT_REPLAY_SIMULATION_VERSION],[STANCE_SIMULATION_RULES,STANCE_REPLAY_SIMULATION_VERSION],[CURRENT_SIMULATION_RULES,REPLAY_SIMULATION_VERSION]]) as Record<SimulationRulesId,string>;
 const RULES_OF_VERSION=new Map(Object.entries(VERSION_OF_RULES).map(([rules,version])=>[version,rules as SimulationRulesId]));
 const LEGACY_COMPATIBILITY=Object.freeze({gameVersion:'10.0.0',simulationVersion:LEGACY_REPLAY_SIMULATION_VERSION,movementVersion:'dual-movement-1.1.0',projectionVersion:'horizontal-angular-division-1',calibrationFingerprint:'b9c4ab53c0512d05'});
 export function replayCompatibility(rules:SimulationRulesId=CURRENT_SIMULATION_RULES,

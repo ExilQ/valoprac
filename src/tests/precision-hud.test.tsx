@@ -10,7 +10,7 @@ import {INITIAL_TELEMETRY,type Telemetry} from '../engine/Runtime';
 import {InputDiagnostics} from '../engine/input/InputDiagnostics';
 
 function fixture(patch={}){
- const s=new Simulation('free','rifleA',{...DEFAULT_SETTINGS,...patch});
+ const s=new Simulation('free','rifleA',{...DEFAULT_SETTINGS,hudView:'custom',...patch});
  const input={diagnostics:new InputDiagnostics(),locked:false,rawConfirmation:'accepted',keyboardStatus:'idle'};
  const runtime={simulation:s,input} as Parameters<typeof GameHUD>[0]['runtime'];
  return {s,runtime,render:(telemetry:Partial<Telemetry>={})=>renderToStaticMarkup(<GameHUD runtime={runtime} settings={s.settings} telemetry={{...INITIAL_TELEMETRY,time:s.time,summary:s.summary(),...telemetry}} mode="free" weapon="rifleA"/>)};

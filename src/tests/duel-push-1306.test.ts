@@ -4,7 +4,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
-import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,STANCE_SIMULATION_RULES} from '../engine/simulation/rules';
 import type {SimulationRulesId} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,usesClearingPeek,usesClearingPush,
@@ -17,7 +17,8 @@ import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS
 // open lane where the peek ended and stepping back behind cover at the new depth.
 type Run={rounds:number;gap:number;checksum:string};
 function duel(map:string,skill:string,geometry:CharacterGeometryVersion,offset:number,seconds:number,
- rules:SimulationRulesId=CURRENT_SIMULATION_RULES):Run{
+ // Older bodies with the bots of their time: footwork-v20 moves its own way.
+ rules:SimulationRulesId=geometry===FIELD_CHARACTER_GEOMETRY?CURRENT_SIMULATION_RULES:STANCE_SIMULATION_RULES):Run{
  const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:map,botMovement:'random',targetCount:1,eliminationRule:'damage',exposureEnabled:true,defenderSkill:skill});
  const sim=new Simulation('free','rifleA',settings,{},rules,geometry);sim.running=true;
  const spawn=sim.level!.spawn,head=new Vector3();let seenAt=-1;
@@ -52,7 +53,7 @@ describe('duel bots push forward when no peek can find a silent player (field-ag
   }
  },120000);
  it('a player on the held angle sees the same rounds',()=>{
-  const old=duel('duel','expert',CLEARING_FIELD_GEOMETRY,-2,40),now=duel('duel','expert',FIELD_CHARACTER_GEOMETRY,-2,40);
+  const old=duel('duel','expert',CLEARING_FIELD_GEOMETRY,-2,40),now=duel('duel','expert',FIELD_CHARACTER_GEOMETRY,-2,40,STANCE_SIMULATION_RULES);
   expect(now.rounds).toBe(old.rounds);expect(now.rounds).toBeGreaterThanOrEqual(8);
  },60000);
  it('field-agent-8 duel state and checksum are unchanged',()=>{

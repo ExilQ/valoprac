@@ -2,7 +2,7 @@ import { describe,it,expect,beforeAll } from 'vitest';
 import { indexedDB as fakeIndexedDB } from 'fake-indexeddb';
 import { loadSettings,persistSettings,DEFAULT_SETTINGS,sanitizeSettings } from '../config/settings';
 import { summarize } from '../training/analytics/statistics';
-import { saveSession,loadHistory,clearHistory,MAX_SESSIONS,MAX_DETAILED_SESSIONS } from '../storage/history';
+import { saveSession,loadHistory,clearHistory } from '../storage/history';
 import { Simulation } from '../engine/simulation/Simulation';
 import { emptyInput } from '../engine/types';
 const session=()=>{const s=new Simulation('precision','rifleA',DEFAULT_SETTINGS);s.running=true;for(let i=0;i<60;i++)s.step(1/120,{...emptyInput(),fire:true});return s.snapshot();};
@@ -20,5 +20,7 @@ describe('Training statistics correctness',()=>{
 describe('IndexedDB transaction behavior and bounded retention (fake-indexeddb)',()=>{
   beforeAll(()=>{Object.defineProperty(globalThis,'indexedDB',{value:fakeIndexedDB,configurable:true});});
   it('saves and reads a complete detailed training session',async()=>{await clearHistory();const s=session();await saveSession(s);const records=await loadHistory();expect(records).toHaveLength(1);expect(records[0]).toEqual(s);});
-  it('limits retained sessions and removes old details while preserving summaries',async()=>{await clearHistory();for(let i=0;i<MAX_SESSIONS+3;i++){const s=session();s.id=`retention-${i}`;s.createdAt=i;await saveSession(s);}const list=await loadHistory();expect(list).toHaveLength(MAX_SESSIONS);expect(list[0].id).toBe('retention-42');expect(list[MAX_DETAILED_SESSIONS-1].shots.length).toBeGreaterThan(0);expect(list[MAX_DETAILED_SESSIONS].shots).toHaveLength(0);expect(list.at(-1)!.summary.shots).toBeGreaterThan(0);await clearHistory();expect(await loadHistory()).toHaveLength(0);});
+  it('limits retained sessions and removes old details while preserving summaries',async()=>{await clearHistory();const keep={sessions:40,detailed:10};
+    for(let i=0;i<43;i++){const s=session();s.id=`retention-${i}`;s.createdAt=i;await saveSession(s,keep);}
+    const list=await loadHistory();expect(list).toHaveLength(40);expect(list[0].id).toBe('retention-42');expect(list[9].shots.length).toBeGreaterThan(0);expect(list[10].shots).toHaveLength(0);expect(list.at(-1)!.summary.shots).toBeGreaterThan(0);await clearHistory();expect(await loadHistory()).toHaveLength(0);});
 });

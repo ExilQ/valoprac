@@ -64,10 +64,12 @@ export function DailyCard(){
     {run&&<DailyParts run={run}/>}
    </div>
    <div className="daily-actions">
-    {!going&&<div className="daily-minutes" role="group" aria-label="오늘의 훈련 시간">{DAILY_MINUTES.map(value=><button type="button" key={value} aria-pressed={minutes===value} onClick={()=>choose(value)}>{value}분</button>)}</div>}
+    {!going&&<div className="daily-minutes" role="group" aria-label="오늘의 훈련 시간">{DAILY_MINUTES.map(value=>
+      <button type="button" key={value} aria-pressed={minutes===value} onClick={()=>choose(value)}>{value}분</button>)}</div>}
     <button type="button" className="primary-button daily-start" disabled={state==='busy'} onClick={()=>open()}><Play size={17} fill="currentColor" aria-hidden="true"/>
      <span>{going?'이어서 하기':finished?'한 번 더 하기':'오늘의 훈련 시작'}</span></button>
-    {going&&<p className="daily-left"><span>{`약 ${left}분 남음`}</span><button type="button" onClick={()=>useDaily.getState().setRun(null)}><RotateCcw size={13} aria-hidden="true"/> <span>새로 짜기</span></button></p>}
+    {going&&<p className="daily-left"><span>{`약 ${left}분 남음`}</span>
+      <button type="button" onClick={()=>useDaily.getState().setRun(null)}><RotateCcw size={13} aria-hidden="true"/> <span>새로 짜기</span></button></p>}
     {state==='failed'&&<p className="daily-left" role="alert">훈련을 준비하지 못했습니다. 다시 눌러 주세요.</p>}
    </div>
   </div>

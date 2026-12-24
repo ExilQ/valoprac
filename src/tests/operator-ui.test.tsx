@@ -78,7 +78,7 @@ describe('Operator and peeking interface contracts (server markup, not browser g
   expect(renderToStaticMarkup(<PeekingFeedback report={report} compact/>)).toContain('관측한 저격 사격 · 회복 1.0초');
  });
  it('combines optional practice statistics with peeking feedback rather than stacking duplicate panels',()=>{
-  const html=renderToStaticMarkup(<GameHUD runtime={null} settings={DEFAULT_SETTINGS} telemetry={{...INITIAL_TELEMETRY,peeking:peek(),summary:{shots:4,hitAccuracy:50} as never}} mode="free" weapon="operator"/>);
+  const html=renderToStaticMarkup(<GameHUD runtime={null} settings={{...DEFAULT_SETTINGS,hudView:'custom'}} telemetry={{...INITIAL_TELEMETRY,peeking:peek(),summary:{shots:4,hitAccuracy:50} as never}} mode="free" weapon="operator"/>);
   expect(html).toContain('피킹 훈련 정보');expect(html).toContain('명중 50.0% · 4발');expect(html).not.toContain('class="practice-stat-hud"');
  });
  it('keeps absent sniper evidence empty and avoids invented accuracy for zero-shot categories',()=>{

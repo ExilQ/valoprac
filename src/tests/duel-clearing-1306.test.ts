@@ -4,7 +4,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
-import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {ARSENAL_SIMULATION_RULES,STANCE_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETRY,usesClearingPeek,usesLineHold,
  type CharacterGeometryVersion} from '../engine/targets/characterProfile';
@@ -17,7 +17,8 @@ import {CLEARING_FIELD_GEOMETRY,FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS
 type Run={rounds:number;gap:number};
 function duel(map:string,skill:string,geometry:CharacterGeometryVersion,offset:number,seconds=90):Run{
  const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:map,botMovement:'random',targetCount:1,eliminationRule:'damage',exposureEnabled:true,defenderSkill:skill});
- const sim=new Simulation('free','rifleA',settings,{},CURRENT_SIMULATION_RULES,geometry);sim.running=true;
+ // The last rules before footwork-v20, whose bots move their own way.
+ const sim=new Simulation('free','rifleA',settings,{},STANCE_SIMULATION_RULES,geometry);sim.running=true;
  const spawn=sim.level!.spawn,head=new Vector3();let seenAt=-1;
  // The player stands `offset` m beside the spawn line, reacts 0.3 s after the bot's head appears and fires.
  for(let i=0;i<120*seconds;i++){const m=sim.movement,input=emptyInput(),dx=spawn.x+offset-m.position.x,t=sim.targets[0];
