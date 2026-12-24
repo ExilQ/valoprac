@@ -1,8 +1,7 @@
-import type { GroundedFacts } from '../llm/facts.ts';
 import { catalog, signatures } from './catalog.ts';
 
 /**
- * System prompt for the optional layout designer, generated from the catalog
+ * System prompt for the optional writer when the answer is a card, generated from the catalog
  * the way OpenUI's `library.prompt()` does (syntax rules, then one signature
  * per component), plus VALOPRAC's grounding rules. Byte-stable across
  * requests so it can be prompt-cached.
@@ -42,13 +41,4 @@ let cached: string | null = null;
 export function genuiSystemPrompt(): string {
   cached ??= build();
   return cached;
-}
-
-export function buildDesignerUserContent(facts: GroundedFacts, draftProgram: string): string {
-  const { message, draft: _draft, ...evidence } = facts;
-  return [
-    '<player_question>', message, '</player_question>',
-    '<evidence>', JSON.stringify(evidence), '</evidence>',
-    '<draft_card>', draftProgram, '</draft_card>',
-  ].join('\n');
 }

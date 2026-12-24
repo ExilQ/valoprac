@@ -1,0 +1,107 @@
+{
+ "version": 2,
+ "sessions": [
+  {
+   "id": "saved-0",
+   "createdAt": 1795132800000,
+   "mode": "precision",
+   "weapon": "rifleA",
+   "durationSec": 90,
+   "summary": {
+    "shots": 100,
+    "hits": 50,
+    "heads": 30,
+    "accuracy": 50,
+    "headshot": 30,
+    "eliminations": 18,
+    "firstShotHeadshot": 28,
+    "medianReaction": 240
+   },
+   "firstShots": 60
+  },
+  {
+   "id": "saved-1",
+   "createdAt": 1795219200000,
+   "mode": "precision",
+   "weapon": "rifleA",
+   "durationSec": 90,
+   "summary": {
+    "shots": 100,
+    "hits": 51,
+    "heads": 32,
+    "accuracy": 51,
+    "headshot": 32,
+    "eliminations": 19,
+    "firstShotHeadshot": 29,
+    "medianReaction": 237
+   },
+   "firstShots": 60
+  },
+  {
+   "id": "saved-2",
+   "createdAt": 1795305600000,
+   "mode": "precision",
+   "weapon": "rifleA",
+   "durationSec": 90,
+   "summary": {
+    "shots": 100,
+    "hits": 52,
+    "heads": 34,
+    "accuracy": 52,
+    "headshot": 34,
+    "eliminations": 20,
+    "firstShotHeadshot": 30,
+    "medianReaction": 234
+   },
+   "firstShots": 60
+  },
+  {
+   "id": "saved-3",
+   "createdAt": 1795392000000,
+   "mode": "precision",
+   "weapon": "rifleA",
+   "durationSec": 90,
+   "summary": {
+    "shots": 100,
+    "hits": 53,
+    "heads": 36,
+    "accuracy": 53,
+    "headshot": 36,
+    "eliminations": 21,
+    "firstShotHeadshot": 31,
+    "medianReaction": 231
+   },
+   "firstShots": 60
+  }
+ ],
+ "player": {
+  "duelRating": 1050,
+  "duels": 0,
+  "skillScores": {
+   "headshot": 46,
+   "firstShot": 49
+  }
+ },
+ "director": {
+  "difficulty": 0.35624999999999996,
+  "targetWinRate": 0.6,
+  "smoothedWinRate": 0.6,
+  "engagements": 0
+ },
+ "seed": 7,
+ "assist": {
+  "usage": {},
+  "tips": {
+   "lastShownAt": null,
+   "tips": {}
+  }
+ },
+ "milestones": {
+  "levels": {
+   "headshot": 1,
+   "firstShot": 1
+  },
+  "log": []
+ },
+ "focus": "headshot"
+}

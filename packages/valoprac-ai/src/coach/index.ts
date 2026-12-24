@@ -3,8 +3,6 @@ export * from './skills.ts';
 export * from './diagnose.ts';
 export * from './drills.ts';
 export * from './knowledge.ts';
-export * from './retrieval.ts';
-export * from './intent.ts';
 export * from './explain.ts';
 export * from './milestones.ts';
 export * from './fatigue.ts';
