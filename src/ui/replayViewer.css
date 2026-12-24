@@ -28,3 +28,5 @@
 .account-choice>div>.primary-button{margin:0;min-height:0;height:auto;padding-block:10px}
 .history-more{align-self:center;margin-top:8px}
 .settings-file{margin:14px 0}.settings-file>div{display:flex;flex-wrap:wrap;gap:8px}
+/* Fingers need larger controls than a mouse. */
+@media(pointer:coarse){:is(.replay-library,.replay-library-viewer) :is(button,select){min-height:44px}.replay-library-viewer input[type=range]{min-height:44px}}

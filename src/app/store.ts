@@ -59,6 +59,8 @@ interface AppState {
   seedPinned:boolean;
   locked:boolean;
   paused:boolean;
+  /** Whether `history` is what this browser holds yet. */
+  records:'loading'|'ready'|'failed';
   history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'coach'|'versus'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
   /** Settings a one-minute task, scenario or challenge changed for its own session: the player's value and the borrowed one. */
   borrowed:BorrowedSettings;
@@ -101,7 +103,7 @@ export const useApp=create<AppState>((set,get)=>({
   },
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
     persistSettings(ownSettings(settings,get().borrowed));set({settings});},
-  screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,history:[],result:null,
+  screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,records:'loading',history:[],result:null,
     notice:'',activeTab:'training',
   updateSettings:patch=>{const settings=sanitizeSettings({...get().settings,...patch});Object.assign(settings,automaticGraphicsPatch(settings,get().graphics?.recommendLow??false,
     get().graphics?.kind));const saved=persistSettings(ownSettings(settings,get().borrowed));set({settings,...(!saved?{notice:'설정을 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.'}:{})});},
@@ -147,7 +149,7 @@ export const useApp=create<AppState>((set,get)=>({
     try{await saveSession(session);
     await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
-  refreshHistory:async()=>{try{set({history:await loadHistory()});}catch{set({notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
+  refreshHistory:async()=>{try{set({history:await loadHistory(),records:'ready'});}catch{set({records:'failed',notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
 // The first play of a skill test part is what counts as starting it, not reading its briefing.
 useApp.subscribe((state,previous)=>{if(state.locked&&!previous.locked&&state.screen==='training'&&state.sessionOptions.skillTest)useSkillTest.getState().begin();});

@@ -21002,6 +21002,306 @@
       "en": "rounds wins the match. You wait at your start until your opponent arrives."
     },
     {
+      "id": "msg_62b66e24e3b9",
+      "source": "1분이면 첫 훈련이 끝납니다",
+      "en": "Your first training takes one minute"
+    },
+    {
+      "id": "msg_4f6c8b6d87d6",
+      "source": "설치와 가입 없이 내 감도로 바로 쏴 보세요.",
+      "en": "Shoot with your own sensitivity right away. No install, no sign-up."
+    },
+    {
+      "id": "msg_88130ab9ba71",
+      "source": "건너뛰기",
+      "en": "Skip"
+    },
+    {
+      "id": "msg_497f415c4a35",
+      "source": "내 감도 맞추기",
+      "en": "Set your sensitivity"
+    },
+    {
+      "id": "msg_43b39f725722",
+      "source": "이 안내는 설정의 일반·진단에서 다시 볼 수 있습니다.",
+      "en": "You can open this guide again in Settings, under General & diagnostics."
+    },
+    {
+      "id": "msg_f0a8073d0651",
+      "source": "감도 맞추기",
+      "en": "Sensitivity"
+    },
+    {
+      "id": "msg_07e667b6cd12",
+      "source": "1분 체험",
+      "en": "One-minute trial"
+    },
+    {
+      "id": "msg_3bc83f49cae5",
+      "source": "결과와 다음 훈련",
+      "en": "Result and next training"
+    },
+    {
+      "id": "msg_99d4baf2dff4",
+      "source": "첫 방문 안내 단계",
+      "en": "First-visit guide steps"
+    },
+    {
+      "id": "msg_0eb55b551e05",
+      "source": "발로란트에서 쓰는 감도를 그대로 넣으면 게임과 같은 느낌으로 조준할 수 있습니다.",
+      "en": "Enter the sensitivity you use in Valorant and aiming will feel like it does in the game."
+    },
+    {
+      "id": "msg_9e0c68def76d",
+      "source": "한 바퀴 도는 거리",
+      "en": "Distance for a full turn"
+    },
+    {
+      "id": "msg_dd6110f6e5e0",
+      "source": "발로란트 설정 파일에서 가져오기",
+      "en": "Import from a Valorant settings file"
+    },
+    {
+      "id": "msg_da598264abba",
+      "source": "이 감도로 계속",
+      "en": "Continue with this sensitivity"
+    },
+    {
+      "id": "msg_4b8f811c2066",
+      "source": "잘 모르겠어요, 기본값으로 계속",
+      "en": "Not sure, use the defaults"
+    },
+    {
+      "id": "msg_cd09aecb8626",
+      "source": "서 있는 표적 다섯 개의 머리를 60초 동안 쏩니다. 맞힌 표적은 다시 나타납니다. 빠르기보다 정확하게 쏘세요.",
+      "en": "Shoot the heads of five still targets for 60 seconds. Targets come back after you hit them. Go for accuracy, not speed."
+    },
+    {
+      "id": "msg_272e644acdb2",
+      "source": "조준",
+      "en": "Aim"
+    },
+    {
+      "id": "msg_ecbdaa2abf83",
+      "source": "1분 체험 시작",
+      "en": "Start the one-minute trial"
+    },
+    {
+      "id": "msg_91a4e33c6bbb",
+      "source": "감도 다시 맞추기",
+      "en": "Change sensitivity"
+    },
+    {
+      "id": "msg_bf650460be10",
+      "source": "첫 방문 안내",
+      "en": "First-visit guide"
+    },
+    {
+      "id": "msg_930aa24fdc1a",
+      "source": "안내 다시 보기",
+      "en": "Open the guide again"
+    },
+    {
+      "id": "msg_205d7571ccf7",
+      "source": "감도를 맞추고 1분 체험을 한 뒤 다음 훈련을 추천받는 세 단계 안내입니다.",
+      "en": "Three steps: set your sensitivity, play a one-minute trial and get a next training."
+    },
+    {
+      "id": "msg_effe9ac31164",
+      "source": "훈련을 마친 뒤 설정 메뉴에서 다시 볼 수 있습니다.",
+      "en": "After this training you can open it from the Settings menu."
+    },
+    {
+      "id": "msg_3248a2c4b264",
+      "source": "첫 훈련을 마쳤습니다",
+      "en": "First training complete"
+    },
+    {
+      "id": "msg_af8d5c2a36ff",
+      "source": "잘한 점",
+      "en": "What went well"
+    },
+    {
+      "id": "msg_c427201d4053",
+      "source": "머리를 잘 맞힙니다",
+      "en": "You hit heads well"
+    },
+    {
+      "id": "msg_d475eb11baa6",
+      "source": "쏜 총알이 머리에 맞은 비율입니다.",
+      "en": "The share of your bullets that hit the head."
+    },
+    {
+      "id": "msg_745ac82d2eab",
+      "source": "다음 훈련",
+      "en": "Next training"
+    },
+    {
+      "id": "msg_87a0b2361c98",
+      "source": "오늘의 훈련에 넣어 두었습니다. 손풀기부터 실전 적용까지 차례로 이어집니다.",
+      "en": "It is part of today's training, which runs from a warm-up to a real fight."
+    },
+    {
+      "id": "msg_daeb6fcbfc87",
+      "source": "다른 훈련 둘러보기",
+      "en": "Browse other trainings"
+    },
+    {
+      "id": "msg_865fadff1374",
+      "source": "표적을 놓치지 않습니다",
+      "en": "You rarely miss the target"
+    },
+    {
+      "id": "msg_536064814b5f",
+      "source": "쏜 총알이 표적에 맞은 비율입니다.",
+      "en": "The share of your bullets that hit a target."
+    },
+    {
+      "id": "msg_53fe2798daed",
+      "source": "첫 발이 정확합니다",
+      "en": "Your first shots are accurate"
+    },
+    {
+      "id": "msg_df6ba278dde3",
+      "source": "새 표적에 쏜 첫 발이 머리에 맞은 비율입니다.",
+      "en": "The share of first shots at a new target that hit the head."
+    },
+    {
+      "id": "msg_f550138e8bcb",
+      "source": "첫 기록을 남겼습니다",
+      "en": "Your first record is in"
+    },
+    {
+      "id": "msg_07b8adb374c3",
+      "source": "다음 훈련부터 이 기록과 비교해 드립니다.",
+      "en": "Your next trainings will be compared with it."
+    },
+    {
+      "id": "msg_516088a0f440",
+      "source": "아직 맞힌 표적이 없습니다",
+      "en": "No target hit yet"
+    },
+    {
+      "id": "msg_0137ac3ae440",
+      "source": "표적의 머리에 조준점을 올리고 왼쪽 버튼을 누르세요. 한 번 더 하면 결과를 보여 드립니다.",
+      "en": "Put the crosshair on a target's head and press the left button. Try once more to see your result."
+    },
+    {
+      "id": "msg_e89578d7459d",
+      "source": "1분 체험 다시 하기",
+      "en": "Repeat the one-minute trial"
+    },
+    {
+      "id": "msg_95a7d5e84e0c",
+      "source": "훈련장으로 가기",
+      "en": "Go to the training menu"
+    },
+    {
+      "id": "msg_cc1fb2ac5485",
+      "source": "훈련은 PC에서 시작하세요",
+      "en": "Start training on a computer"
+    },
+    {
+      "id": "msg_cbc1940fa62d",
+      "source": "마우스로 조준하는 훈련이라 휴대폰에서는 할 수 없습니다. 주소를 PC로 보내면 설치 없이 바로 시작합니다.",
+      "en": "You aim with a mouse, so training does not work on a phone. Send the address to your computer and start there, with nothing to install."
+    },
+    {
+      "id": "msg_2d76af9e55d2",
+      "source": "휴대폰에서 할 수 있는 것",
+      "en": "What you can do on a phone"
+    },
+    {
+      "id": "msg_ab4989d26aab",
+      "source": "결과와 점수 추이 보기",
+      "en": "See results and score trends"
+    },
+    {
+      "id": "msg_5292177189cf",
+      "source": "지난 훈련 다시 보기",
+      "en": "Watch past trainings"
+    },
+    {
+      "id": "msg_2204f0844cab",
+      "source": "안 되는 점을 적고 원인과 훈련법 받기",
+      "en": "Describe a problem and get causes and drills"
+    },
+    {
+      "id": "msg_35b33911e45d",
+      "source": "조준선 만들기",
+      "en": "Design a crosshair"
+    },
+    {
+      "id": "msg_f639d8c40a40",
+      "source": "만든 조준선은 코드로 복사해 PC로 옮기기",
+      "en": "Copy it as a code and paste it on your computer"
+    },
+    {
+      "id": "msg_a8eb6ca541d5",
+      "source": "구글 계정을 연동하지 않으면 기록과 설정은 기기마다 따로 저장됩니다.",
+      "en": "Without a linked Google account, records and settings are stored separately on each device."
+    },
+    {
+      "id": "msg_01660a17e1e1",
+      "source": "링크 복사",
+      "en": "Copy link"
+    },
+    {
+      "id": "msg_a651d8bd46e3",
+      "source": "PC로 보내기",
+      "en": "Send to computer"
+    },
+    {
+      "id": "msg_f0d2d0dda718",
+      "source": "마우스가 있는 컴퓨터에서 시작하세요",
+      "en": "Start on a computer with a mouse"
+    },
+    {
+      "id": "msg_fd6aa91bd857",
+      "source": "태블릿이라면 마우스를 연결해 움직여 보세요.",
+      "en": "On a tablet, connect a mouse and move it."
+    },
+    {
+      "id": "msg_a6c33e00d0f5",
+      "source": "1:1 대결은 마우스로 조준합니다. 이 주소를 PC로 보내면 같은 화면에서 이어집니다.",
+      "en": "You aim with a mouse in 1:1. Send this address to your computer to continue on the same page."
+    },
+    {
+      "id": "msg_033be924e00e",
+      "source": "휴대폰에서 할 수 있는 것 보기",
+      "en": "See what you can do on a phone"
+    },
+    {
+      "id": "msg_17ca99e23e13",
+      "source": "훈련은 마우스로 조준합니다. 주소를 PC로 보내 거기서 시작하세요.",
+      "en": "You aim with a mouse in training. Send the address to your computer and start there."
+    },
+    {
+      "id": "msg_12238f08fbd2",
+      "source": "마우스가 있는 컴퓨터에서 다시 볼 수 있습니다.",
+      "en": "You can open it again on a computer with a mouse."
+    },
+    {
+      "id": "msg_30ab34ae0e41",
+      "source": "도전은 마우스가 있는 컴퓨터에서 할 수 있습니다. 이 도전장을 PC로 보내세요.",
+      "en": "You need a computer with a mouse for a challenge. Send this one to your computer."
+    },
+    {
+      "id": "msg_c372715b658a",
+      "source": "링크를 복사했습니다. PC에서 열 수 있는 곳에 붙여 넣으세요.",
+      "en": "Link copied. Paste it somewhere you can open on your computer."
+    },
+    {
+      "id": "msg_ac3a0f0e822b",
+      "source": "복사하지 못했습니다. 아래 주소를 길게 눌러 복사하세요.",
+      "en": "Could not copy. Press and hold the address below to copy it."
+    },
+    {
+      "id": "msg_37c7f6c17b1c",
+      "source": "지난주에 좋아진 점과 집중할 것 보기",
+      "en": "See last week's gain and what to focus on"
+    },
+    {
       "id": "msg_cfc8700150ce",
       "source": "봇 난도",
       "en": "Bot difficulty"
