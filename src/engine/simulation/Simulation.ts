@@ -46,7 +46,9 @@ import type {AltFire} from '../../config/arsenal';
 import type {ReferenceSpread} from '../../config/valorantReference';
 /** Bucky air-burst pellet cone after detonation (deg). Provisional: not published. */
 const AIRBURST_CONE=4;
-import {stepTick} from '../../../packages/vwe-physics/src/step/tick';
+import {ListenSession} from '../../training/listen/ListenSession';
+import {LISTEN_MAP,type ListenSound} from '../../training/listen/listenTypes';
+import {clearEdgeInput,stepTick} from '../../../packages/vwe-physics/src/step/tick';
 import type { Mode, Settings, PracticeMap, WeaponId, InputState, PelletTrace, ShotEvent, KillEvent, DirectionResponse, SessionData, HitZone, MeleeEvent, GunId } from '../types';
 import { Movement } from '../movement/Movement';
 import { Braking } from '../movement/Braking';
@@ -97,6 +99,8 @@ class SimulationCore {
   /** Fundamentals drill on the 12.25 drill maps (replaces angle/defender logic there). */
   drill:FundamentalsDrill|null=null;exposure:Exposure;tap:TapDrill;adsChangedAt=0;stoppedAt:number|null=null;readonly obstacles;footsteps:Footsteps;hearing:TacticalHearing|null=null;
   onFootstep:((event:FootstepEvent)=>void)|null=null;
+  /** 13.38 hearing drill, or null. onListenSound plays what the player is to place. */
+  listen:ListenSession|null=null;onListenSound:((sound:ListenSound)=>void)|null=null;
   landings=new Landings();onLanding:((event:LandingSoundEvent)=>void)|null=null;
   /** audio-v8 jump push-off sounds (display journal; bots hear them through `hear`). */
   onJump:((event:JumpSoundEvent)=>void)|null=null;jumpSounds:JumpSoundEvent[]=[];jumpSoundEvents=0;silentJumps=0;
@@ -140,13 +144,14 @@ class SimulationCore {
     readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES||rules===STANCE_SIMULATION_RULES||rules===COMBAT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
-    if(this.options.exercise||this.scenario)this.mode='free';
+    if(this.options.exercise||this.scenario||this.options.listen)this.mode='free';
     if(this.options.weaponTask){this.mode='free';this.weaponId=this.options.weaponTask.weapon;}
     if(this.scenario)this.weaponId=this.scenario.weapon;
-    this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),
+    this.settings={...settings,...this.scenario?.settingsPatch,...(this.options.listen?{practiceMap:LISTEN_MAP,drill:'none' as const}:{}),...(this.options.exercise?{practiceMap:'range' as const,duration:60,drill:'none' as const,targetCount:1,analysisWall:false}:{}),
       bindings:{...settings.bindings}};
     mode=this.mode;weaponId=this.weaponId;settings=this.settings;
-    this.practiceMap=mode==='free'?settings.practiceMap:'range';
+    // The listening room is only for the hearing drill: without its option there would be nothing to do in it.
+    this.practiceMap=mode==='free'&&(settings.practiceMap!==LISTEN_MAP||this.options.listen)?settings.practiceMap:'range';
     this.settings.practiceMap=this.practiceMap;
     const consoleOn=this.options.rangeConsole===RANGE_CONSOLE_VERSION&&mode==='free'&&this.practiceMap==='range',mapObstacles=obstaclesFor(this.practiceMap,this.mapGeometry);
     this.obstacles=consoleOn?rangeConsoleObstacles(mapObstacles):mapObstacles;
@@ -191,7 +196,7 @@ class SimulationCore {
     if(this.level&&!this.scenario&&drillKind){this.drill=new FundamentalsDrill(drillKind,this.level,this.targets,new SeededRandom(settings.seed^0xD411));
       this.drill.onRoundReset=()=>this.restartDrillRound();
       this.drill.reset(this.time);}
-    if(this.level&&!this.scenario&&!this.drill&&this.practiceMap!=='complex'){this.angles=new AngleTraining(this.level,this.targets,new SeededRandom(settings.seed^0xA661),this.settings);
+    if(this.level&&!this.scenario&&!this.drill&&!this.options.listen&&this.practiceMap!=='complex'){this.angles=new AngleTraining(this.level,this.targets,new SeededRandom(settings.seed^0xA661),this.settings);
       this.resetTargets();}
     if(!this.scenario&&this.practiceMap==='complex'){const zone=zoneForScenario(settings.peekScenario);
       if(zone){this.movement.position.set(zone.entry.x,zone.entry.y,zone.entry.z);
@@ -208,6 +213,7 @@ class SimulationCore {
     this.defenders?.setSimulationRules(this.rules);
     if(this.defenders&&isDuelMap(this.practiceMap))this.duel=new DuelRecorder(this.weaponId);
     if(this.defenders&&isHoldMap(this.practiceMap)){this.hold=new HoldSession(courseFor(this.practiceMap)!,settings.seed^0xB01D,this.weaponId,this.options.hold);this.resetEncounter();}
+    if(this.options.listen){this.listen=new ListenSession(settings.seed^0x115E,this.options.listen);this.resetTargets();}
     if(this.options.exercise){this.exercise=new Exercises(this.options.exercise,this.settings.seed);this.exercise.initialize(this);}
     if(this.options.weaponTask){this.weaponTask=new WeaponTaskRun(this.options.weaponTask,this.settings.seed);
       if(this.weaponTask.range!==(this.practiceMap==='range')||!this.weaponTask.range&&!this.duel)throw new Error('무기 과제에 맞지 않는 훈련장입니다.');
@@ -215,6 +221,7 @@ class SimulationCore {
   }
   private movementContext(){return{movement:this.movement,map:this.practiceMap,bounds:this.practiceBounds,yaw:this.yaw,pitch:this.pitch,time:this.time,ticks:this.ticks};}
   trainingAction(action:MovementAction):MovementActionResult{
+    if(this.listen)return{ok:false,message:'이 훈련에서는 이동 연습 도구를 쓸 수 없습니다.'};
     if(!isMovementAction(action)||!this.settings.movementTools?.enabled||this.weaponTask)return{ok:false,message:'이동 연습 도구를 먼저 켜세요.'};
     const result=this.movementPractice.action(action,this.movementContext());
     if(result.ok&&result.restored){
@@ -362,11 +369,12 @@ class SimulationCore {
   tickFinished(){
     if(this.weaponTask)return this.weaponTask.done(this)&&(this.weaponTask.range||this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt);
     const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
-    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit||!!this.hold?.done&&this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt;
+    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit||!!this.listen?.done||!!this.hold?.done&&this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt;
   }
   tickFinish(){this.onFinish?.();}
   /** Duel: between rounds the player is frozen, then both sides reset. */
   private stepRoundGate(input:InputState):InputState{
+    if(this.listen)return this.stepListen(this.listen,input);
     // 12.53 duel: between rounds the player is frozen; then both sides reset.
     if((this.duel||this.hold)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt&&!this.hold?.done&&!this.weaponTask?.done(this)){this.duelResetAt=null;
       this.resetEncounter();
@@ -380,6 +388,16 @@ class SimulationCore {
     if(this.versus&&!this.versus.alive)return emptyInput();
     return input;
   }
+  /** 13.38 hearing drill: the player stands still, and the trigger points at the sound instead of firing. */
+  private stepListen(listen:ListenSession,input:InputState):InputState{
+    const {x,y,z}=this.movement.position,shoot=(input.firePresses??0)>0,again=input.reload;
+    // The gate hands on a fresh input, so the presses of this tick are used up here.
+    clearEdgeInput(input);
+    for(const sound of listen.step({time:this.time,yaw:this.viewYaw,pitch:this.viewPitch,feet:{x,y,z}},shoot,again))this.onListenSound?.(sound);
+    return emptyInput();
+  }
+  /** Number keys 1-3 answer how far away a sound was, and on which floor. */
+  answerListen(key:number){return this.listen?.answer(key,this.time)??false;}
   /** Scope, ADS state and the ADS blend. */
   private stepAim(dt:number,input:InputState){
     this.weapon.configureScope(this.settings);this.weapon.updateScope(this.time,dt,input);
@@ -793,6 +811,7 @@ class SimulationCore {
     this.defenders?.retry();
     this.exposure?.reset();
     return;}
+    if(this.listen){for(const t of this.targets)t.enabled=t.active=false;return;}
     this.exposure?.reset();
     this.angles?.reset();
     if(this.hold){this.placeHoldBot(this.hold);return;}
@@ -803,7 +822,7 @@ class SimulationCore {
     if(t.enabled)this.spawn(t);else t.active=false;}
     this.defenders?.retry();}
   retryTactical(){
-    if(this.versus||this.weaponTask)return;
+    if(this.versus||this.listen||this.weaponTask)return;
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
     this.retrySignature=signature;this.running=false;if(this.hold)this.duelResetAt=null;this.resetEncounter();
@@ -876,10 +895,11 @@ class SimulationCore {
     if(!v.alive){this.duel?.playerKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;this.onVersusDeath?.(v.life);}
     return true;
   }
-  /** 13.10: the other player reports its death in life `life`. */
+  /** 13.10: the other player reports its death in life `life`. When both fell at once, both hear of it here and the round counts for neither. */
   versusOpponentDied(life:number){
     const v=this.versus,t=this.targets[0];if(!v||!t||life!==v.remoteLife)return false;
     if(t.active)this.eliminateTarget(t);else if(this.duelResetAt===null){this.duel?.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
+    if(!v.alive)this.duel?.drawRound();
     return true;
   }
   /** 13.10: the other player fired (duel recorder). */
@@ -903,7 +923,8 @@ class SimulationCore {
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
   /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
   private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
-  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),
+  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+    ...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
         transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),

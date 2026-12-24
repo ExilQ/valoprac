@@ -2,6 +2,7 @@ import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
 import {isHoldMap} from '../config/mapCourses';
 import {holdOptions} from '../training/hold/holdTypes';
+import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
 import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
@@ -10,6 +11,7 @@ import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
 import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
 import { drillConditions } from '../training/coach/drillConditions';
+import { matchAllows } from '../versus/active';
 import { useDaily } from '../training/daily/useDaily';
 import { partSettings,TEST_CONDITIONS,TEST_WEAPON,testPart } from '../training/skillTest/conditions';
 import { useSkillTest } from '../training/skillTest/useSkillTest';
@@ -81,6 +83,7 @@ export const useApp=create<AppState>((set,get)=>({
   drill:null,stage:0,
   startDrill:(id,step=null)=>{
     const task=taskOfStep(id);if(task){get().startWeaponTask(task,{},step);return;}
+    if(id===LISTEN_DRILL){get().startBorrowed({id,mode:'free',settings:LISTEN_SETTINGS,options:{listen:{version:1}}},step);return;}
     const conditions=drillConditions(id);if(!conditions)return;
     get().startBorrowed({id,mode:conditions.mode,settings:conditions.settings,weapon:conditions.weapon,options:{coach:{version:1,drill:id}}},step);
   },
@@ -120,7 +123,9 @@ export const useApp=create<AppState>((set,get)=>({
       if(before[key]!==after[key]||loan)next[key]={own:loan&&loan.used===before[key]?loan.own:before[key],used:after[key]};}
     set({borrowed:next});get().updateSettings(patch);},
   // Every other way into a training picks its mode first, so a drill's conditions never leak into it.
-  setMode:mode=>set(state=>({...released(state),mode})),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
+  setMode:mode=>set(state=>({...released(state),mode})),
+  // A running 1:1 match keeps to its weapon rules.
+  setWeapon:weapon=>matchAllows(weapon)&&set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
   start:()=>{navigate('/training.html');const {mode,settings,history}=get();
     // 13.23: hold practice starts from what worked against this player in the saved rounds; 13.25: and from one set side.
@@ -128,7 +133,7 @@ export const useApp=create<AppState>((set,get)=>({
   startSession:(options,weapon)=>{set(released(get()));const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
-        analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:{};
+        analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:options.listen?LISTEN_SETTINGS:{};
     get().borrowSettings(patch);
     // The weapon also takes its slot, so keys 1 and 2 return to it and not to an earlier choice.
     get().setWeapon(scenario?.player.weapon??weapon??get().weapon);

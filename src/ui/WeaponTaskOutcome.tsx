@@ -58,7 +58,7 @@ const DUE_DAYS=7;
 /** Results screen, beside the coach: the task for the gun just used, when it has not been done for a week. */
 export function WeaponTaskAdvice({session}:{session:SessionData}){
  const records=useWeaponTasks(s=>s.records),start=useApp(s=>s.startWeaponTask),o=session.sessionOptions,spec=taskFor(session.weapon);
- if(!spec||o?.weaponTask||o?.skillTest||o?.coach||session.versus||session.runtime==='unreal')return null;
+ if(!spec||o?.weaponTask||o?.skillTest||o?.coach||o?.listen||session.versus||session.runtime==='unreal')return null;
  const last=lastPlayed(records,spec.id);
  if(session.createdAt-last<DUE_DAYS*86_400_000)return null;
  return <section className="data-card weapon-task-advice" aria-labelledby="weapon-task-advice-title"><div>

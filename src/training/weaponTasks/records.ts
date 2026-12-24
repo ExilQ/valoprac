@@ -73,7 +73,7 @@ function usage(history:readonly SessionData[]){
  const used=new Map<GunId,number>();let sessions=0;
  for(const s of history){
   // Tasks and tests choose the gun themselves, so they say nothing about the player's own choice.
-  const o=s.sessionOptions;if(o?.weaponTask||o?.skillTest||o?.coach||s.summary.shots<=0)continue;
+  const o=s.sessionOptions;if(o?.weaponTask||o?.skillTest||o?.coach||o?.listen||s.summary.shots<=0)continue;
   if(sessions===LOOK_BACK)break;
   sessions++;if(isGun(s.weapon))used.set(s.weapon,(used.get(s.weapon)??0)+1);
  }

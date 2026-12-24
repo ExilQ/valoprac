@@ -153,9 +153,10 @@ export function judgeDrill(session:SessionData,history:readonly SessionData[],co
 }
 
 /** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.40: `weakest` is what the skill test found, `task` the weapon task that is due, if anything. */
-export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),weakest:SkillId|null=null,task:WeaponTaskId|null=null):DailyRun{
+export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),hearing=false,weakest:SkillId|null=null,
+  task:WeaponTaskId|null=null):DailyRun{
   const ai=taughtCoach(history),plan=ai.plan(weakest);
-  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now,task);
+  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now,hearing,task);
 }
 
 /** Forget the in-memory coach (tests). */

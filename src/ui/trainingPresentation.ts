@@ -5,9 +5,10 @@ import {courseFor,isDuelMap} from '../config/mapCourses';
 import {activeVersusLink} from '../versus/active';
 import {SCENARIO_ROUTE_TITLES} from '../training/scenarios/types';
 import type {SimulationOptions} from '../training/platform/SessionOptions';
+import {LISTEN_MAP,LISTEN_TITLE} from '../training/listen/listenTypes';
 import {isFundamental,selectedTraining} from '../app/trainingNavigation';
 import {LEVEL_SPECS} from '../config/tactical';
-import type {Mode,Settings} from '../engine/types';
+import type {Mode,SessionData,Settings} from '../engine/types';
 import {MODES} from '../training/modes/modes';
 import {DRILL_LABELS} from '../training/modes/TapDrill';
 
@@ -19,6 +20,7 @@ export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOp
  if(options?.scenario)return options.scenario.title;
  if(options?.skillTest)return `실력 측정 · ${testPart(options.skillTest.part)!.title}`;
  if(options?.weaponTask)return weaponTask(options.weaponTask.task).title;
+ if(options?.listen||mode==='free'&&s.practiceMap===LISTEN_MAP)return LISTEN_TITLE;
  if(options?.coach)return drillOf(options.coach.drill)?.title??MODES[mode].title;
  const selection=selectedTraining(mode,s);
  if(mode==='free'&&isDuelMap(s.practiceMap))return activeVersusLink(s.practiceMap)?'실시간 1:1 대결':'1:1 봇 결투';
@@ -34,15 +36,21 @@ export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOp
  if(selection==='free'&&s.drill!=='none')return DRILL_LABELS[s.drill];
  return MODES[mode].title;
 }
+/** The title of a saved session: a real-time 1:1 played on a duel arena is not a bot duel. */
+export function sessionTitle(session:Pick<SessionData,'mode'|'settings'|'sessionOptions'|'versus'>){
+ return session.versus?'실시간 1:1 대결':trainingTitle(session.mode,session.settings,session.sessionOptions);
+}
 export function trainingDescription(mode:Mode,s:TrainingSettings,options?:SimulationOptions){
  if(options?.skillTest)return testPart(options.skillTest.part)!.how;
  if(options?.weaponTask)return weaponTask(options.weaponTask.task).how;
  if(options?.coach)return drillOf(options.coach.drill)?.instructions??MODES[mode].description;
+ if(options?.listen||mode==='free'&&s.practiceMap===LISTEN_MAP)return '벽 너머에서 소리가 나면 그쪽을 조준해 쏘세요. 거리와 층은 숫자 키 1, 2, 3으로 고릅니다. 답하면 실제 위치가 벽 너머로 보입니다. 재장전 키로 한 문제에 두 번까지 다시 들을 수 있습니다.';
  if(options?.exercise?.kind==='exposure')return '사선 곳곳에 멈춘 표적이 잠깐 나타납니다. 사라지기 전에 제거하세요. 60초 동안 제거 수와 제거까지 걸린 시간을 기록합니다.';
  if(options?.exercise)return options.exercise.kind==='warmup'?'각을 잡고 지나가는 표적을 조준하세요. 60초 동안 실제 사격으로 제거한 수를 기록하며, 완료 후 같은 설정으로 즉시 다시 시작할 수 있습니다.':'시각·소리 신호를 확인하면 직접 시야를 돌리세요. 실제 카메라 회전 시작과 기준 각도 도달을 120Hz 시뮬레이션 시각으로 기록합니다.';
  if(options?.scenario?.rules.defenderPolicy)return '엄폐에서 머리 높이에 조준한 채 진입하세요. 첫 탄이 나오기 전에 앉아서 피하고, 수비수가 자세를 낮추면 머리 높이를 다시 맞추세요.';
  if(options?.scenario)return options.scenario.title+' · 직접 이동해 방어각을 확인하고 엄폐·제동·사격 결과를 비교하세요.';
- if(mode==='free'&&isDuelMap(s.practiceMap)&&activeVersusLink(s.practiceMap))return '친구와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저 5라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.';
+ if(mode==='free'&&isDuelMap(s.practiceMap)&&activeVersusLink(s.practiceMap))
+  return `상대와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저 ${activeVersusLink(s.practiceMap)!.setup.first}라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.`;
  if(mode==='free'&&isDuelMap(s.practiceMap))return '서로 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 싸웁니다. 한쪽이 쓰러지면 1.6초 뒤 다음 라운드가 시작됩니다. 끝내면 조준선 위치, 첫 발, 이동 사격, 연사, 피킹 습관을 분석해 드립니다.';
  const selection=selectedTraining(mode,s);
  if(isFundamental(selection))return courseFor(selection)!.description;
@@ -62,6 +70,7 @@ export function trainingMapTitle(s:Pick<Settings,'practiceMap'>){
  if(s.practiceMap==='range')return '기본 사격장';
  if(s.practiceMap==='complex')return '전술 피킹 연구실';
  if(s.practiceMap==='tactical')return '기존 코너 피킹';
+ if(s.practiceMap===LISTEN_MAP)return '청음실';
  if(s.practiceMap==='bunny')return '관성 이동 코스';
  if(s.practiceMap==='wallbang')return '재질 관통 사격장';
  return courseFor(s.practiceMap)?.title??LEVEL_SPECS[s.practiceMap as keyof typeof LEVEL_SPECS].title;

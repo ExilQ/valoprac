@@ -3,13 +3,15 @@
  * In 1:1 the shooter decides its own hits, so a modified client could send any
  * damage at any rate. The guard refuses a shot whose damage is more than its
  * weapon can deal in one shot, that comes faster than the weapon fires, or whose
- * impact is nowhere near this player. It cannot stop aim assistance; only a
+ * impact is nowhere near this player, and a hit the match rules do not count
+ * (another weapon, or not to the head). It cannot stop aim assistance; only a
  * match server that simulates every shot itself could.
  */
 import {ALL_WEAPONS,KNIFE_ATTACKS} from '../config/weapons';
 import {VALORANT_REFERENCE} from '../config/valorantReference';
 import type {WeaponId} from '../engine/types';
 import type {ShotMessage} from './protocol';
+import {countsHit,DEFAULT_SETUP,type MatchSetup} from './rules';
 
 export interface ShotLimit {head:number;body:number;leg:number;rate:number;}
 /** Slack on the fire interval: shots that arrive bunched by network jitter still pass. */
@@ -38,7 +40,7 @@ export class ShotGuard {
   private readonly limits=new Map<WeaponId,ShotLimit>();
   private readonly buckets=new Map<WeaponId,{credit:number;at:number}>();
   private readonly now:()=>number;
-  constructor(now:()=>number=()=>performance.now()/1000){this.now=now;}
+  constructor(now:()=>number=()=>performance.now()/1000,private readonly setup:MatchSetup=DEFAULT_SETUP){this.now=now;}
   private limit(id:WeaponId){let l=this.limits.get(id);if(!l){l=shotLimit(id);this.limits.set(id,l);}return l;}
   /** Spends fire time for every shot, misses included; false when it comes too fast. */
   private paced(id:WeaponId){
@@ -50,7 +52,7 @@ export class ShotGuard {
   admit(m:ShotMessage,eye:readonly [number,number,number]):boolean{
     const paced=this.paced(m.w);if(m.h==='miss')return paced;
     const l=this.limit(m.w),fits=m.d<=l[m.h]+TOLERANCE,near=distance(m.i,eye)<=HIT_REACH;
-    const reach=m.w!=='knife'||distance(m.o,m.i)<=KNIFE_REACH,ok=paced&&fits&&near&&reach;
+    const reach=m.w!=='knife'||distance(m.o,m.i)<=KNIFE_REACH,ok=paced&&fits&&near&&reach&&countsHit(this.setup,m.w,m.h);
     if(!ok)this.refused++;
     return ok;
   }

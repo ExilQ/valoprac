@@ -195,7 +195,7 @@ describe('the recommended task',()=>{
  });
  it('joins today’s training once, right before the fights, and is done when played out',()=>{
   const plan=[{kind:'warmup',drill:'hs-core',skill:'headshot'},{kind:'focus',drill:'fs-core',skill:'firstShot'},{kind:'transfer',drill:'fs-adv',skill:'firstShot'}] as const;
-  const made=composeDaily(plan,'firstShot',{},20,NOW,'rifle'),at=made.steps.findIndex(s=>s.kind==='weapon');
+  const made=composeDaily(plan,'firstShot',{},20,NOW,false,'rifle'),at=made.steps.findIndex(s=>s.kind==='weapon');
   expect(made.steps.filter(s=>s.kind==='weapon')).toEqual([{kind:'weapon',drill:taskStep('rifle'),done:false}]);expect(made.steps[at+1].kind).toBe('transfer');
   const state={minutes:20 as const,run:made,days:[]};expect(readDaily(JSON.parse(JSON.stringify(state))).run?.steps).toEqual(made.steps);
   expect(completeStep(state,run('rifle','rifleA',9),at)!.state.run!.steps[at].done).toBe(true);

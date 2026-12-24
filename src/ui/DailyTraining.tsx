@@ -3,8 +3,9 @@ import {CalendarCheck,Check,Play,RotateCcw} from 'lucide-react';
 import {useApp} from '../app/store';
 import type {SessionData} from '../engine/types';
 import {drillOf} from '../training/coach/drillConditions';
-import type {StepKind} from '../training/coach/drillGoal';
-import {DAILY_MINUTES,dayOf,nextStep,runSeconds,stepSeconds,streak,type DailyRun} from '../training/daily/daily';
+import {LISTEN_DRILL,LISTEN_TITLE} from '../training/listen/listenTypes';
+import {soundCheckPassed} from '../training/listen/soundCheck';
+import {DAILY_MINUTES,dayOf,nextStep,runSeconds,stepSeconds,streak,type DailyKind,type DailyRun,withoutHearing} from '../training/daily/daily';
 import {useDaily} from '../training/daily/useDaily';
 import {taskOfStep,TASK_ROUNDS,weaponTask} from '../training/weaponTasks/conditions';
 import {recommendTask} from '../training/weaponTasks/records';
@@ -14,7 +15,7 @@ import {useSkillTest} from '../training/skillTest/useSkillTest';
 import {GoalLines,useDrillVerdict} from './DrillOutcome';
 import './dailyTraining.css';
 
-const PART:Record<StepKind,string>={warmup:'손풀기',measure:'기준 측정',focus:'약점 집중',weapon:'무기 과제',transfer:'실전 적용'};
+const PART:Record<DailyKind,string>={warmup:'손풀기',listen:'소리 듣기',measure:'기준 측정',focus:'약점 집중',weapon:'무기 과제',transfer:'실전 적용'};
 /** The routine that is open or finished today; one left over from another day is gone. */
 const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 
@@ -22,11 +23,14 @@ const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 async function openDaily(fresh=false){
  const daily=useDaily.getState(),app=useApp.getState();
  let run=fresh?null:todaysRun(daily.run);
+ // Without a passed sound check on this computer the hearing drill cannot be answered fairly.
+ const hearing=soundCheckPassed();
+ if(run&&!hearing&&run.steps.some(step=>step.kind==='listen'&&!step.done)){run=withoutHearing(run);daily.setRun(run);}
  if(!run||nextStep(run)<0){
   if(!app.history.length)await app.refreshHistory();
   const {planDaily}=await import('../training/coach/aiCoach');
   const {history}=useApp.getState(),task=recommendTask(history,useWeaponTasks.getState().records)?.task??null;
-  run=planDaily(daily.minutes,history,Date.now(),weakestSkill(useSkillTest.getState().records,Date.now()),task);daily.setRun(run);
+  run=planDaily(daily.minutes,history,undefined,hearing,weakestSkill(useSkillTest.getState().records,Date.now()),task);daily.setRun(run);
  }
  const step=nextStep(run);
  useApp.getState().startDrill(run.steps[step].drill,step);
@@ -36,12 +40,12 @@ function useOpenDaily(){
  return {state,open:(fresh=false)=>{setState('busy');openDaily(fresh).then(()=>setState('idle'),()=>setState('failed'));}};
 }
 
-const stepTitle=(id:string|undefined)=>{const task=taskOfStep(id);return task?weaponTask(task).title:drillOf(id)?.title;};
+const stepTitle=(id:string|undefined)=>{const task=taskOfStep(id);return task?weaponTask(task).title:id===LISTEN_DRILL?LISTEN_TITLE:drillOf(id)?.title;};
 const stepAmount=(id:string,times:number)=>{const task=taskOfStep(id);
  return task&&weaponTask(task).kind==='duel'?`${TASK_ROUNDS}라운드`:`${stepSeconds(id)}초 × ${times}`;};
 /** Repeats of a drill read as one line with a count. */
 function parts(run:DailyRun){
- const list:{kind:StepKind;drill:string;done:number;total:number}[]=[];
+ const list:{kind:DailyKind;drill:string;done:number;total:number}[]=[];
  for(const step of run.steps){const last=list.at(-1);
   if(last&&last.kind===step.kind&&last.drill===step.drill){last.total++;last.done+=Number(step.done);}
   else list.push({kind:step.kind,drill:step.drill,done:Number(step.done),total:1});}
