@@ -18835,6 +18835,61 @@
       "id": "msg_2266c83e73c3",
       "source": "표적 · 탄약",
       "en": "Targets · ammo"
+    },
+    {
+      "id": "msg_64ccb1b38995",
+      "source": "화면 구성",
+      "en": "Screen view"
+    },
+    {
+      "id": "msg_636b022e8b33",
+      "source": "직접 선택",
+      "en": "Custom"
+    },
+    {
+      "id": "msg_e92185d109ae",
+      "source": "시간, 점수, 탄약, 체력만 보입니다.",
+      "en": "Shows only time, score, ammo and health."
+    },
+    {
+      "id": "msg_d67bce6499f6",
+      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
+      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
+    },
+    {
+      "id": "msg_cafcf2bdfada",
+      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
+      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
+    },
+    {
+      "id": "msg_eeb059fdca02",
+      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
+      "en": "Shows only what you turn on under Custom view readouts."
+    },
+    {
+      "id": "msg_e0777d76038c",
+      "source": "직접 선택할 정보",
+      "en": "Custom view readouts"
+    },
+    {
+      "id": "msg_b6ffa3c85100",
+      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
+      "en": "Choose Custom under Screen view to change these."
+    },
+    {
+      "id": "msg_5d6b164cecc9",
+      "source": "집중 보기",
+      "en": "Focus view"
+    },
+    {
+      "id": "msg_e407661ce8c7",
+      "source": "기본 보기",
+      "en": "Basic view"
+    },
+    {
+      "id": "msg_bde16b30e5c5",
+      "source": "분석 보기",
+      "en": "Analysis view"
     }
   ]
 }

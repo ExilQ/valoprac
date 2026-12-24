@@ -109,7 +109,7 @@ export function MainMenu(){
        if(Number.isFinite(n)&&n>=1&&n<=12)update({targetCount:Math.round(n)});}}/><span>개</span><span className="utility-target-rule">{s.eliminationRule==='head'?'헤드샷만':s.eliminationRule==='any'?'모든 부위 한 발':'체력 150 · 피해량 누적'}</span></div>}
      {selection==='braking'&&<label className="practice-select">세부 과제<select aria-label="세부 과제" value={s.drill} onChange={e=>{
       const drill=e.target.value as Drill;
-      update({drill,analysisWall:drill==='moving',...(drill==='moving'?{recoilAnalysis:true}:drill==='stopMoving'?{behavior:'reactive'}:{})});}}>
+      update({drill,analysisWall:drill==='moving',...(drill==='stopMoving'?{behavior:'reactive'}:{})});}}>
       {!BRAKING_DRILLS.includes(s.drill)&&<option value={s.drill}>{DRILL_LABELS[s.drill]}</option>}
       {BRAKING_DRILLS.map(id=><option key={id} value={id}>{DRILL_LABELS[id]}</option>)}</select></label>}
      {selection==='hold'&&<HoldChoices arena={s.practiceMap} onArena={practiceMap=>update({practiceMap})}/>}

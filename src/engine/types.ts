@@ -54,6 +54,7 @@ export const BINDING_ACTIONS = ['forward','backward','left','right','walk','crou
 export type Bindings = Record<typeof BINDING_ACTIONS[number],string>;
 export interface WeaponTotals { shots:number; hits:number; heads:number; recoilSquared:number; spreadSum:number }
 export type PeekScenario='free'|'wide'|'shoulder'|'jiggle'|'crouch'|'jump'|'vertical'|'slicing'|'operator'|'mixed';
+export type HudView='focus'|'basic'|'analysis'|'custom';
 export interface Settings {
   movementTools:import('../training/movementTools/types').MovementToolsSettings;
   movementPhysics:'valorant'|'counterStrike';csMovementPreset:'cs2'|'sourceClassic';physicsDiagnostics:boolean;wheelJump:'off'|'up'|'down';
@@ -117,6 +118,8 @@ export interface Settings {
   infiniteMagazine:boolean;
   botRespawn:boolean;
   botRespawnDelay:number;
+  /** Which readouts the training screen shows (src/ui/hudView.ts). Presentation only. */
+  hudView:HudView;
   practiceHud:boolean;
   recoilAnalysis:boolean;
   analysisWall:boolean;
