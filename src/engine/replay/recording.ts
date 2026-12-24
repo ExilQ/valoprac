@@ -33,6 +33,7 @@ export class ReplayRecorder {
   this.wrap('switchWeapon',a=>[6,a[0] as WeaponId]);
   this.wrap('retryTactical',()=>[7]);this.wrap('resetTargets',()=>[8]);this.wrap('resetStatistics',()=>[9]);this.wrap('clearMovementInput',()=>[10]);
   this.wrap('trainingAction',a=>{if(!isMovementAction(a[0])){this.fail('지원하지 않는 이동 연습 명령입니다.');return null;}return[12,copy(a[0])];});
+  this.wrap('answerListen',a=>[13,a[0] as 1|2|3]);
   this.wrap('shiftDifficulty',a=>[14,a[0] as 'harder'|'easier']);
   this.wrap('step',a=>{
    if(!simulation.running||simulation.completed)return null;
@@ -55,8 +56,8 @@ export class ReplayRecorder {
   const sim=this.simulation as unknown as Record<string,Callable>,original=sim[name];this.originals.set(name,original);
   sim[name]=((...args:unknown[])=>{
    const outer=this.depth===0&&!this.stopped&&!this.failure,s=this.simulation;
-   const observes=outer&&(name==='step'||name==='retryTactical');
-   const before=observes?{tick:s.ticks,shots:s.stats.shots,kills:s.stats.eliminations,death:s.exposure.death,jumps:s.movement.jumpSerial,landings:s.movement.landingSerial,life:s.lifeGeneration,cue:s.exercise?.cueSerial??0,turn:s.exercise?.completedCueCount??0}:null;
+   const observes=outer&&(name==='step'||name==='retryTactical'||name==='answerListen');
+   const before=observes?{tick:s.ticks,shots:s.stats.shots,kills:s.stats.eliminations,death:s.exposure.death,jumps:s.movement.jumpSerial,landings:s.movement.landingSerial,life:s.lifeGeneration,cue:s.exercise?.cueSerial??0,turn:s.exercise?.completedCueCount??0,asked:s.listen?.asked??0,answered:s.listen?.answered??0}:null;
    if(outer){try{const c=command(args);if(c)this.append(c);}catch{this.fail('입력을 리플레이에 기록하지 못했습니다.');}}
    this.depth++;
    try{return original.apply(this.simulation,args as never[]);}
@@ -69,6 +70,8 @@ export class ReplayRecorder {
      if(s.lifeGeneration!==before.life)this.mark('respawn','같은 맵 재시도');
      if(s.movement.jumpSerial>before.jumps)this.mark('jump','점프');
      if(s.movement.landingSerial>before.landings)this.mark('landing','착지');
+     if((s.listen?.asked??0)>before.asked)this.mark('cue','소리 문제');
+     if((s.listen?.answered??0)>before.answered)this.mark('turn','정답 공개');
      // 13.10: a held cue (behind the player) is marked as held or turned toward.
      if((s.exercise?.cueSerial??0)>before.cue)this.mark('cue',s.exercise?.currentCue?.hold?'뒤쪽 신호':'회피 신호');
      if((s.exercise?.completedCueCount??0)>before.turn){const cue=s.exercise?.latestCueEvent,held=cue?.hold;

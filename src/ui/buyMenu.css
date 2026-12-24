@@ -25,6 +25,7 @@
 .buy-card:hover,.buy-card:focus-visible{background:var(--bm-card-hover);border-color:#4f6a73;outline:none}
 .buy-card:focus-visible{box-shadow:0 0 0 2px var(--bm-teal)}
 .buy-card[aria-pressed="true"]{border-color:var(--bm-accent);box-shadow:inset 3px 0 0 var(--bm-accent)}
+.buy-card:disabled{opacity:.35;cursor:not-allowed}
 .buy-card-art{grid-area:art;display:block;height:44px}
 .buy-card-art .weapon-silhouette{width:100%;height:100%}
 .buy-card-name{grid-area:name;font-weight:700;font-size:14px}

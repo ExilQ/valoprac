@@ -7,6 +7,7 @@ import type {WeaponCategory} from '../config/arsenal';
 import type {GunId,WeaponId} from '../engine/types';
 import {WeaponSilhouette} from './WeaponSelection';
 import {trainingKeyLabel} from './trainingPresentation';
+import {matchAllows} from '../versus/active';
 import './buyMenu.css';
 
 /** 13.01 in-training buy menu (B). Costs are the competitive prices for
@@ -58,7 +59,8 @@ export function BuyMenu({weapon,primary,secondary,shopKey='KeyB',onBuy,onClose}:
    <div className="buy-menu-grid">
     {columns.map(c=><section key={c.title} className="buy-column" aria-label={c.title}><h3>{c.title}</h3>
      {c.items.map(id=>{const item=ALL_WEAPONS[id],owned=id===primary||id===secondary,held=id===weapon;
-      return <button type="button" key={id} className="buy-card" data-owned={owned?'true':undefined} aria-pressed={held} onMouseEnter={()=>setFocus(id)} onFocus={()=>setFocus(id)}
+      return <button type="button" key={id} className="buy-card" data-owned={owned?'true':undefined} aria-pressed={held} disabled={!matchAllows(id)}
+        onMouseEnter={()=>setFocus(id)} onFocus={()=>setFocus(id)}
         onClick={()=>{setFocus(id);onBuy(id);}} aria-label={`${item.name} 구매 · ${weaponCost(id)} 크레딧`}>
        <span className="buy-card-art"><WeaponSilhouette id={id}/></span>
        <span className="buy-card-name">{item.name}</span>

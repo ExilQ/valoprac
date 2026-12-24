@@ -24,7 +24,7 @@ export interface MeleeEvent {serial:number;
   lifeGeneration:number;}
 export type KnifeSkinId = 'field'|'tanto'|'karambit'|'kunai'|'aether'|'obsidian';
 export type HoldProgram='learn'|'match'|'fast'|'weak'|'double';
-export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang';
+export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang'|'listen';
 export type Drill='none'|'tapAD'|'tapDA'|'release'|'wide'|'repeat'|'stopMoving'|'corner'|'vertical'|'mixed'|'moving'|'bunny'|'wallbang';
 export type Behavior = 'stationary' | 'strafe' | 'random' | 'stopGo' | 'crouch' | 'peek' | 'appearing'|'short'|'long'|'reactive'|'wide'|'mixed';
 export type HitZone = 'head' | 'torso' | 'arm' | 'leg' | 'wall' | 'miss';
@@ -182,7 +182,7 @@ export interface KillEvent {timestamp:number;targetId:number;generation:number;e
 export interface DirectionResponse {targetId:number;changeTime:number;latency:number}
 export interface SessionData {
   /** 13.10 real-time 1:1 against another player (the duel record holds the rounds). */
-  versus?:import('../versus/opponent').VersusReport;
+  versus?:import('../versus/report').VersusReport;
   sessionOptions?:import('../training/platform/SessionOptions').SimulationOptions;
   exercise?:import('../training/exercises/types').ExerciseReport;
   movementPractice?:import('../training/movementTools/types').MovementPracticeSnapshot;
@@ -201,6 +201,8 @@ export interface SessionData {
   duel?:import('../training/duel/duel').DuelRecord;
   /** 13.23 hold practice rounds. */
   hold?:import('../training/hold/holdTypes').HoldRecord;
+  /** 13.38 hearing drill answers. */
+  listen?:import('../training/listen/listenTypes').ListenRecord;
   /** 13.42 adaptive bot: how its difficulty moved, and where the next session starts. */
   adaptive?:import('../training/adaptive/adaptive').AdaptiveRecord;
   tactical?:{clears:number;deaths:number;maxExposure:number;lastDeath:import('./tactical/Exposure').ExposureDeath|null};
