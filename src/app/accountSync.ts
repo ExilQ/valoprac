@@ -50,11 +50,11 @@ async function upload(name:string,text:string,over?:string){
 const CLEARED=/^cleared-(\d{1,15})$/;
 async function list(){return((await (await api('/api/sync')).json()) as {files:RemoteFile[]}).files;}
 
-/** Results: take in what is new in the account, then add this browser's own. Returns whether the shown history changed. */
-async function syncHistory(state:SyncState,files:RemoteFile[]){
- let changed=false;
+/** Results: take in what is new in the account, then add this browser's own. `changed` is called when the stored
+ * history is no longer the one shown, even if a later step fails. */
+async function syncHistory(state:SyncState,files:RemoteFile[],changed:()=>void){
  const markers=files.map(f=>Number(CLEARED.exec(f.name)?.[1]??0)),cleared=Math.max(0,...markers);
- if(cleared>state.cleared){changed=await dropSessionsUntil(cleared);state.cleared=cleared;state.seen={};
+ if(cleared>state.cleared){if(await dropSessionsUntil(cleared))changed();state.cleared=cleared;state.seen={};
   // That delete may have taken a file a newer result had just gone into: whatever is left here is sent again.
   await forgetAccountMarks();}
  else if(state.cleared>cleared)await upload('cleared-'+state.cleared,'{}');
@@ -64,15 +64,18 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
  // Read before anything comes in: newer results may push these out of this browser, but not out of the account.
  const pending=await sessionsToUpload();
  const own=new Map<string,SessionData[]>(),mine=`history-${state.device}-`;
- const read=async(file:RemoteFile)=>{const sessions=readSessions(await download(file)).filter(s=>s.createdAt>state.cleared);
-  if(file.name.startsWith(mine))own.set(file.name,[...own.get(file.name)??[],...sessions]);return sessions;};
+ const read=async(file:RemoteFile)=>{const all=readSessions(await download(file)),sessions=all.filter(s=>s.createdAt>state.cleared);
+  if(file.name.startsWith(mine))own.set(file.name,[...own.get(file.name)??[],...sessions]);
+  // Everything in it was deleted: an earlier delete did not get as far as this file.
+  if(all.length&&!sessions.length){await api('/api/sync/'+file.id,{method:'DELETE'});return null;}
+  return sessions;};
  // Newest period first, stored together: what arrived before a connection broke off is kept.
  const news:SessionData[]=[],versions:Record<string,string>={};
  try{for(const file of history.sort((a,b)=>a.name.slice(-7)<b.name.slice(-7)?1:-1)){
   if(state.seen[file.id]===file.version)continue;
-  news.push(...await read(file));versions[file.id]=file.version;
+  const sessions=await read(file);if(sessions){news.push(...sessions);versions[file.id]=file.version;}
  }}finally{if(Object.keys(versions).length){
-  if(await mergeAccountSessions(news))changed=true;
+  if(await mergeAccountSessions(news))changed();
   Object.assign(state.seen,versions);writeState(state);
  }}
  const periods=new Map<string,SessionData[]>();
@@ -84,7 +87,6 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
   const saved=await upload(name,writeSessions([...all.values()].sort((a,b)=>a.createdAt-b.createdAt)));
   await markUploaded(sessions.map(s=>s.id));state.seen[saved.id]=saved.version;writeState(state);
  }
- return changed;
 }
 /** Another computer may save its preferences between this one's reading and writing: then both are merged again. */
 async function settleSettings(state:SyncState,files:RemoteFile[],choice?:Choice){
@@ -138,7 +140,9 @@ async function run(choice?:Choice){
   let ask=false;
   await exclusive(async()=>{
    const state=await stateFor(useReplayAccount.getState().email),files=await list();
-   if(await syncHistory(state,files)){quiet=true;try{await useApp.getState().refreshHistory();}finally{quiet=false;}}
+   let stale=false;
+   try{await syncHistory(state,files,()=>{stale=true;});}
+   finally{if(stale){quiet=true;try{await useApp.getState().refreshHistory();}finally{quiet=false;}}}
    // Preferences never change under a running session; the sync after it brings them.
    if(!training())ask=await settleSettings(state,files,choice);
    state.at=Date.now();writeState(state);
@@ -162,6 +166,8 @@ export async function clearAccountHistory(){
   const cleared=Math.max(Date.now(),state.cleared+1);
   await upload('cleared-'+cleared,'{}');
   await clearHistory();state.cleared=cleared;state.seen={};writeState(state);
+  // The results are gone here whatever becomes of the files; what stays behind goes at the next sync.
+  await useApp.getState().refreshHistory();
   for(const file of files)if(file.name.startsWith('history-')||CLEARED.test(file.name))await api('/api/sync/'+file.id,{method:'DELETE'});
  });
 }

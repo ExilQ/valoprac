@@ -19,4 +19,5 @@ export function recordExerciseBest(session:SessionData){const report=session.exe
   while(next.length>1&&JSON.stringify(next).length>64000)next.pop();
   localStorage.setItem(KEY,JSON.stringify(next));
   return{score,improved:previous===null||score>previous,saved:true};}catch{return{score:previous,improved:false,saved:false};}}
-export function clearExerciseBests(){try{localStorage.removeItem(KEY);return true;}catch{return false;}}
+/** An empty list, not no list: account sync takes a missing one as "never had any" and would bring the old one back. */
+export function clearExerciseBests(){try{localStorage.setItem(KEY,'[]');return true;}catch{return false;}}

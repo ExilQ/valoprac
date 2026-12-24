@@ -14,6 +14,7 @@ import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
 import {mergeProblems,PROBLEMS_STORAGE_KEY,useProblems} from '../../training/coach/problems/useProblems';
 import {useDaily} from '../../training/daily/useDaily';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
+import {preferencesArrived} from '../../ui/useStored';
 
 /**
  * 13.32: the player's preferences as a flat list of named values, for the account and for the settings file.
@@ -126,6 +127,7 @@ export function applyEntries(entries:Entries,update:(patch:Partial<Settings>)=>v
   }
  }
  if(Object.keys(patch).length)update(patch as Partial<Settings>);
+ preferencesArrived();
 }
 
 /** A short fingerprint (53-bit cyrb53) of a value: enough to see that it changed since the last sync. */

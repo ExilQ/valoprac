@@ -11772,9 +11772,9 @@
       "en": "Inputs and hit registration use the common engine and replay system. Graphics preparation is required on first entry; restarting after completion reuses the renderer. This task does not reproduce a native game's ability effect or clinical reaction-time test."
     },
     {
-      "id": "msg_e3af73d1104b",
-      "source": "이 브라우저의 1분 과제 최고 기록을 지웠습니다.",
-      "en": "One-minute task personal records were deleted from this browser."
+      "id": "msg_96d18542e56a",
+      "source": "1분 과제 최고 기록을 지웠습니다.",
+      "en": "One-minute task personal records were deleted."
     },
     {
       "id": "msg_1adbf094fef4",
