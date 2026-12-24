@@ -75,7 +75,8 @@ export const useVersus=create<VersusState>((set,get)=>{
       set({status,role:link.role,peer:link.peer,started:link.started,
         error:status==='full'?'이 방에는 이미 두 명이 있습니다.':status==='error'?'대결 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.':'',
         notice:status==='timeout'?'지금은 자동찾기로 기다리는 상대가 없습니다. 다시 찾거나 방을 만들어 친구를 초대하세요.'
-          :status==='left'&&before?'상대가 나갔습니다. 다시 찾을 수 있습니다.':''});
+          :status==='left'&&before?'상대가 나갔습니다. 다시 찾을 수 있습니다.'
+          :status==='closed'?'대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.':''});
       if(status!=='paired'){cancelAutoStart();if(before)set({startsAt:null});}
       // Both players see when the match starts (the guest's is the host's timer, give or take the relay).
       if(link.quick&&status==='paired'&&before&&get().startsAt===null)set({startsAt:Date.now()+AUTO_START_MS});
