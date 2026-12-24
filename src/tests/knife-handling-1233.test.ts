@@ -5,7 +5,8 @@ import {VIEWMODEL_HFOV,poseViewmodel} from '../engine/rendering/viewmodel';
 import {KNIFE_ATTACKS} from '../config/weapons';
 import type {KnifeSkinId} from '../engine/types';
 
-const SKINS=Object.keys(KNIFE_GRIPS) as KnifeSkinId[];
+// The swords moved by both arms have their own rules: knife-two-handed.test.ts.
+const SKINS=(Object.keys(KNIFE_GRIPS) as KnifeSkinId[]).filter(s=>!['great','iai'].includes(KNIFE_GRIPS[s]));
 const knife=createKnifeView(g=>g,m=>m);
 const camera=(aspect:number)=>{const c=new T.PerspectiveCamera(55,aspect,.03,4);c.fov=2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/aspect)*180/Math.PI;c.updateProjectionMatrix();return c;};
 const wide=camera(16/9);
@@ -14,8 +15,8 @@ const tip=(skin:KnifeSkinId,attack:KnifeAttackPose|null,draw=0,cam=wide)=>{knife
 
 describe('12.33 knife grips',()=>{
  it('holds each design in the grip that suits it',()=>{
-  expect(KNIFE_GRIPS).toEqual({field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',arming:'sword',
-   obsidian:'forward',frost:'sword',wyrm:'reverse',solar:'sword',aether:'forward',vector:'saber',orbit:'ring',volt:'sword'});
+  expect(KNIFE_GRIPS).toEqual({field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',arming:'great',
+   obsidian:'forward',frost:'great',wyrm:'reverse',solar:'great',aether:'forward',vector:'saber',orbit:'ring',volt:'iai'});
   for(const skin of SKINS){knife.setSkin(skin);expect(knife.grip).toBe(KNIFE_GRIPS[skin]);}
  });
  it('puts the index finger through the karambit ring and the blade out of the little-finger side in reverse grips',()=>{

@@ -8,7 +8,8 @@ import type {KnifeSkinId} from '../engine/types';
 // 13.11: the karambit was a straight tube handle with a 130 mm blade; attacks jumped to their wind-up on
 // the press frame and the blade stopped dead on the crosshair at contact (keys joined by smoothstep).
 // See docs/KNIFE_MOTION_13.11.md for the sources behind the shapes and timings tested here.
-const SKINS=Object.keys(KNIFE_GRIPS) as KnifeSkinId[];
+// The swords moved by both arms have their own rules: knife-two-handed.test.ts.
+const SKINS=(Object.keys(KNIFE_GRIPS) as KnifeSkinId[]).filter(s=>!['great','iai'].includes(KNIFE_GRIPS[s]));
 const knife=createKnifeView(g=>g,m=>m);
 const ATTACKS:KnifeAttackPose[]=[...[0,1,2].map(combo=>({kind:'slash' as const,phase:0,combo})),{kind:'stab',phase:0}];
 const tipAt=(skin:KnifeSkinId,attack:KnifeAttackPose|null)=>{knife.setSkin(skin);poseViewmodel('knife',0,0,0,0,1,0,0,0,knife.root);knife.animate(1,0,attack);return knife.tip(new T.Vector3());};

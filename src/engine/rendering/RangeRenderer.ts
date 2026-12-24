@@ -173,6 +173,8 @@ export class RangeRenderer {
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
+  /** Seconds between the end of the previous attack and the press of the running one. */
+  private meleeSince=Infinity;
   /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
   private knifeInspectStart:number|null=null;
   private onKnifeSkin=()=>this.refreshKnifeSkin();
@@ -810,9 +812,12 @@ export class RangeRenderer {
     if(!this.knife||s.weaponId!=='knife'||s.weapon.equipUntil>s.time||this.meleeSwing&&s.time-this.meleeSwing.start<KNIFE_SWING_SECONDS[this.meleeSwing.kind])return false;
     if(knifeInspectPhase(this.knifeInspectStart,s.time)!==null)return false;
     this.knifeInspectStart=s.time;this.needsDraw=true;return true;}
+  /** Seconds since the last knife attack ended: the katana stays out for a while, then goes back in its scabbard. */
+  private sinceMelee(time:number){const m=this.lastMelee;return m?Math.max(0,time-m.start-KNIFE_SWING_SECONDS[m.kind]):Infinity;}
   /** Start the viewmodel swing; wall contact throws a few sparks. An attack cancels the inspection. */
   addMelee(e:import('../types').MeleeEvent){this.needsDraw=true;this.knifeInspectStart=null;
     // Slashes in quick succession run the three-swing combo; a stab or a pause restarts it.
+    this.meleeSince=this.sinceMelee(e.timestamp);
     this.meleeSwing=this.lastMelee={kind:e.kind,start:e.timestamp,combo:nextKnifeCombo(this.lastMelee,e.kind,e.timestamp)};
     if(e.hit==='wall'&&e.impact&&this.settings.effectsQuality!=='low'){for(let i=0;i<3;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
       p.mesh.position.set(e.impact.x,e.impact.y,e.impact.z);
@@ -1442,7 +1447,7 @@ export class RangeRenderer {
         // 13.10: the inspection runs on simulation time (pausing freezes it); a draw or a swing ends it.
         const inspect=attack||equip>0?null:knifeInspectPhase(this.knifeInspectStart,s.time);
         if(inspect===null)this.knifeInspectStart=null;
-        this.knife.animate(s.time,m.speed,attack,equip,inspect??undefined);}else this.knifeInspectStart=null;}
+        this.knife.animate(s.time,m.speed,attack,equip,inspect??undefined,attack?this.meleeSince:this.sinceMelee(s.time));}else this.knifeInspectStart=this.lastMelee=null;}
       this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&(isScopedArsenal(s.weaponId)||hasCombatOptic(s.weaponId))&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
         this.previousViewPitch=s.viewPitch;
     }

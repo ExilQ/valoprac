@@ -29,9 +29,11 @@ const RECIPES:Readonly<Record<KnifeFinishKind,Recipe>>={
   forged:{tile:.03,roughness:.5,metalness:.9,relief:.5,at:(u,v)=>{const n=grain(u,v,6,6,8)*.6+grain(u,v,14,14,9)*.3+grain(u,v,60,60,10)*.1;return [n,.7+n*.36,.85+n*.3];}},
   // Folded steel: contour lines of a stretched field.
   folded:{tile:.05,roughness:.34,metalness:1,relief:.1,at:(u,v)=>{const f=v*5+grain(u,v,3,3,11)*1.5+grain(u,v,7,6,12)*.55,l=.5+.5*Math.sin(f*TAU);return [l,.58+.42*l**1.6,1.15-.35*l];}},
-  leather:{tile:.02,roughness:.6,metalness:0,relief:.55,at:(u,v)=>{const a=grain(u,v,26,26,13),b=grain(u,v,52,52,14),fold=1-Math.abs(2*(a*.65+b*.35)-1);return [1-fold**4,.86+.14*(1-fold**4),.9+.2*fold];}},
+  leather:{tile:.02,roughness:.6,metalness:0,relief:.55,at:(u,v)=>{const a=grain(u,v,26,26,13),b=grain(u,v,52,52,14),fold=1-Math.abs(2*(a*.65+b*.35)-1);return [1-fold**4,
+    .86+.14*(1-fold**4),.9+.2*fold];}},
   // Cloth laminate cut through: thin plies and a fine weave.
-  laminate:{tile:.018,roughness:.62,metalness:.04,relief:.35,at:(u,v)=>{const weave=.5+.25*(Math.sin(u*TAU*24)+Math.sin(v*TAU*24)),n=grain(u,v,40,40,15);return [weave*.6+n*.4,.8+.14*weave+.08*n,.92+.14*n];}},
+  laminate:{tile:.018,roughness:.62,metalness:.04,relief:.35,at:(u,v)=>{const weave=.5+.25*(Math.sin(u*TAU*24)+Math.sin(v*TAU*24)),n=grain(u,v,40,40,15);return [weave*.6+n*.4,
+    .8+.14*weave+.08*n,.92+.14*n];}},
   cord:{tile:.006,roughness:.78,metalness:0,relief:.7,at:(u,v)=>{const a=Math.sin((u+v)*TAU*4),b=Math.sin((u-v)*TAU*4),h=.5+.5*Math.max(a*(b>0?1:.3),b*(a>0?.3:1));return [h,.68+.32*h,1];}},
   matte:{tile:.02,roughness:.52,metalness:.6,relief:.04,at:(u,v)=>{const n=grain(u,v,70,70,16);return [n,.95+.05*n,.92+.14*n];}},
 };
@@ -45,7 +47,8 @@ function maps(kind:KnifeFinishKind):Maps{
     map.set([c,c,c,255],i*4);rough.set([255,byte(r/1.35),255,255],i*4);}
   for(let y=0,i=0;y<SIZE;y++)for(let x=0;x<SIZE;x++,i++){const h=(a:number,b:number)=>height[((b+SIZE)%SIZE)*SIZE+(a+SIZE)%SIZE];
     const dx=(h(x-1,y)-h(x+1,y))*relief*3,dy=(h(x,y-1)-h(x,y+1))*relief*3,l=1/Math.hypot(dx,dy,1);normal.set([byte(dx*l*.5+.5),byte(dy*l*.5+.5),byte(l*.5+.5),255],i*4);}
-  const texture=(data:Uint8Array<ArrayBuffer>,name:string)=>{const t=new T.DataTexture(data,SIZE,SIZE,T.RGBAFormat,T.UnsignedByteType);t.name=`VALOPRAC knife ${kind} ${name}`;t.wrapS=t.wrapT=T.RepeatWrapping;
+  const texture=(data:Uint8Array<ArrayBuffer>,name:string)=>{const t=new T.DataTexture(data,SIZE,SIZE,T.RGBAFormat,T.UnsignedByteType);t.name=`VALOPRAC knife ${kind} ${name}`;
+    t.wrapS=t.wrapT=T.RepeatWrapping;
     t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t;};
   const set={map:texture(map,'tone'),normalMap:texture(normal,'normal'),roughnessMap:texture(rough,'roughness')};set.map.colorSpace=T.NoColorSpace;
   made.set(kind,set);return set;

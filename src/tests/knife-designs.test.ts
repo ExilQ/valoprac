@@ -40,7 +40,7 @@ describe('knife and sword designs',()=>{
  });
  it('holds long blades clear of the aim and out of the upper half',()=>{
   const cam=new T.PerspectiveCamera(2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/(16/9))*180/Math.PI,16/9,.03,4);
-  for(const id of KNIFE_SKIN_IDS){knife.setSkin(id);poseViewmodel('knife',0,0,0,0,1,0,0,0,knife.root);knife.animate(1,0,null);
+  for(const id of KNIFE_SKIN_IDS.filter(s=>!['great','iai'].includes(KNIFE_GRIPS[s]))){knife.setSkin(id);poseViewmodel('knife',0,0,0,0,1,0,0,0,knife.root);knife.animate(1,0,null);
    const tip=knife.tip(new T.Vector3()).project(cam);expect(tip.x,id).toBeGreaterThan(.02);expect(Math.hypot(tip.x,tip.y/(16/9)),id).toBeGreaterThan(.2);expect(tip.y,id).toBeLessThan(.35);}
  });
  it('builds a design when it is first shown, not all thirteen at the start',()=>{

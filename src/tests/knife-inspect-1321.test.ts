@@ -12,9 +12,9 @@ import type {KnifeSkinId} from '../engine/types';
 // keys run on a monotone cubic instead of stopping at each one, and the flourishes are new: field, aether
 // and obsidian are tossed end over end and caught, the tanto rolls twice between the fingers, the karambit
 // spins twice round the index finger and the kunai flips in the hand and is then tossed.
-const SKINS=Object.keys(KNIFE_GRIPS) as KnifeSkinId[];
-const FORWARD=SKINS.filter(s=>KNIFE_GRIPS[s]==='forward'||KNIFE_GRIPS[s]==='saber'),REVERSE=SKINS.filter(s=>KNIFE_GRIPS[s]==='reverse'||KNIFE_GRIPS[s]==='ring'),
-  SWORDS=SKINS.filter(s=>KNIFE_GRIPS[s]==='sword');
+// The swords moved by both arms have inspections of their own: knife-two-handed.test.ts.
+const SKINS=Object.keys(KNIFE_INSPECTS) as (keyof typeof KNIFE_INSPECTS)[];
+const FORWARD=SKINS.filter(s=>KNIFE_GRIPS[s]==='forward'||KNIFE_GRIPS[s]==='saber'),REVERSE=SKINS.filter(s=>KNIFE_GRIPS[s]==='reverse'||KNIFE_GRIPS[s]==='ring');
 const knife=createKnifeView(g=>g,m=>m);
 const camera=new T.PerspectiveCamera(55,16/9,.03,4);
 camera.fov=2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/(16/9))*180/Math.PI;camera.updateProjectionMatrix();
@@ -37,7 +37,7 @@ function depthInSleeve(skin:KnifeSkinId){
       deepest=Math.max(deepest,.028+.009*t/length-v.addScaledVector(axis,-t).length());}});
   return deepest;
 }
-const inFlourish=(skin:KnifeSkinId,p:number)=>KNIFE_INSPECTS[skin].flourishes.some(f=>p>f.from-.01&&p<f.to+.01);
+const inFlourish=(skin:keyof typeof KNIFE_INSPECTS,p:number)=>KNIFE_INSPECTS[skin].flourishes.some(f=>p>f.from-.01&&p<f.to+.01);
 const finger=(skin:KnifeSkinId)=>(knife.root.getObjectByName(`knife hand ${skin}`)!.getObjectByName('knife finger 1') as T.Mesh).morphTargetInfluences!;
 
 describe('13.21 knife inspection timing',()=>{
@@ -58,7 +58,7 @@ describe('13.21 knife inspection timing',()=>{
       expect(flourishes.length,skin).toBeGreaterThan(0);
       flourishes.forEach((f,i)=>{expect(f.from).toBeGreaterThan(.3);expect(f.to).toBeLessThan(.9);expect(Number.isInteger(f.turns)&&f.turns>0).toBe(true);
         if(i)expect(f.from).toBeGreaterThanOrEqual(flourishes[i-1].to);});}
-    expect(new Set(['field','tanto','karambit','kunai'].map(s=>KNIFE_INSPECTS[s as KnifeSkinId].flourishes.map(f=>f.kind+f.turns).join())).size).toBe(4);
+    expect(new Set(['field','tanto','karambit','kunai'].map(s=>KNIFE_INSPECTS[s as keyof typeof KNIFE_INSPECTS].flourishes.map(f=>f.kind+f.turns).join())).size).toBe(4);
   });
   it('starts and ends on the resting grip, so it neither jumps in nor snaps out',()=>{
     for(const skin of SKINS){const rest=pose(skin).arm;
@@ -91,18 +91,11 @@ describe('13.21 knife inspection views',()=>{
       // The spin turns about the face normal, so it reads as a wheel turned toward the camera.
       expect(f.face.z,skin).toBeGreaterThan(.5);}
   });
-  it('swords show one flat, the other, then stand up in a salute',()=>{
-    for(const skin of SWORDS){const a=pose(skin,.195),b=pose(skin,.41),c=pose(skin,.58);
-      expect(a.face.z,`${skin} first flat`).toBeGreaterThan(.85);expect(Math.abs(a.blade.z),skin).toBeLessThan(.3);
-      expect(b.face.z,`${skin} second flat`).toBeLessThan(-.85);expect(Math.abs(b.blade.z),skin).toBeLessThan(.3);
-      expect(c.blade.y,`${skin} salute`).toBeGreaterThan(.8);}
-  });
   it('keeps moving through the holds instead of freezing on a key',()=>{
     for(const skin of SKINS){const a=pose(skin,.17).tip,b=pose(skin,.22).tip;expect(a.distanceTo(b),skin).toBeGreaterThan(.002);}
   });
   it('keeps the blade tip and the pommel on screen while the knife is shown, the tossed knife included',()=>{
-    // A long blade is still coming up at .12.
-    for(const skin of SKINS)for(let p=SWORDS.includes(skin)?.17:.12;p<=.8;p+=.005){const {screen}=pose(skin,p);
+    for(const skin of SKINS)for(let p=.12;p<=.8;p+=.005){const {screen}=pose(skin,p);
       const limit=inFlourish(skin,p)?1:.95;
       for(const n of screen){expect(Math.abs(n.x),`${skin} ${p.toFixed(3)}`).toBeLessThan(limit);expect(Math.abs(n.y),`${skin} ${p.toFixed(3)}`).toBeLessThan(limit);}}
   });

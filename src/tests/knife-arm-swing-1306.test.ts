@@ -4,7 +4,8 @@ import {createKnifeView,KNIFE_GRIPS,KNIFE_GRIP_POSES,type KnifeAttackPose} from 
 import {poseViewmodel} from '../engine/rendering/viewmodel';
 import type {KnifeSkinId} from '../engine/types';
 
-const SKINS=Object.keys(KNIFE_GRIPS) as KnifeSkinId[];
+// The swords moved by both arms have their own rules: knife-two-handed.test.ts.
+const SKINS=(Object.keys(KNIFE_GRIPS) as KnifeSkinId[]).filter(s=>!['great','iai'].includes(KNIFE_GRIPS[s]));
 const knife=createKnifeView(g=>g,m=>m);
 const forearm=knife.root.children.find(o=>o instanceof T.Mesh&&(o.geometry as T.CylinderGeometry).parameters?.height===1) as T.Mesh;
 const pose=(attack:KnifeAttackPose|null)=>{poseViewmodel('knife',0,0,0,0,1,0,0,0,knife.root);knife.animate(1,0,attack);knife.root.updateMatrixWorld(true);};

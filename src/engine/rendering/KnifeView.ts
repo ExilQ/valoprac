@@ -6,7 +6,11 @@ import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {KNIFE_DESIGNS,type KnifeFinishes} from './KnifeDesigns';
 import {knifeFinish} from './KnifeSurfaces';
 import {KnifeBuilder} from './KnifeParts';
+import {katanaAttack,katanaIdle,katanaInspect} from './KatanaMotion';
+import type {Pose} from './KnifePoses';
+import {GREATSWORD,GREATSWORD_REST,greatswordAttack,greatswordInspect} from './GreatswordMotion';
 import {KNIFE_VIEW_ROOT,VIEWMODEL_HFOV} from './viewmodel';
+const {lerp}=T.MathUtils;
 const KNIFE_TAN_HALF_FOV=Math.tan(VIEWMODEL_HFOV*Math.PI/360);
 
 /** Original knife viewmodels: one gloved hand and the interchangeable knives and swords of KnifeDesigns.
@@ -23,8 +27,10 @@ export interface KnifeVisual {
   /** attack: kind, normalized progress (0..1) and combo step (slash 0-2);
    * draw: remaining equip fraction (1 just drawn, 0 ready);
    * inspect: inspection progress (0..1, see KNIFE_INSPECT_SECONDS), outside that range none.
-   * An attack or a draw takes precedence over the inspection. */
-  animate(time:number,speed:number,attack:KnifeAttackPose|null,draw?:number,inspect?:number):void;
+   * An attack or a draw takes precedence over the inspection.
+   * since: seconds from the end of the last attack (now, or at the press of the running one), for the katana,
+   * which stays out for a while after an attack; left out, it is in its scabbard. */
+  animate(time:number,speed:number,attack:KnifeAttackPose|null,draw?:number,inspect?:number,since?:number):void;
   /** The blade tip in viewmodel camera space after the last animate(). */
   tip(out:T.Vector3):T.Vector3;
   /** Show every design built so far, so warm-up compiles their shaders. */
@@ -38,10 +44,11 @@ export interface KnifeAttackPose {kind:'slash'|'stab';phase:number;combo?:number
  * at the crosshair. reverse: blade out of the little-finger side, thumb
  * capping the pommel. ring: reverse grip with the index finger through the
  * karambit ring and the claw curving forward under the little finger.
- * sword: hammer grip with the fist low and the long blade rising away on the right, clear of the crosshair. */
-export type KnifeGrip='forward'|'saber'|'reverse'|'ring'|'sword';
-export const KNIFE_GRIPS:Record<KnifeSkinId,KnifeGrip>={field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',arming:'sword',
-  obsidian:'forward',frost:'sword',wyrm:'reverse',solar:'sword',aether:'forward',vector:'saber',orbit:'ring',volt:'sword'};
+ * great: a two-handed sword, right hand under the guard and left hand near the pommel; its motion is in GreatswordMotion.
+ * iai: the katana, sheathed at the left hip with both hands on it; its motion is in KatanaMotion. */
+export type KnifeGrip='forward'|'saber'|'reverse'|'ring'|'great'|'iai';
+export const KNIFE_GRIPS:Record<KnifeSkinId,KnifeGrip>={field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',arming:'great',
+  obsidian:'forward',frost:'great',wyrm:'reverse',solar:'great',aether:'forward',vector:'saber',orbit:'ring',volt:'iai'};
 export const KNIFE_SWING_SECONDS={slash:.34,stab:.46} as const;
 /** The simulation resolves a knife hit on the tick the button is pressed, so
  * the blade reaches the crosshair almost at once (41 ms slash, 74 ms stab);
@@ -74,7 +81,7 @@ export function nextKnifeCombo(previous:{kind:'slash'|'stab';start:number;combo:
  * rest (camera space). `pinky` is the handle axis toward the little finger,
  * `elbow` the direction from the fist toward the elbow, `roll` turns the fist
  * about the handle axis, `at` moves the fist from KNIFE_VIEW_ROOT. */
-export interface KnifeGripPose {mount:{p:[number,number,number];flip:boolean};
+export interface KnifeGripPose {mount:{p:[number,number,number];flip:boolean;/** Turn about the handle. */turn?:number};
   pinky:[number,number,number];
   elbow:[number,number,number];
   roll:number;
@@ -91,8 +98,10 @@ export const KNIFE_GRIP_POSES:Record<KnifeGrip,KnifeGripPose>={
   // Blade out of the little-finger side pointing forward and down, edge
   // out, thumb capping the pommel.
   reverse:{mount:{p:[0,0,.09],flip:true},pinky:[-.6,-.45,-.66],elbow:[.65,-.45,.6],roll:0,at:[0,.07,0],fingers:'wrap',thumb:'cap'},
-  // 13.32: long blades rise on the right and lean well away, so the point stays near eye height and clear of the aim.
-  sword:{mount:{p:[0,0,0],flip:false},pinky:[.08,-.6,.72],elbow:[.7,-.4,.6],roll:0,at:[.015,.005,0],fingers:'wrap',thumb:'wrap'},
+  // Both hands on a long sword: the arms are posed by GreatswordMotion, the hand is fitted to its grip.
+  great:{mount:{p:[0,0,0],flip:false},pinky:[-.325,-.692,.66],elbow:[.58,-.47,.66],roll:0,at:[0,0,0],fingers:'wrap',thumb:'wrap'},
+  // The hand is fitted the same way; the arm is posed by KatanaMotion.
+  iai:{mount:{p:[0,0,0],flip:false},pinky:[.4,.22,-.89],elbow:[.72,-.38,.42],roll:0,at:[0,0,0],fingers:'wrap',thumb:'wrap'},
   // Index finger through the ring, back of the hand toward the camera, claw
   // curving forward under the little finger.
   ring:{mount:{p:[0,0,.103],flip:true},pinky:[-.6,-.45,-.66],elbow:[.65,-.45,.6],roll:0,at:[0,.07,0],fingers:'ring',thumb:'cap'},
@@ -152,18 +161,13 @@ const KUNAI_TOSS:KnifeInspectFlourish={kind:'toss',from:.7,to:.795,turns:1,lift:
 const FLIP_TOSS_REVERSE:KnifeInspectPlan={flourishes:[{kind:'spin',from:.5,to:.6,turns:1},KUNAI_TOSS],
   keys:[...REVERSE_HEAD,at(.48,R_SHOW),at(.62,R_SHOW_DRIFT),...tossBeat(KUNAI_TOSS.from,KUNAI_TOSS.to,R_SHOW_DRIFT,[.035,-.05,0]),
     at(.88,R_LATE),INSPECT_SETTLE,INSPECT_REST(1)]};
-// Sword: the flat, the other flat, a salute with the blade upright, then two turns between the fingers.
-const S_FLAT=ik(0,[-0.129,0.088,0.000],-1.75,[0.32,0.74,-0.75]),S_OTHER=ik(0,[-0.091,0.159,0.000],1.72,[-0.72,0.41,0.18]),S_SALUTE=ik(0,[-0.079,0.054,-0.15],1.56,[0.50,-1.09,-0.37]);
-const S_LATE=ik(0,[-.034,.018,-.06],.66,[.2,-.45,-.16]);
-const SWORD_ROLL:KnifeInspectPlan={flourishes:[{kind:'roll',from:.68,to:.8,turns:2}],
-  keys:[INSPECT_REST(0),INSPECT_WINDUP,at(.195,S_FLAT),at(.27,S_FLAT,[-.004,.004,.003]),at(.41,S_OTHER),at(.45,S_OTHER,[-.005,.004,.003]),at(.58,S_SALUTE),at(.63,S_SALUTE,[.003,.006,0]),
-    at(.67,S_SALUTE),at(.74,S_SALUTE,[.004,.006,0]),at(.81,S_SALUTE,[.002,-.004,0]),at(.885,S_LATE),INSPECT_SETTLE,INSPECT_REST(1)]};
+/** Swords moved by both arms, with inspections of their own (KatanaMotion, GreatswordMotion). */
+type TwoHanded='volt'|'arming'|'frost'|'solar';
 /** 13.21 inspection per design: field, aether and obsidian toss the knife end over end; the tanto rolls
  * twice between the fingers; the karambit spins twice round the index finger; the kunai flips in the hand
  * and is then tossed. Original choreography for this trainer. */
-export const KNIFE_INSPECTS:Record<KnifeSkinId,KnifeInspectPlan>={field:TOSS_FORWARD,aether:TOSS_FORWARD,obsidian:TOSS_FORWARD,
-  tanto:ROLL_SABER,karambit:RING_SPIN,kunai:FLIP_TOSS_REVERSE,wyrm:FLIP_TOSS_REVERSE,vector:ROLL_SABER,orbit:RING_SPIN,
-  arming:SWORD_ROLL,frost:SWORD_ROLL,solar:SWORD_ROLL,volt:SWORD_ROLL};
+export const KNIFE_INSPECTS:Record<Exclude<KnifeSkinId,TwoHanded>,KnifeInspectPlan>={field:TOSS_FORWARD,aether:TOSS_FORWARD,obsidian:TOSS_FORWARD,
+  tanto:ROLL_SABER,karambit:RING_SPIN,kunai:FLIP_TOSS_REVERSE,wyrm:FLIP_TOSS_REVERSE,vector:ROLL_SABER,orbit:RING_SPIN};
 
 export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,material:(m:T.Material)=>T.Material,surfaceLibrary?:SurfaceMaterialLibrary,initial:KnifeSkinId='field'):KnifeVisual{
   const surfaces=surfaceLibrary??new SurfaceMaterialLibrary();
@@ -176,7 +180,8 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   spin.name='knife draw flourish';
   root.add(arm);arm.add(mount);mount.add(spin);
   const mat=(family:VisualMaterialId,tint:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint,roughness,metalness})) as T.MeshStandardMaterial;
-  const glow=(color:number,intensity:number)=>material(new T.MeshStandardMaterial({color:0x0b1416,emissive:color,emissiveIntensity:intensity,roughness:.35,metalness:.1,envMapIntensity:.3})) as T.MeshStandardMaterial;
+  const glow=(color:number,intensity:number)=>material(new T.MeshStandardMaterial({color:0x0b1416,emissive:color,emissiveIntensity:intensity,roughness:.35,metalness:.1,
+    envMapIntensity:.3})) as T.MeshStandardMaterial;
   const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Object3D,tile=1)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
     if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile*tile);else if(m.userData.knifeTile)writeWorldScaleUV(g,m.userData.knifeTile as number);
     const o=new T.Mesh(geometry(g),m);
@@ -192,8 +197,9 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     finish:(kind,tint,o)=>material(knifeFinish(kind,tint,o)),
     glow(color,intensity,pulse=0){const key=`${color} ${intensity} ${pulse}`,known=lights.get(key);if(known)return known;
       const m=glow(color,intensity);lights.set(key,m);if(pulse>0)pulses.push({m,base:intensity,share:pulse});return m;}};
-  const makeDesign=(id:KnifeSkinId)=>{const g=new T.Group();g.name=`knife skin ${id}`;const k=new KnifeBuilder();KNIFE_DESIGNS[id].build(k,finishes);
-    for(const [m,part] of k.geometries()){const o=mesh(part,m,g,.3);o.name='knife part';}
+  const collect=(g:T.Group,build:(k:KnifeBuilder,f:KnifeFinishes)=>void)=>{const k=new KnifeBuilder();build(k,finishes);for(const [m,part] of k.geometries())mesh(part,m,g,
+    .3).name='knife part';return g;};
+  const makeDesign=(id:KnifeSkinId)=>{const g=collect(new T.Group(),KNIFE_DESIGNS[id].build);g.name=`knife skin ${id}`;
     g.visible=false;spin.add(g);skins.set(id,g);return g;};
 
   // Gloved hand in the same fabric/rubber as the firearm arms, built in the
@@ -263,12 +269,12 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   const KNUCKLE=.45,MAX_WRAP=4.5,CLEARANCE=.0006;
   const WRIST_H=new T.Vector3(.008,.05,.05);
   const caster=new T.Ray(),rayFrom=new T.Vector3(),rayDir=new T.Vector3(),hitPoint=new T.Vector3(),REACH=.06,SLAB=.001;
-  const makeHand=(id:KnifeSkinId,design:T.Group)=>{
+  const makeHand=(id:KnifeSkinId,design:T.Group,pose:KnifeGripPose=KNIFE_GRIP_POSES[KNIFE_GRIPS[id]])=>{
     // Fitted with the arm and the knife at rest, whatever they were doing when the design was chosen.
-    const pose=KNIFE_GRIP_POSES[KNIFE_GRIPS[id]],group=new T.Group();group.name=`knife hand ${id}`;hand.add(group);handBySkin.set(id,group);
+    const group=new T.Group();group.name=`knife hand ${id}`;hand.add(group);
     const held=[root,arm,spin].map(o=>({o,p:o.position.clone(),q:o.quaternion.clone(),parent:o===root?o.parent:null}));
     root.removeFromParent();for(const {o} of held){o.position.set(0,0,0);o.quaternion.identity();}
-    mount.position.set(...pose.mount.p);mount.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),pose.mount.flip?Math.PI:0);root.updateMatrixWorld(true);
+    mount.position.set(...pose.mount.p);mount.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),pose.mount.flip?Math.PI:0);mount.rotateZ(pose.mount.turn??0);root.updateMatrixWorld(true);
     // Rays are cast from both faces: thin parts are open extrusions or rings.
     const sides=new Map<T.Material,T.Side>();
     design.traverse(o=>{if(o instanceof T.Mesh)for(const m of ([] as T.Material[]).concat(o.material)){sides.set(m,m.side);m.side=T.DoubleSide;}});
@@ -345,11 +351,12 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       :pose.thumb==='spine'?[...base,[-.0125,.035,.027,.0128,.0165],[-.0095,.029,.0165,.011,.011],[-.005,.0265,.0065,.011,.011],[0,.024,-.004,.0094,.0094]]
       :[...base,[-.016,.036,.021,.0128,.0165],[-.0165,.029,.005,.0112,.0112],[-.0115,.0205,-.0055,.0112,.0112],[-.005,.009,-.0125,.0096,.0096]];
     const spread=resample(knots.map((k,i)=>[i,...k]),22);
-    const thumb=conform(settle(loft(spread.map(([,x,y,z])=>new T.Vector3(x,y,z)),spread.map(([,,,,radius,wide])=>[radius,wide] as [number,number]),group,true,new T.Vector3(0,0,1))));thumb.name='knife thumb';
-    spinHands.set(id,{fingers:opening,thumb,thumbRest:thumb.position.clone()});
+    const thumb=conform(settle(loft(spread.map(([,x,y,z])=>new T.Vector3(x,y,z)),spread.map(([,,,,radius,wide])=>[radius,wide] as [number,number]),group,true,new T.Vector3(0,0,1))));
+      thumb.name='knife thumb';
     for(const [m,side] of sides)m.side=side;
     for(const {o,p,q,parent} of held){o.position.copy(p);o.quaternion.copy(q);parent?.add(o);}
     mount.position.set(0,0,0);mount.quaternion.identity();
+    return {group,fingers:opening,thumb,thumbRest:thumb.position.clone()};
   };
   // The cuff and forearm live in camera space (children of root): each frame
   // they run from the wrist to an elbow anchor below and right of the screen,
@@ -358,6 +365,49 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // 13.06: the sleeve narrows to the wrist and starts inside the flared glove cuff;
   // it was widest at the wrist and its end showed as a disc around the cuff.
   const forearm=mesh(new T.CylinderGeometry(.037,.028,1,HAND_RADIAL_SEGMENTS),sleeve,root);
+  interface LeftArm {hand:T.Group;/** In the frame the hand hangs from. */wrist:T.Vector3;cuff:T.Mesh;forearm:T.Mesh}
+  /** Left hand on `held`, in its frame: the right one, fitted the same way and mirrored. */
+  const makeLeft=(id:KnifeSkinId,held:T.Group,pose:KnifeGripPose,sleeves:T.Object3D):LeftArm=>{
+    const {group,thumb}=makeHand(id,held,pose);
+    // Out of the hand frame (undo the mount), then mirrored across the knife; both scabbard and handles are symmetric.
+    const into=new T.Matrix4().compose(v3(pose.mount.p),new T.Quaternion().setFromAxisAngle(UP,pose.mount.flip?Math.PI:0)
+      .multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),pose.mount.turn??0)),new T.Vector3(1,1,1)).invert().premultiply(new T.Matrix4().makeScale(-1,1,1));
+    group.name=`knife left hand ${id}`;thumb.updateMatrix();
+    for(const o of group.children as T.Mesh[]){o.updateMatrix();const g=o.geometry;g.morphAttributes={};g.applyMatrix4(o.matrix).applyMatrix4(into);
+      const ix=g.index!;for(let i=0;i<ix.count;i+=3){const a=ix.getX(i);ix.setX(i,ix.getX(i+1));ix.setX(i+1,a);}
+      o.position.set(0,0,0);o.updateMorphTargets();o.name=o.name.replace('knife','knife left');}
+    const leftCuff=mesh(new T.CylinderGeometry(.033,.019,.034,HAND_RADIAL_SEGMENTS),glove,sleeves);
+    const leftForearm=mesh(new T.CylinderGeometry(.037,.028,1,HAND_RADIAL_SEGMENTS),sleeve,sleeves);
+    leftCuff.name='knife left cuff';leftForearm.name='knife left forearm';
+    return {hand:group,wrist:WRIST_H.clone().applyMatrix4(into),cuff:leftCuff,forearm:leftForearm};};
+  /** Scabbards (KnifeDesign.sheath) with the left hand on them and its sleeve. */
+  const sheaths=new Map<KnifeSkinId,{root:T.Group;frame:T.Group;left:LeftArm}>();
+  const SHEATH_HAND:KnifeGripPose={mount:{p:[0,0,.004],flip:true},pinky:[0,0,1],elbow:[0,1,.35],roll:0,at:[0,0,0],fingers:'wrap',thumb:'wrap'};
+  const makeSheath=(id:KnifeSkinId)=>{const build=KNIFE_DESIGNS[id].sheath;if(!build)return;
+    const holder=new T.Group(),body=collect(new T.Group(),build),frame=new T.Group();holder.name=`knife scabbard ${id}`;frame.name='knife scabbard frame';body.name='knife scabbard';
+    // The hand is fitted to whatever hangs in the fist, so the knives step aside.
+    for(const g of skins.values())g.removeFromParent();
+    spin.add(body);const left=makeLeft(id,body,SHEATH_HAND,holder);for(const g of skins.values())spin.add(g);
+    frame.add(body,left.hand);holder.add(frame);root.add(holder);sheaths.set(id,{root:holder,frame,left});};
+  /** Left hand of the two-handed swords, near the pommel, its wrist turned toward the left elbow. */
+  const greats=new Map<KnifeSkinId,{root:T.Group;left:LeftArm}>();
+  const GREAT_LEFT:KnifeGripPose={mount:{p:[0,0,-GREATSWORD.spread],flip:false,turn:2.8},pinky:[0,0,1],elbow:[0,1,1],roll:0,at:[0,0,0],fingers:'wrap',thumb:'wrap'};
+  const makeGreat=(id:KnifeSkinId,design:T.Group)=>{if(KNIFE_GRIPS[id]!=='great')return;
+    const holder=new T.Group();holder.name=`knife left arm ${id}`;const left=makeLeft(id,design,GREAT_LEFT,holder);
+    holder.add(left.hand);root.add(holder);greats.set(id,{root:holder,left});};
+  const GREAT_ELBOW={right:new T.Vector3(.4,-.47,-.24),left:new T.Vector3(-.4,-.47,-.24)};
+  const GREAT_WRIST_BEND=.7,LEFT_AWAY=new T.Vector3(-.12,-.55,-.6),DOWN=new T.Vector3(0,-1,0);
+  /** Right elbow while a long blade is shown across the view: out to the side of the screen. */
+  const RAISED_ELBOW=new T.Vector3(.85,-.18,-.62);
+  /** Forearm of a hand on the katana's handle, in the frame of the knife. */
+  const KATANA_LINE=new T.Vector3(.1,.66,.74);
+  /** Forearm lines at rest, in the frame of the sword. */
+  const GREAT_LINE=(()=>{const line=(wrist:T.Vector3,elbow:T.Vector3)=>elbow.clone().sub(wrist.applyQuaternion(GREATSWORD_REST.q).add(GREATSWORD_REST.p)).normalize()
+    .applyQuaternion(GREATSWORD_REST.q.clone().invert()),t=GREAT_LEFT.mount.turn!;
+    return {right:line(WRIST_H.clone(),GREAT_ELBOW.right),
+      left:line(new T.Vector3(-(WRIST_H.x*Math.cos(t)+WRIST_H.y*Math.sin(t)),WRIST_H.y*Math.cos(t)-WRIST_H.x*Math.sin(t),WRIST_H.z+GREATSWORD.spread),GREAT_ELBOW.left)};})();
+  /** Shoulders end of both sleeves for the katana (camera space). */
+  const KATANA_ELBOW={sheathed:new T.Vector3(.3,-.205,-.33),right:new T.Vector3(.36,-.36,-.16),left:new T.Vector3(-.34,-.5,-.2)};
   /** Most the fist turns away from the forearm line during a swing (radians). */
   const MAX_WRIST_BEND=.4;
   const armRest=new T.Vector3(),armHand=new T.Vector3();
@@ -368,7 +418,9 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
 
   /** 13.21: middle of each design along its length (knife-local z), the axis a tossed knife wheels round. */
   const CENTRES=new Map<KnifeSkinId,number>();
-  const ensure=(id:KnifeSkinId)=>{if(skins.has(id))return;const design=makeDesign(id);makeHand(id,design);
+  const ensure=(id:KnifeSkinId)=>{if(skins.has(id))return;const design=makeDesign(id),{group,...spinning}=makeHand(id,design);handBySkin.set(id,group);spinHands.set(id,spinning);
+    makeSheath(id);makeGreat(id,design);
+   
     const box=new T.Box3();design.traverse(o=>{if(o instanceof T.Mesh){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox!);}});CENTRES.set(id,(box.min.z+box.max.z)/2);};
 
   /** Attack keys: phase, the blade tip's screen position `at` = [x, y, depth
@@ -419,17 +471,8 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   // and back so the concave edge rips out (the "puncture, then plow" of a short curved blade).
   const stabRing:Key[]=[{t:W.stab,d:[.006,-.006,.05],r:[-.06,-.04,-.08]},{t:C.stab,at:[0,0,-.12],r:[-.25,.3,.25]},{t:.3,at:[-.06,-.26,-.01],r:[.22,.42,.32]},
     {t:.56,d:[.015,-.035,.02],r:[.06,.12,.08]},REST_KEY];
-  // 13.32, sword: the same three cuts, but the blade starts raised, so the wrist lays it forward into the target
-  // and the last third of the blade crosses the line of sight.
-  const slashSword:Key[][]=[
-    [{t:W.slash,at:[.36,.1,.02],r:[-.11,-.1,-.2]},{t:C.slash,at:[0,0,-.02],r:[-.30,.16,.42]},{t:.3,at:[-.46,-.4,-.01],r:[-.47,.35,.95]},{t:.62,at:[-.1,.02,0],r:[-.17,.14,.35]},REST_KEY],
-    [{t:W.slash,at:[.34,.06,.01],r:[-.20,-.08,-.24]},{t:C.slash,at:[0,0,-.02],r:[-.30,.14,.2]},{t:.3,at:[-.42,.26,-.01],r:[-.19,.3,.6]},{t:.62,at:[-.04,.2,0],r:[-.08,.1,.2]},REST_KEY],
-    [{t:W.slash,at:[.4,-.02,.01],r:[-.22,-.2,-.1]},{t:C.slash,at:[0,0,-.03],r:[-.33,.2,.7]},{t:.3,at:[-.5,-.05,-.02],r:[-.33,.5,1]},{t:.62,at:[-.08,.08,0],r:[-.14,.2,.4]},REST_KEY],
-  ];
-  const stabSword:Key[]=[{t:W.stab,d:[.01,-.012,.04],r:[-.17,-.02,-.05]},{t:C.stab,at:[0,0,-.05],r:[-.43,.1,.05]},{t:.26,at:[0,0,-.1],r:[-.44,.1,.12]},{t:.56,d:[.015,-.02,.03],r:[-.17,.05,.05]},
-    REST_KEY];
-  const ATTACKS:Record<KnifeGrip,{slash:Key[][];stab:Key[]}>={forward:{slash:slashForward,stab:stabForward},saber:{slash:slashForward,stab:stabForward},
-    reverse:{slash:slashReverse,stab:stabReverse},ring:{slash:slashRing,stab:stabRing},sword:{slash:slashSword,stab:stabSword}};
+  const ATTACKS:Record<Exclude<KnifeGrip,'iai'|'great'>,{slash:Key[][];stab:Key[]}>={forward:{slash:slashForward,stab:stabForward},saber:{slash:slashForward,stab:stabForward},
+    reverse:{slash:slashReverse,stab:stabReverse},ring:{slash:slashRing,stab:stabRing}};
 
   /** 13.10 inspection keys, 13.21 per design (KNIFE_INSPECTS): the fist turns round the wrist, see
    * KnifeInspectKey; src/tests/knife-inspect-1321.test.ts checks the held views. */
@@ -443,6 +486,8 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     const g=KNIFE_GRIP_POSES[grip];rest.copy(knifeRestRotation(g));restAt.set(...g.at);
     mount.position.set(...g.mount.p);mount.quaternion.copy(g.mount.flip?flipQ:mountQ.identity());
     for(const [id,g] of handBySkin)g.visible=id===current;
+    for(const [id,s] of sheaths)s.root.visible=id===current;
+    for(const [id,g] of greats)g.root.visible=id===current;
     // grip's wrist angle toward +z (ulnar deviation / extension).
     // At rest the forearm leaves the wrist along `elbow`; the elbow anchor
     // sits 0.45 m from the wrist in that direction, outside the screen.
@@ -498,25 +543,76 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     d.set(out[0],out[1],out[2]);q.setFromEuler(ea.set(out[3],out[4],out[5],'YXZ')).multiply(rest);
   };
   const da=new T.Vector3();
+  /** Sleeve and cuff from a wrist toward an elbow. */
+  const reach=(wrist:T.Vector3,elbow:T.Vector3,sleeveMesh:T.Mesh,cuffMesh:T.Mesh)=>{armDir.subVectors(elbow,wrist);const length=armDir.length();armDir.multiplyScalar(1/length);
+    sleeveMesh.position.copy(wrist).addScaledVector(armDir,SLEEVE_START+(length-SLEEVE_START)/2);sleeveMesh.quaternion.setFromUnitVectors(UP,armDir);sleeveMesh.scale.set(1,length-SLEEVE_START,1);
+    cuffMesh.position.copy(wrist).addScaledVector(armDir,.012);cuffMesh.quaternion.setFromUnitVectors(UP,armDir);};
+  /** The elbow for a wrist, pulled round so that the wrist bends at most `most` from `line` (frame of the sword): past
+   * that the forearm follows its fist, clear of the handle. */
+  const follow=(wrist:T.Vector3,elbow:T.Vector3,line:T.Vector3,most:number,held=arm.quaternion)=>{armDir.subVectors(elbow,wrist);const length=armDir.length();armDir.multiplyScalar(1/length);
+    armHand.copy(line).applyQuaternion(held);const bend=armHand.angleTo(armDir);
+    if(bend>most)armDir.lerpVectors(armHand,armDir,most/bend).normalize();return elbow.copy(wrist).addScaledVector(armDir,length);};
+  /** Stride and breath move both hands together; a draw brings the whole sword up from below. The poses are in camera
+   * space, while root stands at KNIFE_VIEW_ROOT (plus the sway). */
+  const sway=(time:number,speed:number,attack:KnifeAttackPose|null,draw:number,inspecting:boolean)=>{
+    const calm=attack?1-smooth(0,.08,attack.phase)*(1-smooth(.6,1,attack.phase)):inspecting?.4:1;
+    const stride=time*Math.PI*Math.max(1.2,speed/1.6),run=Math.min(1,speed/6.75),lift=draw*draw*(3-2*draw);
+    da.set(Math.sin(stride*.5)*.009*run*calm-.03*lift-KNIFE_VIEW_ROOT.x,
+      (Math.sin(time*1.6)*.0025+Math.abs(Math.sin(stride*.5))*-.018*run)*calm-.26*lift-KNIFE_VIEW_ROOT.y,.03*lift-KNIFE_VIEW_ROOT.z);};
+  /** The sword in both hands' reach: the arm group at `knife`, the spin of the other knives at rest. */
+  const place=(knife:Pose)=>{arm.position.copy(knife.p).add(da);arm.quaternion.copy(knife.q);spin.position.set(0,0,0);spin.rotation.set(0,0,0);
+    const held=spinHands.get(current)!;for(const o of held.fingers)o.morphTargetInfluences!.fill(0);held.thumb.position.copy(held.thumbRest);
+    wristCam.copy(WRIST_H).applyQuaternion(arm.quaternion).add(arm.position);};
+  const local=(p:T.Vector3)=>p.sub(scratch.set(KNIFE_VIEW_ROOT.x,KNIFE_VIEW_ROOT.y,KNIFE_VIEW_ROOT.z));
+  const swingTime=(attack:KnifeAttackPose)=>T.MathUtils.clamp(attack.phase,0,1)*KNIFE_SWING_SECONDS[attack.kind];
+  const inspects=(attack:KnifeAttackPose|null,draw:number,inspect:number|undefined):inspect is number=>!attack&&!(draw>0)&&inspect!==undefined&&inspect>=0&&inspect<1;
+  const animateKatana=(time:number,speed:number,attack:KnifeAttackPose|null,draw:number,inspect:number|undefined,since:number)=>{
+    const inspecting=inspects(attack,draw,inspect);
+    const now=attack?katanaAttack(attack.kind,attack.combo??0,swingTime(attack),since):inspecting?katanaInspect(inspect):katanaIdle(draw>0?Infinity:since);
+    sway(time,speed,attack,draw,inspecting);place(now.knife);
+    elbowCam.copy(KATANA_ELBOW.right);elbowCam.x+=.35*(now.knife.p.x-.1);elbowCam.lerp(KATANA_ELBOW.sheathed,1-smooth(0,.6,now.out));
+    const raised='raised' in now?now.raised as number:0;if(raised>0)elbowCam.lerp(RAISED_ELBOW,raised);
+    reach(wristCam,follow(wristCam,local(elbowCam),KATANA_LINE,.6),forearm,cuff);
+    const {frame,left}=sheaths.get(current)!;frame.position.copy(now.sheath.p).add(da);frame.quaternion.copy(now.sheath.q);
+    wristCam.copy(left.wrist).applyQuaternion(frame.quaternion).add(frame.position);reach(wristCam,local(elbowCam.copy(KATANA_ELBOW.left)),left.forearm,left.cuff);
+  };
+  const animateGreat=(time:number,speed:number,attack:KnifeAttackPose|null,draw:number,inspect:number|undefined)=>{
+    const inspecting=inspects(attack,draw,inspect);
+    const shown=inspecting?greatswordInspect(inspect):null,free=shown?.free??0;
+    const now=attack?greatswordAttack(attack.kind,attack.combo??0,swingTime(attack)):shown?shown.knife:GREATSWORD_REST;
+    sway(time,speed,attack,draw,inspecting);place(now);
+    // The shoulders stay put, the elbows give about half of the way.
+    const {left}=greats.get(current)!,give=(elbow:T.Vector3)=>local(elbowCam.copy(elbow).addScaledVector(scratch.subVectors(now.p,GREATSWORD_REST.p),.5));
+    reach(wristCam,follow(wristCam,free>0?give(GREAT_ELBOW.right).lerp(local(RAISED_ELBOW.clone()),free):give(GREAT_ELBOW.right),GREAT_LINE.right,lerp(GREAT_WRIST_BEND,1.2,free)),forearm,cuff);
+    // Letting go, the left hand opens away from the handle and drops below the view.
+    left.hand.position.copy(arm.position).lerp(scratch.copy(LEFT_AWAY).add(da),free);left.hand.quaternion.copy(arm.quaternion).slerp(GREATSWORD_REST.q,free);
+    wristCam.copy(left.wrist).applyQuaternion(left.hand.quaternion).add(left.hand.position);
+    reach(wristCam,follow(wristCam,free>0?local(elbowCam.copy(GREAT_ELBOW.left).addScaledVector(DOWN,.3*free)):give(GREAT_ELBOW.left),GREAT_LINE.left,GREAT_WRIST_BEND+.3,
+      left.hand.quaternion),left.forearm,left.cuff);
+  };
 
   const visual:KnifeVisual={
     root,
     get skin(){return current;},
     get grip(){return grip;},
     setSkin(skin){current=skin in KNIFE_DESIGNS?skin:'field';ensure(current);grip=KNIFE_GRIPS[current];for(const [id,g] of skins)g.visible=id===current;applyGrip();},
-    showAll(all){for(const [id,g] of skins)g.visible=all||id===current;},
+    showAll(all){for(const [id,g] of skins)g.visible=all||id===current;for(const [id,s] of sheaths)s.root.visible=all||id===current;
+      for(const [id,g] of greats)g.root.visible=all||id===current;},
     tip(out){arm.updateMatrix();
       spin.updateMatrix();
       mount.updateMatrix();
       return out.copy(TIPS[current]).applyMatrix4(spin.matrix).applyMatrix4(mount.matrix).applyMatrix4(arm.matrix).add(root.position);},
-    animate(time,speed,attack,draw=0,inspect){
+    animate(time,speed,attack,draw=0,inspect,since=Infinity){
+      for(const l of pulses)l.m.emissiveIntensity=l.base*(1-l.share*(.5+.5*Math.sin(time*2.1)));
+      if(grip==='iai'){animateKatana(time,speed,attack,T.MathUtils.clamp(draw,0,1),inspect,since);return;}
+      if(grip==='great'){animateGreat(time,speed,attack,T.MathUtils.clamp(draw,0,1),inspect);return;}
       // Rest grip, then the attack keys (if any) blended in camera space.
       let q=qa.copy(rest);da.copy(restAt);
       const inspecting=!attack&&!(draw>0)&&inspect!==undefined&&inspect>=0&&inspect<1,ip=inspecting?inspect:0;
       if(attack){
         const set=ATTACKS[grip],keys=attack.kind==='stab'?set.stab:set.slash[((attack.combo??0)%3+3)%3],p=T.MathUtils.clamp(attack.phase,0,1);
         attackPose(keys,p,qa,da);q=qa;
-      }else if(inspecting){inspectPose(inspectAt(KNIFE_INSPECTS[current].keys,ip),qa,da);q=qa;}
+      }else if(inspecting){inspectPose(inspectAt(KNIFE_INSPECTS[current as keyof typeof KNIFE_INSPECTS].keys,ip),qa,da);q=qa;}
       // Running pumps the arm with the stride (one footstep per 1.6 m), and
       // breathing keeps a small idle motion. Damped during attacks (13.11: faded out over the first 8% of
       // the attack, so the press frame is still the rest pose) and, to 40%, while inspecting (13.10).
@@ -531,7 +627,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       if(lift>0){qb.setFromEuler(ea.set(.9*lift,0,-.5*lift,'YXZ'));q=qb.multiply(q);}
       spin.rotation.set(0,0,0);spin.position.set(0,0,0);
       // 13.21: the inspection's flourish (KnifeInspectFlourish) in its window, as progress u (0..1).
-      const flourish=inspecting?KNIFE_INSPECTS[current].flourishes.find(f=>ip>f.from&&ip<f.to):undefined,u=flourish?(ip-flourish.from)/(flourish.to-flourish.from):0;
+      const flourish=inspecting?KNIFE_INSPECTS[current as keyof typeof KNIFE_INSPECTS].flourishes.find(f=>ip>f.from&&ip<f.to):undefined,u=flourish?(ip-flourish.from)/(flourish.to-flourish.from):0;
       // The spin runs its progress from 1 to 0 like the draw (13.10), so it turns the same way.
       const twirl=e>0?e:flourish?.kind==='spin'?1-u:0,turns=e>0?(grip==='ring'?Math.PI*2:Math.PI):Math.PI*2*(flourish?.turns??0);
       // 13.06: the hand opens while the knife spins in it (ring and reverse grips). 13.21: and while a toss
@@ -561,8 +657,6 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
         qb.copy(q).multiply(mount.quaternion).invert();spin.position.add(scratch.set(lift[0],lift[1],lift[2]).multiplyScalar(4*f*(1-f)).applyQuaternion(qb));
       }
       arm.position.copy(da);arm.quaternion.copy(q);
-      // 13.32: lights in a design breathe slowly.
-      for(const l of pulses)l.m.emissiveIntensity=l.base*(1-l.share*(.5+.5*Math.sin(time*2.1)));
       // Forearm from the wrist to the elbow anchor, which follows the fist a
       // little (the shoulder and elbow absorb most of a swing).
       wristCam.copy(WRIST_H).applyQuaternion(q).add(da);
