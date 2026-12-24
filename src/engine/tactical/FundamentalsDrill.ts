@@ -3,7 +3,7 @@ import type {TacticalLevel} from './levels';
 import {standingSpace,visibleBetween} from './levels';
 import type {Target} from '../targets/Target';
 import {SeededRandom} from '../simulation/random';
-import {approachVelocity} from '../targets/locomotion';
+import {stride,strideBraking} from '../targets/stride';
 import type {FundamentalsDrillKind} from '../../config/mapCourses';
 import type {Vec3} from '../types';
 
@@ -64,11 +64,11 @@ export class FundamentalsDrill {
     return Math.acos(Math.max(-1,Math.min(1,this.to.x*d.x+this.to.y*d.y+this.to.z*d.z)))*180/Math.PI;}
 
   /** One fixed simulation tick: motion, visibility measurements, respawns. */
-  step(view:DrillView,dt:number){
+  step(view:DrillView,dt:number,asPlayer=false){
     const time=view.time;
     if(this.completedAt!==null){if(time-this.completedAt>=ROUND_PAUSE){this.round++;this.reset(time);this.onRoundReset?.();}return;}
     for(const t of this.targets){t.previous.copy(t.position);if(!t.enabled||!t.active)continue;
-      if(this.kind==='angles')this.stepPeek(t,time,dt);else if(this.kind==='micro')this.stepStrafe(t,time,dt);
+      if(this.kind==='angles')this.stepPeek(t,time,dt,asPlayer);else if(this.kind==='micro')this.stepStrafe(t,time,dt,asPlayer);
       t.updatePose(time);
       // First moment the head is in line of sight: record pre-aim error.
       if(!this.seenAt.has(t.id)&&visibleBetween(this.level.obstacles,view.eye,this.headOf(t))){
@@ -80,19 +80,19 @@ export class FundamentalsDrill {
     if(this.kind==='flick')for(let k=this.queue.length-1;k>=0;k--)if(time>=this.queue[k].at){this.queue.splice(k,1);this.spawnFlick(view);}
     if(this.kind==='micro')for(let k=this.queue.length-1;k>=0;k--)if(time>=this.queue[k].at){this.queue.splice(k,1);this.spawnMicro(time);}
   }
-  private stepPeek(t:Target,time:number,dt:number){
+  private stepPeek(t:Target,time:number,dt:number,asPlayer:boolean){
     const a=this.level.angles[this.sector.get(t.id)!],p=this.peek[t.id];
     if(time>=p.until){p.offset=p.offset!==0?0:(this.rng.next()<.5?-1:1)*a.radius;p.until=time+(p.offset?this.rng.range(.35,.7):this.rng.range(.9,1.9));}
-    this.moveX(t,time,t.anchor.x+p.offset,a.radius,dt,4.2);
+    this.moveX(t,time,t.anchor.x+p.offset,a.radius,dt,4.2,asPlayer);
   }
-  private stepStrafe(t:Target,time:number,dt:number){
+  private stepStrafe(t:Target,time:number,dt:number,asPlayer:boolean){
     const s=this.strafe[t.id];
     if(time>=s.next||Math.abs(t.position.x-t.anchor.x)>=MICRO_SPAN&&Math.sign(t.position.x-t.anchor.x)===s.dir){s.dir*=-1;s.next=time+this.rng.range(.22,.75);s.speed=this.rng.range(1.1,2.5);}
-    this.moveX(t,time,t.anchor.x+s.dir*MICRO_SPAN,MICRO_SPAN,dt,s.speed);
+    this.moveX(t,time,t.anchor.x+s.dir*MICRO_SPAN,MICRO_SPAN,dt,s.speed,asPlayer);
   }
-  private moveX(t:Target,time:number,goal:number,limit:number,dt:number,maxSpeed:number){
-    const dx=goal-t.position.x,desired=Math.abs(dx)<.03?0:Math.sign(dx)*Math.min(maxSpeed*t.pace(time),Math.sqrt(2*20*Math.abs(dx)));
-    t.velocity.x=approachVelocity(t.velocity.x,desired,dt);const x=t.position.x+t.velocity.x*dt;
+  private moveX(t:Target,time:number,goal:number,limit:number,dt:number,maxSpeed:number,asPlayer:boolean){
+    const dx=goal-t.position.x,desired=Math.abs(dx)<.03?0:Math.sign(dx)*Math.min(maxSpeed*t.pace(time),Math.sqrt(2*strideBraking(asPlayer)*Math.abs(dx)));
+    stride(t.velocity,desired,0,dt,asPlayer);const x=t.position.x+t.velocity.x*dt;
     if(Math.abs(x-t.anchor.x)<=limit+1e-6&&standingSpace(this.level.obstacles,{x,y:t.position.y,z:t.position.z},.4*t.scale))t.position.x=x;else t.velocity.x=0;
   }
   private spawnFlick(view:DrillView){

@@ -84,12 +84,54 @@ describe('13.32 training results in every linked browser',()=>{
   const again=await A.open();await again.history.saveSession(session('later',Date.now()+1000));await again.syncNow();expect(await again.ids()).toEqual(['session-later']);
   b=await B.open();await b.syncNow();expect(await b.ids()).toEqual(['session-later']);
  });
+ it('sends a result again when another browser\'s delete took the file it had just gone into',async()=>{
+  const A=browser(),B=browser(),a=await A.open();await a.link();await a.history.saveSession(session('old',NOW-DAY));await a.syncNow();
+  const later=Date.now()+60_000;await a.history.saveSession(session('later',later));await a.syncNow();
+  // B's delete listed the files before that upload and removes them after it.
+  const b=await B.open();await b.link();await b.syncNow();await b.sync.clearAccountHistory();
+  expect([...google.files.values()].some(f=>f.name.startsWith('history-'))).toBe(false);
+  const again=await A.open();await again.syncNow();expect(await again.ids()).toEqual(['session-later']);
+  expect([...google.files.values()].filter(f=>f.name.startsWith('history-'))).toHaveLength(1);
+ });
  it('starts over for another account and after the app folder was emptied by hand',async()=>{
   const a=await browser().open();await a.history.saveSession(session('a',NOW));await a.link();await a.syncNow();
   google.files.clear();await a.syncNow();expect([...google.files.values()].filter(f=>f.name.startsWith('history-'))).toHaveLength(1);
   await a.account.unlinkAccount();await a.sync.forgetAccountSync();expect(await a.ids()).toEqual(['session-a']);
   await a.link('other@example.test');await a.syncNow();
   expect([...google.files.values()].filter(f=>f.owner==='other@example.test').map(f=>f.name).sort()).toEqual([expect.stringMatching(/^history-/),'settings']);
+ });
+ it('sends its own older results even when newer ones from the account fill this browser',async()=>{
+  const a=await browser().open();await a.link();
+  for(let i=0;i<3;i++)await a.history.saveSession(session('far'+i,NOW-i*DAY));
+  await a.syncNow();
+  const b=await browser().open();await b.history.saveSession(session('own',NOW-60*DAY));await b.link();
+  const keep=b.history.RETENTION as {sessions:number},before=keep.sessions;keep.sessions=3;
+  try{await b.syncNow();}finally{keep.sessions=before;}
+  expect(await b.ids()).toEqual(['session-far0','session-far1','session-far2']);
+  const c=await browser().open();await c.link();await c.syncNow();expect(await c.ids()).toContain('session-own');
+ });
+ it('asks for the account again when the first question went unanswered',async()=>{
+  const A=browser(),a=await A.open();await a.link();await a.syncNow();
+  online=false;const again=await A.open();expect(again.account.useReplayAccount.getState().status).toBe('unavailable');
+  await again.history.saveSession(session('a',NOW));online=true;
+  expect((await again.syncNow()).some(r=>r.startsWith('PUT /api/sync/history-'))).toBe(true);
+ });
+ it('shows what arrived even when sending its own results fails after that',async()=>{
+  const a=await browser().open();await a.history.saveSession(session('a',NOW));await a.link();await a.syncNow();
+  const b=await browser().open(),go=globalThis.fetch;await b.history.saveSession(session('b',NOW-DAY));await b.link();
+  vi.stubGlobal('fetch',(path:string,init?:RequestInit)=>init?.method==='PUT'?Promise.reject(new TypeError('Failed to fetch')):go(path,init));
+  await b.syncNow();expect(b.view().phase).toBe('error');expect(b.shown()).toEqual(['session-a','session-b']);
+ });
+ it('shows the delete at once and finishes it later when a file could not be removed',async()=>{
+  const a=await browser().open(),go=globalThis.fetch,files=()=>[...google.files.values()].filter(f=>f.name.startsWith('history-'));
+  await a.link();await a.history.saveSession(session('a',NOW));await a.history.saveSession(session('b',NOW-40*DAY));await a.syncNow();
+  await a.app.getState().refreshHistory();expect(a.shown()).toHaveLength(2);expect(files()).toHaveLength(2);
+  vi.stubGlobal('fetch',(path:string,init?:RequestInit)=>init?.method==='DELETE'?Promise.reject(new TypeError('Failed to fetch')):go(path,init));
+  await expect(a.sync.clearAccountHistory()).rejects.toThrow('인터넷');expect(a.shown()).toEqual([]);expect(files()).toHaveLength(2);
+  // Dated into the period of the file left behind.
+  const later=session('later',Date.now()+1000);await a.history.saveSession(later);
+  vi.stubGlobal('fetch',go);await a.syncNow();expect(a.view().phase).toBe('idle');expect(await a.ids()).toEqual([later.id]);
+  expect(files().map(f=>f.name.slice(-7))).toEqual([(await import('../app/sync/sessions')).periodOf(later.createdAt)]);
  });
  it('skips results it cannot read instead of failing',async()=>{
   const {readSessions,writeSessions}=await import('../app/sync/sessions'),good=session('good',NOW);
@@ -135,6 +177,67 @@ describe('13.32 preferences in every linked browser',()=>{
   const b=await B.open();await b.link();await b.syncNow();b.set({sensitivity:.5});await b.syncNow();
   a=await A.open();a.app.setState({screen:'training'});await a.syncNow();expect(a.settings().sensitivity).toBe(.42);
   a.app.setState({screen:'menu'});await a.syncNow();expect(a.settings().sensitivity).toBe(.5);
+ });
+ it('leaves the settings alone when training starts while they are on their way',async()=>{
+  const A=browser(),B=browser();let a=await A.open();a.set({sensitivity:.42});await a.link();await a.syncNow();
+  const b=await B.open();await b.link();await b.syncNow();b.set({sensitivity:.5});await b.syncNow();
+  a=await A.open();const go=globalThis.fetch;let downloads=0;
+  vi.stubGlobal('fetch',async(path:string,init?:RequestInit)=>{const reply=await go(path,init);
+   if(path.startsWith('/api/sync/')&&!init?.method){downloads++;a.app.setState({screen:'training'});}return reply;});
+  await a.syncNow();expect(downloads).toBeGreaterThan(0);expect(a.settings().sensitivity).toBe(.42);
+  vi.stubGlobal('fetch',go);a.app.setState({screen:'menu'});await a.syncNow();expect(a.settings().sensitivity).toBe(.5);
+ });
+ it('merges again when another computer saved its settings in between',async()=>{
+  const A=browser(),B=browser(),a=await A.open();await a.link();await a.syncNow();
+  const world=()=>({fetch:globalThis.fetch,localStorage,indexedDB});
+  const enter=(w:ReturnType<typeof world>)=>{for(const [name,value] of Object.entries(w))vi.stubGlobal(name,value);};
+  const b=await B.open(),atB=world();await b.link();await b.syncNow();b.set({volume:.1});
+  const again=await A.open(),atA=world();again.set({sensitivity:.42});
+  // Two computers share no lock.
+  let crossed=false;vi.stubGlobal('navigator',{});
+  vi.stubGlobal('fetch',async(path:string,init?:RequestInit)=>{
+   if(path==='/api/sync/settings'&&!crossed){crossed=true;enter(atB);await b.sync.syncAccount();enter(atA);}
+   return atA.fetch(path,init);});
+  await again.syncNow();expect(crossed).toBe(true);expect(again.view().phase).toBe('idle');
+  expect(again.settings()).toMatchObject({sensitivity:.42,volume:.1});
+  const c=await browser().open();await c.link();await c.syncNow();expect(c.settings()).toMatchObject({sensitivity:.42,volume:.1});
+ });
+ it('joins saved drills and best scores of a browser and an account that never met, whichever side is kept',async()=>{
+  const drills='valoprac-saved-drills-v1',best='valoprac-exercise-records-v1';
+  const list=(...codes:string[])=>JSON.stringify(codes.map(code=>({code}))),score=(n:number)=>JSON.stringify([{key:'k',score:n,recordedAt:1}]);
+  const a=await filled({[drills]:list('a'),[best]:score(5)})(browser()).open();a.set({sensitivity:.42});await a.link();await a.syncNow();
+  for(const choice of [undefined,'account','browser'] as const){
+   const B=filled({[drills]:list('b-'+choice),[best]:score(choice?9:3)})(browser()),b=await B.open();
+   if(choice)b.set({sensitivity:.6});await b.link();await b.syncNow(choice);
+   expect(b.view().choice).toBe(false);const codes=(JSON.parse(B.stored.get(drills)!) as {code:string}[]).map(d=>d.code);
+   expect(codes).toContain('a');expect(codes).toContain('b-'+choice);expect(B.stored.get(best)).toBe(score(choice?9:5));
+  }
+ });
+ it('keeps best scores deleted, here and in the other browser',async()=>{
+  const best='valoprac-exercise-records-v1',row=JSON.stringify([{key:'k',score:5,recordedAt:1}]);
+  const A=filled({[best]:row})(browser()),B=browser();let a=await A.open();await a.link();await a.syncNow();
+  const b=await B.open();await b.link();await b.syncNow();expect(B.stored.get(best)).toBe(row);
+  a=await A.open();const {clearExerciseBests,loadExerciseBests}=await import('../training/exercises/personalBest');
+  expect(clearExerciseBests()).toBe(true);await a.syncNow();expect(loadExerciseBests()).toEqual([]);
+  const again=await B.open();await again.syncNow();expect(B.stored.get(best)).toBe('[]');
+ });
+ it('lets no screen hold a synced preference in a state that would miss what arrives',()=>{
+  const files=import.meta.glob<string>(['../ui/**/*.tsx','../aim/ui/**/*.tsx'],{query:'?raw',import:'default',eager:true});
+  // The HUD draws the knife during training, when nothing arrives.
+  const loose=/useState(<\w+>)?\((\(\)=>)?load(AimKey|InspectKey|EnemyHighlight|ArenaTone|ArenaPatterns|WeaponFinishes|KnifeSkin|CrosshairProfiles|CalibrationProfiles|Drills)\b/;
+  expect(Object.keys(files).filter(name=>loose.test(files[name]))).toEqual(['../ui/GameHUD.tsx']);
+ });
+ it('syncs by itself after a preference with a storage key of its own changed, and then rests',async()=>{
+  const A=browser(),a=await A.open();await a.link();await a.syncNow();
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout','setInterval','clearInterval']});
+  try{
+   const settle=async()=>{await vi.waitFor(()=>expect(a.view().phase).toBe('idle'));await a.sync.syncAccount();};
+   a.sync.startAccountSync();await settle();requests=[];
+   await vi.advanceTimersByTimeAsync(60_000);expect(requests).toEqual([]);
+   const {storeAimKey}=await import('../config/aimKey');storeAimKey('KeyQ');await vi.advanceTimersByTimeAsync(20_000);
+   await vi.waitFor(()=>expect(requests).toContain('PUT /api/sync/settings'));await settle();requests=[];
+   await vi.advanceTimersByTimeAsync(60_000);expect(requests).toEqual([]);
+  }finally{a.sync.resetAccountSync();vi.useRealTimers();}
  });
  it('combines lists both sides added to and keeps the better score',async()=>{
   const {mergeEntries,baseOf}=await import('../app/sync/entries'),key='store/valoprac-saved-drills-v1',best='store/valoprac-exercise-records-v1';
