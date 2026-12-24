@@ -116,6 +116,12 @@ describe('13.32 training results in every linked browser',()=>{
   await again.history.saveSession(session('a',NOW));online=true;
   expect((await again.syncNow()).some(r=>r.startsWith('PUT /api/sync/history-'))).toBe(true);
  });
+ it('shows what arrived even when sending its own results fails after that',async()=>{
+  const a=await browser().open();await a.history.saveSession(session('a',NOW));await a.link();await a.syncNow();
+  const b=await browser().open(),go=globalThis.fetch;await b.history.saveSession(session('b',NOW-DAY));await b.link();
+  vi.stubGlobal('fetch',(path:string,init?:RequestInit)=>init?.method==='PUT'?Promise.reject(new TypeError('Failed to fetch')):go(path,init));
+  await b.syncNow();expect(b.view().phase).toBe('error');expect(b.shown()).toEqual(['session-a','session-b']);
+ });
  it('skips results it cannot read instead of failing',async()=>{
   const {readSessions,writeSessions}=await import('../app/sync/sessions'),good=session('good',NOW);
   const text=writeSessions([good,{...good,id:'<b>'},{...good,mode:'future'} as never,{...good,summary:{}} as never]);
@@ -195,6 +201,20 @@ describe('13.32 preferences in every linked browser',()=>{
    expect(b.view().choice).toBe(false);const codes=(JSON.parse(B.stored.get(drills)!) as {code:string}[]).map(d=>d.code);
    expect(codes).toContain('a');expect(codes).toContain('b-'+choice);expect(B.stored.get(best)).toBe(score(choice?9:5));
   }
+ });
+ it('keeps best scores deleted, here and in the other browser',async()=>{
+  const best='valoprac-exercise-records-v1',row=JSON.stringify([{key:'k',score:5,recordedAt:1}]);
+  const A=filled({[best]:row})(browser()),B=browser();let a=await A.open();await a.link();await a.syncNow();
+  const b=await B.open();await b.link();await b.syncNow();expect(B.stored.get(best)).toBe(row);
+  a=await A.open();const {clearExerciseBests,loadExerciseBests}=await import('../training/exercises/personalBest');
+  expect(clearExerciseBests()).toBe(true);await a.syncNow();expect(loadExerciseBests()).toEqual([]);
+  const again=await B.open();await again.syncNow();expect(B.stored.get(best)).toBe('[]');
+ });
+ it('lets no screen hold a synced preference in a state that would miss what arrives',()=>{
+  const files=import.meta.glob<string>(['../ui/**/*.tsx','../aim/ui/**/*.tsx'],{query:'?raw',import:'default',eager:true});
+  // The HUD draws the knife during training, when nothing arrives.
+  const loose=/useState(<\w+>)?\((\(\)=>)?load(AimKey|InspectKey|EnemyHighlight|ArenaTone|ArenaPatterns|WeaponFinishes|KnifeSkin|CrosshairProfiles|CalibrationProfiles|Drills)\b/;
+  expect(Object.keys(files).filter(name=>loose.test(files[name]))).toEqual(['../ui/GameHUD.tsx']);
  });
  it('syncs by itself after a preference with a storage key of its own changed, and then rests',async()=>{
   const A=browser(),a=await A.open();await a.link();await a.syncNow();

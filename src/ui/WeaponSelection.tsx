@@ -8,6 +8,7 @@ import { KnifeSelection } from './KnifeSelection';
 import { AUDIO_PROFILES } from '../config/audio';
 import { useApp } from '../app/store';
 import type { GunId, WeaponId } from '../engine/types';
+import {useStored} from './useStored';
 import './weaponUtility.css';
 
 const WeaponInspect=lazy(()=>import('./WeaponInspect'));
@@ -59,7 +60,7 @@ export function WeaponSelection({compact=false}:{compact?:boolean}) {
    weapon=ALL_WEAPONS[selected],closeDamage=weapon.damage[0];
  const finishGroup=useId();
  const [inspect,setInspect]=useState(false);
- const [finishes,setFinishes]=useState(loadWeaponFinishes);
+ const [finishes,setFinishes]=useStored(loadWeaponFinishes);
  const [finishMessage,setFinishMessage]=useState('');
  const finishId=finishes[selected]??'original',finish=WEAPON_FINISHES[finishId];
  const color=(value:number)=>`#${value.toString(16).padStart(6,'0')}`;

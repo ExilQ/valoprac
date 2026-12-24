@@ -23,6 +23,7 @@ import {loadEnemyHighlight,storeEnemyHighlight,type EnemyHighlight} from '../con
 import {translateText} from '../i18n/locale';
 import {navigate,shouldNavigateLocally,TAB_PATHS} from '../app/navigation';
 import {searchSettings,SETTINGS_TAB_LABELS as TABS,type SettingsEntry,type SettingsTab} from './settingsIndex';
+import {useStored} from './useStored';
 import './settingsUtility.css';
 
 export type {SettingsTab} from './settingsIndex';
@@ -77,7 +78,7 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
  const [tab,setTab]=useState<SettingsTab>(()=>routed?tabFromLocation()??initialTab:initialTab),[reset,setReset]=useState(false),[message,setMessage]=useState('');
  const [query,setQuery]=useState(''),[target,setTarget]=useState<SettingsEntry|null>(null),panel=useRef<HTMLDivElement>(null);
  const results=searchSettings(query,translateText);
- const [enemyHighlight,setEnemyHighlight]=useState<EnemyHighlight>(loadEnemyHighlight);
+ const [enemyHighlight,setEnemyHighlight]=useStored<EnemyHighlight>(loadEnemyHighlight);
  const id=useId(),physics=resolveMovementPhysics(s),units=sensitivityUnits(s.sensitivity,s.dpi,s.degreesPerCount);
  const select=(next:SettingsTab)=>{setTab(next);if(routed)navigate(TAB_PATHS.settings+'#'+next,true);};
  const openResult=(entry:SettingsEntry)=>{setQuery('');select(entry.tab);setTarget(entry);};
