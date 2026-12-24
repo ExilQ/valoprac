@@ -23,6 +23,7 @@ export interface MeleeEvent {serial:number;
   impact:{x:number;y:number;z:number}|null;
   lifeGeneration:number;}
 export type KnifeSkinId = 'field'|'tanto'|'karambit'|'kunai'|'aether'|'obsidian';
+export type HoldProgram='learn'|'match'|'fast'|'weak'|'double';
 export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang';
 export type Drill='none'|'tapAD'|'tapDA'|'release'|'wide'|'repeat'|'stopMoving'|'corner'|'vertical'|'mixed'|'moving'|'bunny'|'wallbang';
 export type Behavior = 'stationary' | 'strafe' | 'random' | 'stopGo' | 'crouch' | 'peek' | 'appearing'|'short'|'long'|'reactive'|'wide'|'mixed';
@@ -140,6 +141,8 @@ export interface Settings {
   aspectFit: AspectFit;
   /** 13.25: the side the hold-practice bot comes from, as the player sees it. */
   holdSide: 'left'|'right';
+  /** Hold practice: how the session is run, how many rounds it has (0: until the player stops), and a bot that follows the player's level. */
+  holdProgram: HoldProgram;holdRounds: number;holdAdaptive: boolean;
 }
 /** 13.25: where one pellet flew, for tracers and impacts (never saved). `burst` marks an air-burst canister up to its detonation. */
 export interface PelletTrace {from:Vec3;to:Vec3;hit:ShotEvent['hit'];segments:import('./collision/Ballistics').PenetrationSegment[];stop?:string;burst?:true;}

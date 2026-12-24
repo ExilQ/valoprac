@@ -125,6 +125,14 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
 @media(max-width:600px){:root[data-theme] .hold-plot-text{font-size:21px}}
 :root[data-theme] .hold-plot figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;color:var(--muted);font-size:13px}
 :root[data-theme] .hold-plot figcaption span{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .hold-cue{font-size:16px;font-weight:600;color:#ffd08a}
+:root[data-theme] .hold-cue.good{color:#9be3b4}
+:root[data-theme] .hold-trend td{color:var(--ink)}
+:root[data-theme] .hold-program-note{margin:4px 0 0}
+:root[data-theme] .hold-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:14px 0;padding:14px 16px;border:1px solid var(--control-border);border-radius:4px}
+:root[data-theme] .hold-next>div{flex:1 1 280px}
+:root[data-theme] .hold-next p{margin:4px 0 0;color:var(--muted)}
+:root[data-theme] .hold-next .primary-button{display:inline-flex;align-items:center;gap:6px}
 :root[data-theme] .hold-key{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);background:var(--accent)}
 :root[data-theme] .hold-key.missed{background:none}
 :root[data-theme] .hold-key.head{width:14px;height:14px;border-color:var(--ink);background:none}

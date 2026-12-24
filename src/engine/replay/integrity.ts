@@ -85,7 +85,8 @@ function state(value:unknown,depth=0,parents=new Set<object>(),legacy=false):unk
  * frame pacing only change how frames are drawn, so they stay out too.
  * randomSeed (13.13) only picks the seed before a session starts; the seed itself is hashed. holdSide (13.25)
  * likewise only fills in the session option, which is hashed with the hold session. */
-const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance','engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide'] as const;
+const PRESENTATION_ONLY=['musicTrack','musicVolume','musicInTraining','botAppearance','engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide',
+  'holdProgram','holdRounds','holdAdaptive'] as const;
 function withoutPresentation(settings:Simulation['settings']){const copy:Record<string,unknown>={...settings};
   for(const k of PRESENTATION_ONLY)delete copy[k];
   return copy as unknown as Simulation['settings'];}

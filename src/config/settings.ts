@@ -1,3 +1,4 @@
+import {HOLD_PROGRAMS,HOLD_ROUND_GOALS} from '../training/hold/holdTypes';
 import {courseFor} from './mapCourses';
 import {MUSIC_TRACK_IDS,type MusicTrackId} from '../engine/audio/music/composition';
 import {BOT_MOVEMENT_STYLE_IDS,type BotMovementStyleId} from '../engine/tactical/botMovementStyles';
@@ -22,7 +23,8 @@ export const DEFAULT_SETTINGS: Settings = {
   crosshairColor:'#e8fcf3',crosshairThickness:2,crosshairGap:5,crosshairLength:7,
   crosshairAdvanced:defaultCrosshairAdvanced(),
   dynamicCrosshair:true,brakingHud:true,idealCompensation:false,volume:0.35,
-  renderScale:1,antialias:true,showPerformance:true,engineProfiler:false,dynamicResolution:true,framePacing:true,aspectRatio:'native',aspectFit:'letterbox',holdSide:'left',behavior:'random'
+  renderScale:1,antialias:true,showPerformance:true,engineProfiler:false,dynamicResolution:true,framePacing:true,aspectRatio:'native',aspectFit:'letterbox',holdSide:'left',
+  holdProgram:'match',holdRounds:20,holdAdaptive:true,behavior:'random'
 };
 const storedRevision=(o:Record<string,unknown>)=>typeof o.gameplayRevision==='number'&&Number.isSafeInteger(o.gameplayRevision)&&o.gameplayRevision>=0?o.gameplayRevision:0;
 /** Keys an action binding may use. The settings panel checks the same rule, so
@@ -50,6 +52,9 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(o.aspectRatio==='native'||o.aspectRatio==='16:9'||o.aspectRatio==='4:3')s.aspectRatio=o.aspectRatio;
   if(o.aspectFit==='letterbox'||o.aspectFit==='stretch')s.aspectFit=o.aspectFit;
   if(o.holdSide==='left'||o.holdSide==='right')s.holdSide=o.holdSide;
+  if(HOLD_PROGRAMS.includes(o.holdProgram as Settings['holdProgram']))s.holdProgram=o.holdProgram as Settings['holdProgram'];
+  if(HOLD_ROUND_GOALS.includes(o.holdRounds as 0))s.holdRounds=o.holdRounds as number;
+  if(typeof o.holdAdaptive==='boolean')s.holdAdaptive=o.holdAdaptive;
   if(o.botAppearance==='trainingBot'||o.botAppearance==='agent')s.botAppearance=o.botAppearance;
   if(o.botMovement==='off'||o.botMovement==='random'||BOT_MOVEMENT_STYLE_IDS.includes(o.botMovement as BotMovementStyleId))s.botMovement=o.botMovement as Settings['botMovement'];
   if(o.musicTrack==='off'||o.musicTrack==='shuffle'||MUSIC_TRACK_IDS.includes(o.musicTrack as MusicTrackId))s.musicTrack=o.musicTrack as Settings['musicTrack'];
