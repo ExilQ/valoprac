@@ -27,7 +27,7 @@ const heading=(p:{vx:number;vz:number})=>Math.atan2(p.vx,-p.vz)*180/Math.PI;
 
 describe('air-control-v15: VALORANT air control',()=>{
  it('stays replayable and older replays keep the earlier air steering',()=>{
-  expect(CURRENT_SIMULATION_RULES).toBe('combat-v18');expect(AIR_CONTROL_SIMULATION_RULES).toBe('air-control-v15');
+  expect(CURRENT_SIMULATION_RULES).toBe('footwork-v20');expect(AIR_CONTROL_SIMULATION_RULES).toBe('air-control-v15');
   expect(usesAirControlRules(AIR_CONTROL_SIMULATION_RULES)).toBe(true);expect(usesAirControlRules(CURRENT_SIMULATION_RULES)).toBe(false);
   expect(usesAirControlRules(ARSENAL_SIMULATION_RULES)).toBe(false);
   const old=replayCompatibility(ARSENAL_SIMULATION_RULES);
@@ -35,7 +35,7 @@ describe('air-control-v15: VALORANT air control',()=>{
   expect(replayRulesFor(old as never)).toBe(ARSENAL_SIMULATION_RULES);
   expect(replayCompatibility(AIR_CONTROL_SIMULATION_RULES).simulationVersion).toBe('valoprac-replay-simulation-15');
   expect(replayRulesFor(replayCompatibility(AIR_CONTROL_SIMULATION_RULES) as never)).toBe(AIR_CONTROL_SIMULATION_RULES);
-  expect(replayCompatibility().simulationVersion).toBe('valoprac-replay-simulation-18');
+  expect(replayCompatibility().simulationVersion).toBe('valoprac-replay-simulation-19');
   expect(replayCompatibility().calibrationFingerprint).not.toBe(old.calibrationFingerprint);
  });
 

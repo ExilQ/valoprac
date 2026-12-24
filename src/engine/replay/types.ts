@@ -20,6 +20,7 @@ export const AIR_CONTROL_REPLAY_SIMULATION_VERSION='valoprac-replay-simulation-1
 export const GAMEPLAY_REPLAY_SIMULATION_VERSION='valoprac-replay-simulation-16';
 export const GUNPLAY_REPLAY_SIMULATION_VERSION='valoprac-replay-simulation-17';
 export const COMBAT_REPLAY_SIMULATION_VERSION='valoprac-replay-simulation-18';
+export const STANCE_REPLAY_SIMULATION_VERSION='valoprac-replay-simulation-19';
 export const REPLAY_SIMULATION_VERSION='valoprac-replay-simulation-20';
 export const REPLAY_INPUT_VERSION='ordered-fixed-input-1';
 export const REPLAY_WEAPON_VERSION='weapons-10.0.0';
