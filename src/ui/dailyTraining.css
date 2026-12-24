@@ -7,7 +7,7 @@
 .daily-plan{flex:1;min-width:0}
 .daily-text{font-size:14px;line-height:1.7;color:var(--muted);max-width:640px;margin:0}
 .daily-parts{list-style:none;margin:12px 0 0;padding:0;display:grid}
-.daily-parts li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+.daily-parts li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
 .daily-part-kind{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}
 .daily-parts li[data-done] .daily-part-kind{color:var(--success);font-weight:650}
 .daily-part-title{font-weight:600;color:var(--ink)}
@@ -28,6 +28,7 @@
 .drill-goal-values{display:inline-flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-variant-numeric:tabular-nums}.drill-goal-values b{color:var(--ink)}
 .drill-goal-state{margin-left:auto;font-size:13px;font-weight:650;color:var(--muted)}.drill-goal-good{color:var(--success)}.drill-goal-warn{color:var(--warning)}
 .drill-goal-note{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
+.results-page .data-card.daily-done h3{margin:0}
 .daily-done .primary-button{margin-top:12px}
 :root[data-theme] .data-card.drill-outcome h3,.results-page .data-card.drill-outcome h3{display:flex;align-items:center;justify-content:flex-start;gap:8px}
 :root[data-theme] .data-card.drill-outcome h3>span,.results-page .data-card.drill-outcome h3>span{font-size:inherit;line-height:inherit;color:inherit;font-weight:inherit}

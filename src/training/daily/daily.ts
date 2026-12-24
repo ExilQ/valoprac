@@ -26,6 +26,8 @@ export interface DailyBlock {kind:StepKind;drill:string;skill:SkillId}
 const KINDS:readonly StepKind[]=['warmup','measure','focus','transfer'];
 /** Share of the time each part should get. */
 const SHARE:Record<StepKind,number>={warmup:.2,measure:.1,focus:.45,transfer:.35};
+/** Clearing angles held by armed bots. */
+const FIGHT_DRILL='fs-adv';
 const MAX_STEPS=30,MAX_DAYS=800;
 /** A session shorter than this part of its drill does not finish the step. */
 const ENOUGH=.5;
@@ -46,7 +48,12 @@ export function streak(days:readonly string[],today:string):number{
 /** Fits the coach's plan to the minutes: every part once, then whichever part is furthest below its share again. */
 export function composeDaily(plan:readonly DailyBlock[],focus:SkillId|null,baseline:Baseline,minutes:DailyMinutes,now:number):DailyRun{
   // The plan may end with a measurement of some other skill; a short routine stays on one subject.
-  const parts=plan.filter(b=>b.kind!=='measure'||b.skill===focus).map(b=>({...b,seconds:stepSeconds(b.drill),times:1}));
+  const blocks=plan.filter(b=>b.kind!=='measure'||b.skill===focus);
+  // Some skills' last drill is a harder range drill. It still trains the skill; the routine ends in a real fight.
+  const last=blocks.at(-1);
+  if(last?.kind==='transfer'&&drillConditions(last.drill)?.mode!=='free')
+    blocks.splice(-1,1,{...last,kind:'focus'},{kind:'transfer',drill:FIGHT_DRILL,skill:last.skill});
+  const parts=blocks.map(b=>({...b,seconds:stepSeconds(b.drill),times:1}));
   const budget=minutes*60;let total=parts.reduce((sum,p)=>sum+p.seconds,0);
   for(let i=0;i<MAX_STEPS;i++){
     const next=parts.filter(p=>p.kind!=='measure'&&total+p.seconds<=budget*1.05)

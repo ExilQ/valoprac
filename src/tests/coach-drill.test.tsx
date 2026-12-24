@@ -145,7 +145,7 @@ describe('today’s training',()=>{
   for(const history of [[],weakFirst])for(const minutes of DAILY_MINUTES){
    resetCoachForTests();store.clear();const run=planDaily(minutes,history,Date.now());
    expect(Math.abs(runSeconds(run)/60-minutes),`${minutes} min, ${history.length}`).toBeLessThanOrEqual(2);
-   const kinds=run.steps.map(s=>s.kind);expect(['warmup','measure']).toContain(kinds[0]);expect(kinds).toContain('focus');expect(kinds.at(-1)).toBe('transfer');
+   const kinds=run.steps.map(s=>s.kind);expect(['warmup','measure']).toContain(kinds[0]);expect(kinds).toContain('focus');expect(kinds.at(-1)).toBe('transfer');expect(drillConditions(run.steps.at(-1)!.drill)!.mode).toBe('free');
    if(history.length){expect(kinds[0]).toBe('warmup');expect(run.focus).toBe('firstShot');expect(run.steps.at(-1)!.drill).toBe('fs-adv');}
   }
  });

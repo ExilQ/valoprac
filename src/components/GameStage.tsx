@@ -144,7 +144,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
             <div><dt>훈련장</dt><dd>{trainingMapTitle(settings)}</dd></div>
             <div><dt>장착 무기</dt><dd>{ALL_WEAPONS[weapon].name}</dd></div>
             <div><dt>훈련 시간</dt><dd>{trainingTimed(mode,settings,options)?`${duration}초`:'무제한'}</dd></div>
-            {options.coach&&mode!=='free'&&mode!=='spray'&&<div><dt>표적</dt><dd><DrillConditionsText drill={options.coach.drill} targets/></dd></div>}
+            {options.coach&&mode!=='free'&&mode!=='spray'&&<div><dt>훈련 조건</dt><dd><DrillConditionsText drill={options.coach.drill} targets/></dd></div>}
           </dl>
         </header>
         {death&&<div className="exposure-feedback">
