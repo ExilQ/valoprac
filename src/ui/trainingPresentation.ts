@@ -34,7 +34,7 @@ export function trainingDescription(mode:Mode,s:TrainingSettings,options?:Simula
  if(mode==='free'&&isDuelMap(s.practiceMap)&&activeVersusLink(s.practiceMap))return '친구와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저 5라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.';
  if(mode==='free'&&isDuelMap(s.practiceMap))return '서로 엄폐 뒤에서 시작해 봇 한 명과 라운드제로 싸웁니다. 한쪽이 쓰러지면 1.6초 뒤 다음 라운드가 시작됩니다. 끝내면 조준선 위치, 첫 발, 이동 사격, 연사, 피킹 습관을 분석해 드립니다.';
  switch(selectedTraining(mode,s)){
-  case 'hold':return '각을 잡고 기다리다 나오는 봇을 먼저 쏘세요. 봇은 매 라운드 다른 시점에 다른 방식으로 나오고, 나에게 잘 통한 방식을 더 자주 씁니다. 끝내면 조준선을 어디에 두어야 하는지 알려드립니다.';
+  case 'hold':return '각을 잡고 기다리다 나오는 봇을 먼저 쏘세요. 봇이 나오는 방향은 고른 쪽으로 정해져 있고, 나오는 시점과 방식은 라운드마다 달라집니다. 끝내면 조준선을 어디에 두어야 하는지 알려드립니다.';
   case 'tactical':return s.practiceMap==='tactical'
    ?'코너를 직접 피킹하고 발소리에 반응하는 표적을 확인하세요. 이 기존 코너 맵은 노출 사망을 지원하지 않습니다.'
    :'엄폐에서 직접 이동해 한 번에 한 각을 확인하세요. 수비수의 사격과 소리를 관찰하고 제동 후 발사하세요.';

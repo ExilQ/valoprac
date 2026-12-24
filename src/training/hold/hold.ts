@@ -4,8 +4,8 @@ import {holdArena,sightLimit,type HoldArena,type HoldEdge} from './holdArena';
 import {PEEK_CODES,type HoldLive,type HoldOptions,type HoldRecord,type HoldResult,type HoldRound} from './holdTypes';
 
 /**
- * 13.23 hold practice: the player waits with the crosshair on an angle and one bot comes out, at a moment, on a
- * side and in a way that change every round. This module plans the rounds and measures how the angle was held.
+ * 13.23 hold practice: the player waits with the crosshair on an angle and one bot comes out, at a moment and in
+ * a way that change every round. The side it comes from is known (13.25: fixed for the session, chosen by the player). This module plans the rounds and measures how the angle was held.
  * How the bot comes out is chosen by the peek planner of the AI package, which learns from who won; carrying it
  * out is HoldPeekController (engine/tactical), and everything about aiming and shooting is the usual defender AI.
  */
@@ -32,12 +32,12 @@ export class HoldSession {
   private sample_!:HoldSample;private seen=false;private seenAt:number|null=null;private standing=1.68;private speed=0;private health=150;
   private previous:Vec3|null=null;private sweeps:number[]=[];private ticks=0;private briefedAt=-Infinity;
   constructor(course:{id:string;rows:readonly string[];cell:number},seed:number,weapon:WeaponId,options?:HoldOptions){
-    this.arena=holdArena(course);this.rng=new SeededRandom(seed);this.record={version:1,weapon,arena:course.id,rounds:[]};
+    this.arena=holdArena(course);this.rng=new SeededRandom(seed);this.record={version:1,weapon,arena:course.id,...(options?.side?{direction:options.side}:{}),rounds:[]};
     for(const code of options?.recent??''){const kind=PEEK_KINDS.find(k=>PEEK_CODES[k]===code.toLowerCase());if(kind)this.planner.record(kind,code!==code.toLowerCase());}
   }
   /** Plans and starts the next round (also after a manual restart, which drops the unfinished one). */
   begin(time:number):HoldPlan{
-    const {rng,arena}=this,booth=Math.floor(rng.next()*(1+Math.max(...arena.edges.map(e=>e.booth)))),edge=rng.pick(arena.edges.filter(e=>e.booth===booth));
+    const {rng,arena}=this,edge=this.pickEdge();
     const kind=this.planner.choose(rng),wait=Math.min(WAIT_MAX,WAIT_MIN+rng.exponential(WAIT_MEAN)),lane=arena.lane;
     const player={x:clamp(edge.stand+rng.range(-STAND_OFFSET,STAND_OFFSET),edge.left+.8,edge.right-.8),y:0,z:arena.start};
     // The view opens near the angle but never on it: putting the crosshair there is the first half of the exercise.
@@ -49,6 +49,11 @@ export class HoldSession {
     this.start=time;this.endedAt=null;this.seen=false;this.seenAt=null;this.previous=null;this.sweeps=[];this.briefedAt=-Infinity;this.health=150;
     this.sample_={outcome:'draw',kind,held:null,head:[],shot:null,early:0,sweep:0};
     return this.plan;
+  }
+  /** With a set direction, one of the corners the bot leaves that way; else (13.23 replays) any booth, then a side of it. */
+  private pickEdge(){
+    const {rng,arena:{edges},record:{direction}}=this;if(direction)return rng.pick(edges.filter(e=>e.side===direction));
+    const booth=Math.floor(rng.next()*(1+Math.max(...edges.map(e=>e.booth))));return rng.pick(edges.filter(e=>e.booth===booth));
   }
   /** Head height of the standing bot, measured on the model once it has been placed. */
   setStanding(height:number){this.standing=height;}
@@ -94,7 +99,7 @@ export class HoldSession {
     this.record.rounds.push(round);
   }
   live(time:number):HoldLive{
-    return{round:this.record.rounds.length+(this.between?0:1),wins:this.wins,losses:this.losses,draws:this.draws,between:this.between,
+    return{...(this.record.direction?{direction:this.record.direction}:{}),round:this.record.rounds.length+(this.between?0:1),wins:this.wins,losses:this.losses,draws:this.draws,between:this.between,
       resumeIn:this.endedAt===null?0:Math.max(0,this.endedAt+HOLD_ROUND_PAUSE-time),last:this.record.rounds.at(-1)??null};
   }
   snapshot():HoldRecord{return structuredClone(this.record);}

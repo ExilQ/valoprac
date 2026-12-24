@@ -36,7 +36,8 @@ export function analyzeHold(record:HoldRecord):HoldAnalysis{
     }
   });
   if(away)plan.unshift({id:'elsewhere',weight:9,title:'봇이 나온 각을 보고 있지 않음',evidence:`조준선이 봇이 나온 모서리에서 1.5m 넘게 떨어져 있던 라운드가 ${pct(elsewhere)}입니다.`,
-    advice:'라운드가 시작되면 먼저 나올 수 있는 모서리를 찾아 조준선을 가까이 두세요. 양쪽이 열린 벽이나 문은 한쪽을 정해 보고, 발소리가 나는 쪽으로 옮기세요.',drill:ANGLES});
+    advice:record.direction?'봇은 고른 방향으로만 나옵니다. 라운드가 시작되면 봇이 나올 모서리를 바로 찾아 조준선을 가까이 두고 멈추세요.'
+      :'라운드가 시작되면 먼저 나올 수 있는 모서리를 찾아 조준선을 가까이 두세요. 양쪽이 열린 벽이나 문은 한쪽을 정해 보고, 발소리가 나는 쪽으로 옮기세요.',drill:ANGLES});
   return{review,wins:count('win'),losses:count('loss'),draws:count('draw'),provisional:rounds.length<HOLD_REVIEW_ROUNDS,plan,
     kinds:PEEK_KINDS.flatMap(kind=>{const of=review.byKind.find(k=>k.kind===kind);return of&&of.fought?[of]:[];})};
 }

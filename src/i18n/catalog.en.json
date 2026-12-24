@@ -17812,9 +17812,9 @@
       "en": "Brick · stone · concrete · plaster"
     },
     {
-      "id": "msg_7042d2ed35b3",
-      "source": "훈련 목록에서 대기샷 훈련을 선택하고 거리와 봇 실력을 고르세요. 모서리에서 조금 떨어진 곳에 머리 높이로 조준선을 두고 멈춘 채 기다리다가, 봇의 머리가 보이면 첫발을 쏘세요. 끝나면 조준선 높이와 모서리에서 띄울 간격을 알려드립니다.",
-      "en": "Choose Angle holding from the training list, then a distance and bot skill. Rest your crosshair at head height, slightly off the corner, keep it still, and fire your first shot when the bot's head appears. Afterwards you see how high and how far from the corner to aim."
+      "id": "msg_f29b60d33492",
+      "source": "훈련 목록에서 대기샷 훈련을 선택하고 거리, 봇이 나오는 방향, 봇 실력을 고르세요. 모서리에서 조금 떨어진 곳에 머리 높이로 조준선을 두고 멈춘 채 기다리다가, 봇의 머리가 보이면 첫발을 쏘세요. 끝나면 조준선 높이와 모서리에서 띄울 간격을 알려드립니다.",
+      "en": "Choose Angle holding from the training list, then a distance, the side the bot comes from and its skill. Rest your crosshair at head height, slightly off the corner, keep it still, and fire your first shot when the bot's head appears. Afterwards you see how high and how far from the corner to aim."
     },
     {
       "id": "msg_7554f3f0ab33",
@@ -17827,19 +17827,19 @@
       "en": "Hold an angle and shoot the bot first"
     },
     {
-      "id": "msg_c05dc93e0f58",
-      "source": "각을 잡고 기다리다 나오는 봇을 먼저 쏘세요. 봇은 매 라운드 다른 시점에 다른 방식으로 나오고, 나에게 잘 통한 방식을 더 자주 씁니다. 끝내면 조준선을 어디에 두어야 하는지 알려드립니다.",
-      "en": "Hold the angle and shoot the bot before it shoots you. It comes out at a different moment and in a different way every round, and repeats what works against you. When you finish, you see where to place your crosshair."
+      "id": "msg_0d616b197de0",
+      "source": "각을 잡고 기다리다 나오는 봇을 먼저 쏘세요. 봇이 나오는 방향은 고른 쪽으로 정해져 있고, 나오는 시점과 방식은 라운드마다 달라집니다. 끝내면 조준선을 어디에 두어야 하는지 알려드립니다.",
+      "en": "Hold the angle and shoot the bot before it shoots you. It always comes from the side you choose, at a different moment and in a different way every round. When you finish, you see where to place your crosshair."
     },
     {
-      "id": "msg_44bad2d571ea",
-      "source": "각을 잡고 기다리다 나오는 봇을 먼저 쏘는 훈련입니다. 봇은 매 라운드 다른 시점에 넓게, 좁게, 어깨만 보였다가, 조용히 걸어서, 앉으면서 나오고, 나에게 잘 통한 방식을 점점 더 자주 씁니다.",
-      "en": "Hold an angle and shoot the bot as it comes out. Every round it picks a new moment and peeks wide, tight, after a shoulder jiggle, on quiet steps or crouching, and it repeats what works against you."
+      "id": "msg_1e149e183614",
+      "source": "각을 잡고 기다리다 나오는 봇을 먼저 쏘는 훈련입니다. 봇은 항상 고른 방향으로 나옵니다. 나오는 시점과 방식(넓게, 좁게, 어깨만 보였다가, 조용히 걸어서, 앉으면서)은 라운드마다 다르고, 나에게 잘 통한 방식을 점점 더 자주 씁니다.",
+      "en": "Hold an angle and shoot the bot as it comes out. It always comes from the side you choose. The moment and the way it peeks (wide, tight, after a shoulder jiggle, on quiet steps or crouching) change every round, and it repeats what works against you."
     },
     {
-      "id": "msg_5e00b3d88c03",
-      "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀝니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
-      "en": "The angle changes each round: a wall corner, a wall open on both sides, or a doorway. After 8 rounds you get advice on where to place your crosshair. Press Esc to finish and see the analysis."
+      "id": "msg_65dd54d2e436",
+      "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀌지만 봇이 나오는 방향은 같습니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
+      "en": "The angle changes each round: a wall corner, a wall open on both sides, or a doorway. The side the bot comes from stays the same. After 8 rounds you get advice on where to place your crosshair. Press Esc to finish and see the analysis."
     },
     {
       "id": "msg_13032d1722b6",
@@ -18325,6 +18325,26 @@
       "id": "msg_34164ffba887",
       "source": "자동 재조준은 마샬에도 적용됩니다.",
       "en": "Automatic rescope also applies to the Marshal."
+    },
+    {
+      "id": "msg_346d0e6d4d3e",
+      "source": "봇이 나오는 방향",
+      "en": "Bot comes from"
+    },
+    {
+      "id": "msg_9fbc95e2c1c0",
+      "source": "왼쪽에서 오른쪽으로",
+      "en": "Left, moving right"
+    },
+    {
+      "id": "msg_683e68321519",
+      "source": "오른쪽에서 왼쪽으로",
+      "en": "Right, moving left"
+    },
+    {
+      "id": "msg_41d72a74dd48",
+      "source": "봇은 고른 방향으로만 나옵니다. 라운드가 시작되면 봇이 나올 모서리를 바로 찾아 조준선을 가까이 두고 멈추세요.",
+      "en": "The bot only comes from the side you chose. When a round starts, find its corner right away, rest your crosshair near it and keep still."
     }
   ]
 }

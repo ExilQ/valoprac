@@ -138,6 +138,8 @@ export interface Settings {
   aspectRatio: AspectRatio;
   /** How a fixed aspect fills the window: black bars, or stretched to full width (CS-style "stretched"). */
   aspectFit: AspectFit;
+  /** 13.25: the side the hold-practice bot comes from, as the player sees it. */
+  holdSide: 'left'|'right';
 }
 /** 13.25: where one pellet flew, for tracers and impacts (never saved). `burst` marks an air-burst canister up to its detonation. */
 export interface PelletTrace {from:Vec3;to:Vec3;hit:ShotEvent['hit'];segments:import('./collision/Ballistics').PenetrationSegment[];stop?:string;burst?:true;}

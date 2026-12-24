@@ -9,6 +9,7 @@
       "All 20 guns have new recoil: automatic guns climb two to three times faster in the first bullets, then sway to one side at a level top.",
       "The Marshal leaves its scope after each shot and loads one round at a time. The Warden aims through a combat optic. The Bulldog fires a three-round burst when aimed.",
       "The Classic, Shorty, Frenzy, Ghost, Bandit and Sheriff have new, more detailed models based on real pistols, revolvers and shotguns.",
+      "In angle holding you choose the side the bot comes from, left or right. It always uses that side; when and how it comes out still varies.",
       "Older replays keep the recoil they were recorded with."
     ]
   },
