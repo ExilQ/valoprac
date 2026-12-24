@@ -1,4 +1,5 @@
-import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
+import {BOT_DIFFICULTY} from './locomotion';
+import {stride} from './stride';
 import {intersectCharacterPart,missesCharacterPart} from './CharacterShape';
 import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
   type CharacterGeometryVersion} from './characterProfile';
@@ -128,7 +129,8 @@ export class Target {
     this.reactionRecorded=this.behavior!=='appearing';
     this.updatePose(time);}
   eliminate(time:number){this.active=false;this.deadAt=time;}
-  step(time:number,dt:number){
+  /** `asPlayer` (footwork rules): speeds up and brakes as a player does. */
+  step(time:number,dt:number,asPlayer=false){
     this.previous.copy(this.position);if(!this.active)return;
     let pattern=this.behavior;
     if(pattern==='mixed')pattern=MIXED_PATTERNS[Math.floor(this.phase)%6];
@@ -159,11 +161,10 @@ export class Target {
     const targetCrouch=pattern==='crouch'&&this.nextChange-time<.35?1:0;
     this.crouch+=Math.sign(targetCrouch-this.crouch)*Math.min(Math.abs(targetCrouch-this.crouch),dt*8);
     desired*=1+(MOVEMENT.crouchModifier-1)*this.crouch;
-    this.velocity.x=approachVelocity(this.velocity.x,desired,dt);
     let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed*pace:0;
     if(Math.abs(this.position.z-this.anchor.z)>1&&desiredZ*(this.position.z-this.anchor.z)>0){this.directionZ*=-1;
       desiredZ*=-1;}
-    this.velocity.z=approachVelocity(this.velocity.z,desiredZ,dt);
+    stride(this.velocity,desired,desiredZ,dt,asPlayer);
     const speed=Math.hypot(this.velocity.x,this.velocity.z),cap=MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier));
     if(speed>cap&&speed>0)this.velocity.multiplyScalar(cap/speed);
     this.position.x+=this.velocity.x*dt;

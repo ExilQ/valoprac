@@ -49,8 +49,9 @@ describe('13.10 warm-up feint crossings',()=>{
     expect(c.stopX[0]*c.start,k).toBeLessThan(-(WARMUP_CHAIN.minimumOffset-.05));
     expect((c.turnX[0]-c.stopX[0])*c.start,k).toBeGreaterThan(.4);}}
   expect(n).toBeGreaterThan(80);
-  // A chain keeps its own order.
-  for(const c of crossings({...DEFAULT_WARMUP_OPTIONS,motion:'chain'},1).slice(0,-1))expect(c.events).toBe('PTTP');
+  // A chain keeps its own order: stop, turn back, settle, run on. (Up to 13.33 a target left a stop faster than this
+  // test's two speed limits apart, so the same crossing read PTTP.)
+  for(const c of crossings({...DEFAULT_WARMUP_OPTIONS,motion:'chain'},1).slice(0,-1))expect(c.events).toBe('PTPT');
  },60000);
  it('the other motions keep their checksums and the feint has its own personal best',()=>{
   // Taken on the code before the feint (60 s, firing every quarter second, field-agent-8 body).

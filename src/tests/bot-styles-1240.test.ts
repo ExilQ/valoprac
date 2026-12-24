@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS} from '../config/settings';
+import {STANCE_SIMULATION_RULES} from '../engine/simulation/rules';
 import {emptyInput,type Settings} from '../engine/types';
 import {BOT_KINEMATICS,BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice,type BotMovementStyleId} from '../engine/tactical/botMovementStyles';
 import {standingSpace,visibleBetween} from '../engine/tactical/levels';
@@ -11,9 +12,10 @@ import {characterPartSourceGeometry} from '../engine/rendering/CharacterGeometry
 import {applyBotAppearance,BOT_PALETTE} from '../engine/rendering/BotAppearance';
 import {Color} from 'three';
 
+// The strafe and stop cycles that bots used up to 13.30 (footwork-v20: bot-footwork.test.ts). Old replays still run them.
 const DT=1/120;
 function arena(botMovement:BotMovementChoice,patch:Partial<Settings>={}){
- const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,combatMode:'learning',exposureEnabled:false,botMovement,seed:3,targetCount:1,infiniteReserve:true,...patch});
+ const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,combatMode:'learning',exposureEnabled:false,botMovement,seed:3,targetCount:1,infiniteReserve:true,...patch},{},STANCE_SIMULATION_RULES);
  s.running=true;const ai=s.defenders!,bot=s.targets.find(t=>t.enabled)!,m=ai.memories[bot.id];
  // Stand in clear view of the held angle so the bot fights.
  for(const d of [11,9,13]){const p={x:bot.anchor.x+m.holdingFace.x*d,y:0,z:bot.anchor.z+m.holdingFace.z*d};if(standingSpace(s.obstacles,p,.3)&&visibleBetween(s.obstacles,{x:p.x,y:1.6,z:p.z},{x:bot.anchor.x,y:1.5,z:bot.anchor.z})){s.movement.position.set(p.x,p.y,p.z);s.movement.previous.set(p.x,p.y,p.z);break;}}
@@ -91,17 +93,17 @@ describe('12.40 bot movement styles',()=>{
  it('is deterministic, records the style on a death and replays exactly',async()=>{
   const run=()=>{const {s,ai,bot}=arena('random',{combatMode:'gunfight'});const path:number[]=[];for(let i=0;i<600&&!ai.death;i++){s.step(DT,emptyInput());path.push(bot.position.x,bot.position.z,bot.crouch);}return {path,death:ai.death,shots:ai.shots.length};};
   const a=run(),b=run();expect(a.path).toEqual(b.path);expect(a.shots).toBe(b.shots);expect(a.death?.style).toBeDefined();expect(BOT_MOVEMENT_STYLE_IDS).toContain(a.death!.style);
-  const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,combatMode:'gunfight',botMovement:'poppin',seed:9}),recorder=new ReplayRecorder(s);s.running=true;
+  const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,combatMode:'gunfight',botMovement:'poppin',seed:9},{},STANCE_SIMULATION_RULES),recorder=new ReplayRecorder(s);s.running=true;
   for(let n=0;n<600;n++)s.step(DT,{...emptyInput(),strafe:n%90<40?1:n%90<45?-1:0,fire:n%30<2,firePresses:n%30===0?1:0});
   const record=recorder.finish()!;expect(JSON.stringify(record)).toContain('"botMovement":"poppin"');expect((await new ReplayPlayer(record).verify()).passed).toBe(true);
  });
  it('random gives bots different styles; off keeps the classic AI unchanged',()=>{
-  const seen=new Set<string>();for(const seed of [1,2,3,4,5,6]){const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,botMovement:'random',seed});s.running=true;s.step(DT,emptyInput());for(const t of s.targets)if(t.enabled)seen.add(s.defenders!.styleOf(t.id)!);}
+  const seen=new Set<string>();for(const seed of [1,2,3,4,5,6]){const s=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,botMovement:'random',seed},{},STANCE_SIMULATION_RULES);s.running=true;s.step(DT,emptyInput());for(const t of s.targets)if(t.enabled)seen.add(s.defenders!.styleOf(t.id)!);}
   expect(seen.size).toBeGreaterThanOrEqual(5);
-  const classic=(withKey:boolean)=>{const settings={...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,combatMode:'gunfight' as const,seed:4} as Partial<Settings>;if(!withKey)delete settings.botMovement;const s=new Simulation('free','rifleA',settings as Settings);s.running=true;const out:number[]=[];for(let i=0;i<480;i++){s.step(DT,{...emptyInput(),strafe:i<200?1:-1});for(const t of s.targets)out.push(t.position.x,t.position.z);}return {out,shots:s.defenders!.shots.length};};
+  const classic=(withKey:boolean)=>{const settings={...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,combatMode:'gunfight' as const,seed:4} as Partial<Settings>;if(!withKey)delete settings.botMovement;const s=new Simulation('free','rifleA',settings as Settings,{},STANCE_SIMULATION_RULES);s.running=true;const out:number[]=[];for(let i=0;i<480;i++){s.step(DT,{...emptyInput(),strafe:i<200?1:-1});for(const t of s.targets)out.push(t.position.x,t.position.z);}return {out,shots:s.defenders!.shots.length};};
   expect(classic(true)).toEqual(classic(false));
   // Off stores nothing in defender memory, which is part of the replay checksum.
-  const off=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,botMovement:'off'});off.running=true;for(let i=0;i<60;i++)off.step(DT,emptyInput());for(const m of off.defenders!.memories)expect(Object.hasOwn(m,'style')).toBe(false);
+  const off=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'site' as never,botMovement:'off'},{},STANCE_SIMULATION_RULES);off.running=true;for(let i=0;i<60;i++)off.step(DT,emptyInput());for(const m of off.defenders!.memories)expect(Object.hasOwn(m,'style')).toBe(false);
  });
 });
 
