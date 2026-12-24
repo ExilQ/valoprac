@@ -27,7 +27,7 @@ import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
 import {COMBAT_REFERENCE,tagBody,tagPace,tagSlow,type Tag} from '../../config/combat';
-import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,usesStanceTopRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
+import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,usesStanceRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
   LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesGunplayRules,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
@@ -504,7 +504,7 @@ class SimulationCore {
     const pellets=pelletCount>1||alt?.kind==='airburst'?this.castPellets(pelletCount,alt?.kind==='airburst'?alt:undefined,reference,landing,yaw,pitch,frame):null;
     // Fire along the pre-kick aim; recoil from this shot affects the next shot.
     if(w.recoil instanceof GunplayRecoil)w.recoil.kick(w.shotIndex,p,w.recoilRng,m.crouch,this.time,{run:Number(m.grounded&&m.speed>VALORANT_REFERENCE.walkAccuracy*(p.movementSpeed??5.4)),ads:this.adsAmount,
-      scaledTop:usesStanceTopRules(this.rules)});
+      scaledTop:usesStanceRules(this.rules)});
     else w.recoil.kick(w.shotIndex,w.profile,w.recoilRng,m.crouch,this.time);
     const t=this.hit.target,b=this.braking,shown=t&&frame?poseForTarget(t,frame):undefined,targetPosition=t?(shown?.position??t.position):null;
     const episode=b.active&&!b.shotRecorded&&b.releaseTime!==null;

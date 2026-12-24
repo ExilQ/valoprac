@@ -34,8 +34,8 @@ function shotsToKill(weapon:GunId,rule:Settings['eliminationRule'],drop:number,l
 
 describe('gameplay-v16 kills',()=>{
  it('damage mode removes a bot after its body damage and a Vandal headshot',()=>{
-  expect(CURRENT_SIMULATION_RULES).toBe('recoil-v19');
-  const body=shotsToKill('rifleA','damage',.45);expect(body.rules).toBe('recoil-v19');expect(body.hits).toBe(4);
+  expect(CURRENT_SIMULATION_RULES).toBe('stance-v19');
+  const body=shotsToKill('rifleA','damage',.45);expect(body.rules).toBe('stance-v19');expect(body.hits).toBe(4);
   expect(shotsToKill('rifleA','damage',0).hits).toBe(1);
   // A Classic headshot deals less than the bot's 150, so the bot stays up.
   const c=new Simulation('free','classic',{...structuredClone(DEFAULT_SETTINGS),eliminationRule:'damage'},{exercise:{...DEFAULT_EXPOSURE_OPTIONS}});

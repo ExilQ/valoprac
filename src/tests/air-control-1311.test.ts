@@ -27,7 +27,7 @@ const heading=(p:{vx:number;vz:number})=>Math.atan2(p.vx,-p.vz)*180/Math.PI;
 
 describe('air-control-v15: VALORANT air control',()=>{
  it('stays replayable and older replays keep the earlier air steering',()=>{
-  expect(CURRENT_SIMULATION_RULES).toBe('recoil-v19');expect(AIR_CONTROL_SIMULATION_RULES).toBe('air-control-v15');
+  expect(CURRENT_SIMULATION_RULES).toBe('stance-v19');expect(AIR_CONTROL_SIMULATION_RULES).toBe('air-control-v15');
   expect(usesAirControlRules(AIR_CONTROL_SIMULATION_RULES)).toBe(true);expect(usesAirControlRules(CURRENT_SIMULATION_RULES)).toBe(false);
   expect(usesAirControlRules(ARSENAL_SIMULATION_RULES)).toBe(false);
   const old=replayCompatibility(ARSENAL_SIMULATION_RULES);

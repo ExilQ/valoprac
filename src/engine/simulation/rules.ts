@@ -1,10 +1,9 @@
 /** Explicit mechanical rule selection. Imported recordings select a registered
  * ruleset before construction; current settings never silently upgrade them. */
 export type SimulationRulesId='legacy-v2'|'materials-v3'|'air-steering-v4'|'bunny-hop-v5'|'weapons-v6'|'training-v7'|'audio-v8'|'consistency-v9'|'acceleration-v10'
-  |'reference-v11'|'braking-v12'|'contact-v13'|'arsenal-v14'|'air-control-v15'|'gameplay-v16'|'gunplay-v17'|'combat-v18'
-  |'recoil-v19';
-export const CURRENT_SIMULATION_RULES:SimulationRulesId='recoil-v19';
-/** 13.27 rules; recoil-v19 keeps them and lets the stance move the top of a spray. */
+  |'reference-v11'|'braking-v12'|'contact-v13'|'arsenal-v14'|'air-control-v15'|'gameplay-v16'|'gunplay-v17'|'combat-v18'|'stance-v19';
+export const CURRENT_SIMULATION_RULES:SimulationRulesId='stance-v19';
+/** 13.27 rules; stance-v19 keeps them and changes how high a spray climbs in each stance. */
 export const COMBAT_SIMULATION_RULES:SimulationRulesId='combat-v18';
 /** 13.25 rules; combat-v18 keeps them and adds the slow of a hit and the spread of moving shots. */
 export const GUNPLAY_SIMULATION_RULES:SimulationRulesId='gunplay-v17';
@@ -12,7 +11,7 @@ export const GUNPLAY_SIMULATION_RULES:SimulationRulesId='gunplay-v17';
 export const GAMEPLAY_SIMULATION_RULES:SimulationRulesId='gameplay-v16';
 /** Every ruleset in release order. Each keeps the mechanics of the ones before it unless a rule below says otherwise. */
 const HISTORY:readonly SimulationRulesId[]=['legacy-v2','materials-v3','air-steering-v4','bunny-hop-v5','weapons-v6','training-v7','audio-v8','consistency-v9','acceleration-v10',
-  'reference-v11','braking-v12','contact-v13','arsenal-v14','air-control-v15','gameplay-v16','gunplay-v17','combat-v18','recoil-v19'];
+  'reference-v11','braking-v12','contact-v13','arsenal-v14','air-control-v15','gameplay-v16','gunplay-v17','combat-v18','stance-v19'];
 export const isSimulationRules=(id:unknown):id is SimulationRulesId=>(HISTORY as readonly unknown[]).includes(id);
 const since=(rules:SimulationRulesId,first:SimulationRulesId)=>HISTORY.indexOf(rules)>=HISTORY.indexOf(first);
 /** 13.11 air control rules; gameplay-v16 keeps everything but air steering, landings and kills. */
@@ -89,7 +88,7 @@ export const usesGunplayRules=(rules:SimulationRulesId)=>since(rules,'gunplay-v1
  * their cone while moving ones scatter evenly, and the Classic's alternate fire has its own movement penalties
  * (docs/COMBAT_V18.md). */
 export const usesCombatRules=(rules:SimulationRulesId)=>since(rules,'combat-v18');
-/** recoil-v19 (13.30): running, crouching and aiming scale the top of a spray like they scale its kicks (docs/GUNPLAY_V17.md). */
-export const usesStanceTopRules=(rules:SimulationRulesId)=>since(rules,'recoil-v19');
+/** stance-v19: the top of a spray scales with running, crouching and aiming like its kicks do (docs/GUNPLAY_V17.md). */
+export const usesStanceRules=(rules:SimulationRulesId)=>since(rules,'stance-v19');
 /** The movement and world rules a ruleset runs on: VWE-physics knows the history up to gameplay-v16. */
-export const worldRulesFor=(rules:SimulationRulesId)=>rules==='gunplay-v17'||rules==='combat-v18'||rules==='recoil-v19'?'gameplay-v16':rules;
+export const worldRulesFor=(rules:SimulationRulesId)=>rules==='gunplay-v17'||rules==='combat-v18'||rules==='stance-v19'?'gameplay-v16':rules;
