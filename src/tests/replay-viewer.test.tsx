@@ -1,6 +1,9 @@
 import {describe,expect,it,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {ReplayLibrary} from '../ui/ReplayLibrary';
+import {AccountPanel} from '../ui/AccountPanel';
+import {SettingsFile} from '../ui/SettingsFile';
+import {useAccountSync} from '../app/accountSync';
 import {LegalNotice} from '../ui/LegalNotice';
 import {ACCOUNT_MESSAGES,LINK_RESULTS} from '../app/replayAccount';
 import {clearMissingTranslations,missingTranslations,setLocale,translateText} from '../i18n/locale';
@@ -68,7 +71,7 @@ describe('A2 lazy replay viewer boundaries',()=>{
 describe('13.26 replay library with a Google account',()=>{
  const saved={id:'file_1',session:'other-session',bytes:1,title:'자유 훈련장',literal:false,at:1,seconds:3,kills:2};
  const show=(over:object)=>{view.over=over;const{sim,recording}=fixture();
-  try{return renderToStaticMarkup(<ReplayLibrary sessions={[{...sim.snapshot(),replay:recording}]}/>);}finally{view.over={status:'unavailable'};}};
+  try{return renderToStaticMarkup(<><AccountPanel/><ReplayLibrary sessions={[{...sim.snapshot(),replay:recording}]}/></>);}finally{view.over={status:'unavailable'};}};
  it('offers the link instead of files, and lists account and browser replays together',()=>{
   const offer=show({status:'unlinked'});expect(offer).toContain('href="/api/account/link"');expect(offer).toContain('href="/privacy.html"');
   const linked=show({status:'linked',email:'player@example.test',replays:[saved]});
@@ -81,6 +84,12 @@ describe('13.26 replay library with a Google account',()=>{
    for(const over of [{status:'linked',email:'player@example.test',replays:[saved],next:'2'},{status:'linked',replays:[]},{status:'unlinked'},
     {status:'unavailable'}])expect(show(over)).not.toMatch(/[가-힣]/);
    for(const text of [...Object.values(LINK_RESULTS),...Object.values(ACCOUNT_MESSAGES)])expect(translateText(text)).not.toMatch(/[가-힣]/);
+   for(const state of [{choice:true,at:1},{phase:'syncing' as const},{phase:'error' as const,message:ACCOUNT_MESSAGES.busy}]){
+    const read=vi.spyOn(useAccountSync,'getInitialState').mockReturnValue({phase:'idle',at:0,message:'',choice:false,...state});
+    try{expect(show({status:'linked'})).not.toMatch(/[가-힣]/);}finally{read.mockRestore();}}
+   expect(renderToStaticMarkup(<SettingsFile/>)).not.toMatch(/[가-힣]/);
+   for(const text of ['VALOPRAC 설정 파일이 아닙니다.','더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.','설정 파일을 적용했습니다.','파일을 열지 못했습니다.'])
+    expect(translateText(text)).not.toMatch(/[가-힣]/);
    expect(renderToStaticMarkup(<LegalNotice/>)).not.toMatch(/[가-힣]/);expect(missingTranslations()).toEqual([]);
   }finally{await setLocale('ko');clearMissingTranslations();}
  });
