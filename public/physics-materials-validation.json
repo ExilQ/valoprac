@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "release": "13.0.29",
-  "patchLabel": "13.29",
-  "generatedAt": "2026-12-24T09:57:08.543Z",
+  "release": "13.0.30",
+  "patchLabel": "13.30",
+  "generatedAt": "2026-12-24T10:45:57.968Z",
   "tests": {
-    "application": 2822,
-    "hosting": 60,
+    "application": 2828,
+    "hosting": 61,
     "passed": true,
     "renderSchedules": [
       60,
@@ -16,8 +16,8 @@
   },
   "simulation": {
     "gameVersion": "12.0.0",
-    "version": "valoprac-replay-simulation-18",
-    "rules": "combat-v18",
+    "version": "valoprac-replay-simulation-19",
+    "rules": "recoil-v19",
     "fixedHz": 120,
     "movementVersion": "dual-movement-1.4.0",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
@@ -102,6 +102,11 @@
         "gameVersion": "12.0.0",
         "simulationVersion": "valoprac-replay-simulation-17",
         "rules": "gunplay-v17"
+      },
+      {
+        "gameVersion": "12.0.0",
+        "simulationVersion": "valoprac-replay-simulation-18",
+        "rules": "combat-v18"
       }
     ]
   },

@@ -171,8 +171,10 @@ export class BrowserInput {
     this.state.jump=true;
     this.state.jumpPresses=(this.state.jumpPresses??0)+1;
   };
-  private isCrouch(code:string){const b=this.simulation.settings.bindings;
-    return code===b.crouch||code==='ControlLeft'||code==='ControlRight'||code==='KeyC'&&!Object.entries(b).some(([a,c])=>a!=='crouch'&&c==='KeyC');}
+  /** The crouch key; either Ctrl and C crouch as well while no other control has them. */
+  private isCrouch(code:string){const b=this.simulation.settings.bindings;if(code===b.crouch)return true;
+    const taken=(prefix:string)=>Object.entries(b).some(([action,key])=>action!=='crouch'&&key.startsWith(prefix));
+    return (code==='ControlLeft'||code==='ControlRight')&&!taken('Control')||code==='KeyC'&&!taken('KeyC');}
   private held(code:string){return this.keys.has(code)||code.endsWith('Left')&&this.keys.has(code.replace('Left','Right'))||code.endsWith('Right')&&this.keys.has(code.replace('Right','Left'));}
   private updateAxes(){const b=this.simulation.settings.bindings;this.state.forward=Number(this.keys.has(b.forward))-Number(this.keys.has(b.backward));
     this.state.strafe=Number(this.keys.has(b.right))-Number(this.keys.has(b.left));this.state.walk=this.held(b.walk);
