@@ -17,9 +17,10 @@ const VERDICT:Record<Verdict,{text:string;tone:string;note:string}>={
 function StepRow({part,next}:{part:StepProgress;next:boolean}){
  const {step,sets,minutes,done,finished}=part,seconds=runSeconds(step.run);
  return <li data-done={finished||undefined}>
-  <div className="problem-step-text"><strong>{finished&&<Check size={15} aria-label="완료"/>}{step.title}</strong><p>{step.how}</p></div>
+  <div className="problem-step-text"><strong>{finished&&<><Check size={15} aria-hidden="true"/><span className="visually-hidden">완료 </span></>}{step.title}</strong><p>{step.how}</p></div>
   <span className="problem-step-count">{sets===null?`${minutes}분`:`${seconds}초 × ${sets}회`}{done>0&&!finished&&` · ${done}/${sets??minutes} 완료`}</span>
-  <button type="button" className={next?'primary-button':'secondary-button'} onClick={()=>startProblemRun(step.title,step.run)}><Play size={14} aria-hidden="true"/><span>{finished?'다시':'시작'}</span></button>
+  <button type="button" className={next?'primary-button':'secondary-button'} onClick={()=>startProblemRun(step.title,step.run)}>
+    <Play size={14} aria-hidden="true"/><span>{finished?'다시':'시작'}</span></button>
  </li>;
 }
 
@@ -34,7 +35,8 @@ export function ProblemCard({c,history,onCause}:{c:ProblemCase;history:readonly 
     <div><strong>{cause.label}</strong>{evidence.text&&<p>{evidence.text}</p>}</div>
     {(chosen||evidence.text)&&<span className={`problem-chip problem-chip-${chosen?'chosen':EVIDENCE[evidence.state].tone}`}>{chosen?'직접 고름':EVIDENCE[evidence.state].text}</span>}</li>)}</ul>
    <p className="problem-ask">{c.cause?'다른 느낌이라면 바꿔 주세요.':'어느 쪽이 가장 비슷한가요?'}</p>
-   <div className="problem-choices">{problem.causes.map(cause=><button type="button" key={cause.id} aria-pressed={c.cause===cause.id} onClick={()=>onCause(cause.sign,cause.id)}>{cause.sign}</button>)}</div>
+   <div className="problem-choices">{problem.causes.map(cause=>
+     <button type="button" key={cause.id} aria-pressed={c.cause===cause.id} onClick={()=>onCause(cause.sign,cause.id)}>{cause.sign}</button>)}</div>
   </section>
   <section><h3>이렇게 고쳐 보세요</h3>
    <ol className="problem-fixes">{causes.map(({cause})=><li key={cause.id}>{cause.fix}</li>)}</ol></section>
