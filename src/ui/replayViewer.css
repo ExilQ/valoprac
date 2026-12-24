@@ -30,3 +30,16 @@
 .settings-file{margin:14px 0}.settings-file>div{display:flex;flex-wrap:wrap;gap:8px}
 /* Fingers need larger controls than a mouse. */
 @media(pointer:coarse){:is(.replay-library,.replay-library-viewer) :is(button,select){min-height:44px}.replay-library-viewer input[type=range]{min-height:44px}}
+/* Real-time 1:1 replay. */
+.match-aim-dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0009;z-index:2}
+.match-rounds h3{font-size:15px;margin:14px 0 6px}.match-rounds>p{font-size:13px;margin:0 0 10px}
+.match-rounds-grid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.match-table{flex:1 1 360px;min-width:0;overflow-x:auto}
+.match-table table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.match-table th,.match-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#38424c);white-space:nowrap}
+.match-table thead th{font-size:12px;font-weight:500;color:var(--muted,#a8b0b8)}
+.match-table button{border:1px solid var(--control-border,var(--line,#38424c));background:var(--surface-raised,#111820);color:var(--ink,#ecedeb);font:inherit;font-size:12px;padding:5px 10px;min-height:28px;cursor:pointer}
+.match-places{flex:0 1 260px;margin:0}.match-places figcaption{font-size:12px;color:var(--muted,#a8b0b8)}
+.match-places .utility-plan-route,.match-places .utility-plan-start,.match-places .utility-plan-defender{display:none}
+.match-places circle{fill:#ef5261}.match-places text{fill:#fff;font-weight:700}
+.replay-viewer .replay-controls button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}

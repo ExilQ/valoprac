@@ -1,4 +1,16 @@
 {
+  "13.43": {
+    "title": "Live 1v1 replays",
+    "description": "Watch your live 1v1 matches again from three views and see what decided each round.",
+    "changes": [
+      "Watch a live 1v1 against a person again from your view, your opponent's view or from above. Find it in the match results and under Replays in your history.",
+      "For each round a table shows who saw first, who shot first and the distance, and a map marks where you went down.",
+      "Press Watch in the table to jump to that round.",
+      "Your last 10 matches are kept on this device only. They are never uploaded to a server or your Google account, and never keep your opponent's name or the room code. Deleting your history deletes them too.",
+      "Save a replay as a file and open it again. Damaged or altered files are refused before they open.",
+      "Your opponent's movement is shown as it reached your computer. Because of latency it can differ slightly from what your opponent saw."
+    ]
+  },
   "13.42": {
     "title": "A bot that matches your skill",
     "description": "The bot in the 1v1 bot duel adjusts to your round results and keeps your chance to win near 55%.",

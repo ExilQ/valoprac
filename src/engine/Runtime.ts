@@ -12,6 +12,7 @@ import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
 import {activeVersusLink,matchAllows} from '../versus/active';
 import {bindVersus,type VersusBridge} from '../versus/bridge';
+import {keepMatch} from '../versus/replay/store';
 import type {VersusLink} from '../versus/link';
 import { FixedClock } from './simulation/FixedClock';
 import { RangeRenderer } from './rendering/RangeRenderer';
@@ -163,10 +164,9 @@ export class Runtime {
   private bindSimulation(){
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
-    // 13.10: the other player is outside the input record, so a match keeps no replay.
+    // 13.10: the other player is outside the input record, so a match has no input replay; the bridge records positions instead.
     if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,
-      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});
-      this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
+      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});}
     else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{
       // The number keys answer the hearing drill instead of changing weapons.
@@ -348,6 +348,7 @@ export class Runtime {
       this.replayState='complete';}else this.recordingUnavailable(this.replayRecorder.status.reason??'완전한 기록을 만들지 못했습니다.');}catch(error){this.recordingUnavailable(error);
       try{this.replayRecorder.dispose();}catch{/* Recording failure must not interrupt result delivery. */}}}
     if(this.replayIssue)data.replayIssue=this.replayIssue;
+    const match=data.versus&&this.versusBridge?.recorder.finish(data.createdAt,data.versus.wins,data.versus.losses);if(match)void keepMatch(data.id,match);
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();this.onFinish(data);
   }
   private contextLost=(event:Event)=>{event.preventDefault();
@@ -430,6 +431,7 @@ export class Runtime {
     if(this.aimEnds){this.aimEnds=false;this.input.releaseAim();}
     // A shot in the hearing drill fires nothing, so it gets a short tick.
     if(shots!==undefined&&s.listen!.aims().length>shots)this.audio.answerCue();
+    this.versusBridge?.recorder.sample();
     if(s.movement.jumpSerial!==jump)this.ghostStartTime=s.time;
     const cue=s.exercise?.currentCue;
     if(cue&&cue.id!==this.lastExerciseCue){this.lastExerciseCue=cue.id;

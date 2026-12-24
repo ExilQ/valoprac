@@ -5,7 +5,12 @@ import {accountMessage,deleteAccountReplay,loadAccount,loadReplays,openAccountRe
 import type {ReplayRecording} from '../engine/replay/types';
 import type {SessionData} from '../engine/types';
 import {envelope,errorMessage,readReplayFile,ReplayViewer} from './ReplayViewer';
-import {scenarioTitleIsLiteral,trainingTitle} from './trainingPresentation';
+import {isMatchFile,MAX_MATCH_BYTES} from '../versus/replay/format';
+import {MAX_MATCHES,type StoredMatch} from '../versus/replay/storage';
+import {refreshMatches,useMatchReplays} from '../versus/replay/store';
+import {MatchReplayFile} from './MatchReplayViewer';
+import {DuelReport} from './DuelReport';
+import {scenarioTitleIsLiteral,trainingMapTitle,trainingTitle} from './trainingPresentation';
 import {replayTime} from './replayTransport';
 import './replayViewer.css';
 
@@ -20,19 +25,31 @@ export function replayRows(local:readonly SessionData[],account:readonly Held[])
   if(held)held.account=r.id;else rows.set(r.id,{key:r.id,title:r.title,literal:r.literal,at:r.at,seconds:r.seconds,kills:r.kills,account:r.id});}
  return [...rows.values()].sort((a,b)=>b.at-a.at);
 }
+/** The 1:1 matches kept on this device. They are not part of the account's list, because they never go there. */
+export function MatchList({matches,onWatch}:{matches:readonly StoredMatch[];onWatch:(match:StoredMatch)=>void}){
+ if(!matches.length)return null;
+ return <section className="replay-library"><header className="replay-library-heading"><div><h3>1:1 대결 리플레이</h3>
+   <p>다른 사람과 한 최근 {MAX_MATCHES}경기를 이 기기에만 보관합니다. 서버나 구글 계정에는 올리지 않습니다.</p></div></header>
+  <ul className="replay-library-list">{matches.map(m=><li key={m.id}><div><strong>{trainingMapTitle({practiceMap:m.map})}</strong>
+    <small>{new Date(m.createdAt).toLocaleDateString(localeTag())} · {replayTime(m.seconds)} · <span data-locale="literal">{m.wins} : {m.losses}</span></small></div>
+   <div className="replay-row-actions"><button type="button" onClick={()=>onWatch(m)}>다시 보기</button></div></li>)}</ul></section>;
+}
 export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
  const {status,replays,next,saves}=useReplayAccount();
- const [selected,setSelected]=useState<{key:string;recording:ReplayRecording;session?:SessionData;inAccount?:boolean}|null>(null);
+ const [selected,setSelected]=useState<{key:string;recording:ReplayRecording;session?:SessionData;inAccount?:boolean}|{key:string;match:Uint8Array;session?:SessionData}|null>(null);
+ const matches=useMatchReplays(s=>s.matches);
  const [message,setMessage]=useState(''),[importing,setImporting]=useState(false),[busy,setBusy]=useState(''),[asked,setAsked]=useState('');
  const viewer=useRef<HTMLDivElement>(null);
  const available=sessions.filter(s=>envelope(s.replay)),linked=status==='linked';
- useEffect(()=>{void loadAccount();},[]);
+ useEffect(()=>{void loadAccount();void refreshMatches();},[]);
  const refresh=async(more=false)=>{setBusy('list');setMessage('');try{await loadReplays(more);}catch(error){setMessage(accountMessage(error));}finally{setBusy('');}};
  useEffect(()=>{if(linked)void refresh();},[linked]);
  useEffect(()=>{if(selected)viewer.current?.scrollIntoView({block:'start'});},[selected]);
  const load=async(file:File|undefined)=>{if(!file)return;
   setImporting(true);setMessage('');
-  try{const recording=await readReplayFile(file);setSelected({key:'file-'+Date.now(),recording});}
+  try{
+   if(file.size<=MAX_MATCH_BYTES){const match=new Uint8Array(await file.arrayBuffer());if(isMatchFile(match)){setSelected({key:'file-'+Date.now(),match});return;}}
+   const recording=await readReplayFile(file);setSelected({key:'file-'+Date.now(),recording});}
   catch(error){setMessage(`파일을 열지 못했습니다. ${errorMessage(error)}`);}finally{setImporting(false);}};
  const watch=async(row:Row)=>{setMessage('');
   if(row.local?.replay){setSelected({key:row.key,recording:row.local.replay,session:row.local});return;}
@@ -49,7 +66,7 @@ export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
   for(const row of waiting){const replay=row.local!.replay!,key=await replayKey(replay,row.local);await saveReplay(replay,key,row.at);
    const state=useReplayAccount.getState().saves[key];if(typeof state==='object'){setMessage(state.error);break;}}
   setBusy('');};
- const fileInput=<label className="replay-file-input">리플레이 파일 가져오기<input type="file" accept=".vpr,.gz,application/gzip,application/octet-stream" disabled={importing}
+ const fileInput=<label className="replay-file-input">리플레이 파일 가져오기<input type="file" accept=".vpr,.vpm,.gz,application/gzip,application/octet-stream" disabled={importing}
   onChange={e=>{void load(e.target.files?.[0]);e.currentTarget.value='';}}/></label>;
  return <>
   <section className="replay-library"><header className="replay-library-heading"><div><h3>리플레이 보관함</h3>
@@ -76,7 +93,10 @@ export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
     :status!=='unknown'&&<details className="replay-old-files"><summary>예전에 내려받은 파일 열기</summary>
      <div className="replay-library-actions">{fileInput}{importing&&<span role="status">파일 검사 중…</span>}</div></details>}
   </section>
-  {selected&&<div ref={viewer} className="replay-library-viewer">
+  <MatchList matches={matches??[]} onWatch={m=>setSelected({key:m.id,match:m.bytes,session:sessions.find(s=>s.id===m.id)})}/>
+  {selected&&'match' in selected&&<div ref={viewer} className="replay-library-viewer"><MatchReplayFile key={selected.key} bytes={selected.match} onClose={()=>setSelected(null)}/>
+   {selected.session?.duel&&<DuelReport record={selected.session.duel}/>}</div>}
+  {selected&&'recording' in selected&&<div ref={viewer} className="replay-library-viewer">
    <ReplayViewer key={selected.key} recording={selected.recording} session={selected.session} inAccount={selected.inAccount} autoPlay onClose={()=>setSelected(null)}/></div>}
  </>;
 }
