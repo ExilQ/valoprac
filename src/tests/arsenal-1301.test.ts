@@ -24,7 +24,7 @@ const arsenal=(weapon:string)=>{const s=new Simulation('free',weapon as never,{.
 
 describe('13.01 arsenal: every VALORANT firearm',()=>{
  it('adds the sixteen missing firearms with the official shop values',()=>{
-  expect(CURRENT_SIMULATION_RULES).toBe('stance-v19');
+  expect(CURRENT_SIMULATION_RULES).toBe('footwork-v20');
   expect(ALL_GUNS).toHaveLength(20);expect(ARSENAL_IDS).toHaveLength(16);
   expect(SIDEARMS).toEqual(['sheriff','classic','shorty','frenzy','ghost','bandit']);
   expect(PRIMARY_WEAPONS).toHaveLength(14);
@@ -54,7 +54,7 @@ describe('13.01 arsenal: every VALORANT firearm',()=>{
   expect(1/gap(0,4)).toBeLessThan(13.2);expect(1/gap(shots.length-9,shots.length-1)).toBeCloseTo(15.6,0);
  });
  it('fires Stinger and Bulldog ADS bursts at the in-burst rate with the official burst cadence',()=>{
-  for(const [id,count,rate,bursts] of [['stinger',4,18,2.118],['bulldog',3,13.333,2.105]] as const){
+  for(const [id,count,rate,bursts] of [['stinger',4,18,2.118],['bulldog',3,13.323,2.105]] as const){
    const tap=run(id,.5,n=>({ads:true,firePresses:n===0?1:0}));
    expect(tap.shots).toHaveLength(count);expect((tap.shots[count-1]-tap.shots[0])/(count-1)).toBeCloseTo(1/rate,2);
    const hold=run(id,3,()=>({ads:true,fire:true}));
@@ -98,7 +98,7 @@ describe('13.01 arsenal: every VALORANT firearm',()=>{
    if(n===240)s.switchWeapon('classic');if(n===420)s.switchWeapon('bulldog');if(n===600)s.switchWeapon('odin');
    s.step(DT,input({fire:n%50<20,firePresses:n%50===0?1:0,ads:n>=420&&n<600,scopePresses:n>=240&&n<420&&n%60===30?1:0,strafe:n%200<60?1:0}));
   }
-  const record=recorder.finish()!;expect(record.header.simulationRules).toBe('stance-v19');
+  const record=recorder.finish()!;expect(record.header.simulationRules).toBe('footwork-v20');
   expect(()=>validateReplay(record)).not.toThrow();
   expect((await new ReplayPlayer(record).verify()).passed).toBe(true);
  });

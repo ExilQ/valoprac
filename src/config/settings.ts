@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adsSensitivity:1,scopeSensitivity25:1,scopeSensitivity5:1,autoGraphics:true,adsMode:'toggle',bindings:{forward:'KeyW',backward:'KeyS',left:'KeyA',right:'KeyD',walk:'ShiftLeft',crouch:'KeyC',jump:'Space',reload:'KeyR',weapons:'KeyB'},
   graphicsPreset:'medium',shadowQuality:'medium',textureQuality:'medium',postProcessing:true,ambientOcclusion:false,effectsQuality:'medium',premiumTheme:true,
   firingVolume:0.85,handlingVolume:0.65,feedbackVolume:0.7,
-  targetCount:5,targetSize:1,targetSpeed:1,targetDistance:20,spawnInterval:0.6,eliminationRule:'head',infiniteReserve:true,autoReload:true,infiniteMagazine:false,botRespawn:true,botRespawnDelay:3,practiceHud:true,recoilAnalysis:false,analysisWall:false,
+  targetCount:5,targetSize:1,targetSpeed:1,targetDistance:20,spawnInterval:0.6,eliminationRule:'head',infiniteReserve:true,autoReload:true,infiniteMagazine:false,botRespawn:true,botRespawnDelay:3,hudView:'basic',practiceHud:true,recoilAnalysis:false,analysisWall:false,
   sensitivity:0.35,degreesPerCount:0.07,dpi:800,fov:103,duration:60,seed:1947,randomSeed:true,
   crosshairColor:'#e8fcf3',crosshairThickness:2,crosshairGap:5,crosshairLength:7,
   crosshairAdvanced:defaultCrosshairAdvanced(),
@@ -51,6 +51,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   for(const k of ['autoGraphics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics','peekingTimed','operatorAutoRescope','randomDefenders','inputDiagnostics','exposureEnabled','aimTelemetry','footstepHud','soundMinimap','dynamicCrosshair','brakingHud','idealCompensation','antialias','showPerformance','engineProfiler','dynamicResolution','framePacing','postProcessing','ambientOcclusion','premiumTheme','infiniteReserve','autoReload','infiniteMagazine','botRespawn','musicInTraining','practiceHud','recoilAnalysis','analysisWall'] as const)if(typeof o[k]==='boolean')s[k]=o[k];
   if(o.aspectRatio==='native'||o.aspectRatio==='16:9'||o.aspectRatio==='4:3')s.aspectRatio=o.aspectRatio;
   if(o.aspectFit==='letterbox'||o.aspectFit==='stretch')s.aspectFit=o.aspectFit;
+  if(['focus','basic','analysis','custom'].includes(String(o.hudView)))s.hudView=o.hudView as Settings['hudView'];
   if(o.holdSide==='left'||o.holdSide==='right')s.holdSide=o.holdSide;
   if(HOLD_PROGRAMS.includes(o.holdProgram as Settings['holdProgram']))s.holdProgram=o.holdProgram as Settings['holdProgram'];
   if(HOLD_ROUND_GOALS.includes(o.holdRounds as 0))s.holdRounds=o.holdRounds as number;
@@ -209,9 +210,18 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     // A saved profile moves once; a headshot-only choice made after that is the player's own and stays.
     if(!saved||target.getItem(KILL_RULE_MIGRATION_KEY)!=='1')upgraded=upgradeEliminationRule(upgraded);
     target.setItem(KILL_RULE_MIGRATION_KEY,'1');
+    if(raw!==null)upgraded=keepChosenHud(upgraded,JSON.parse(raw));
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
+}
+/** The readouts a player turns on one by one in the custom view. */
+export const HUD_SWITCHES=['practiceHud','brakingHud','footstepHud','soundMinimap','showControlHints','showPerformance'] as const;
+/** Load-only: a profile saved before the screen views existed keeps its own choice of readouts if it had changed one. */
+export function keepChosenHud(settings:Settings,saved:unknown):Settings{
+  if(!saved||typeof saved!=='object'||Object.hasOwn(saved,'hudView'))return settings;
+  const chosen=HUD_SWITCHES.some(key=>settings[key]!==DEFAULT_SETTINGS[key]);
+  return chosen?{...settings,hudView:'custom'}:settings;
 }
 /** VWE 7.6, load-only: a Low profile still on the untouched 80% bundle moves to the current Low bundle. */
 export function upgradeLowScale(settings:Settings):Settings{

@@ -22,7 +22,7 @@ describe('Combat UI information boundaries',()=>{
   expect(renderToStaticMarkup(<CombatDiagnostics simulation={s}/>)).toBe('');s.settings.botDiagnostics=true;const html=renderToStaticMarkup(<CombatDiagnostics simulation={s}/>);expect(html).toContain('개발자 진단');expect(html).toContain('미인지');expect(html).not.toContain('/ unaware');
  });
  it('keeps ammunition after the closing optional stack and uses the Operator movement threshold',()=>{
-  const html=renderToStaticMarkup(<GameHUD runtime={null} settings={DEFAULT_SETTINGS} telemetry={INITIAL_TELEMETRY} mode="free" weapon="operator"/>);
+  const html=renderToStaticMarkup(<GameHUD runtime={null} settings={{...DEFAULT_SETTINGS,hudView:'custom'}} telemetry={INITIAL_TELEMETRY} mode="free" weapon="operator"/>);
   expect(html).toContain('</div><ol class="weapon-slots-hud"');expect(html).toContain('</ol><div class="ammo-hud" data-ammo-state="ready">');expect(html).toContain(`left:${5.13*.72*.15/5.4*100}%`);
  });
 });

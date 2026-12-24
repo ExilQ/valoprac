@@ -10,6 +10,7 @@ import {Crosshair,SlidersHorizontal,History as HistoryIcon,ArrowUpRight,Target,L
 import {useNavigation} from './useNavigation';
 import {TAB_PATHS,shouldNavigateLocally} from './navigation';
 import {useApp} from './store';
+import {accountHint} from './accountHint';
 import {Brand} from '../components/Brand';
 import {MainMenu} from '../ui/MainMenu';
 import {QuickMatchBadge} from '../ui/QuickMatchStatus';
@@ -44,6 +45,7 @@ export function App(){
  const stage=useApp(s=>s.stage),screen=useApp(s=>s.screen),tab=useApp(s=>s.activeTab),setTab=useApp(s=>s.setTab),refresh=useApp(s=>s.refreshHistory),notice=useApp(s=>s.notice);
  const content=useRef<HTMLElement>(null),previousView=useRef(`${screen}:${tab}`);
  useEffect(()=>{void refresh();},[refresh]);
+ useEffect(()=>{if(accountHint.get())void import('./accountSync').then(m=>m.resumeAccount()).catch(()=>{});},[]);
  useEffect(()=>{document.title=`${translateText(screen==='training'?'훈련 중':screen==='results'?'훈련 결과':tab==='training'?'발로란트 에임 연습 · 자유 훈련장':SECTION_TITLES[tab])} | VALOPRAC`;},[screen,tab,locale]);
  useEffect(()=>{const view=`${screen}:${tab}`;if(previousView.current!==view&&screen!=='training')content.current?.focus();previousView.current=view;},[screen,tab]);
  if(screen==='training')return <GameStage key={stage}/>;
