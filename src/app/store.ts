@@ -11,6 +11,12 @@ import { loadHistory, saveSession } from '../storage/history';
 import { coachAfterSave } from '../training/coach/coachHook';
 export type Screen='menu'|'training'|'results';
 export interface GraphicsObservation {kind:string;renderer:string;reason:string;recommendLow:boolean;}
+type BorrowedSettings=Partial<Record<keyof Settings,{own:unknown;used:unknown}>>;
+/** `settings` with the player's own values back in place of the borrowed ones. A setting changed during the session stays. */
+export function ownSettings(settings:Settings,borrowed:BorrowedSettings):Settings{
+  const own=Object.entries(borrowed).filter(([key,value])=>settings[key as keyof Settings]===value.used).map(([key,value])=>[key,value.own]);
+  return own.length?{...settings,...Object.fromEntries(own)}:settings;
+}
 interface AppState {
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;
@@ -26,6 +32,10 @@ interface AppState {
   locked:boolean;
   paused:boolean;
   history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'versus'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
+  /** Settings a one-minute task, scenario or challenge changed for its own session: the player's value and the borrowed one. */
+  borrowed:BorrowedSettings;
+  /** Changes settings for one session. Saved settings keep the player's values, which return with the menu. */
+  borrowSettings:(patch:Partial<Settings>)=>void;
   updateSettings:(patch:Partial<Settings>)=>void;setMode:(mode:Mode)=>void;setWeapon:(weapon:WeaponId)=>void;
   setTab:(tab:AppState['activeTab'], fragment?: string)=>void;
   start:()=>void;
@@ -36,11 +46,16 @@ interface AppState {
 }
 export const useApp=create<AppState>((set,get)=>({
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
-    persistSettings(settings);set({settings});},
+    persistSettings(ownSettings(settings,get().borrowed));set({settings});},
   screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,history:[],result:null,
     notice:'',activeTab:'training',
   updateSettings:patch=>{const settings=sanitizeSettings({...get().settings,...patch});Object.assign(settings,automaticGraphicsPatch(settings,get().graphics?.recommendLow??false,
-    get().graphics?.kind));const saved=persistSettings(settings);set({settings,...(!saved?{notice:'설정을 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.'}:{})});},
+    get().graphics?.kind));const saved=persistSettings(ownSettings(settings,get().borrowed));set({settings,...(!saved?{notice:'설정을 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.'}:{})});},
+  borrowed:{},borrowSettings:patch=>{
+    const {settings:before,borrowed}=get(),after=sanitizeSettings({...before,...patch}),next:BorrowedSettings={...borrowed};
+    for(const key of Object.keys(patch) as (keyof Settings)[]){const loan=borrowed[key];
+      if(before[key]!==after[key]||loan)next[key]={own:loan&&loan.used===before[key]?loan.own:before[key],used:after[key]};}
+    set({borrowed:next});get().updateSettings(patch);},
   setMode:mode=>set({mode}),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
   start:()=>{navigate('/training.html');const {mode,settings,history}=get();
@@ -50,9 +65,11 @@ export const useApp=create<AppState>((set,get)=>({
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
         analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:{};
-    get().updateSettings(patch);
+    get().borrowSettings(patch);
+    // The weapon also takes its slot, so keys 1 and 2 return to it and not to an earlier choice.
+    get().setWeapon(scenario?.player.weapon??weapon??get().weapon);
     navigate('/training.html');
-    set({screen:'training',mode:'free',weapon:scenario?.player.weapon??weapon??get().weapon,sessionOptions:structuredClone(options),paused:true,locked:false,result:null,notice:''});},
+    set({screen:'training',mode:'free',sessionOptions:structuredClone(options),paused:true,locked:false,result:null,notice:''});},
   finish:async(session,keepTraining=false)=>{if(!keepTraining)navigate('/results.html');
     set({screen:keepTraining?'training':'results',result:session,locked:false,paused:true});
     void coachAfterSave(session,get().history);
@@ -63,3 +80,9 @@ export const useApp=create<AppState>((set,get)=>({
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory()});}catch{set({notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
+// Back in the menu, a finished or abandoned task gives the player's own settings back. The results page keeps
+// them borrowed, because a challenge starts again from there.
+useApp.subscribe((state,previous)=>{
+  if(state.screen!=='menu'||previous.screen==='menu'||!Object.keys(state.borrowed).length)return;
+  const settings=ownSettings(state.settings,state.borrowed);persistSettings(settings);useApp.setState({settings,borrowed:{}});
+});
