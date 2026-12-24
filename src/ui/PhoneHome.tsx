@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Clapperboard,Copy,Crosshair,History,MessageCircle,Monitor,Share2} from 'lucide-react';
+import {CalendarDays,Clapperboard,Copy,Crosshair,History,MessageCircle,Monitor,Share2} from 'lucide-react';
 import {shouldNavigateLocally,TAB_PATHS} from '../app/navigation';
 import {useApp} from '../app/store';
 import {localeTag,useLocale} from '../i18n/locale';
@@ -41,6 +41,7 @@ export function PhoneHome(){
   {tab:'history',hash:undefined,Icon:History,label:'훈련 기록',
    note:recent?<><span>최근 기록</span> {new Date(recent.createdAt).toLocaleDateString(localeTag())} ·
     {' '}<span>헤드샷</span> {recent.summary.headshotAccuracy.toFixed(1)}%</>:'결과와 점수 추이 보기'},
+  {tab:'history',hash:'weekly',Icon:CalendarDays,label:'주간 리포트',note:'지난주에 좋아진 점과 집중할 것 보기'},
   {tab:'history',hash:'replays',Icon:Clapperboard,label:'리플레이',note:'지난 훈련 다시 보기'},
   // The coach understands and writes Korean only.
   ...(locale==='ko'?[{tab:'coach',hash:undefined,Icon:MessageCircle,label:'AI 코치에게 묻기',note:'안 되는 점을 적고 원인과 훈련법 받기'} as const]:[]),

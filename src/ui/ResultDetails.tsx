@@ -1,5 +1,6 @@
 /** 12.54: shared result views, split from Results.tsx so the statistics page does not load the motion
  * comparison and scenario compiler (and with them Three.js). */
+import {ListenReport} from './ListenReport';
 import {DuelReport,VersusResult} from './DuelReport';
 import {HoldReport} from './HoldReport';
 import {localeTag} from '../i18n/locale';
@@ -38,6 +39,8 @@ function ReactionPlot({times}:{times:number[]}){
   return <div className="reaction-plot">{bins.map((n,i)=><div key={i}><b>{n}</b><i style={{height:`${n/max*70+2}px`}}/><span>{i<4?`${i*150}–${(i+1)*150}`:'600+'}</span></div>)}<small>밀리초 · 방향 전환 후 머리 재획득 지연</small></div>;
 }
 export function ResultDetails({session}:{session:SessionData}){
+  // Nothing is shot at in the hearing drill, so its answers take the place of every shooting figure.
+  if(session.listen)return <><SessionCaptureNote session={session}/><SessionReplay session={session}/><ListenReport session={session} record={session.listen}/></>;
   const s=session.summary;const ms=(n:number)=>`${Math.round(n*1000)} 밀리초`;
   return <>
     <div className="result-metrics" aria-label="이번 훈련의 핵심 측정값"><div><Crosshair size={19}/><small>헤드샷 명중률</small><strong>{s.headshotAccuracy.toFixed(1)}<em>%</em></strong><span>{s.heads} / {s.shots}발</span></div><div><Target size={19}/><small>제거한 표적</small><strong>{s.eliminations}<em>개</em></strong><span>설정된 제거 규칙 적용</span></div><div><Timer size={19}/><small>평균 제거 시간</small><strong>{s.averageEliminationTime?s.averageEliminationTime.toFixed(2):'—'}<em>초</em></strong><span>표적 생성부터 제거까지</span></div><div><TrendingUp size={19}/><small>첫 발 헤드샷</small><strong>{s.firstShotHeadshot.toFixed(1)}<em>%</em></strong><span>각 연사 묶음의 첫 발 기준</span></div></div>

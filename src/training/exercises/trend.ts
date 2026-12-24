@@ -21,4 +21,4 @@ function setupKey(s:SessionData){const o=s.sessionOptions?.exercise;
  if(!o)return '';try{return JSON.stringify(validateExerciseOptions(o));}catch{return JSON.stringify(o);}}
 
 /** Sessions for a mode's headshot-accuracy trend: one-minute tasks have their own score trend. */
-export function modeTrendSessions(history:readonly SessionData[],mode:SessionData['mode']){return history.filter(s=>s.mode===mode&&!s.exercise);}
+export function modeTrendSessions(history:readonly SessionData[],mode:SessionData['mode']){return history.filter(s=>s.mode===mode&&!s.exercise&&!s.listen);}

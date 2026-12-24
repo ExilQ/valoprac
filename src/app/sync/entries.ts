@@ -8,10 +8,14 @@ import {equipKnifeSkin} from '../../config/weaponFinishes';
 import {CALIBRATION_PROFILE_LIMIT,CALIBRATION_PROFILES_KEY} from '../../aim/precision/profiles';
 import type {KnifeSkinId,Settings} from '../../engine/types';
 import {DAILY_STORAGE_KEY} from '../../training/daily/daily';
+import {joinSkillTests,parseSkillTest,SKILL_TEST_STORAGE_KEY} from '../../training/skillTest/skillTest';
+import {useSkillTest} from '../../training/skillTest/useSkillTest';
+import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
 import {mergeProblems,PROBLEMS_STORAGE_KEY,useProblems} from '../../training/coach/problems/useProblems';
 import {useDaily} from '../../training/daily/useDaily';
 import {useWelcome,WELCOME_KEY} from '../welcome';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
+import {preferencesArrived} from '../../ui/useStored';
 
 /**
  * 13.32: the player's preferences as a flat list of named values, for the account and for the settings file.
@@ -80,6 +84,9 @@ export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-ai-coach-v1',limit:2_000_000,merge:coachMerge},
  {key:DAILY_STORAGE_KEY,limit:64_000,apply:raw=>useDaily.getState().adopt(raw),merge:dailyMerge},
  {key:WELCOME_KEY,limit:8,apply:()=>useWelcome.getState().markSeen()},
+ {key:SKILL_TEST_STORAGE_KEY,limit:200_000,apply:raw=>useSkillTest.getState().adopt(raw),
+  merge:(mine,theirs)=>JSON.stringify({version:1,...joinSkillTests(parseSkillTest(mine),parseSkillTest(theirs))})},
+ {key:WEEKLY_SEEN_KEY,limit:16,merge:(mine,theirs)=>mine>theirs?mine:theirs},
  {key:PROBLEMS_STORAGE_KEY,limit:200_000,apply:raw=>useProblems.getState().adopt(raw),merge:problemMerge},
 ];
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));
@@ -122,6 +129,7 @@ export function applyEntries(entries:Entries,update:(patch:Partial<Settings>)=>v
   }
  }
  if(Object.keys(patch).length)update(patch as Partial<Settings>);
+ preferencesArrived();
 }
 
 /** A short fingerprint (53-bit cyrb53) of a value: enough to see that it changed since the last sync. */
@@ -138,6 +146,9 @@ function stable(value:unknown):string{
 }
 export type Base=Record<string,string>;
 export const baseOf=(entries:Entries):Base=>Object.fromEntries(Object.entries(entries).map(([name,value])=>[name,fingerprint(value)]));
+/** The base for a browser and an account that never met: the side given yields. Lists and records belong to neither
+ * side alone, so they have no base and are combined. */
+export const firstBase=(yields:Entries):Base=>baseOf(Object.fromEntries(Object.entries(yields).filter(([name])=>!byEntry.get(name)?.merge)));
 /**
  * Three-way merge by entry. `base` is what both sides held after the last sync: the side that differs from it
  * changed. When both did, lists are combined and a single value keeps this browser's, the one in use.

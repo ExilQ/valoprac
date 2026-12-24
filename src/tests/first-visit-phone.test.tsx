@@ -115,7 +115,7 @@ describe('without a mouse',()=>{
  });
  it('puts what a phone can do in place of starting a training',()=>{
   device(false);useApp.setState({records:'ready'});const page=html(<Home/>);
-  for(const text of ['링크 복사','훈련 기록','리플레이','AI 코치에게 묻기','조준선 만들기','훈련 소개와 사용 방법'])expect(page).toContain(text);
+  for(const text of ['링크 복사','훈련 기록','주간 리포트','리플레이','AI 코치에게 묻기','조준선 만들기','훈련 소개와 사용 방법'])expect(page).toContain(text);
   for(const text of ['훈련 시작','오늘의 훈련 시작','건너뛰기','type="email"'])expect(page).not.toContain(text);
  });
  it('sends a challenge on instead of starting it',()=>{

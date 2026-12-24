@@ -1,6 +1,7 @@
 import {NumberInput} from '../components/utility/NumberInput';
 import {ChallengeInvite} from './ChallengeCard';
 import {DailyCard} from './DailyTraining';
+import {ReportNotice} from './ReportNotice';
 import {lazy,Suspense,useState} from 'react';
 import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
@@ -9,7 +10,7 @@ import {TacticalControls} from './TacticalControls';
 import {HoldChoices} from './HoldSetup';
 import {TacticalMapSelection} from './TacticalMapSelection';
 import {isFundamental,picksTacticalMap,selectedTraining,trainingChoice} from '../app/trainingNavigation';
-import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,SlidersHorizontal,ZoomIn} from 'lucide-react';
+import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,Ear,SlidersHorizontal,ZoomIn,Gauge} from 'lucide-react';
 import {useApp} from '../app/store';
 import {GameStage} from '../components/LazyGameStage';
 import {TrainingMapPlan} from './TrainingMapPlan';
@@ -26,12 +27,15 @@ import './trainingBrief.css';
 export const trainingStartLabel=trainingTitle;
 const NAVIGATION_KEY='valoprac-training-navigation-open';
 const ExerciseSetup=lazy(()=>import('./ExerciseTraining').then(m=>({default:m.ExerciseSetup})));
+const SkillTestSetup=lazy(()=>import('./SkillTestPanel').then(m=>({default:m.SkillTestSetup})));
+const ListenSetup=lazy(()=>import('./ListenSetup').then(m=>({default:m.ListenSetup})));
 const MovementToolSetup=lazy(()=>import('./MovementToolSetup').then(m=>({default:m.MovementToolSetup})));
 /** Entries with their own setup instead of the shared task panel. */
-type PanelId=ExerciseKind|'movement';
+type PanelId=ExerciseKind|'movement'|'listen'|'skill-test';
 /** 13.28: every training, grouped by what it trains. An entry is listed once. */
 const TRAINING_ROWS=[
  {id:'free',name:'자유 훈련장',desc:'시간 제한 없는 기본기 연습',category:'조준과 사격',Icon:Infinity},
+ {id:'skill-test',name:'실력 측정',desc:'같은 조건으로 여섯 가지 기술 재기',category:'조준과 사격',Icon:Gauge},
  {id:'warmup',name:'1분 워밍업',desc:'지나가는 표적 빠르게 제거',category:'조준과 사격',Icon:Flame},
  {id:'timed',name:'시간제 훈련',desc:'첫 발 정밀도와 표적 추적',category:'조준과 사격',Icon:Timer},
  {id:'spray',name:'반동 연습',desc:'연사 탄착군과 보정 궤적',category:'조준과 사격',Icon:Activity},
@@ -43,6 +47,7 @@ const TRAINING_ROWS=[
  {id:'vertical',name:'수직 각체크 훈련',desc:'계단과 고저차의 머리 높이',category:'각과 교전',Icon:Layers3},
  {id:'mixed',name:'복합 전술 훈련',desc:'고저차와 여러 진입로를 한 번에',category:'각과 교전',Icon:Layers3},
  {id:'hold',name:'대기샷 훈련',desc:'각을 잡고 나오는 봇 먼저 쏘기',category:'각과 교전',Icon:Target},
+ {id:'listen',name:'소리로 위치 맞히기',desc:'벽 너머 소리의 방향·거리·층',category:'각과 교전',Icon:Ear},
  {id:'exposure',name:'노출 반응',desc:'잠깐 나타나는 표적 맞히기',category:'각과 교전',Icon:Eye},
  {id:'flash',name:'플래시 회피',desc:'신호를 보고 시야 돌리기',category:'각과 교전',Icon:EyeOff},
  {id:'wallbang',name:'월샷 훈련',desc:'재질과 두께에 따른 관통',category:'각과 교전',Icon:Crosshair},
@@ -52,14 +57,14 @@ const TRAINING_ROWS=[
 ] as const;
 type RowId=(typeof TRAINING_ROWS)[number]['id'];
 const CATEGORIES=['조준과 사격','각과 교전','이동'] as const;
-const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement';
+const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test';
 const BRAKING_DRILLS:readonly Drill[]=['tapAD','tapDA','release','wide','repeat','stopMoving','moving'];
 
 export function MainMenu(){
  const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),setMode=useApp(s=>s.setMode),start=useApp(s=>s.start),s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setTab=useApp(x=>x.setTab),history=useApp(s=>s.history);
  const [navigationOpen,setNavigationOpen]=useState(()=>{try{return localStorage.getItem(NAVIGATION_KEY)!=='false';}catch{return true;}});
  const [previewOpen,setPreviewOpen]=useState(false);
- const selection=selectedTraining(mode,s),tactical=picksTacticalMap(selection),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode),title=trainingTitle(mode,s);
+ const selection=selectedTraining(mode,s),tactical=picksTacticalMap(selection),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode&&!h.listen),title=trainingTitle(mode,s);
  const [panel,setPanel]=useState<PanelId|null>(null),startSession=useApp(x=>x.startSession);
  const current:RowId|'duel'=panel??selection,currentName=TRAINING_ROWS.find(row=>row.id===current)?.name??title;
  const chooseTraining=(id:RowId)=>{
@@ -74,6 +79,7 @@ export function MainMenu(){
  return <section className="training-home precision-home">
   <header className="utility-page-heading"><h1>훈련</h1></header>
   <DailyCard/>
+  <ReportNotice/>
   <TrainingViews current="training"/>
   <ChallengeInvite/>
   <div className="home-workspace utility-training-workspace">
@@ -100,7 +106,8 @@ export function MainMenu(){
    </section>
    <div className="utility-session-container"><div className="utility-session-column">
     {panel?<div className="training-panel-slot"><Suspense fallback={<p className="utility-loading" role="status">훈련을 준비합니다…</p>}>
-     {panel==='movement'?<MovementToolSetup/>:<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
+     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>
+      :<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
     <section className="utility-task-panel" aria-labelledby="selected-training-title">
      <header className="training-brief">
       <h2 className="training-brief-title" id="selected-training-title">{title}</h2>

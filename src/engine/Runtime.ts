@@ -10,7 +10,7 @@ import {FrameProfiler,type EngineProfile} from './profiling/FrameProfiler';
 import {FramePacer} from './rendering/FramePacer';
 import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
-import {activeVersusLink} from '../versus/active';
+import {activeVersusLink,matchAllows} from '../versus/active';
 import {bindVersus,type VersusBridge} from '../versus/bridge';
 import type {VersusLink} from '../versus/link';
 import { FixedClock } from './simulation/FixedClock';
@@ -22,6 +22,8 @@ import {ReplayRecorder} from './replay/recording';
 import type {ReplayRecording} from './replay/types';
 import {MovementReview} from './rendering/MovementReview';
 import {HoldMarks} from './rendering/HoldMarks';
+import {ListenMarks} from './rendering/ListenMarks';
+import type {ListenSound} from '../training/listen/listenTypes';
 import {buildMovementGhost,sampleMovementGhost,type MovementGhost} from '../training/movementTools/GhostFromReplay';
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import type {MovementAction,MovementActionResult,MovementPracticeSnapshot} from '../training/movementTools/types';
@@ -33,6 +35,7 @@ import {hasCombatOptic} from '../config/gunplay';
 import {RANGE_CONSOLE_VERSION} from '../training/range/RangeConsole';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   /** 13.23 hold practice. */hold?:import('../training/hold/holdTypes').HoldLive;
+  /** 13.38 hearing drill. */listen?:import('../training/listen/listenTypes').ListenLive;
   /** 13.14 free-range console: current values, flick run and last result. */
   rangeConsole?:import('../training/range/RangeConsole').RangeConsoleSnapshot;
   /** 13.10 real-time 1:1 state. */
@@ -93,6 +96,8 @@ export class Runtime {
   private lastExerciseCue=0;private completedReplay:ReplayRecording|null=null;
   /** Hold practice: where to wait, and after a round where the crosshair waited. */
   private holdMarks:HoldMarks|null=null;
+  /** Hearing drill: the player's shots, and after each answer who made the sound. */
+  private listenMarks:ListenMarks|null=null;
   private movementReview:MovementReview|null=null;private movementVisual:MovementPracticeSnapshot|null=null;
   private movementGhost:MovementGhost|null=null;
   private ghostState:'idle'|'preparing'|'ready'|'failed'='idle';
@@ -146,6 +151,7 @@ export class Runtime {
     if(!preview){this.audio.prefetch(weapon,spaceForMap(this.simulation.practiceMap));this.audio.prefetchGun(this.sidearm);}this.audio.setSpace(spaceForMap(this.simulation.practiceMap));
     if(!preview){this.movementReview=new MovementReview();this.renderer.scene.add(this.movementReview.root);}
     if(!preview&&this.simulation.hold){this.holdMarks=new HoldMarks(this.simulation.practiceMap);this.renderer.scene.add(this.holdMarks.root);}
+    if(!preview&&this.simulation.listen){this.listenMarks=new ListenMarks();this.renderer.scene.add(this.listenMarks.root);}
     this.bindSimulation();
     this.renderer.canvas.addEventListener('webglcontextlost',this.contextLost);
     this.renderer.canvas.addEventListener('mousemove',this.probeMouse,{passive:true});this.renderer.canvas.addEventListener('mousedown',this.probeClick,{passive:true});
@@ -157,11 +163,16 @@ export class Runtime {
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
     // 13.10: the other player is outside the input record, so a match keeps no replay.
-    if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,publish:()=>this.publishTelemetry()});
+    if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,
+      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});
       this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
     else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
-    this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{const id=weaponForSlot(slot,
-      this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
+    this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{
+      // The number keys answer the hearing drill instead of changing weapons.
+      if(this.simulation.listen){if(this.simulation.answerListen(slot))this.audio.answerCue();this.publishTelemetry();return;}
+      const id=weaponForSlot(slot,this.primary,this.sidearm);
+      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||id===this.simulation.weaponId||this.versusLink&&!matchAllows(id))return;
+      this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     this.input.onInspect=()=>this.renderer.inspect();
     this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);
     this.input.aimKey=()=>resolveAimKey(loadAimKey(),this.simulation.settings);
@@ -184,6 +195,7 @@ export class Runtime {
     this.simulation.onFootstep=e=>this.audio.footstep(e);
     this.simulation.onLanding=e=>this.audio.landing(e);
     this.simulation.onJump=e=>this.audio.jump(e);
+    this.simulation.onListenSound=this.playListenSound;
     this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;
       // The Marshal leaves its scope with the shot: the next press aims again.
       const gun=this.simulation.weapon;if(gun.profile.gunplay?.dropScope&&this.simulation.ads&&!this.simulation.settings.operatorAutoRescope)this.aimEnds=true;
@@ -198,6 +210,12 @@ export class Runtime {
     this.simulation.onDuelRound=()=>{this.renderer.clearImpacts();this.audio.resetBotSteps();this.publishTelemetry();};
     this.simulation.onMelee=e=>{if(e.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addMelee(e);this.audio.melee(e);this.versusBridge?.melee(e);};
   }
+  private playListenSound=({kind,id,source,time,position,material,weapon}:ListenSound)=>{
+    if(kind==='step')this.audio.botFootstep(source,{id,timestamp:time,position,material,radius:0,speed:0});
+    else if(kind==='landing')this.audio.enemyLanding(material,position,time);
+    else if(kind==='reload')this.audio.enemyReload(weapon,position,time);
+    else this.audio.enemyShot(weapon,position,time,'listen');
+  };
   private unbindSimulation(){
     this.input?.dispose();this.aimCapture?.dispose();this.aimCapture=null;this.replayRecorder?.dispose();this.replayRecorder=null;
     this.versusBridge?.unbind();this.versusBridge=null;
@@ -206,6 +224,7 @@ export class Runtime {
       s.defenders.onFootstep=null;}
     s.onFootstep=null;
     s.onLanding=null;
+    s.onListenSound=null;
     s.landings.onLanding=null;
     s.footsteps.onStep=null;
     s.onShot=null;
@@ -378,7 +397,7 @@ export class Runtime {
       const tools=this.simulation.settings.movementTools;
       if(this.movementReview&&tools){const start=this.movementVisual?.current?.startTime??this.ghostStartTime;
         this.movementReview.update(tools,this.movementVisual,this.movementGhost,this.movementGhost?sampleMovementGhost(this.movementGhost,this.simulation.time-start):null);}
-      this.holdMarks?.update(this.simulation);
+      this.holdMarks?.update(this.simulation);this.listenMarks?.update(this.simulation);
       this.renderer.render(alpha,drawElapsed,this.preview,this.simulation.ads);pacer?.submitted();
       if(profiler.enabled){if(still)profiler.discardFrame();else profiler.endFrame(this.renderer.frameStats(this.pacer?.skipped??0));}
       if(!this.graphicsReady){this.graphicsReady=true;
@@ -405,9 +424,11 @@ export class Runtime {
   private wake(){if(this.idleTimer&&!this.disposed){clearTimeout(this.idleTimer);this.idleTimer=null;this.frame=requestAnimationFrame(this.animate);}}
   /** A shot or a reload ended the aim. Applied once the tick is over: the simulation puts its input's aim back after the gun has stepped. */
   private aimEnds=false;
-  private step=(dt:number)=>{const s=this.simulation,landing=s.movement.landingSerial,jump=s.movement.jumpSerial;
+  private step=(dt:number)=>{const s=this.simulation,shots=s.listen?.aims().length,landing=s.movement.landingSerial,jump=s.movement.jumpSerial;
     s.step(dt,this.input.consumeMovementTick(dt,s.time));
     if(this.aimEnds){this.aimEnds=false;this.input.releaseAim();}
+    // A shot in the hearing drill fires nothing, so it gets a short tick.
+    if(shots!==undefined&&s.listen!.aims().length>shots)this.audio.answerCue();
     if(s.movement.jumpSerial!==jump)this.ghostStartTime=s.time;
     const cue=s.exercise?.currentCue;
     if(cue&&cue.id!==this.lastExerciseCue){this.lastExerciseCue=cue.id;
@@ -435,7 +456,7 @@ export class Runtime {
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope||hasCombatOptic(s.weaponId)?s.adsAmount:0,
           operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
-          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
+          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
             reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
               accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,
                 release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,
@@ -474,6 +495,7 @@ export class Runtime {
     this.idleTimer=null;
     this.clearMovementReview();
     this.holdMarks?.dispose();this.holdMarks=null;
+    this.listenMarks?.dispose();this.listenMarks=null;
     this.movementReview?.dispose();
     this.movementReview=null;
     cancelAnimationFrame(this.frame);

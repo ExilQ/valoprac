@@ -68,6 +68,8 @@ describe('training screen view setting',()=>{
   const old=(patch:Partial<Settings>)=>{const raw:Partial<Settings>={...DEFAULT_SETTINGS,...patch};delete raw.hudView;return store({[SETTINGS_KEY]:JSON.stringify(raw)});};
   expect(loadSettingsForApplication(old({})).hudView).toBe('basic');
   const changed=old({soundMinimap:false});expect(loadSettingsForApplication(changed)).toMatchObject({hudView:'custom',soundMinimap:false});
+  // Loading a revision 1 profile saves it again at once, so the missing view must be noticed before that.
+  expect(loadSettingsForApplication(old({soundMinimap:false,gameplayRevision:1}))).toMatchObject({hudView:'custom',soundMinimap:false});
   persistSettings({...loadSettingsForApplication(changed),hudView:'focus'},changed);expect(loadSettingsForApplication(changed).hudView).toBe('focus');
   expect(sanitizeSettings({hudView:'everything'}).hudView).toBe('basic');
  });

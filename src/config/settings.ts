@@ -47,7 +47,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   // were absent; explicit new per-zoom values always win.
   if(typeof o.scopeSensitivity25!=='number'||!Number.isFinite(o.scopeSensitivity25))s.scopeSensitivity25=s.adsSensitivity;
   if(typeof o.scopeSensitivity5!=='number'||!Number.isFinite(o.scopeSensitivity5))s.scopeSensitivity5=s.adsSensitivity;
-  if(['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang'].includes(String(o.practiceMap))||courseFor(String(o.practiceMap)))s.practiceMap=o.practiceMap as Settings['practiceMap'];
+  if(['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang','listen'].includes(String(o.practiceMap))||courseFor(String(o.practiceMap)))s.practiceMap=o.practiceMap as Settings['practiceMap'];
   for(const k of ['autoGraphics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics','peekingTimed','operatorAutoRescope','randomDefenders','inputDiagnostics','exposureEnabled','aimTelemetry','footstepHud','soundMinimap','dynamicCrosshair','brakingHud','idealCompensation','antialias','showPerformance','engineProfiler','dynamicResolution','framePacing','postProcessing','ambientOcclusion','premiumTheme','infiniteReserve','autoReload','infiniteMagazine','botRespawn','musicInTraining','practiceHud','recoilAnalysis','analysisWall'] as const)if(typeof o[k]==='boolean')s[k]=o[k];
   if(o.aspectRatio==='native'||o.aspectRatio==='16:9'||o.aspectRatio==='4:3')s.aspectRatio=o.aspectRatio;
   if(o.aspectFit==='letterbox'||o.aspectFit==='stretch')s.aspectFit=o.aspectFit;
@@ -200,6 +200,8 @@ export function upgradeEliminationRule(settings:Settings):Settings{
  * bundles move to the current bundles once; customised profiles are kept.
  */
 export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setItem'>):Settings{
+  // loadSettings may save an old profile again with today's fields, so keep it as the player left it.
+  let original:unknown=null;try{original=JSON.parse((storage??localStorage).getItem(SETTINGS_KEY)??'null');}catch{/* Blocked or damaged storage: nothing to keep. */}
   const settings=loadSettings(storage);
   try{
     const target=storage??localStorage,raw=target.getItem(SETTINGS_KEY),saved=raw!==null;let upgraded=settings;
@@ -210,7 +212,7 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     // A saved profile moves once; a headshot-only choice made after that is the player's own and stays.
     if(!saved||target.getItem(KILL_RULE_MIGRATION_KEY)!=='1')upgraded=upgradeEliminationRule(upgraded);
     target.setItem(KILL_RULE_MIGRATION_KEY,'1');
-    if(raw!==null)upgraded=keepChosenHud(upgraded,JSON.parse(raw));
+    upgraded=keepChosenHud(upgraded,original);
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
