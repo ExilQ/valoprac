@@ -2,6 +2,7 @@ import { ChallengeShare } from './ChallengeCard';
 import { MotionComparison } from './MotionComparison';
 import { ReviewLabLink } from './ReviewLabLink';
 import { CoachPanel } from './CoachPanel';
+import { VersusRematch } from './VersusRematch';
 import { DrillOutcome } from './DrillOutcome';
 import { ProblemReturn } from './ProblemReturn';
 import { SkillTestOutcome } from './SkillTestOutcome';
@@ -11,7 +12,7 @@ import {scenarioWithDifferentPlacement} from '../training/scenarios/compile';
 import { ArrowLeft, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../app/store';
 import { ALL_WEAPONS } from '../config/weapons';
-import { trainingTitle, scenarioTitleIsLiteral } from './trainingPresentation';
+import { sessionTitle, scenarioTitleIsLiteral } from './trainingPresentation';
 import './analytics.css';
 export {Trend,ResultDetails} from './ResultDetails';
 import {Trend,ResultDetails} from './ResultDetails';
@@ -25,7 +26,8 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
       &&record.sessionOptions?.skillTest?.part===test?.part&&record.sessionOptions?.skillTest?.version===test?.version&&(record.runtime??'browser')===(session.runtime??'browser'));
   const different=scenario&&session.runtime!=='unreal'?scenarioWithDifferentPlacement(scenario):null;
   const best=related.reduce<number|null>((top, record)=>record.tactical?Math.max(top??0,record.tactical.clears):top,null);
-  return <section className="results-page"><button className="back-button" onClick={menu}><ArrowLeft size={16}/> 훈련장으로</button><div className="results-heading"><div><p className="eyebrow"><CheckCircle2 size={14}/> 훈련 완료</p><h1>훈련 결과</h1><p><span data-locale={scenarioTitleIsLiteral(session.sessionOptions)?'literal':undefined}>{trainingTitle(session.mode,session.settings,session.sessionOptions)}</span> <span>·</span> {Math.round(session.duration)}초 <span>·</span> {ALL_WEAPONS[session.weapon].name}</p></div><div className="scenario-route-actions">{!test&&<button className="primary-button" onClick={()=>drill?startDrill(drill):scenario?startSession({scenario},session.weapon):session.sessionOptions?.exercise||session.sessionOptions?.listen?startSession(session.sessionOptions,session.weapon):start()}><RotateCcw size={17}/> 다시 훈련하기</button>}{different&&<button className="secondary-button" onClick={()=>startSession({scenario:different})}>다른 배치로 훈련</button>}</div></div>{notice&&<div className="inline-notice">{notice}</div>}<DailyDone session={session}/>
+  return <section className="results-page"><button className="back-button" onClick={menu}><ArrowLeft size={16}/> 훈련장으로</button><div className="results-heading"><div><p className="eyebrow"><CheckCircle2 size={14}/> 훈련 완료</p><h1>훈련 결과</h1><p><span data-locale={scenarioTitleIsLiteral(session.sessionOptions)?'literal':undefined}>{sessionTitle(session)}</span> <span>·</span> {Math.round(session.duration)}초 <span>·</span> {ALL_WEAPONS[session.weapon].name}</p></div><div className="scenario-route-actions">{!test&&!session.versus&&<button className="primary-button" onClick={()=>drill?startDrill(drill):scenario?startSession({scenario},session.weapon):session.sessionOptions?.exercise||session.sessionOptions?.listen?startSession(session.sessionOptions,session.weapon):start()}><RotateCcw size={17}/> 다시 훈련하기</button>}{different&&<button className="secondary-button" onClick={()=>startSession({scenario:different})}>다른 배치로 훈련</button>}</div></div>{notice&&<div className="inline-notice">{notice}</div>}{session.versus&&<VersusRematch/>}
+    <DailyDone session={session}/>
     <SkillTestOutcome session={session}/>
     <ProblemReturn session={session}/>{drill&&<DrillOutcome session={session}/>}
     {!session.listen&&<div className="review-lab-actions"><ReviewLabLink session={session}/></div>}<ChallengeShare session={session}/>

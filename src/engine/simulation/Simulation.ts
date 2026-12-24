@@ -878,10 +878,11 @@ class SimulationCore {
     if(!v.alive){this.duel?.playerKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;this.onVersusDeath?.(v.life);}
     return true;
   }
-  /** 13.10: the other player reports its death in life `life`. */
+  /** 13.10: the other player reports its death in life `life`. When both fell at once, both hear of it here and the round counts for neither. */
   versusOpponentDied(life:number){
     const v=this.versus,t=this.targets[0];if(!v||!t||life!==v.remoteLife)return false;
     if(t.active)this.eliminateTarget(t);else if(this.duelResetAt===null){this.duel?.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
+    if(!v.alive)this.duel?.drawRound();
     return true;
   }
   /** 13.10: the other player fired (duel recorder). */

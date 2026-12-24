@@ -7,11 +7,35 @@
 .versus-card .versus-room{display:flex;gap:10px;align-items:baseline}
 .versus-card .versus-room b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35em;letter-spacing:.14em}
 .versus-card .versus-room span{opacity:.7;font-size:.9em}
-.versus-card .versus-maps{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;margin-bottom:8px}
-.versus-card .versus-maps button{min-height:40px;margin:0}
 .duel-hud .versus-status{display:block;font-size:.85em;opacity:.85}
 .versus-card .versus-quick-label{font-family:inherit;font-size:1.1em;letter-spacing:0}
 .versus-card .versus-clock{font-variant-numeric:tabular-nums;opacity:.8}
+/* Rules, readiness, rematch and record. */
+.versus-picker{display:grid;gap:8px;margin:12px 0}
+:root[data-theme] .versus-rematch h3,:root[data-theme] .data-card.versus-record h3{justify-content:flex-start;gap:8px}
+.versus-rematch h3 .versus-clock{margin-left:auto}
+.versus-choice{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.versus-choice>span{min-width:5.5em;opacity:.75;font-size:.9em}
+.versus-choice button{min-height:36px;margin:0;padding:6px 12px}
+.versus-check{display:flex;gap:8px;align-items:center;min-height:36px;width:fit-content}
+.versus-rules{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:12px 0}
+.versus-rules li{padding:4px 10px;border-radius:999px;border:1px solid var(--line,#9994);font-size:.9em}
+.versus-latency{font-variant-numeric:tabular-nums;font-size:.85em;opacity:.8}
+.versus-card .versus-room .versus-latency b,.versus-latency b{font:inherit;letter-spacing:0}
+.versus-latency[data-high]{opacity:1;color:var(--warning)}
+.duel-hud .versus-goal{display:block;font-size:.8em;opacity:.8}
+.duel-hud .versus-latency{display:block}
+.duel-hud .versus-latency[data-high]{color:#e6bf7b}
+.versus-card .versus-room .versus-tally{letter-spacing:.04em}
+.versus-card .versus-room i{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em}
+.versus-rule-change{margin:0 0 12px}
+.versus-record ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+.versus-record li{display:grid;grid-template-columns:3.5em 4em 1fr auto;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line,#9993)}
+.versus-record li span,.versus-record time{font-variant-numeric:tabular-nums;opacity:.85}
+.versus-record li[data-outcome=void]{opacity:.7}
+.versus-totals{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.versus-totals b{font-size:1.25em}
+@media(max-width:560px){.versus-record li{grid-template-columns:3em 4em 1fr}.versus-record time{grid-column:3}}
 /* Quick match in the background: a badge on the training HUD and the screens, and a pause menu section. */
 .quick-match-badge{display:flex;align-items:center;gap:8px;width:fit-content;font-size:12px;padding:7px 12px;border-radius:999px;color:#d7efe2;background:#0f1a17d9;
  border:1px solid #a5e9c540;pointer-events:none}
