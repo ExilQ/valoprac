@@ -3,7 +3,7 @@ import {Vector3} from 'three';
 import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {COMBAT_REFERENCE,tagBody,tagPace,tagSlow} from '../config/combat';
-import {emptyInput,type GunId,type InputState} from '../engine/types';
+import {emptyInput,type GunId,type InputState,type Settings} from '../engine/types';
 import {CURRENT_SIMULATION_RULES,GAMEPLAY_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,type SimulationRulesId} from '../engine/simulation/rules';
 import {replayCompatibility,simulationChecksum} from '../engine/replay/integrity';
 import {ReplayRecorder} from '../engine/replay/recording';
@@ -15,8 +15,9 @@ const DT=1/120;
 const range=(weapon:GunId,rules?:SimulationRulesId)=>{const s=new Simulation('free',weapon,{...structuredClone(DEFAULT_SETTINGS),analysisWall:true},{},rules);s.running=true;run(s,2);return s;};
 function run(s:Simulation,seconds:number,input:Partial<InputState>={}){for(let i=0;i<Math.round(seconds/DT);i++)s.step(DT,{...emptyInput(),...input});}
 /** A fight with a moving bot, aimed at its body. */
-function fight(map:string,weapon:GunId,rules?:SimulationRulesId,seconds=20,record=false){
- const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:map,seed:77,botMovement:'random',targetCount:map==='range'?4:1,behavior:'long',eliminationRule:'damage',exposureEnabled:true});
+function fight(map:string,weapon:GunId,rules?:SimulationRulesId,seconds=20,record=false,extra:Partial<Settings>={}){
+ const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:map,seed:77,botMovement:'random',targetCount:map==='range'?4:1,behavior:'long',eliminationRule:'damage',
+  exposureEnabled:true,...extra});
  const s=new Simulation('free',weapon,settings,{},rules);s.running=true;const head=new Vector3(),recorder=record?new ReplayRecorder(s):null;let tagged=0,botTagged=0;
  for(let i=0;i<120*seconds;i++){const m=s.movement,t=s.targets[0];
   if(!record&&t.active){t.headPosition(head);const x=head.x-m.position.x,y=head.y-.4-m.position.y-m.eyeHeight,z=head.z-m.position.z;s.yaw=Math.atan2(-x,-z);s.pitch=Math.atan2(y,Math.hypot(x,z));}
@@ -44,6 +45,10 @@ describe('combat-v18 slow of a hit',()=>{
  it('is caused by real hits, on the player and on the bots, under the new rules only',()=>{
   const now=fight('duel-close','rifleB');expect(now.tagged).toBeGreaterThan(0);expect(now.botTagged).toBeGreaterThan(0);
   const before=fight('duel-close','rifleB',GUNPLAY_SIMULATION_RULES);expect(before.tagged+before.botTagged).toBe(0);
+ },60000);
+ it('leaves players and bots alone with Counter-Strike movement',()=>{
+  const {s,botTagged}=fight('duel-close','rifleB',undefined,20,false,{movementPhysics:'counterStrike'});
+  expect(s.shots.some(x=>(x.damage??0)>0)).toBe(true);expect(botTagged).toBe(0);expect(s.movement.speedModifier).toBe(1);
  },60000);
  it('slows a strafing range target that was hit',()=>{
   const speeds=(hit:boolean)=>{const s=range('rifleA');s.configure({analysisWall:false,behavior:'long',targetCount:1});const t=s.targets[0];

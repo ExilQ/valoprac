@@ -1,4 +1,3 @@
-import type { LeverAnalysis } from '../analysis/levers.ts';
 import { defaultCommands } from '../assist/catalog.ts';
 import { formatMetric } from '../coach/diagnose.ts';
 import type { DuelReview } from '../coach/duels.ts';
@@ -22,7 +21,7 @@ import type { ElementNode } from './lang.ts';
 /**
  * Deterministic coach answers as OpenUI Lang trees: the same analysis the
  * template text is written from, laid out as cards, bars and buttons. Needs
- * no model; an LLM designer, when configured, starts from these.
+ * no model; an LLM writer, when configured, starts from these.
  */
 
 type Props = Record<string, unknown>;
@@ -134,31 +133,9 @@ export function sessionUI(e: SessionExplanation): ElementNode {
 
 export function botUI(bot: NonNullable<GroundedFacts['bot']>, body?: string): ElementNode {
   return report('봇 상태', [
-    stats([stat('난이도', bot.tier, `${Math.round(bot.difficulty * 100)}/100`), stat('목표 승률', pct(bot.targetWinRate)), stat('최근 승률', pct(bot.smoothedWinRate)), stat('교전', `${bot.engagements}회`)]),
+    stats([stat('난이도', bot.tier, `${Math.round(bot.difficulty * 100)}/100`), stat('목표 승률', pct(bot.targetWinRate)), stat('최근 승률', pct(bot.recentWinRate)), stat('교전', `${bot.fights}회`)]),
     body ? text(body) : null,
     buttons([command('더 어렵게', 'ai:harder')!, command('더 쉽게', 'ai:easier')!]),
-  ]);
-}
-
-/** One outlook as a bar: how far from the floor to the goal the player is, and when they may reach it. */
-function outlookBar(o: SkillOutlook): ElementNode {
-  const def = SKILLS[o.skill];
-  const span = Math.abs(def.goal - def.floor) || 1;
-  const reached = Math.max(0, Math.min(1, def.higherIsBetter ? (o.estimate - def.floor) / span : (def.floor - o.estimate) / span));
-  const now = `${formatMetric(o.estimate, def.unit)} / 목표 ${formatMetric(def.goal, def.unit)}`;
-  const eta = o.state === 'atGoal' ? `${now} · 도달` : o.toGoal ? `${now} · 약 ${o.toGoal.expected}세션` : o.state === 'plateau' ? `${now} · 정체` : now;
-  return el('Bar', { label: def.label, value: Math.round(reached * 100), max: 100, display: cut(eta, 40), tone: o.state === 'atGoal' || o.state === 'improving' ? 'good' : o.state === 'plateau' || o.state === 'declining' ? 'warn' : 'neutral' });
-}
-
-/** Growth forecast: one bar per skill toward its goal, plateau advice as drills. */
-export function outlookUI(outlooks: readonly SkillOutlook[]): ElementNode {
-  const shown = outlooks.filter((o) => o.state !== 'unknown').slice(0, 6);
-  if (!shown.length) return report('성장 흐름', [text('흐름을 말하기엔 기록이 아직 적어요.')]);
-  return report('성장 흐름', [
-    el('Bars', { title: '목표까지 온 정도', items: shown.map(outlookBar) }),
-    ...shown.filter((o) => o.state === 'plateau' && o.switchTo).slice(0, 2).map((o) => el('Drill', { drillId: o.switchTo!.id, minutes: 5, reason: cut(o.headline, 600) })),
-    ...shown.filter((o) => o.state !== 'plateau').slice(0, 2).map((o) => text(o.headline)),
-    el('Note', { text: REFERENCE_NOTE }),
   ]);
 }
 
@@ -234,20 +211,6 @@ export function resultsCardUI(input: ResultsCardInput): ElementNode {
     input.tip ? text(input.tip, 'warn') : null,
     e.metrics.some((m) => m.caution) ? el('Note', { text: SMALL_SAMPLE_NOTE }) : null,
   ], downs > ups ? 'warn' : ups > 0 ? 'good' : undefined);
-}
-
-/** Win-rate levers: today's rate against each single change, largest first. */
-export function leversUI(a: LeverAnalysis): ElementNode {
-  const levers = a.levers.slice(0, 5);
-  return report('하나만 고친다면', [
-    text(a.headline),
-    levers.length ? el('Bars', {
-      title: `지금 승률 ${pct(a.baseline)}에서 하나씩 바꾸면`,
-      items: levers.map((l) => el('Bar', { label: cut(`${l.label} (${l.current} → ${l.target})`, 60), value: Math.round(l.improved * 100), max: 100, display: pct(l.improved), tone: l.clear ? 'good' : l.worse ? 'warn' : 'neutral' })),
-    }) : null,
-    a.top ? text(a.top.advice) : null,
-    el('Note', { text: '같은 교전을 시뮬레이터로 다시 돌린 추정치예요. 실제 승률은 다를 수 있어요.' }),
-  ]);
 }
 
 /**

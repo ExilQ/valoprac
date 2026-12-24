@@ -153,7 +153,7 @@ export const TIER_PROFILES: Record<BotTier, BotSkillProfile> = {
     sense: { read: 0.85, clickTiming: 0.016, crouch: 0.8 },
   },
   /**
-   * Headroom above 'pro' so the Director still has room against the strongest
+   * Headroom above 'pro' so the matchmaker still has room against the strongest
    * peekers (calibration showed 'pro' bots alone could not hold them at the
    * target win rate). Reaction stays within human range; the gain is mostly
    * consistency: tighter placement, steadier landing and near-certain braking.

@@ -434,9 +434,10 @@ class SimulationCore {
   }
   /** combat-v18: a bullet that hit slows the player (docs/COMBAT_V18.md). */
   private tagPlayer(slow:number){if(usesCombatRules(this.rules))this.playerTag=tagBody(this.playerTag,this.time,slow);}
-  /** combat-v18: a bullet that hit slows a bot. Shotguns lose most of it past 10 m. */
+  /** combat-v18: a bullet that hit slows a bot. Shotguns lose most of it past 10 m. Like the player's slow, only with VALORANT movement. */
   private tagTarget(t:Target){
-    if(usesCombatRules(this.rules)&&t.active)t.tag=tagBody(t.tag,this.time,tagSlow(!!this.weapon.profile.pellets,this.origin.distanceTo(t.position)));}
+    if(!usesCombatRules(this.rules)||this.movement.profile.id!=='valorant'||!t.active)return;
+    t.tag=tagBody(t.tag,this.time,tagSlow(!!this.weapon.profile.pellets,this.origin.distanceTo(t.position)));}
   /** Exercise hooks after the bots, defender AI and exposure. */
   /** Returns true when the player died this tick, which ends the tick here. */
   private stepCombat(dt:number):boolean{

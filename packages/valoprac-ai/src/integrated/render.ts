@@ -1,9 +1,8 @@
 import type { Readability } from '../bot/habits.ts';
-import type { DirectorState } from '../bot/director.ts';
+import type { Matchmaker } from '../bot/matchmaker.ts';
 import { nearestTier, type BotTier } from '../bot/profiles.ts';
-import { describeConfidence, formatMetric } from '../coach/diagnose.ts';
 import { drillUsesBots } from '../coach/drills.ts';
-import type { SearchHit } from '../coach/retrieval.ts';
+import type { SearchHit } from '../assist/understand.ts';
 import { SKILLS } from '../coach/skills.ts';
 import type { Diagnosis } from '../coach/types.ts';
 import { blockSuccess, type TrainingPlan } from './planner.ts';
@@ -67,12 +66,12 @@ export function renderHelp(hits: readonly SearchHit[]): string {
   return lines.join('\n');
 }
 
-export function renderBotStatus(state: DirectorState, duelRating: number, readability?: Readability | null, timing?: readonly [number, number] | null): string {
+export function renderBotStatus(state: Readonly<Matchmaker>, readability?: Readability | null, timing?: readonly [number, number] | null): string {
   const tier = TIER_KO[nearestTier(state.difficulty)];
   const lines = [
     `현재 봇 난이도: ${Math.round(state.difficulty * 100)}/100 (${tier})`,
-    `목표 승률: ${Math.round(state.targetWinRate * 100)}% · 최근 승률(가중): ${Math.round(state.smoothedWinRate * 100)}% · 교전 ${state.engagements}회`,
-    `추정 교전 레이팅: ${Math.round(duelRating)}`,
+    `목표 승률: ${Math.round(state.targetWinRate * 100)}% · 최근 승률(가중): ${Math.round(state.recentWinRate * 100)}% · 교전 ${state.fights}회`,
+    `추정 교전 레이팅: ${Math.round(state.rating)}`,
   ];
   const note = renderReadability(readability);
   if (note) lines.push(note);
@@ -107,7 +106,7 @@ export function renderTiming(w: readonly [number, number] | null | undefined): s
   return `다시 나오는 타이밍도 일정해요(보통 숨은 뒤 ${w[0].toFixed(1)}–${w[1].toFixed(1)}초). 봇이 그 무렵 더 경계하니 기다리는 시간을 섞어 보세요.`;
 }
 
-export function renderDifficultyChange(direction: 'harder' | 'easier', state: DirectorState): string {
+export function renderDifficultyChange(direction: 'harder' | 'easier', state: Readonly<Matchmaker>): string {
   return `${direction === 'harder' ? '더 어렵게' : '더 쉽게'} 조정할게요. 목표 승률을 ${Math.round(state.targetWinRate * 100)}%로 바꿨고, 다음 교전부터 난이도가 서서히 따라갑니다(급격한 변화는 막아 둡니다).`;
 }
 
@@ -118,6 +117,3 @@ export function renderUnknown(): string {
 export function renderGreeting(): string {
   return '안녕하세요! VALOPRAC AI 코치예요. 훈련 기록 분석, 오늘의 훈련 계획, 봇 난이도 조정, 사용법 질문을 도와드릴게요.';
 }
-
-export const formatSkillValue = (skill: keyof typeof SKILLS, value: number) => formatMetric(value, SKILLS[skill].unit);
-export { describeConfidence };
