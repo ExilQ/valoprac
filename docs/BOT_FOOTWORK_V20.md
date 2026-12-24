@@ -37,6 +37,11 @@ Direction: the habit of the move, pulled back to the middle of the fight.
 Bots use what they saw or heard, never the live position of a hidden player. They do not time a brake for a shot before
 they have reacted. They do know where the wall cuts off the player they are looking at, as before.
 
+## Training targets (`src/engine/targets/stride.ts`)
+Range targets and the bots of the hearing, angle and fundamentals courses now speed up, let go and counter-strafe with the
+player's solver. Before, they sped up at 38 m/s2 and turned at 45 m/s2 without slowing through zero, about twice what a
+player can do. Patterns, spans and draws are unchanged; a strafe turns 0 to 12 % less often and its average speed is 3 to 17 % lower.
+
 ## Measured (same setup)
 | | 13.27 | v20 |
 |---|---|---|
@@ -54,7 +59,7 @@ Styles whose first shot used to come late (`texture` 2.5 s, `closeRush` 1.6 s, `
 These are simulated players: how it feels to fight them has not been tested by people.
 
 ## Not changed
-Hold practice, scenario bots, bots that follow a recorded path, range targets and the hearing course keep their own movement.
+Hold practice, scenario bots and bots that follow a recorded path keep their own movement.
 The mix and length of the moves are design values, not measurements of real players.
 
 Tests: `bot-footwork`. The cycles of older rules stay covered by `bot-styles-1240`.
