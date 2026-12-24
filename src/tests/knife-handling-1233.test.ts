@@ -14,7 +14,8 @@ const tip=(skin:KnifeSkinId,attack:KnifeAttackPose|null,draw=0,cam=wide)=>{knife
 
 describe('12.33 knife grips',()=>{
  it('holds each design in the grip that suits it',()=>{
-  expect(KNIFE_GRIPS).toEqual({field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',aether:'forward',obsidian:'forward'});
+  expect(KNIFE_GRIPS).toEqual({field:'forward',tanto:'saber',karambit:'ring',kunai:'reverse',arming:'sword',
+   obsidian:'forward',frost:'sword',wyrm:'reverse',solar:'sword',aether:'forward',vector:'saber',orbit:'ring',volt:'sword'});
   for(const skin of SKINS){knife.setSkin(skin);expect(knife.grip).toBe(KNIFE_GRIPS[skin]);}
  });
  it('puts the index finger through the karambit ring and the blade out of the little-finger side in reverse grips',()=>{

@@ -3,6 +3,7 @@ import * as T from 'three';
 import {createArsenalView} from '../engine/rendering/ArsenalView';
 import {createWeaponView} from '../engine/rendering/WeaponView';
 import {createKnifeView} from '../engine/rendering/KnifeView';
+import {KNIFE_DESIGNS} from '../engine/rendering/KnifeDesigns';
 import {ARSENAL_IDS} from '../config/arsenal';
 import {KNIFE_SKIN_IDS} from '../config/weapons';
 
@@ -51,7 +52,7 @@ describe('M39 first-person gun and knife parts touch the rest of the model',()=>
   for(const skin of KNIFE_SKIN_IDS){k.setSkin(skin);k.root.updateMatrixWorld(true);const parts:Island[]=[];
    k.root.traverseVisible(o=>{let p:T.Object3D|null=o,inSkin=false;while(p){if(p.name===`knife skin ${skin}`)inSkin=true;p=p.parent;}
     if(inSkin&&o instanceof T.Mesh&&!(o instanceof T.SkinnedMesh))parts.push(...islands(o));});
-   // The aether blade is two shards and a lit seam that levitate ahead of the handle by design.
-   expect(parts.length,skin).toBeGreaterThan(5);expect(loose(parts).length,skin).toBe(skin==='aether'?3:0);}
+   // Some fantasy and science-fiction pieces hover by design (shards, a halo): each design states how many.
+   expect(parts.length,skin).toBeGreaterThan(5);expect(loose(parts).length,skin).toBe(KNIFE_DESIGNS[skin].floating??0);}
  });
 });

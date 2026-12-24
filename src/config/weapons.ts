@@ -132,14 +132,22 @@ export const KNIFE_ATTACKS={
 } as const;
 export type KnifeAttack=keyof typeof KNIFE_ATTACKS;
 
-export interface KnifeSkin {id:KnifeSkinId;name:string;style:'real'|'fantasy';description:string;}
+export type KnifeStyle='real'|'fantasy'|'scifi';
+export interface KnifeSkin {id:KnifeSkinId;name:string;style:KnifeStyle;description:string;}
 export const KNIFE_SKINS:readonly KnifeSkin[]=[
-  {id:'field',name:'필드 나이프',style:'real',description:'검은 코팅 날 · 파라코드 손잡이'},
-  {id:'tanto',name:'탄토',style:'real',description:'각진 끝 · 청록 실 감기'},
+  {id:'field',name:'필드 나이프',style:'real',description:'톱니 칼등 · 홈을 판 전투용 칼'},
+  {id:'tanto',name:'탄토',style:'real',description:'물결 담금질 무늬 · 비단 끈 손잡이'},
   {id:'karambit',name:'카람빗',style:'real',description:'손가락 고리 · 갈고리형 곡도'},
-  {id:'kunai',name:'쿠나이',style:'real',description:'고리 손잡이 · 가벼운 단검'},
-  {id:'aether',name:'에테르 블레이드',style:'fantasy',description:'떠 있는 청록 에너지 날'},
-  {id:'obsidian',name:'흑요석 송곳니',style:'fantasy',description:'용암 균열이 빛나는 흑요석'}
+  {id:'kunai',name:'쿠나이',style:'real',description:'망치 자국이 남은 통짜 단조 단검'},
+  {id:'arming',name:'기사의 검',style:'real',description:'황동 상감 · 원반 자루 끝의 양날검'},
+  {id:'obsidian',name:'흑요석 송곳니',style:'fantasy',description:'용암 균열이 빛나는 흑요석'},
+  {id:'frost',name:'서리 룬검',style:'fantasy',description:'룬이 빛나는 빙하 얼음 검'},
+  {id:'wyrm',name:'용의 이빨',style:'fantasy',description:'용의 턱이 문 송곳니 단검'},
+  {id:'solar',name:'여명의 성검',style:'fantasy',description:'햇살이 흐르는 황금 날개 검'},
+  {id:'aether',name:'에테르 블레이드',style:'scifi',description:'떠 있는 청록 에너지 날'},
+  {id:'vector',name:'벡터 나이프',style:'scifi',description:'뼈대만 남긴 기계식 발광 칼날'},
+  {id:'orbit',name:'오비트 카람빗',style:'scifi',description:'마디로 나뉜 붉은 광선 갈고리'},
+  {id:'volt',name:'볼트 카타나',style:'scifi',description:'플라즈마 날 · 회로가 새겨진 검은 도신'}
 ];
 export const KNIFE_SKIN_IDS=KNIFE_SKINS.map(s=>s.id);
 export {damageAt} from '../../packages/vwe-physics/src/combat/damage';

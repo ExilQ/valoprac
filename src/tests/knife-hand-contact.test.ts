@@ -1,26 +1,21 @@
 import {describe,expect,it} from 'vitest';
 import * as T from 'three';
-import {createKnifeView} from '../engine/rendering/KnifeView';
+import {solidProbe} from './helpers/solidProbe';
+import {createKnifeView,KNIFE_GRIPS} from '../engine/rendering/KnifeView';
+import {KNIFE_SKIN_IDS} from '../config/weapons';
 import type {KnifeSkinId} from '../engine/types';
 
 // 13.06: the knife hand is fitted to each design's handle. Its torus-ring
 // fingers sank 4–5 mm into every round handle, the palm 6–9 mm and the thumbs
 // 2–4 mm; the ring-grip index finger floated 10 mm clear of everything.
-const SKINS:KnifeSkinId[]=['field','tanto','karambit','kunai','aether','obsidian'];
+const SKINS=KNIFE_SKIN_IDS,ringed=(skin:KnifeSkinId)=>KNIFE_GRIPS[skin]==='ring';
 const knife=createKnifeView(g=>g,m=>m);
-const RAYS=[new T.Vector3(.3,.9,.31),new T.Vector3(-.7,.2,.5),new T.Vector3(.1,-.4,-.9)].map(d=>d.normalize());
 
 function measure(skin:KnifeSkinId){
  knife.setSkin(skin);knife.animate(0,0,null);knife.root.updateMatrixWorld(true);
  const hand=knife.root.getObjectByName(`knife hand ${skin}`)!,mount=knife.root.getObjectByName('knife grip mount')!;
  const parts:T.Mesh[]=[];mount.traverse(o=>{if(o instanceof T.Mesh&&o.parent!.visible&&o.parent!.parent!.visible)parts.push(o);});
- for(const m of parts)(m.material as T.Material).side=T.DoubleSide;
- const tris:T.Triangle[]=[];
- for(const m of parts){const p=m.geometry.attributes.position as T.BufferAttribute,ix=m.geometry.index,n=ix?ix.count:p.count;
-  for(let i=0;i<n;i+=3){const v=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(p,ix?ix.getX(i+k):i+k).applyMatrix4(m.matrixWorld));tris.push(new T.Triangle(v[0],v[1],v[2]));}}
- const ray=new T.Raycaster(),c=new T.Vector3();
- const inside=(w:T.Vector3)=>RAYS.filter(d=>{ray.set(w,d);return parts.reduce((s,m)=>s+ray.intersectObject(m,false).length,0)%2===1;}).length>=2;
- const distance=(w:T.Vector3)=>tris.reduce((best,t)=>Math.min(best,t.closestPointToPoint(w,c).distanceTo(w)),1);
+ const {inside,distance}=solidProbe(parts);
  const result=new Map<string,{depth:number;gap:number}>();
  hand.traverse(o=>{if(!(o instanceof T.Mesh))return;const p=o.geometry.attributes.position as T.BufferAttribute;let depth=0,gap=1;
   for(let i=0;i<p.count;i++){const w=new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld),d=distance(w);
@@ -36,7 +31,7 @@ describe('13.06 knife hand contact',()=>{
   for(const [name,{depth,gap}] of parts){
    expect(depth,`${skin} ${name} depth`).toBeLessThan(.0005);
    // Fingers touch the grip (they ride on wraps and rings); the index finger through the karambit ring hangs in it.
-   if(name.startsWith('knife finger')&&!(skin==='karambit'&&name.endsWith('0')))expect(gap,`${skin} ${name} gap`).toBeLessThan(.0035);
+   if(name.startsWith('knife finger')&&!(ringed(skin)&&name.endsWith('0')))expect(gap,`${skin} ${name} gap`).toBeLessThan(.0035);
   }
  },30000);
  it('lofts the fingers with a knuckle lift, joint swellings and a rounded tip',()=>{

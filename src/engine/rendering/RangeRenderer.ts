@@ -800,7 +800,10 @@ export class RangeRenderer {
     if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
     this.materialRevision++;this.invalidate();
   }
-  refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(this.knife&&this.knife.skin!==skin)this.knife.setSkin(skin);}
+  refreshKnifeSkin(){this.needsDraw=true;const skin=loadKnifeSkin();if(!this.knife||this.knife.skin===skin)return;this.knife.setSkin(skin);
+    // 13.32: a design is built when it is first shown, so it takes the current preset's materials and links its shaders here.
+    if(this.simpleViewmodel.active)this.simpleViewmodel.apply([this.weaponScene],true);
+    if(this.preparationReady)this.renderer.compile(this.knife.root,this.weaponCamera,this.weaponScene);}
   /** 13.10: start the knife inspection. Ignored unless the knife is out and ready
    * (not drawing or swinging) and no inspection is running. Cosmetic only. */
   inspectKnife(){const s=this.simulation;

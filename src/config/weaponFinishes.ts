@@ -36,7 +36,9 @@ export function equipWeaponFinish(weapon: WeaponId, finish: FinishId): EquippedF
 
 const KNIFE_KEY = 'valoprac-knife-skin-v1';
 export const KNIFE_SKIN_EVENT = 'valoprac:knife-skin';
-const KNIFE_IDS: readonly KnifeSkinId[] = ['field', 'tanto', 'karambit', 'kunai', 'aether', 'obsidian'];
+const KNIFE_IDS: readonly KnifeSkinId[] = [
+  'field', 'tanto', 'karambit', 'kunai', 'arming', 'obsidian', 'frost', 'wyrm', 'solar', 'aether', 'vector', 'orbit', 'volt',
+];
 
 export function loadKnifeSkin(): KnifeSkinId {
   try {

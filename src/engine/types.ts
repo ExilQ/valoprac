@@ -22,7 +22,7 @@ export interface MeleeEvent {serial:number;
   killed:boolean;
   impact:{x:number;y:number;z:number}|null;
   lifeGeneration:number;}
-export type KnifeSkinId = 'field'|'tanto'|'karambit'|'kunai'|'aether'|'obsidian';
+export type KnifeSkinId = 'field'|'tanto'|'karambit'|'kunai'|'arming'|'obsidian'|'frost'|'wyrm'|'solar'|'aether'|'vector'|'orbit'|'volt';
 export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang';
 export type Drill='none'|'tapAD'|'tapDA'|'release'|'wide'|'repeat'|'stopMoving'|'corner'|'vertical'|'mixed'|'moving'|'bunny'|'wallbang';
 export type Behavior = 'stationary' | 'strafe' | 'random' | 'stopGo' | 'crouch' | 'peek' | 'appearing'|'short'|'long'|'reactive'|'wide'|'mixed';

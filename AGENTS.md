@@ -45,7 +45,7 @@ Designs stay original: never recreate a model, name or look from an existing gam
 
 Key files: `src/engine/rendering/ViewmodelArms.ts` (gloves, grips, finger curls,
 hand motion), `ArsenalView.ts` (16 arsenal guns, `arsenalGrips`), `WeaponView.ts`
-(rifleA, rifleB, operator, sheriff), `KnifeView.ts`, `viewmodel.ts` (pose, framing),
+(rifleA, rifleB, operator, sheriff), `KnifeView.ts` (hand, grips, attacks), `KnifeDesigns.ts` (13 knives and swords), `viewmodel.ts` (pose, framing),
 `RangeRenderer.ts` (per-frame overrides, graphics presets), `weaponHold.ts` (third person).
 
 ## Releases

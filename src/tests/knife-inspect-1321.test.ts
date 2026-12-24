@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import * as T from 'three';
+import {solidProbe} from './helpers/solidProbe';
 import {createKnifeView,KNIFE_GRIP_POSES,KNIFE_GRIPS,KNIFE_INSPECTS,KNIFE_INSPECT_SECONDS,knifeInspectPhase,type KnifeAttackPose} from '../engine/rendering/KnifeView';
 import {VIEWMODEL_HFOV,poseViewmodel} from '../engine/rendering/viewmodel';
 import {KNIFE_INSPECT_KEY,knifeInspectKey} from '../engine/input/knifeInspect';
@@ -12,7 +13,8 @@ import type {KnifeSkinId} from '../engine/types';
 // and obsidian are tossed end over end and caught, the tanto rolls twice between the fingers, the karambit
 // spins twice round the index finger and the kunai flips in the hand and is then tossed.
 const SKINS=Object.keys(KNIFE_GRIPS) as KnifeSkinId[];
-const FORWARD=SKINS.filter(s=>KNIFE_GRIPS[s]==='forward'||KNIFE_GRIPS[s]==='saber'),REVERSE=SKINS.filter(s=>!FORWARD.includes(s));
+const FORWARD=SKINS.filter(s=>KNIFE_GRIPS[s]==='forward'||KNIFE_GRIPS[s]==='saber'),REVERSE=SKINS.filter(s=>KNIFE_GRIPS[s]==='reverse'||KNIFE_GRIPS[s]==='ring'),
+  SWORDS=SKINS.filter(s=>KNIFE_GRIPS[s]==='sword');
 const knife=createKnifeView(g=>g,m=>m);
 const camera=new T.PerspectiveCamera(55,16/9,.03,4);
 camera.fov=2*Math.atan(Math.tan(VIEWMODEL_HFOV*Math.PI/360)/(16/9))*180/Math.PI;camera.updateProjectionMatrix();
@@ -89,11 +91,18 @@ describe('13.21 knife inspection views',()=>{
       // The spin turns about the face normal, so it reads as a wheel turned toward the camera.
       expect(f.face.z,skin).toBeGreaterThan(.5);}
   });
+  it('swords show one flat, the other, then stand up in a salute',()=>{
+    for(const skin of SWORDS){const a=pose(skin,.195),b=pose(skin,.41),c=pose(skin,.58);
+      expect(a.face.z,`${skin} first flat`).toBeGreaterThan(.85);expect(Math.abs(a.blade.z),skin).toBeLessThan(.3);
+      expect(b.face.z,`${skin} second flat`).toBeLessThan(-.85);expect(Math.abs(b.blade.z),skin).toBeLessThan(.3);
+      expect(c.blade.y,`${skin} salute`).toBeGreaterThan(.8);}
+  });
   it('keeps moving through the holds instead of freezing on a key',()=>{
     for(const skin of SKINS){const a=pose(skin,.17).tip,b=pose(skin,.22).tip;expect(a.distanceTo(b),skin).toBeGreaterThan(.002);}
   });
   it('keeps the blade tip and the pommel on screen while the knife is shown, the tossed knife included',()=>{
-    for(const skin of SKINS)for(let p=.12;p<=.8;p+=.005){const {screen}=pose(skin,p);
+    // A long blade is still coming up at .12.
+    for(const skin of SKINS)for(let p=SWORDS.includes(skin)?.17:.12;p<=.8;p+=.005){const {screen}=pose(skin,p);
       const limit=inFlourish(skin,p)?1:.95;
       for(const n of screen){expect(Math.abs(n.x),`${skin} ${p.toFixed(3)}`).toBeLessThan(limit);expect(Math.abs(n.y),`${skin} ${p.toFixed(3)}`).toBeLessThan(limit);}}
   });
@@ -115,22 +124,15 @@ describe('13.21 knife inspection views',()=>{
 });
 
 describe('13.21 knife inspection flourishes',()=>{
-  const RAYS=[new T.Vector3(.3,.9,.31),new T.Vector3(-.7,.2,.5),new T.Vector3(.1,-.4,-.9)].map(d=>d.normalize());
   /** Deepest hand vertex inside the knife (as knife-draw-spin-1306 measures the draw). */
   function deepest(skin:KnifeSkinId,p:number){pose(skin,p);
     const hand=knife.root.getObjectByName(`knife hand ${skin}`)!,mount=knife.root.getObjectByName('knife grip mount')!;
     const parts:T.Mesh[]=[];mount.traverse(o=>{if(o instanceof T.Mesh&&o.parent!.visible&&o.parent!.parent!.visible)parts.push(o);});
-    for(const m of parts)(m.material as T.Material).side=T.DoubleSide;
-    const tris:T.Triangle[]=[],box=new T.Box3();
-    for(const m of parts){const pos=m.geometry.attributes.position as T.BufferAttribute,ix=m.geometry.index,n=ix?ix.count:pos.count;
-      for(let i=0;i<n;i+=3){const v=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(pos,ix?ix.getX(i+k):i+k).applyMatrix4(m.matrixWorld));
-        tris.push(new T.Triangle(v[0],v[1],v[2]));for(const x of v)box.expandByPoint(x);}}
-    const ray=new T.Raycaster(),c=new T.Vector3();
-    const inside=(w:T.Vector3)=>box.containsPoint(w)&&RAYS.filter(d=>{ray.set(w,d);return parts.reduce((s,m)=>s+ray.intersectObject(m,false).length,0)%2===1;}).length>=2;
+    const {inside,distance}=solidProbe(parts);
     let depth=0;
     hand.traverse(o=>{if(!(o instanceof T.Mesh))return;const pos=o.geometry.attributes.position;
       for(let i=0;i<pos.count;i++){const w=o.getVertexPosition(i,new T.Vector3()).applyMatrix4(o.matrixWorld);
-        if(inside(w))depth=Math.max(depth,tris.reduce((best,t)=>Math.min(best,t.closestPointToPoint(w,c).distanceTo(w)),1));}});
+        if(inside(w))depth=Math.max(depth,distance(w));}});
     return depth;
   }
   for(const skin of SKINS)it(`${skin}: each flourish turns whole turns with the hand open and clear of the knife`,()=>{
@@ -138,7 +140,7 @@ describe('13.21 knife inspection flourishes',()=>{
       const before=pose(skin,f.from-.002);let turned=0;
       for(let k=1;k<20;k++){const m=pose(skin,f.from+(f.to-f.from)*k/20);turned=Math.max(turned,m.blade.angleTo(before.blade),m.face.angleTo(before.face));}
       expect(turned,`${skin} ${f.kind} turns`).toBeGreaterThan(2);
-      pose(skin,(f.from+f.to)/2);expect(finger(skin).some(w=>w>0),`${skin} ${f.kind} hand open`).toBe(f.kind!=='spin'||skin==='karambit'||skin==='kunai');
+      pose(skin,(f.from+f.to)/2);expect(finger(skin).some(w=>w>0),`${skin} ${f.kind} hand open`).toBe(f.kind!=='spin'||REVERSE.includes(skin));
       let worst=0,at=0;
       for(let k=1;k<12;k++){const p=f.from+(f.to-f.from)*k/12,d=deepest(skin,p);if(d>worst){worst=d;at=p;}}
       expect(worst,`${skin} ${f.kind} ${(worst*1000).toFixed(1)} mm at ${at.toFixed(3)}`).toBeLessThan(.001);

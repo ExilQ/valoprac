@@ -15177,6 +15177,141 @@
       "en": "Equipped: Obsidian fang"
     },
     {
+      "id": "msg_1786ea5baacf",
+      "source": "현실",
+      "en": "Realistic"
+    },
+    {
+      "id": "msg_2004e75009d1",
+      "source": "SF · 미래",
+      "en": "Sci-fi"
+    },
+    {
+      "id": "msg_fc090717def9",
+      "source": "칼과 검",
+      "en": "Knives and swords"
+    },
+    {
+      "id": "msg_8f27d2dd0531",
+      "source": "톱니 칼등 · 홈을 판 전투용 칼",
+      "en": "Saw-toothed spine · fullered combat knife"
+    },
+    {
+      "id": "msg_bbd23d6549fd",
+      "source": "물결 담금질 무늬 · 비단 끈 손잡이",
+      "en": "Wavy temper line · silk-wrapped grip"
+    },
+    {
+      "id": "msg_81fbbb9e1f14",
+      "source": "망치 자국이 남은 통짜 단조 단검",
+      "en": "One-piece forged dagger with hammer marks"
+    },
+    {
+      "id": "msg_be94b17f34e3",
+      "source": "기사의 검",
+      "en": "Knight's sword"
+    },
+    {
+      "id": "msg_ffc89695d1e5",
+      "source": "황동 상감 · 원반 자루 끝의 양날검",
+      "en": "Brass inlay · double-edged, wheel pommel"
+    },
+    {
+      "id": "msg_4937c1231bd1",
+      "source": "장착: 기사의 검",
+      "en": "Equipped: Knight's sword"
+    },
+    {
+      "id": "msg_044a8878808e",
+      "source": "서리 룬검",
+      "en": "Frost runeblade"
+    },
+    {
+      "id": "msg_8fac54b4da13",
+      "source": "룬이 빛나는 빙하 얼음 검",
+      "en": "Glacier-ice sword with glowing runes"
+    },
+    {
+      "id": "msg_ac4e4b02eba4",
+      "source": "장착: 서리 룬검",
+      "en": "Equipped: Frost runeblade"
+    },
+    {
+      "id": "msg_cf7f70e3515b",
+      "source": "용의 이빨",
+      "en": "Wyrm fang"
+    },
+    {
+      "id": "msg_7578cd9d5b84",
+      "source": "용의 턱이 문 송곳니 단검",
+      "en": "Fang dagger held in a dragon's jaws"
+    },
+    {
+      "id": "msg_f320f3515b23",
+      "source": "장착: 용의 이빨",
+      "en": "Equipped: Wyrm fang"
+    },
+    {
+      "id": "msg_2e69f047b214",
+      "source": "여명의 성검",
+      "en": "Dawn sword"
+    },
+    {
+      "id": "msg_9e6862f3cc82",
+      "source": "햇살이 흐르는 황금 날개 검",
+      "en": "Gold-winged sword lit by sunlight"
+    },
+    {
+      "id": "msg_f7767601aa3d",
+      "source": "장착: 여명의 성검",
+      "en": "Equipped: Dawn sword"
+    },
+    {
+      "id": "msg_e00f960b177f",
+      "source": "벡터 나이프",
+      "en": "Vector knife"
+    },
+    {
+      "id": "msg_f9576e5bc586",
+      "source": "뼈대만 남긴 기계식 발광 칼날",
+      "en": "Skeletal machine blade with a lit edge"
+    },
+    {
+      "id": "msg_b0b817515bfd",
+      "source": "장착: 벡터 나이프",
+      "en": "Equipped: Vector knife"
+    },
+    {
+      "id": "msg_a71568ff6efc",
+      "source": "오비트 카람빗",
+      "en": "Orbit karambit"
+    },
+    {
+      "id": "msg_f9f385fe36f7",
+      "source": "마디로 나뉜 붉은 광선 갈고리",
+      "en": "Segmented claw of red light"
+    },
+    {
+      "id": "msg_9af55d82cfab",
+      "source": "장착: 오비트 카람빗",
+      "en": "Equipped: Orbit karambit"
+    },
+    {
+      "id": "msg_74067acac64f",
+      "source": "볼트 카타나",
+      "en": "Volt katana"
+    },
+    {
+      "id": "msg_c0cfa74ad4ea",
+      "source": "플라즈마 날 · 회로가 새겨진 검은 도신",
+      "en": "Plasma edge · black blade with circuit traces"
+    },
+    {
+      "id": "msg_d5999e8a4240",
+      "source": "장착: 볼트 카타나",
+      "en": "Equipped: Volt katana"
+    },
+    {
       "id": "msg_e3fa79a21aef",
       "source": "1 주무기 · 2 보조 · 3 칼",
       "en": "1 primary · 2 secondary · 3 knife"

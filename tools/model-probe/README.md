@@ -60,3 +60,5 @@ Console output is hidden in vitest, so results go to the file in `OUT`.
 
 `long-lines.cjs` lists changed `src` files whose lines over 200 characters exceed the
 baseline in `src/tests/fixtures/long-lines-baseline.json` (the golden-refactor-1261 test).
+
+`knives.html` tiles the knife and sword designs, alone or held (`hands=1`); its parameters are listed at the top of the file.

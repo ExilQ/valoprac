@@ -43,33 +43,3 @@ export function karambitHandleOutline(samples=28,end=.094,cap=0):Point2[]{
     for(let i=1;i<12;i++){const a=-Math.PI/2+Math.PI*i/12;out.push([zEnd+Math.cos(a)*cap,mid+Math.sin(a)*half]);}}
   return out;
 }
-
-/** Closed cross-section bands swept along the blade: each band keeps its own vertices
- * so the flats, grinds and honed edge stay crisp across while curving smoothly along. */
-function sweepBands(sections:T.Vector3[][],bands:[number,number][]):T.BufferGeometry{
-  const position:number[]=[],index:number[]=[];
-  for(const [a,b] of bands){const base=position.length/3;
-    for(const s of sections)for(const p of [s[a],s[b]])position.push(p.x,p.y,p.z);
-    for(let i=0;i<sections.length-1;i++){const k=base+i*2;index.push(k,k+2,k+1,k+1,k+2,k+3);}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setIndex(index);
-  g.computeVertexNormals();return g;
-}
-
-/** The blade body and its honed edge band. Cross-section from the spine to the edge:
- * rounded spine, flat to the grind line at 42 %, a flat grind to the honed bevel at 88 %
- * and a 0.6 mm edge. The blade thins toward the point. */
-export function karambitBladeGeometry(samples=40):{body:T.BufferGeometry;edge:T.BufferGeometry}{
-  const body:T.Vector3[][]=[],edge:T.Vector3[][]=[];
-  for(let i=0;i<=samples;i++){const t=i/samples,[sz,sy]=karambitSpine(t),[ez,ey]=karambitEdge(t);
-    const half=KARAMBIT.bladeThickness/2*(1-.55*t*t),at=(f:number,x:number)=>new T.Vector3(x,sy+(ey-sy)*f,sz+(ez-sz)*f);
-    const spine=at(0,0).add(new T.Vector3(0,.0007*(1-t),0)),flat=at(.06,half),grind=at(.42,half),hone=at(.88,half*.24),cut=at(1,.0003);
-    body.push([spine,flat,grind,hone,hone.clone().setX(-hone.x),grind.clone().setX(-grind.x),flat.clone().setX(-flat.x)]);
-    edge.push([hone,cut,cut.clone().setX(-cut.x),hone.clone().setX(-hone.x)]);}
-  return {body:sweepBands(body,[[0,1],[1,2],[2,3],[4,5],[5,6],[6,0]]),edge:sweepBands(edge,[[0,1],[1,2],[2,3]])};
-}
-
-/** Blade outline (z, y) for silhouettes and aiming: spine to the point, then the edge back. */
-export function karambitBladeOutline(samples=16):Point2[]{
-  const out:Point2[]=[];for(let i=0;i<=samples;i++)out.push(karambitSpine(i/samples));
-  for(let i=samples-1;i>=0;i--)out.push(karambitEdge(i/samples));return out;
-}
