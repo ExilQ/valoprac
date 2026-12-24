@@ -56,6 +56,8 @@ export const useApp=create<AppState>((set,get)=>({
   finish:async(session,keepTraining=false)=>{if(!keepTraining)navigate('/results.html');
     set({screen:keepTraining?'training':'results',result:session,locked:false,paused:true});
     void coachAfterSave(session,get().history);
+    // 13.26: a linked Google account also gets the replay. Its own module, so the menu does not load it.
+    if(session.replay)void import('./replayAccount').then(m=>m.autoSaveReplay(session)).catch(()=>{});
     try{await saveSession(session);
     await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},

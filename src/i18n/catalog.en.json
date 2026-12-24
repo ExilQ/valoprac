@@ -18345,6 +18345,181 @@
       "id": "msg_41d72a74dd48",
       "source": "봇은 고른 방향으로만 나옵니다. 라운드가 시작되면 봇이 나올 모서리를 바로 찾아 조준선을 가까이 두고 멈추세요.",
       "en": "The bot only comes from the side you chose. When a round starts, find its corner right away, rest your crosshair near it and keep still."
+    },
+    {
+      "id": "msg_601a61201289",
+      "source": "구글 연동이 끊겼습니다. 다시 연동하세요.",
+      "en": "The link to your Google account has ended. Link it again."
+    },
+    {
+      "id": "msg_cfc415b9a6a7",
+      "source": "구글 드라이브 저장 공간이 부족합니다. 공간을 비운 뒤 다시 저장하세요.",
+      "en": "Your Google Drive is full. Free some space and save again."
+    },
+    {
+      "id": "msg_2d69b7d3011d",
+      "source": "요청이 많습니다. 잠시 뒤 다시 시도하세요.",
+      "en": "Too many requests. Try again in a moment."
+    },
+    {
+      "id": "msg_f2dc5bef7064",
+      "source": "지금은 구글 계정에 저장할 수 없습니다.",
+      "en": "Saving to a Google account is not available right now."
+    },
+    {
+      "id": "msg_19354df636bf",
+      "source": "리플레이가 저장할 수 있는 크기를 넘습니다.",
+      "en": "This replay is too large to save."
+    },
+    {
+      "id": "msg_a5e375fcdbfc",
+      "source": "계정에서 이 리플레이를 찾지 못했습니다.",
+      "en": "This replay was not found in your account."
+    },
+    {
+      "id": "msg_b4212c783a9e",
+      "source": "구글 드라이브가 응답하지 않습니다. 잠시 뒤 다시 시도하세요.",
+      "en": "Google Drive is not responding. Try again in a moment."
+    },
+    {
+      "id": "msg_b6c2548fee0e",
+      "source": "서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.",
+      "en": "Could not reach the server. Check your internet connection."
+    },
+    {
+      "id": "msg_5cfc5e4f8142",
+      "source": "구글 계정을 연동했습니다. 다음 훈련부터 리플레이가 자동으로 저장됩니다.",
+      "en": "Your Google account is linked. Replays are saved automatically from your next session."
+    },
+    {
+      "id": "msg_642428678b78",
+      "source": "구글 드라이브 저장 권한을 허용하지 않아 연동하지 않았습니다.",
+      "en": "Not linked: permission to save in Google Drive was not given."
+    },
+    {
+      "id": "msg_27bbed5f462f",
+      "source": "연동 시간이 지났습니다. 다시 연동하세요.",
+      "en": "The link request expired. Link your account again."
+    },
+    {
+      "id": "msg_e8dd35d477c5",
+      "source": "구글 계정을 연동하지 못했습니다. 잠시 뒤 다시 시도하세요.",
+      "en": "Could not link your Google account. Try again in a moment."
+    },
+    {
+      "id": "msg_bef0c2e7520a",
+      "source": "구글 계정 연동하고 자동 저장",
+      "en": "Link Google to save automatically"
+    },
+    {
+      "id": "msg_bddfb041216d",
+      "source": "구글 계정에 저장됨",
+      "en": "Saved to your Google account"
+    },
+    {
+      "id": "msg_a902f83d48c1",
+      "source": "구글 계정에 저장 중…",
+      "en": "Saving to your Google account…"
+    },
+    {
+      "id": "msg_3fda6f9e50d7",
+      "source": "구글 계정에 다시 저장",
+      "en": "Try saving to Google again"
+    },
+    {
+      "id": "msg_be02d7306c45",
+      "source": "구글 계정에 저장",
+      "en": "Save to your Google account"
+    },
+    {
+      "id": "msg_b3494724cd9a",
+      "source": "이 브라우저의 연동을 해제했습니다. 저장한 리플레이는 구글 계정에 남아 있으며, 다시 연동하면 보입니다.",
+      "en": "This browser is unlinked. Your saved replays stay in your Google account and show again when you link it."
+    },
+    {
+      "id": "msg_42a618b9a6ea",
+      "source": "훈련이 끝나면 리플레이를 구글 계정에 자동으로 저장합니다. 다른 컴퓨터에서도 연동하면 바로 볼 수 있습니다.",
+      "en": "Replays are saved to your Google account when a session ends. Link it on another computer to watch them there."
+    },
+    {
+      "id": "msg_fc5d37da8f66",
+      "source": "구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
+      "en": "Link a Google account to save every replay automatically and watch it anywhere."
+    },
+    {
+      "id": "msg_1471e18315b8",
+      "source": "구글 계정 연동",
+      "en": "Link Google account"
+    },
+    {
+      "id": "msg_e10571608400",
+      "source": "구글 계정 연동됨",
+      "en": "Google account linked"
+    },
+    {
+      "id": "msg_03a7c9228cfa",
+      "source": "이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
+      "en": "It uses storage reserved for this app and cannot see any other file in your Drive."
+    },
+    {
+      "id": "msg_82b6a1fdbdab",
+      "source": "개인정보 안내",
+      "en": "Privacy"
+    },
+    {
+      "id": "msg_d195ef0d9e43",
+      "source": "연동한 계정",
+      "en": "Linked account"
+    },
+    {
+      "id": "msg_ec9555ace840",
+      "source": "이 브라우저의 리플레이도 저장",
+      "en": "Save replays in this browser too"
+    },
+    {
+      "id": "msg_d41b3ee1166b",
+      "source": "연동 해제",
+      "en": "Unlink"
+    },
+    {
+      "id": "msg_4030b98a70be",
+      "source": "이 브라우저에만 있음",
+      "en": "Only in this browser"
+    },
+    {
+      "id": "msg_fc47c33ff914",
+      "source": "계정에서 삭제할까요?",
+      "en": "Delete from your account?"
+    },
+    {
+      "id": "msg_8bf609c884ca",
+      "source": "불러오는 중…",
+      "en": "Loading…"
+    },
+    {
+      "id": "msg_723c54870043",
+      "source": "구글 계정에서 목록을 불러옵니다…",
+      "en": "Loading the list from your Google account…"
+    },
+    {
+      "id": "msg_a57a94381995",
+      "source": "이전 리플레이 더 보기",
+      "en": "Show older replays"
+    },
+    {
+      "id": "msg_c2393a722add",
+      "source": "예전에 내려받은 파일 열기",
+      "en": "Open a file you downloaded before"
+    },
+    {
+      "id": "msg_106b6f4fd921",
+      "source": "구글 계정에 저장한 리플레이는 그대로 남습니다.",
+      "en": "Replays saved to your Google account are kept."
+    },
+    {
+      "id": "msg_8525a070c9c2",
+      "source": "구글 계정을 연동하면 리플레이를 그 계정에도 저장합니다.",
+      "en": "If you link a Google account, replays are saved there too."
     }
   ]
 }

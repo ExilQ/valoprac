@@ -1,4 +1,3 @@
-import {localeTag} from '../i18n/locale';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {CapsuleGeometry,ConeGeometry,Group,Mesh,MeshBasicMaterial,Plane,SphereGeometry,Vector3} from 'three';
 import {Crosshair} from '../components/Crosshair';
@@ -15,13 +14,20 @@ import {sanitizeSettings} from '../config/settings';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import {validateReplay} from '../engine/replay/validation';
 import {replayRulesFor} from '../engine/replay/integrity';
+import {ReplaySave} from './ReplaySave';
 import type {Simulation} from '../engine/simulation/Simulation';
 import {SessionHighlights} from './SessionHighlights';
 import {trainingTitle} from './trainingPresentation';
 import {BOT_STATE_LABELS,botViewCamera,inspectionCamera,inspectionCutawayHeight,ReplayTransport,REPLAY_SPEEDS,replayTime,timelineMarkers,type ReplayCamera} from './replayTransport';
 import './replayViewer.css';
 
-export interface ReplayViewerProps {recording:ReplayRecording;initialTime?:number;initialCamera?:ReplayCamera;session?:SessionData;onClose?:()=>void;}
+export interface ReplayViewerProps {recording:ReplayRecording;initialTime?:number;initialCamera?:ReplayCamera;session?:SessionData;
+  /** Starts playing as soon as the recording has been checked. */
+  autoPlay?:boolean;
+  /** The session this recording belongs to, when `session` is left out because its moments are shown elsewhere. */
+  savedFrom?:SessionData;
+  /** Opened from the linked account, so there is nothing left to save. */
+  inAccount?:boolean;onClose?:()=>void;}
 interface ViewerState {time:number;
   playing:boolean;
   seeking:boolean;
@@ -52,12 +58,12 @@ export function replayBotCamera(s:Pick<Simulation,'targets'|'defenders'|'movemen
 }
 const PHASES:Record<string,string>={idle:'그래픽 준비 대기',compiling:'셰이더 준비',warming:'렌더링 경로 예열',gpu:'그래픽 처리 완료 대기',ready:'준비 완료',failed:'그래픽 준비 실패',disposed:'종료'};
 
-function envelope(recording:unknown):recording is ReplayRecording {
+export function envelope(recording:unknown):recording is ReplayRecording {
  if(!recording||typeof recording!=='object')return false;
  const r=recording as ReplayRecording;
  return r.schema===1&&!!r.header?.initial&&typeof r.header.gameVersion==='string'&&Number.isFinite(r.duration)&&r.duration>=0&&Number.isSafeInteger(r.ticks)&&r.ticks>=0&&Array.isArray(r.commands)&&Array.isArray(r.events)&&!!r.final;
 }
-function errorMessage(error:unknown){return(error instanceof Error?error.message:'알 수 없는 오류').slice(0,300);}
+export function errorMessage(error:unknown){return(error instanceof Error?error.message:'알 수 없는 오류').slice(0,300);}
 /** Viewer quality may be reduced for this device, without rewriting recorded
  * settings or changing the authority that is checked by ReplayPlayer. */
 export function replayDisplaySettings(settings:Settings,recommendLow:boolean):Settings {
@@ -84,7 +90,7 @@ export function ReplayViewer(props:ReplayViewerProps){
  if(invalid)return <section className="replay-viewer"><p className="replay-error" role="alert">이 기록에는 재생할 수 있는 리플레이 자료가 없습니다. {invalid}</p>{props.onClose&&<button className="secondary-button" onClick={props.onClose}>닫기</button>}</section>;
  return <ReplayViewerContent {...props}/>;
 }
-function ReplayViewerContent({recording,initialTime=0,initialCamera='first-person',session,onClose}:ReplayViewerProps){
+function ReplayViewerContent({recording,initialTime=0,initialCamera='first-person',session,savedFrom=session,inAccount=false,autoPlay=false,onClose}:ReplayViewerProps){
  const host=useRef<HTMLDivElement>(null),transport=useRef<ReplayTransport|null>(null),renderer=useRef<RangeRenderer|null>(null);
  const cameraRef=useRef<ReplayCamera>(initialCamera),botRef=useRef(0),initialTimeRef=useRef(initialTime),seenInitialTime=useRef(initialTime),verifyEpoch=useRef(0),verificationAbort=useRef<AbortController|null>(null);
  initialTimeRef.current=initialTime;
@@ -221,6 +227,9 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     localRenderer.dispose();};
  },[recording]);
  useEffect(()=>{if(initialTime===seenInitialTime.current)return;seenInitialTime.current=initialTime;void seek(initialTime);},[initialTime]);
+ const playOnce=useRef(autoPlay);
+ useEffect(()=>{if(!playOnce.current||!ui.ready||ui.seeking||verifying)return;playOnce.current=false;
+  if(verification?.passed&&!document.hidden){transport.current?.play();update();}},[ui.ready,ui.seeking,verifying,verification]);
  const togglePlay=async()=>{const t=transport.current;if(!t)return;if(t.playing)t.pause();else{if(t.time>=recording.duration)await seek(0);t.play();}update();};
  const changeCamera=(mode:ReplayCamera)=>{cameraRef.current=mode;setCamera(mode);};
  const changeBot=(id:number)=>{botRef.current=id;setBotId(id);};
@@ -251,30 +260,10 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
   <div className="replay-timeline"><input type="range" aria-label="리플레이 시간 탐색" min={0} max={Math.max(recording.duration,1/120)} step={1/120} value={ui.time} onChange={e=>{void seek(+e.target.value);}}/><div className="replay-marker-track">{markers.map(event=><button type="button" key={event.id} className="replay-marker" data-kind={event.kind} style={{left:`${event.percent}%`}} title={`${event.label} · ${replayTime(event.time)}`} aria-label={`${event.label} ${replayTime(event.time)}로 이동`} onClick={()=>{void seek(event.time);}}/>)}</div></div>
   <div className="replay-summary"><span>현재 제거<strong>{ui.score}</strong></span><span>현재 발사<strong>{ui.shots}</strong></span><span>무기<strong>{ALL_WEAPONS[ui.weapon].name}</strong></span><span>기록 점수<strong>{recording.final.score}</strong></span></div>
   <p className="replay-verification" data-state={verifying?'pending':verification?.passed?'passed':failed?'failed':'pending'} role="status">{verifying?'입력과 판정을 재실행해 기록을 검사하고 있습니다.':verification?.passed?`재실행 일치 · 체크포인트와 최종 점수 ${verification.score} 확인${verification.chromiumMath?' · 크롬 기준 수학으로 재현':''}`:failed?'무결성 검사 불일치 · 검증된 점수로 사용할 수 없음':'검사 결과 없음'}</p>
-  <div className="replay-controls"><button type="button" disabled={verifying} onClick={()=>{void verify();}}>무결성 다시 검사</button><button type="button" disabled={exporting} onClick={()=>{void save();}}>{exporting?'파일 준비 중…':'리플레이 파일 저장'}</button></div>
+  <div className="replay-controls"><button type="button" disabled={verifying} onClick={()=>{void verify();}}>무결성 다시 검사</button>
+   <ReplaySave recording={recording} session={savedFrom} saved={inAccount} fallback={<button type="button" disabled={exporting} onClick={()=>{void save();}}>{exporting?'파일 준비 중…':'리플레이 파일 저장'}</button>}/></div>
   {message&&<p className="replay-error" role="alert">{message}</p>}
   <p className="replay-note">카메라와 재생 속도는 보기만 바꿉니다. 입력·사격·판정은 기록과 호환되는 고정 시간 간격으로 다시 계산합니다. 다른 버전이나 다른 플랫폼의 완전한 일치는 보장하지 않습니다.</p>
   {session&&<SessionHighlights session={session} onSeek={time=>{void seek(time);}}/>}
  </section>;
-}
-
-export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
- const [selected,setSelected]=useState<{recording:ReplayRecording;session?:SessionData}|null>(null),[message,setMessage]=useState(''),[importing,setImporting]=useState(false);
- const available=sessions.filter(s=>envelope(s.replay)).slice(0,40);
- const load=async(file:File|undefined)=>{if(!file)return;
-   setImporting(true);
-   setMessage('');
-   try{const recording=await readReplayFile(file);
-   setSelected({recording});}catch(error){setMessage(`파일을 열지 못했습니다. ${errorMessage(error)}`);}finally{setImporting(false);}};
- return <>
-  <section className="replay-library"><header className="replay-library-heading"><div><h3>리플레이 보관함</h3><p>호환되는 훈련 기록을 다시 실행하거나 파일을 가져오세요. 파일은 서버로 보내지 않습니다.</p></div></header>
-   <div className="replay-library-actions"><label className="replay-file-input">리플레이 파일 가져오기<input type="file" accept=".vpr,.gz,application/gzip,application/octet-stream" disabled={importing} onChange={e=>{void load(e.target.files?.[0]);
-     e.currentTarget.value='';}}/></label>{importing&&<span role="status">파일 검사 중…</span>}</div>
-   {message&&<p className="replay-error" role="alert">{message}</p>}
-   {available.length?<ul className="replay-library-list">{available.map(s=><li key={s.id}><div><strong>{trainingTitle(s.mode,s.settings,s.sessionOptions)}</strong><small>{new Date(s.createdAt).toLocaleDateString(localeTag())} · {replayTime(s.duration)} · {s.summary.eliminations}개 제거</small></div><button type="button" onClick={()=>{setMessage('');
-     setSelected({recording:s.replay!,session:s});}}>다시 보기</button></li>)}</ul>:<p className="replay-note">저장된 리플레이가 없습니다. 리플레이 기록을 지원하는 다음 훈련부터 여기에 표시됩니다. 이전 훈련 통계는 그대로 확인할 수 있습니다.</p>}
-   <p className="replay-note">훈련 기록을 삭제하면 함께 보관된 리플레이도 삭제됩니다. 가져온 파일은 이 화면에서만 열리며 자동 저장되지 않습니다.</p>
-  </section>
-  {selected&&<ReplayViewer recording={selected.recording} session={selected.session} onClose={()=>setSelected(null)}/>}
- </>;
 }

@@ -1,4 +1,16 @@
 {
+  "13.26": {
+    "title": "Replays in your Google account",
+    "description": "Link a Google account and every replay is saved to it when a session ends. Open the replay library on any computer and press play; there is no file to download.",
+    "changes": [
+      "Link a Google account in the replay library or on the results page. Replays are then saved automatically.",
+      "The library lists the replays in your account and in this browser together. Watch again opens a replay and starts it at once.",
+      "Replays already in this browser can be saved to the account with one button. Saved replays can be deleted one by one.",
+      "The site uses only the storage Google Drive reserves for this app. It cannot see your other files.",
+      "New privacy page: what is stored, where, and how to remove it.",
+      "Fixed: the buttons in the replay library were unreadable in the light theme."
+    ]
+  },
   "13.25": {
     "title": "Gunplay fixes, new recoil and rebuilt sidearms",
     "description": "Aiming works while you move, targets take body damage in every timed mode, all guns have stronger, steadier spray patterns, and the six sidearms were rebuilt after real firearms.",

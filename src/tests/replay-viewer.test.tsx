@@ -1,6 +1,10 @@
-import {afterEach,describe,expect,it,vi} from 'vitest';
+import {describe,expect,it,vi} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {ReplayLibrary,ReplayViewer,readReplayFile,replayDisplaySettings} from '../ui/ReplayViewer';
+import {ReplayLibrary} from '../ui/ReplayLibrary';
+import {LegalNotice} from '../ui/LegalNotice';
+import {ACCOUNT_MESSAGES,LINK_RESULTS} from '../app/replayAccount';
+import {clearMissingTranslations,missingTranslations,setLocale,translateText} from '../i18n/locale';
+import {ReplayViewer,readReplayFile,replayDisplaySettings} from '../ui/ReplayViewer';
 import {Simulation} from '../engine/simulation/Simulation';
 import {ReplayRecorder} from '../engine/replay/recording';
 import {encodeReplay} from '../engine/replay/codec';
@@ -13,8 +17,13 @@ import {cameraVerticalFov} from '../engine/rendering/projection';
 
 function fixture(){const sim=new Simulation('free','rifleA',structuredClone(DEFAULT_SETTINGS)),recorder=new ReplayRecorder(sim);sim.running=true;for(let i=0;i<12;i++)sim.step(1/120,emptyInput());sim.running=false;const recording=recorder.finish()!;recorder.dispose();return{sim,recording};}
 
+// A copy of the site without a Google link: the file download and import stay (13.26).
+const view=vi.hoisted(()=>({over:{status:'unavailable'} as object}));
+vi.mock('../app/replayAccount',async original=>{
+ const actual=await original<typeof import('../app/replayAccount')>(),state=()=>({...actual.useReplayAccount.getState(),...view.over});
+ return{...actual,useReplayAccount:(pick?:(s:ReturnType<typeof state>)=>unknown)=>pick?pick(state()):state()};
+});
 describe('A2 lazy replay viewer boundaries',()=>{
- afterEach(()=>vi.restoreAllMocks());
  it('renders unsupported or corrupted local data as an error without reading arbitrary weapon fields',()=>{
   const bad={schema:1,header:{gameVersion:'x',initial:{weapon:'not-a-weapon'}},duration:1,ticks:120,commands:[],events:[],final:{}} as unknown as ReplayRecording;
   const html=renderToStaticMarkup(<ReplayViewer recording={bad}/>);expect(html).toContain('role="alert"');expect(html).toContain('재생할 수 있는');expect(html).not.toContain('replay-viewport');
@@ -54,5 +63,25 @@ describe('A2 lazy replay viewer boundaries',()=>{
  });
  it('rounds timeline minute boundaries once without rendering a sixty-second remainder',()=>{
   expect(replayTime(59.96)).toBe('01:00.0');expect(replayTime(59.94)).toBe('00:59.9');expect(replayTime(-1)).toBe('00:00.0');expect(replayTime(NaN)).toBe('00:00.0');
+ });
+});
+describe('13.26 replay library with a Google account',()=>{
+ const saved={id:'file_1',session:'other-session',bytes:1,title:'자유 훈련장',literal:false,at:1,seconds:3,kills:2};
+ const show=(over:object)=>{view.over=over;const{sim,recording}=fixture();
+  try{return renderToStaticMarkup(<ReplayLibrary sessions={[{...sim.snapshot(),replay:recording}]}/>);}finally{view.over={status:'unavailable'};}};
+ it('offers the link instead of files, and lists account and browser replays together',()=>{
+  const offer=show({status:'unlinked'});expect(offer).toContain('href="/api/account/link"');expect(offer).toContain('href="/privacy.html"');
+  const linked=show({status:'linked',email:'player@example.test',replays:[saved]});
+  expect(linked.match(/>다시 보기</g)).toHaveLength(2);expect(linked).toContain('구글 계정에 저장됨');expect(linked).toContain('이 브라우저에만 있음');
+  expect(linked).toContain('이 브라우저의 리플레이도 저장 (1)');expect(linked).toContain('player@example.test');expect(linked).not.toContain('서버로 보내지 않습니다');
+ });
+ it('is fully translated',async()=>{
+  await setLocale('en');clearMissingTranslations();
+  try{
+   for(const over of [{status:'linked',email:'player@example.test',replays:[saved],next:'2'},{status:'linked',replays:[]},{status:'unlinked'},
+    {status:'unavailable'}])expect(show(over)).not.toMatch(/[가-힣]/);
+   for(const text of [...Object.values(LINK_RESULTS),...Object.values(ACCOUNT_MESSAGES)])expect(translateText(text)).not.toMatch(/[가-힣]/);
+   expect(renderToStaticMarkup(<LegalNotice/>)).not.toMatch(/[가-힣]/);expect(missingTranslations()).toEqual([]);
+  }finally{await setLocale('ko');clearMissingTranslations();}
  });
 });
