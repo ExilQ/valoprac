@@ -1,6 +1,8 @@
 import {NumberInput} from '../components/utility/NumberInput';
 import {GraphicsBenchmark,GraphicsDiagnostics,GraphicsQuality} from './GraphicsQuality';
 import {SettingsFile} from './SettingsFile';
+import {useHasMouse} from '../app/inputDevice';
+import {useWelcome} from '../app/welcome';
 import {useEffect,useId,useRef,useState,useSyncExternalStore} from 'react';
 import {Monitor,Search,RotateCcw,Maximize,Volume2,SlidersHorizontal,Gauge,Music} from 'lucide-react';
 import {MusicOptions} from './music/MusicControl';
@@ -74,7 +76,7 @@ function revealSetting(panel:HTMLElement,label:string){
 /** Interface structure only; all controls retain the existing settings store. `routed` (the settings
  * page, not the pause menu) keeps the open tab in the address. */
 export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTab?:SettingsTab;routed?:boolean}){
- const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setAppTab=useApp(x=>x.setTab);
+ const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setAppTab=useApp(x=>x.setTab),mouse=useHasMouse();
  const [tab,setTab]=useState<SettingsTab>(()=>routed?tabFromLocation()??initialTab:initialTab),[reset,setReset]=useState(false),[message,setMessage]=useState('');
  const [query,setQuery]=useState(''),[target,setTarget]=useState<SettingsEntry|null>(null),panel=useRef<HTMLDivElement>(null);
  const results=searchSettings(query,translateText);
@@ -157,6 +159,9 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
      <section className="settings-card"><h3>데이터 보관</h3><p className="field-note">설정과 훈련 기록은 이 브라우저에 저장됩니다. <a href="/statistics.html">훈련 기록</a>에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.</p>
       <SettingsFile/>
       <div className="setting-readout"><span>현재 훈련 엔진</span><strong>브라우저 입체 렌더링</strong></div></section>
+     <section className="settings-card"><h3>첫 방문 안내</h3><p className="field-note">감도를 맞추고 1분 체험을 한 뒤 다음 훈련을 추천받는 세 단계 안내입니다.</p>
+      {routed&&mouse?<button type="button" className="secondary-button" onClick={()=>{useWelcome.getState().reopen();setAppTab('training');}}>안내 다시 보기</button>
+       :<p className="field-note">{mouse?'훈련을 마친 뒤 설정 메뉴에서 다시 볼 수 있습니다.':'마우스가 있는 컴퓨터에서 다시 볼 수 있습니다.'}</p>}</section>
      <section className="settings-card"><h3>선택형 진단</h3>{toggle('inputDiagnostics','입력 진단 표시')}{toggle('physicsDiagnostics','이동 물리 진단 표시')}{toggle('botDiagnostics','개발자용 봇 조준 진단')}{toggle('engineProfiler','엔진 단계별 시간 표시')}
       <p className="field-note">진단에는 실제 속도와 처리 시간이 표시됩니다. 운영체제 가속, 센서 주파수나 입력부터 화면까지의 지연을 직접 측정한 값은 아닙니다.</p>
       <p className="field-note">엔진 단계별 시간은 물리, 렌더 준비, 그리기 제출, GPU 시간을 나눠 보여 줍니다. GPU 시간은 브라우저가 지원할 때만 표시됩니다.</p></section></div>}
