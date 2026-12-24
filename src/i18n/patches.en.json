@@ -1,4 +1,144 @@
 {
+  "13.46": {
+    "title": "Site defence and retake",
+    "description": "Ten rounds alone, holding a site against bots or taking one back and switching off its beacon.",
+    "changes": [
+      "Choose defence or retake, the number of bots and the map in Training, under Angles and fights. It works on four maps.",
+      "In defence you hold off three to five bots for 60 seconds. They come in by one of two ways and need 4 seconds to set up a beacon.",
+      "In a retake you switch off a beacon guarded by two or three bots within 35 seconds. It takes 7 seconds, and past halfway your progress is kept.",
+      "The key for switching off is G, and you can change it in Settings. You cannot move or shoot while you hold it.",
+      "Harder bots make noise on the other side to mislead you, and in a retake come out when they hear you. Automatic bot skill is matched for each task and number of bots.",
+      "The results show how soon you noticed the way in, set-ups you stopped, time left, and how often you let go while switching off."
+    ]
+  },
+  "13.45": {
+    "title": "Clutch rounds",
+    "description": "Ten rounds alone against two to four bots, taking them one at a time.",
+    "changes": [
+      "Choose the number of bots (1v2, 1v3 or 1v4) and the map in Training, under Angles and fights. It works on the 13 tactical maps.",
+      "A round lasts 90 seconds. You win it by taking out every bot, and lose it when you fall or the time runs out. The starting place changes every round.",
+      "The bots set off from different places to look for you. They know only what they saw or heard, and tell each other 0.6 seconds later.",
+      "Easier bots come one at a time, harder ones in pairs. With automatic bot skill, each number of bots is matched to your level on its own.",
+      "The results show how often you fought one bot at a time, how long two or more could see you, whether you moved after a kill, and where you fell most often."
+    ]
+  },
+  "13.44": {
+    "title": "Weapon tasks",
+    "description": "Practise and record the one skill that snipers, rifles, pistols and close-range guns each really need.",
+    "changes": [
+      "Start them from Training, under Aim and shooting. There is one task each for sniper rifles, rifles, pistols and close-range guns.",
+      "The sniper task trains scoping in, firing at once and switching weapons. The rifle task trains moving your aim to the next target after a kill. Each lasts 60 seconds.",
+      "With a pistol you close in on a bot that has a rifle. With a shotgun or SMG you fight a rushing bot on the move. Each lasts 10 rounds.",
+      "The results show what matters for that gun, such as exposure time, wasted bullets, first-shot hits and accuracy on the move.",
+      "Best scores are kept for each gun, and for each bot skill where there is a bot. With a linked Google account they follow you to other computers.",
+      "If your gun does not fit the task, it is swapped for the task only, and your own gun and settings return afterwards. Today's training and the coach recommend the tasks too."
+    ]
+  },
+  "13.43": {
+    "title": "Live 1v1 replays",
+    "description": "Watch your live 1v1 matches again from three views and see what decided each round.",
+    "changes": [
+      "Watch a live 1v1 against a person again from your view, your opponent's view or from above. Find it in the match results and under Replays in your history.",
+      "For each round a table shows who saw first, who shot first and the distance, and a map marks where you went down.",
+      "Press Watch in the table to jump to that round.",
+      "Your last 10 matches are kept on this device only. They are never uploaded to a server or your Google account, and never keep your opponent's name or the room code. Deleting your history deletes them too.",
+      "Save a replay as a file and open it again. Damaged or altered files are refused before they open.",
+      "Your opponent's movement is shown as it reached your computer. Because of latency it can differ slightly from what your opponent saw."
+    ]
+  },
+  "13.42": {
+    "title": "A bot that matches your skill",
+    "description": "The bot in the 1v1 bot duel adjusts to your round results and keeps your chance to win near 55%.",
+    "changes": [
+      "The bot skill has a new choice, \"Automatic\". It runs from Beginner to Expert as 0 to 100 and moves by at most 5 when a round ends.",
+      "Reaction, aim speed, first-shot error, recoil control and tactics change together. The hardest step equals the existing Expert.",
+      "\"Easier\" and \"Harder\" change the bot at once. Find them in the duel setup, the pause menu and the results.",
+      "The first 10 rounds are shown as measuring. A round you restart does not count.",
+      "The results show today's bot difficulty and the change since last time. With a linked Google account it follows you to other computers.",
+      "If your bot skill was Normal, you start with Automatic. Any other skill you had chosen stays, and you can switch at any time."
+    ]
+  },
+  "13.41": {
+    "title": "First visit and phones",
+    "description": "New players finish a first training in three steps, and a phone shows what works there.",
+    "changes": [
+      "A first visit opens a short guide: set your sensitivity, play a one-minute trial, then see one strength and one next training.",
+      "Type your Valorant sensitivity, import it from a settings file, or continue with the defaults. Skip the guide at any time.",
+      "The guide does not appear if you already have records or came through an invitation or challenge link. Open it again from Settings, General & diagnostics.",
+      "On a phone, the first page sends the address to your computer. Records, the weekly report, replays, the AI coach and the crosshair designer follow below it.",
+      "A 1v1 invitation or challenge opened on a phone can be passed on to your computer as it is.",
+      "A tablet with a mouse opens the normal site as soon as the mouse moves."
+    ]
+  },
+  "13.40": {
+    "title": "Skill test and weekly report",
+    "description": "Measure six skills under equal conditions, and see each week what improved, what slipped and what to work on.",
+    "changes": [
+      "Start it from Training, Skill test. In about 6 minutes it measures first shots, tracking, recoil, braking, reaction and headshots.",
+      "Everyone gets the same gun, targets and distance; only your sensitivity and crosshair are your own. Your settings return afterwards.",
+      "You get a level from 1 to 10 for each skill. Scores use this range's own scale and are not a ranking against other players.",
+      "It says you went up or down only when the difference is beyond the error. The first test of a day is the official one; later ones are practice.",
+      "History, Weekly report shows last week's training time, one gain, one loss and one focus. A button starts the training for that focus.",
+      "Today's training starts from your lowest skill if you took the test recently. Its measuring step is now called Baseline check."
+    ]
+  },
+  "13.39": {
+    "title": "Rematches and rules for live 1v1",
+    "description": "Play again without making a new room, choose the match rules, and see your record and connection.",
+    "changes": [
+      "The room stays open for 60 seconds after a match. When both players press Rematch, the next one starts.",
+      "In a friend room the host picks the arena, the first to 3, 5 or 9 rounds, the weapons and whether only headshots count. The other player sees the rules before getting ready.",
+      "The pillar arena joins the live 1v1 arenas. Quick match is always first to 5 with any weapon.",
+      "The 1v1 page shows your last 50 matches. It never keeps who you played.",
+      "Latency is shown during a match, with a warning above 150 ms. A match that breaks off is void and is not a loss.",
+      "If a page was open before this update, refresh it to play live 1v1."
+    ]
+  },
+  "13.38": {
+    "title": "Locate enemies by sound",
+    "description": "A new 20-question drill: hear a sound through the wall and work out its direction, distance and floor.",
+    "changes": [
+      "Start it from Training, under Angles and fights. Shoot toward the sound, then choose the distance and floor with the number keys.",
+      "After you answer, the real position shows through the wall. The reload key plays the sound again, up to twice per question.",
+      "Five stages: direction, distance, floors above and below, two people, and gunfire in the mix. You can also practise a single stage.",
+      "A left and right sound check comes first. It tells you when your earphones are swapped or you are using speakers.",
+      "The result shows angle error, distance and floor accuracy, and answer time. Front/back mix-ups do not count toward the score.",
+      "On a computer that passed the sound check, today's training includes the drill too."
+    ]
+  },
+  "13.37": {
+    "title": "Tell the AI coach what goes wrong",
+    "description": "Describe a problem in your own words and get likely causes, fixes, a routine and a test.",
+    "changes": [
+      "In Korean, open the new AI coach tab under Training and type what goes wrong, or pick one of the examples.",
+      "The coach lists likely causes. When your records cannot tell them apart, you pick the one that feels closest.",
+      "You get what to fix and a routine of 10, 15 or 25 minutes. Each training starts under its own conditions, and your settings return afterwards.",
+      "A test measures you before and after, and says you improved only when the difference is unlikely to be chance.",
+      "It answers within 20 prepared problems and does not understand everything you write. For now it is available in Korean only."
+    ]
+  },
+  "13.36": {
+    "title": "Angle holding, rebuilt",
+    "description": "Angle holding practice gains five programs, a new map, and one thing to fix after every round.",
+    "changes": [
+      "Pick a program: learn the spot, realistic hold, fast reps, weak spots, or two bots in a row.",
+      "On the new mixed angles map, distance (8 to 20 m) and head height change every round.",
+      "After each round the screen marks where your crosshair was and where it belongs, with one line on what to fix.",
+      "The bot moves through seven levels as you win and lose, and a set is 20 rounds. Both can be changed in the setup.",
+      "The result compares the set with earlier ones and starts the recommended next set with one press."
+    ]
+  },
+  "13.35": {
+    "title": "Today's training, and coach drills ready to start",
+    "description": "One button runs today's drills in order, and the coach's recommendation starts under the conditions it names.",
+    "changes": [
+      "Press Start today's training at the top of the training page for a warm-up, your weakest skill and a fight against bots, in 10, 20 or 30 minutes.",
+      "Each finished step opens the next. Completing the routine adds a day to your streak, and you can resume one you stopped.",
+      "The coach's recommendation starts with exactly the gun, targets, distance and time it names. It used to open only the training mode.",
+      "After a coach drill you are told whether you reached its goal, compared with your level before it.",
+      "Settings and guns changed for the drill return afterwards. A setting you change yourself during the drill stays."
+    ]
+  },
   "13.34": {
     "title": "Bots that move like players",
     "description": "Bots used to stand still for most of a fight. Now they strafe, brake to shoot and mix their patterns.",

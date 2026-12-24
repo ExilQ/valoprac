@@ -13,6 +13,7 @@ import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
 import {activeVersusLink,matchAllows} from '../versus/active';
 import {bindVersus,type VersusBridge} from '../versus/bridge';
+import {keepMatch} from '../versus/replay/store';
 import type {VersusLink} from '../versus/link';
 import { FixedClock } from './simulation/FixedClock';
 import { RangeRenderer } from './rendering/RangeRenderer';
@@ -49,6 +50,8 @@ export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   ghostStatus?:'idle'|'preparing'|'ready'|'failed';
   ghostError?:string;
   exercise?:ExerciseReport;
+  /** Score and next step of a weapon task. */
+  weaponTask?:import('../training/weaponTasks/WeaponTaskRun').WeaponTaskLive;
   movementPractice?:MovementPracticeSnapshot;
   replayStatus?:'recording'|'complete'|'unavailable'|'preview';
   replayIssue?:string;
@@ -148,7 +151,7 @@ export class Runtime {
       private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={}){
     this.preview=preview;if(isPrimary(weapon))this.primary=weapon;if(isSidearm(weapon))this.sidearm=weapon;
     // 13.14: a live free-range session gets the shootable settings console on its boundary ledge.
-    const consoleRange=!preview&&mode==='free'&&settings.practiceMap==='range'&&!options.exercise&&!options.scenario&&!options.rangeConsole;
+    const consoleRange=!preview&&mode==='free'&&settings.practiceMap==='range'&&!options.exercise&&!options.scenario&&!options.weaponTask&&!options.rangeConsole;
     this.simulation=new Simulation(mode,weapon,settings,consoleRange?{...options,rangeConsole:RANGE_CONSOLE_VERSION}:options);
     this.versusLink=preview?null:activeVersusLink(this.simulation.practiceMap);
       this.renderer=new RangeRenderer(host,this.simulation,settings);
@@ -169,17 +172,15 @@ export class Runtime {
   private bindSimulation(){
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
-    // 13.10: the other player is outside the input record, so a match keeps no replay.
+    // 13.10: the other player is outside the input record, so a match has no input replay; the bridge records positions instead.
     if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,
-      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});
-      this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
+      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});}
     else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{
       // The number keys answer the hearing drill instead of changing weapons.
       if(this.simulation.listen){if(this.simulation.answerListen(slot))this.audio.answerCue();this.publishTelemetry();return;}
-      const id=weaponForSlot(slot,
-      this.primary,this.sidearm);
-      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||id===this.simulation.weaponId||
+      const id=weaponForSlot(slot,this.primary,this.sidearm);
+      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||!this.simulation.allowsWeapon(id)||id===this.simulation.weaponId||
         this.versusLink&&!matchAllows(id))return;
       this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     this.input.onInspect=()=>this.renderer.inspect();
@@ -340,7 +341,10 @@ export class Runtime {
     this.finishNotified=false;this.replayState='preview';this.replayIssue=undefined;this.completedReplay=null;this.lastExerciseCue=0;this.clearMovementReview();
     this.clock=new FixedClock();this.cadence.reset();this.previousTime=0;this.lastDraw=0;this.hudAt=0;this.sampleIndex=0;this.sampleCount=0;this.frameTimes.fill(0);this.latency.clearPending();this.profiler.reset();this.pacer?.reset();
     this.bindSimulation();this.renderer.clearImpacts();this.renderer.applySettings(next.settings);this.graphicsReady=this.renderer.preparationReady;
-    this.audio.levels(next.settings);this.onError('');this.onLock(false);this.prepareGraphics();this.publishTelemetry();return true;
+    this.audio.levels(next.settings);this.onError('');this.onLock(false);this.prepareGraphics();
+    // A weapon task starts over with its own gun, whichever was in hand.
+    if(next.weaponId!==old.weaponId){this.input.releaseCombat();this.audio.selectWeapon(next.weaponId);this.onWeapon(next.weaponId);}
+    this.publishTelemetry();return true;
   }
   finish(){if(this.finishNotified)return;this.simulation.completed=true;this.simulation.running=false;this.deliverSession();}
   private recordingUnavailable(reason:unknown){
@@ -359,6 +363,7 @@ export class Runtime {
       this.replayState='complete';}else this.recordingUnavailable(this.replayRecorder.status.reason??'완전한 기록을 만들지 못했습니다.');}catch(error){this.recordingUnavailable(error);
       try{this.replayRecorder.dispose();}catch{/* Recording failure must not interrupt result delivery. */}}}
     if(this.replayIssue)data.replayIssue=this.replayIssue;
+    const match=data.versus&&this.versusBridge?.recorder.finish(data.createdAt,data.versus.wins,data.versus.losses);if(match)void keepMatch(data.id,match);
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();this.onFinish(data);
   }
   private contextLost=(event:Event)=>{event.preventDefault();
@@ -441,6 +446,7 @@ export class Runtime {
     if(this.aimEnds){this.aimEnds=false;this.input.releaseAim();}
     // A shot in the hearing drill fires nothing, so it gets a short tick.
     if(shots!==undefined&&s.listen!.aims().length>shots)this.audio.answerCue();
+    this.versusBridge?.recorder.sample();
     if(s.movement.jumpSerial!==jump)this.ghostStartTime=s.time;
     const cue=s.exercise?.currentCue;
     if(cue&&cue.id!==this.lastExerciseCue){this.lastExerciseCue=cue.id;
@@ -464,7 +470,7 @@ export class Runtime {
     const ready=s.weaponId==='operator'?(!s.ads||movementReady===null?null:Math.max(movementReady,w.scopeReadyAt-s.time,.225-(s.time-s.movement.landedAt),0)):movementReady;
     const last=s.shots[s.shots.length-1];
     this.movementVisual=s.settings.movementTools?.enabled?s.movementPractice.snapshot():null;
-    this.onTelemetry({engine:this.profiler.snapshot()??undefined,ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),rangeConsole:s.rangeConsole?.snapshot(s.settings,s.time),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
+    this.onTelemetry({engine:this.profiler.snapshot()??undefined,ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),rangeConsole:s.rangeConsole?.snapshot(s.settings,s.time),weaponTask:s.weaponTask?.live(s),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope||hasCombatOptic(s.weaponId)?s.adsAmount:0,
           operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
@@ -476,7 +482,7 @@ export class Runtime {
                     grounded:s.movement.grounded});
   }
   /** Weapon swaps keep held movement keys; only trigger/aim intent is released. */
-  switchWeapon(id:WeaponId){if(isPrimary(id))this.primary=id;if(isSidearm(id))this.sidearm=id;if(id!=='knife'&&!this.preview)this.audio.prefetchGun(id);
+  switchWeapon(id:WeaponId){if(!this.simulation.allowsWeapon(id))return;if(isPrimary(id))this.primary=id;if(isSidearm(id))this.sidearm=id;if(id!=='knife'&&!this.preview)this.audio.prefetchGun(id);
     if(id===this.simulation.weaponId){this.publishTelemetry();return;}this.input.releaseCombat();this.audio.selectWeapon(id);this.simulation.switchWeapon(id);this.renderer.refreshKnifeSkin();
       this.publishTelemetry();}
   setPrimary(id:GunId){if(isPrimary(id)){this.primary=id;if(!this.preview){this.audio.prefetchGun(id);this.renderer.prebuildWeapons([id]);}}}

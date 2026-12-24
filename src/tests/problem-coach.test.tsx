@@ -28,7 +28,7 @@ function played(run:Parameters<typeof startProblemRun>[1],at:number,patch:(s:Ses
   startProblemRun('t',run);
   const {mode,weapon,settings,sessionOptions}=useApp.getState();
   const s={...new Simulation(mode,weapon,settings,validateSessionOptions(sessionOptions)).snapshot(),id:`s${at}`,createdAt:at} as SessionData;
-  s.duration=settings.duration;if(s.exercise)s.exercise={...s.exercise,completed:true};
+  s.duration=settings.duration;if(s.exercise)s.exercise={...s.exercise,completed:true};if(s.weaponTask)s.weaponTask={...s.weaponTask,completed:true};
   s.summary={...s.summary,shots:100,heads:30};patch(s);
   useApp.getState().menu();
   return s;

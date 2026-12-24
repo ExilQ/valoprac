@@ -7,7 +7,8 @@ import {SKILLS} from '../../../packages/valoprac-ai/src/coach/skills';
 import type {SessionData} from '../../engine/types';
 
 export type Baseline=Partial<Record<SkillId,number>>;
-export type StepKind=PlanBlock['kind'];
+/** 'weapon' is a weapon task, which today's training adds beside the coach's plan. */
+export type StepKind=PlanBlock['kind']|'weapon';
 export interface Duels {win:number;loss:number}
 /** What a session of today's training is judged against. */
 export interface JudgeContext {since:number;baseline:Baseline;kind:StepKind;duels:Duels}

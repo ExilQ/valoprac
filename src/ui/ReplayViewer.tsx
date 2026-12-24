@@ -1,9 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {CapsuleGeometry,ConeGeometry,Group,Mesh,MeshBasicMaterial,Plane,SphereGeometry,Vector3} from 'three';
-import {Crosshair} from '../components/Crosshair';
-import {ScopeOverlay} from '../components/ScopeOverlay';
-import {OpticOverlay} from '../components/OpticOverlay';
-import {hasCombatOptic} from '../config/gunplay';
 import {RangeRenderer} from '../engine/rendering/RangeRenderer';
 import {ReplayPlayer} from '../engine/replay/playback';
 import {decodeReplay,encodeReplay} from '../engine/replay/codec';
@@ -19,6 +15,7 @@ import {SiteMarks} from '../engine/rendering/SiteMarks';
 import type {ListenLive} from '../training/listen/listenTypes';
 import {ListenHud} from './ListenHud';
 import {ReplaySave} from './ReplaySave';
+import {ReplaySights} from './ReplaySights';
 import type {Simulation} from '../engine/simulation/Simulation';
 import {SessionHighlights} from './SessionHighlights';
 import {trainingTitle} from './trainingPresentation';
@@ -248,12 +245,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
  return <section className="replay-viewer" aria-label="훈련 리플레이">
   <header className="replay-heading"><div><h2>훈련 리플레이</h2><p>{trainingTitle(recording.header.initial.mode,recording.header.initial.settings,recording.header.initial.options)} · {recording.header.gameVersion} · 시드 {recording.header.seed}</p></div>{onClose&&<button type="button" onClick={onClose}>닫기</button>}</header>
   <div className="replay-viewport"><div className="replay-canvas-host" ref={host}/><span className="replay-viewport-label">{camera==='bot'?`봇 ${botNumber} 시점 · ${watchedBot?.active===false?'쓰러짐 · 다시 나타날 때까지 대기':BOT_STATE_LABELS[watchedBot?.state??'']??'표적'}`:camera==='first-person'?'1인칭':camera==='third-person'?'3인칭 검토':'위에서 보기'} · 재실행 화면</span>
-   {camera==='first-person'&&ui.weapon==='operator'&&<ScopeOverlay amount={ui.scopeAmount} zoom={ui.scopeZoom} state={ui.scopeState} zoomBinding={ui.settings.operatorZoomBinding}/>}
-   {camera==='first-person'&&ui.weapon!=='operator'&&ui.weapon!=='knife'&&(ALL_WEAPONS[ui.weapon].alt?.scope
-     ?<ScopeOverlay amount={ui.scopeAmount} zoom={ALL_WEAPONS[ui.weapon].adsZoom} fixed={{name:ALL_WEAPONS[ui.weapon].name,zoom:ALL_WEAPONS[ui.weapon].adsZoom}}/>
-     :hasCombatOptic(ui.weapon)&&<OpticOverlay amount={ui.scopeAmount} name={ALL_WEAPONS[ui.weapon].name} zoom={ALL_WEAPONS[ui.weapon].adsZoom}/>)}
-   {camera==='first-person'&&(ui.scopeAmount<.1||ui.weapon!=='operator'&&ui.weapon!=='knife'&&!ALL_WEAPONS[ui.weapon].alt?.scope&&!hasCombatOptic(ui.weapon))
-    &&<Crosshair settings={ui.settings} ads={ui.ads} weapon={ui.weapon}/>}
+   {camera==='first-person'&&<ReplaySights weapon={ui.weapon} ads={ui.ads} amount={ui.scopeAmount} zoom={ui.scopeZoom} state={ui.scopeState} settings={ui.settings}/>}
    {ui.listen&&<ListenHud live={ui.listen} replayKey={ui.settings.bindings.reload}/>}
    {!ui.ready&&<div className="replay-preparing" role="status">{ui.preparation}</div>}
   </div>

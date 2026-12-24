@@ -45,8 +45,8 @@ export function conditionOf(s:SessionData):string|null{
   const hold=o?.hold&&[o.hold.program,o.hold.level,o.hold.side];
   // An adaptive bot is compared with bots about as hard.
   const met=s.adaptive?.rounds??[],bot=o?.adaptive&&(met.length?Math.round(met.reduce((sum,r)=>sum+r.difficulty,0)/met.length*5):'none');
-  return JSON.stringify([s.mode,s.weapon,keys.map(k=>s.settings[k]),o?.exercise,o?.scenario,hold,o?.coach?.drill,o?.skillTest,...(bot===undefined?[]:[bot]),
-    ...(o?.clutch?[`clutch${o.clutch.bots}`]:[]),...(o?.site?[`${o.site.task}${o.site.bots}`]:[])]);
+  return JSON.stringify([s.mode,s.weapon,keys.map(k=>s.settings[k]),o?.exercise,o?.scenario,hold,o?.coach?.drill,o?.skillTest,...(o?.weaponTask?[o.weaponTask]:[]),
+    ...(bot===undefined?[]:[bot]),...(o?.clutch?[`clutch${o.clutch.bots}`]:[]),...(o?.site?[`${o.site.task}${o.site.bots}`]:[])]);
 }
 
 /** Local clock time as if it were UTC: the coach then counts days and weeks as the player's calendar does, through clock changes too. */

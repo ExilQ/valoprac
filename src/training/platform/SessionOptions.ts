@@ -7,6 +7,7 @@ import {isListenStage,type ListenOptions} from '../listen/listenTypes';
 import {clutchTraining,isClutchBots,type ClutchOptions} from '../clutch/clutchTypes';
 import {isSiteBots,isSiteTask,siteTraining,type SiteOptions} from '../site/siteTypes';
 import {isDrillId,type DrillOptions} from '../coach/drillConditions';
+import {fitsTask,isWeaponTaskId,WEAPON_TASK_VERSION,type WeaponTaskOptions} from '../weaponTasks/conditions';
 import {isTestSkill,TEST_CONDITIONS,type SkillTestOptions} from '../skillTest/conditions';
 
 /** Initial, versioned session conditions. They are data, never executable hooks.
@@ -22,6 +23,8 @@ export interface SimulationOptions {
  readonly coach?:DrillOptions;
  /** 13.40 skill test: which part this is, under which numbered conditions. Its targets come from the settings, as in a coach drill. */
  readonly skillTest?:SkillTestOptions;
+ /** Weapon task: which one, under which numbered conditions, with which gun. */
+ readonly weaponTask?:WeaponTaskOptions;
  /** 13.38 hearing drill: 20 questions about where a sound came from, of one stage or of all five in order. */
  readonly listen?:ListenOptions;
  /** 13.42 adaptive bot: the estimate of the player it starts from. Its later changes are computed in the simulation. */
@@ -32,7 +35,7 @@ export interface SimulationOptions {
  readonly site?:SiteOptions;
 }
 
-const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest','adaptive','clutch','site'];
+const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest','adaptive','weaponTask','clutch','site'];
 const HOLD_KEYS=['version','recent','side','program','level','rounds','cells'];
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 function object(value:unknown):value is Record<string,unknown>{
@@ -103,6 +106,12 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
   if(!object(test)||Object.keys(raw).length!==1||Object.keys(test).some(key=>key!=='version'&&key!=='part')||
    !whole(test.version,1,TEST_CONDITIONS)||!isTestSkill(test.part))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({skillTest:{version:test.version as SkillTestOptions['version'],part:test.part}});
+ }
+ if(Object.hasOwn(raw,'weaponTask')){
+  const run=raw.weaponTask;
+  if(!object(run)||Object.keys(raw).length!==1||Object.keys(run).some(key=>key!=='version'&&key!=='task'&&key!=='weapon')||
+   run.version!==WEAPON_TASK_VERSION||!isWeaponTaskId(run.task)||!fitsTask(run.task,run.weapon))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({weaponTask:{version:WEAPON_TASK_VERSION,task:run.task,weapon:run.weapon}});
  }
  if(Object.hasOwn(raw,'listen')){
   const listen=raw.listen;

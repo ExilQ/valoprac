@@ -13,6 +13,7 @@ import {AccountPanel} from './AccountPanel';
 import {useReplayAccount,accountMessage,AccountError} from '../app/replayAccount';
 import {clearAccountHistory} from '../app/accountSync';
 import { ResultDetails, Trend, ExerciseTrend } from './ResultDetails';
+import {WeaponTaskOutcome} from './WeaponTaskOutcome';
 import {exerciseTrend,modeTrendSessions} from '../training/exercises/trend';
 import {EXERCISE_KINDS,EXERCISE_TITLES,SCORE_LABEL} from './exerciseLabels';
 import type {ExerciseKind} from '../training/exercises/types';
@@ -52,7 +53,7 @@ export function History(){const history=useApp(s=>s.history),refresh=useApp(s=>s
   const deleteDialog=useRef<HTMLDialogElement>(null);
   const filtered=history.filter(s=>runtime==='all'||(s.runtime??'browser')===runtime);
   const totals=filtered.reduce((a,s)=>({seconds:a.seconds+s.duration,shots:a.shots+s.summary.shots,heads:a.heads+s.summary.heads,eliminations:a.eliminations+s.summary.eliminations}),{seconds:0,shots:0,heads:0,eliminations:0});
-  if(selected)return <div className="history-view"><button className="back-button" onClick={()=>setSelected(null)}><ArrowLeft size={16}/> 기록 목록</button><div className="view-title"><h1><span data-locale={scenarioTitleIsLiteral(selected.sessionOptions)?'literal':undefined}>{sessionTitle(selected)}</span></h1><p>{new Date(selected.createdAt).toLocaleString(localeTag())}</p></div><div className="review-lab-actions"><ReviewLabLink session={selected}/></div><ResultDetails session={selected}/>{!selected.shots.length&&selected.summary.shots>0&&<p className="field-note">오래된 훈련은 요약만 보관합니다. 상세 탄착 기록은 최근 {MAX_DETAILED_SESSIONS}회에 제공됩니다.</p>}</div>;
+  if(selected)return <div className="history-view"><button className="back-button" onClick={()=>setSelected(null)}><ArrowLeft size={16}/> 기록 목록</button><div className="view-title"><h1><span data-locale={scenarioTitleIsLiteral(selected.sessionOptions)?'literal':undefined}>{sessionTitle(selected)}</span></h1><p>{new Date(selected.createdAt).toLocaleString(localeTag())}</p></div><div className="review-lab-actions"><ReviewLabLink session={selected}/></div><WeaponTaskOutcome session={selected}/><ResultDetails session={selected}/>{!selected.shots.length&&selected.summary.shots>0&&<p className="field-note">오래된 훈련은 요약만 보관합니다. 상세 탄착 기록은 최근 {MAX_DETAILED_SESSIONS}회에 제공됩니다.</p>}</div>;
   return <div className="history-view"><div className="view-title"><p className="eyebrow">내 훈련의 측정 기록</p><h1>훈련 기록</h1>
    <p>최근 {MAX_SESSIONS.toLocaleString()}회의 결과와 최근 {MAX_DETAILED_SESSIONS}회의 상세 사격 데이터를 보관합니다.</p></div>
   <AccountPanel/>
@@ -73,7 +74,7 @@ export function History(){const history=useApp(s=>s.history),refresh=useApp(s=>s
   </section>
   <dialog ref={deleteDialog} className="utility-confirm-dialog" aria-labelledby="delete-history-title" aria-describedby="delete-history-description">
    <p className="eyebrow">로컬 기록 관리</p><h2 id="delete-history-title">훈련 기록을 모두 지울까요?</h2>
-   <p id="delete-history-description">이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계는 유지됩니다. 필요한 기록은 먼저 내보내세요.</p>
+   <p id="delete-history-description">이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계, 무기별 과제의 최고 기록은 유지됩니다. 필요한 기록은 먼저 내보내세요.</p>
    {linked&&<p><strong>구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.</strong></p>}
    <p>구글 계정에 저장한 리플레이는 그대로 남습니다.</p>
    {deleteError&&<p className="utility-delete-error" role="alert">{deleteError}</p>}
