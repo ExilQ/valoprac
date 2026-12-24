@@ -1,6 +1,6 @@
 import {create} from 'zustand';
 import type {SessionData} from '../../../engine/types';
-import {absorbResults,readRecords,type ProblemCase,type TestResult} from './analysis';
+import {absorbResults,keepResults,readRecords,type ProblemCase,type TestResult} from './analysis';
 import {problemById} from './catalog';
 import {MAX_CASES,respond,take,type Choice,type CoachMessage,type Turn} from './chat';
 
@@ -27,9 +27,21 @@ export function readProblems(raw:unknown):ProblemState{
       results:Array.isArray(c.results)?c.results.map(readResult).filter(r=>r!==null).slice(0,20):[]}];
   }).slice(0,MAX_CASES)};
 }
-function load():ProblemCase[]{try{return readProblems(JSON.parse(localStorage.getItem(PROBLEMS_STORAGE_KEY)??'null')).cases;}catch{return [];}}
+const parse=(raw:string|null):ProblemCase[]=>{try{return readProblems(JSON.parse(raw??'null')).cases;}catch{return [];}};
+function load():ProblemCase[]{try{return parse(localStorage.getItem(PROBLEMS_STORAGE_KEY));}catch{return [];}}
 function save(cases:ProblemCase[]){
   try{localStorage.setItem(PROBLEMS_STORAGE_KEY,JSON.stringify({version:1,cases} satisfies ProblemState));}catch{/* Without storage the cases last until the page closes. */}
+}
+
+/** Two browsers' cases: every case once, newest first, with the test results of both. The first keeps its choices. */
+export function mergeProblems(mine:unknown,theirs:unknown):ProblemState{
+  const cases=new Map(readProblems(mine).cases.map(c=>[c.id,c]));
+  for(const other of readProblems(theirs).cases){
+    const held=cases.get(other.id);
+    if(held)cases.set(other.id,{...held,results:keepResults([...held.results,...other.results.filter(r=>!held.results.some(x=>x.session===r.session))])});
+    else cases.set(other.id,other);
+  }
+  return {version:1,cases:[...cases.values()].sort((a,b)=>b.createdAt-a.createdAt).slice(0,MAX_CASES)};
 }
 
 interface ProblemStore {
@@ -42,6 +54,8 @@ interface ProblemStore {
   setMinutes:(id:string,minutes:number)=>void;
   remove:(id:string)=>void;
   absorb:(history:readonly SessionData[])=>void;
+  /** Takes over saved cases that came from the player's account. */
+  adopt:(raw:string)=>void;
 }
 const KEPT_MESSAGES=60;
 export const useProblems=create<ProblemStore>((set,get)=>{
@@ -58,6 +72,7 @@ export const useProblems=create<ProblemStore>((set,get)=>{
       if(problem)set({active:id,messages:[...get().messages,{from:'coach' as const,text:`'${problem.title}' 고민을 이어서 볼게요.`,caseId:id}].slice(-KEPT_MESSAGES)});},
     setMinutes:(id,minutes)=>change(get().cases.map(c=>c.id===id?{...c,minutes}:c)),
     remove:id=>{change(get().cases.filter(c=>c.id!==id));set({active:get().active===id?null:get().active,messages:get().messages.map(m=>m.caseId===id?{...m,caseId:undefined}:m)});},
+    adopt:raw=>{const cases=parse(raw);change(cases);if(!cases.some(c=>c.id===get().active))set({active:null});},
     absorb:history=>{const before=get().cases,after=before.map(c=>absorbResults(c,problemById(c.problem)!.test,history));
       if(after.some((c,i)=>c!==before[i]))change(after);},
   };

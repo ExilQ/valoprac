@@ -59,7 +59,8 @@ export function ProblemCoach(){
      <input id="problem-input" value={draft} maxLength={300} autoComplete="off" placeholder="예: 각을 잡고 있어도 상대가 스윙하면 져요" onChange={event=>setDraft(event.target.value)}/>
      <button type="submit" className="primary-button" disabled={!draft.trim()}><Send size={16} aria-hidden="true"/><span>보내기</span></button>
     </form>
-    <p className="field-note">대화와 분석은 이 브라우저 안에서만 처리합니다. 원인은 말씀하신 내용과 훈련 기록으로 추정한 것입니다.</p>
+    <p className="field-note">분석은 이 브라우저 안에서 합니다. 구글 계정을 연동하면 고민과 테스트 결과를 그 계정에도 저장합니다.
+     원인은 말씀하신 내용과 훈련 기록으로 추정한 것입니다.</p>
    </div>
    {cases.length>0&&<aside className="problem-cases" aria-labelledby="problem-cases-title"><h2 id="problem-cases-title">내 고민</h2>
     <ul>{cases.map(c=><CaseRow key={c.id} c={c} active={c.id===active} onOpen={()=>open(c.id)} onRemove={()=>remove(c.id)}/>)}</ul></aside>}
