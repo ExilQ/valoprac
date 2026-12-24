@@ -48,17 +48,18 @@ const {setState,getState}=useReplayAccount;
 function forget(){hint.set(false);setState({status:'unlinked',email:null,replays:null,next:null});}
 const setSave=(session:string,state:SaveState)=>setState(s=>({saves:{...s.saves,[session]:state}}));
 
-let asking:Promise<void>|null=null;
-/** Asks once whether an account is linked; `again` asks anew. */
+let asking:Promise<void>|null=null,unanswered=false;
+/** Asks whether an account is linked, once it has an answer never again unless `again`. A failed request is no answer. */
 export function loadAccount(again=false){
- if(!again&&getState().status!=='unknown')return Promise.resolve();
+ if(!again&&!unanswered&&getState().status!=='unknown')return Promise.resolve();
  return asking??=(async()=>{
   try{
    const body=await (await api('/api/account')).json() as {available?:unknown;linked?:unknown;email?:unknown};
+   unanswered=false;
    if(body.linked===true){hint.set(true);setState({status:'linked',email:typeof body.email==='string'?body.email:null});}
    else if(body.available===true)forget();
    else setState({status:'unavailable'});
-  }catch{setState({status:'unavailable'});}
+  }catch{unanswered=true;setState({status:'unavailable'});}
   finally{asking=null;}
  })();
 }
@@ -108,4 +109,4 @@ export async function deleteAccountReplay(id:string){
   return{saves,replays:s.replays?.filter(r=>r.id!==id)??null};});
 }
 export async function unlinkAccount(){await api('/api/account',{method:'DELETE'});forget();setState({saves:{}});}
-export function resetReplayAccount(){asking=null;setState({...EMPTY,saves:{}},true);}
+export function resetReplayAccount(){asking=null;unanswered=false;setState({...EMPTY,saves:{}},true);}
