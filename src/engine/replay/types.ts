@@ -71,14 +71,17 @@ export interface ReplayVerification {passed:boolean;mismatches:{command:number;t
  chromiumMath?:true;}
 export class ReplayError extends Error {constructor(message:string){super(message);this.name='ReplayError';}}
 
+/** 13.46: the key that switches the beacon off. Only in site rounds, so every other recording keeps its input. */
+export const USE_FLAG=1024;
 export function packInput(i:InputState):PackedInput {
  let flags=Number(i.walk)|Number(i.crouch)<<1|Number(i.jump)<<2|Number(i.fire)<<3|Number(i.ads)<<4|Number(i.reload)<<5;
  if(i.jumpHeld!==undefined)flags|=64|Number(i.jumpHeld)<<7;
  if(i.scopeHeld!==undefined)flags|=256|Number(i.scopeHeld)<<9;
+ if(i.use)flags|=USE_FLAG;
  return[i.forward,i.strafe,flags,i.movementYaw??null,i.jumpRequestedAt??null,i.jumpPresses??0,i.firePresses??0,i.scopePresses??0,i.zoomPresses??0];
 }
 export function unpackInput(p:PackedInput):InputState {
  const flags=p[2],i:InputState={forward:p[0],strafe:p[1],walk:!!(flags&1),crouch:!!(flags&2),jump:!!(flags&4),fire:!!(flags&8),ads:!!(flags&16),reload:!!(flags&32),jumpPresses:p[5],firePresses:p[6],scopePresses:p[7],zoomPresses:p[8]};
- if(flags&64)i.jumpHeld=!!(flags&128);if(flags&256)i.scopeHeld=!!(flags&512);
+ if(flags&64)i.jumpHeld=!!(flags&128);if(flags&256)i.scopeHeld=!!(flags&512);if(flags&USE_FLAG)i.use=true;
  if(p[3]!==null)i.movementYaw=p[3];if(p[4]!==null)i.jumpRequestedAt=p[4];return i;
 }

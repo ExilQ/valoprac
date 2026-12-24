@@ -59,8 +59,8 @@ export function pickChallengeSettings(source:unknown,reference:Settings):Challen
 }
 
 export function challengeFromSession(session:SessionData):Challenge|null{
- // A link carries the plain mode only, so the targets of a coach drill or a skill test, an adaptive bot and clutch rounds would not reach the friend.
- if(session.runtime==='unreal'||session.sessionOptions?.coach||session.sessionOptions?.skillTest||session.sessionOptions?.listen||session.sessionOptions?.adaptive||session.sessionOptions?.clutch||
+ // A link carries the plain mode only, so the targets of a coach drill or a skill test, an adaptive bot, clutch and site rounds would not reach the friend.
+ if(session.runtime==='unreal'||session.sessionOptions?.coach||session.sessionOptions?.skillTest||session.sessionOptions?.listen||session.sessionOptions?.adaptive||session.sessionOptions?.clutch||session.sessionOptions?.site||
   !MODES.includes(session.mode))return null;
  const options=session.sessionOptions&&(session.sessionOptions.exercise||session.sessionOptions.scenario)?session.sessionOptions:undefined;
  return {mode:session.mode,weapon:session.weapon,settings:pickChallengeSettings(session.settings,session.settings),...(options?{options}:{}),

@@ -1,7 +1,8 @@
 import {Vector3} from 'three';
-import {standingSpace,visibleBetween} from '../../engine/tactical/levels';
+import {levelFor,standingSpace,visibleBetween} from '../../engine/tactical/levels';
 import type {Simulation} from '../../engine/simulation/Simulation';
 import {emptyInput,type InputState} from '../../engine/types';
+import {navGridFor} from '../../training/squad/NavGrid';
 
 /** How good a scripted player is. Angles in degrees, times in seconds. */
 export interface PlayerSkill {
@@ -135,8 +136,8 @@ export function openPlaces(sim:Simulation){
 /** A scripted player for clutch rounds. It holds the place a round starts at, or steps back out of view after a kill, and
  * fights whoever it sees first with the same human-sized delays and errors as the duelist. */
 export class VirtualClutcher {
-  private k:number;private life=-1;private target=-1;private seenAt=-1;private lostAt=-1;private fireAt=0;private ex=0;private ey=0;
-  private listenAt=0;private hurtAt=-1;private health=150;private look={x:0,y:1.6,z:0};
+  private k:number;private life=-1;private target=-1;protected seenAt=-1;private lostAt=-1;private fireAt=0;private ex=0;private ey=0;
+  protected listenAt=0;private hurtAt=-1;private health=150;protected look={x:0,y:1.6,z:0};
   constructor(readonly sim:Simulation,seed:number,readonly skill:Pick<PlayerSkill,'aim'|'react'>){this.k=seed*7919%2147483646+1;}
   private u(){this.k=this.k*48271%2147483647;return this.k/2147483647;}
   private g(){return Math.sqrt(-2*Math.log(this.u()+1e-12))*Math.cos(2*Math.PI*this.u());}
@@ -160,6 +161,29 @@ export class VirtualClutcher {
     const dx=this.look.x-eye.x,dy=this.look.y-eye.y,dz=this.look.z-eye.z,r=sim.weapon.recoil;
     sim.yaw+=wrap(Math.atan2(-dx,-dz)+(this.ex-.4*r.yaw)*DEG-sim.yaw);sim.pitch=Math.atan2(dy,Math.hypot(dx,dz))+(this.ey-.4*r.pitch)*DEG;
     if(this.seenAt>=0&&now>=this.fireAt){input.fire=true;input.firePresses=1;this.aimAgain(now+Math.max(.17,skill.react*.45*(1+.18*this.g())));}
+    return input;
+  }
+}
+
+/** The same player in site rounds: watches both ways in, or runs to the beacon, stops for whoever it sees, and switches it off. */
+export class VirtualSitePlayer extends VirtualClutcher {
+  private path:{x:number;y:number;z:number}[]=[];private corner=0;private round=-1;private turnAt=0;private way=0;
+  override input():InputState{
+    const {sim}=this,site=sim.site!,m=sim.movement,at=m.position,now=sim.time;
+    if(sim.lifeGeneration!==this.round){this.round=sim.lifeGeneration;this.corner=0;this.turnAt=now;
+      this.path=site.defending?[]:navGridFor(levelFor(sim.practiceMap)!).path({x:at.x,y:at.y,z:at.z},site.beacon)??[];}
+    const input=super.input();if(this.seenAt>=0)return input;
+    if(site.defending){
+      if(now>=this.turnAt&&now>=this.listenAt-.1){this.turnAt=now+2.4;this.way=1-this.way;const [x,,z]=site.site.ways[this.way].at;this.look={x,y:at.y+1.6,z};}
+      return input;
+    }
+    if(Math.hypot(site.beacon.x-at.x,site.beacon.z-at.z)<1.1){input.use=true;return input;}
+    while(this.corner<this.path.length-1&&Math.hypot(this.path[this.corner].x-at.x,this.path[this.corner].z-at.z)<.7)this.corner++;
+    const to=this.path[this.corner];if(!to)return input;
+    const ahead=this.path[Math.min(this.path.length-1,this.corner+3)];
+    if(now>=this.turnAt){this.turnAt=now+.3;if(Math.hypot(ahead.x-at.x,ahead.z-at.z)>.8)this.look={x:ahead.x,y:at.y+1.6,z:ahead.z};}
+    const dx=to.x-at.x,dz=to.z-at.z,d=Math.hypot(dx,dz)||1,s=Math.sin(sim.yaw),c=Math.cos(sim.yaw),forward=(-dx*s-dz*c)/d,side=(dx*c-dz*s)/d;
+    input.forward=forward>.38?1:forward<-.38?-1:0;input.strafe=side>.38?1:side<-.38?-1:0;
     return input;
   }
 }

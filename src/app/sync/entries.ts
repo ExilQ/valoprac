@@ -3,6 +3,7 @@ import {storeArenaTone,type ArenaTone} from '../../config/arenaTone';
 import {CROSSHAIR_PROFILE_KEY,MAX_CROSSHAIR_PROFILES} from '../../config/crosshairCodes';
 import {storeEnemyHighlight,type EnemyHighlight} from '../../config/enemyHighlight';
 import {storeInspectKey} from '../../config/inspectKey';
+import {storeUseKey} from '../../config/useKey';
 import {CURRENT_SETTINGS_REVISION,DEFAULT_SETTINGS,loadSettings,sanitizeSettings,SETTINGS_KEY,upgradeEliminationRule} from '../../config/settings';
 import {equipKnifeSkin} from '../../config/weaponFinishes';
 import {CALIBRATION_PROFILE_LIMIT,CALIBRATION_PROFILES_KEY} from '../../aim/precision/profiles';
@@ -71,6 +72,7 @@ const problemMerge:Merge=(mine,theirs)=>JSON.stringify(mergeProblems(parsed(mine
 export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-aim-key-v1',limit:16,apply:storeAimKey},
  {key:'valoprac-inspect-key-v1',limit:16,apply:storeInspectKey},
+ {key:'valoprac-use-key-v1',limit:16,apply:storeUseKey},
  {key:'valoprac-enemy-highlight-v1',limit:16,apply:raw=>storeEnemyHighlight(raw as EnemyHighlight)},
  {key:'valoprac-arena-tone-v1',limit:16,apply:raw=>{storeArenaTone(raw as ArenaTone);}},
  {key:'valoprac-arena-patterns-v1',limit:500},

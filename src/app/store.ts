@@ -3,6 +3,7 @@ import { navigate,TAB_PATHS } from './navigation';
 import {isDuelMap,isHoldMap} from '../config/mapCourses';
 import {useAdaptive} from '../training/adaptive/useAdaptive';
 import {activeVersusLink} from '../versus/active';
+import {siteSettings,siteTraining,type SiteTask} from '../training/site/siteTypes';
 import {clutchSettings,clutchTraining,type ClutchBots} from '../training/clutch/clutchTypes';
 import {holdOptions} from '../training/hold/holdTypes';
 import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
@@ -71,6 +72,8 @@ interface AppState {
   startSession:(options:SimulationOptions,weapon?:WeaponId)=>void;
   /** 13.45 clutch rounds on a map against so many bots, at the skill chosen in the settings. */
   startClutch:(map:Settings['practiceMap'],bots:ClutchBots)=>void;
+  /** 13.46 site defence or retake on a map against so many bots, at the skill chosen in the settings. */
+  startSite:(map:Settings['practiceMap'],task:SiteTask,bots:number)=>void;
   finish:(session:SessionData,keepTraining?:boolean)=>Promise<void>;
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
@@ -137,6 +140,10 @@ export const useApp=create<AppState>((set,get)=>({
     set(released(get()));get().borrowSettings(clutchSettings(map));
     const {defenderAuto,defenderSkill}=get().settings;
     get().startSession({clutch:{version:1,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(clutchTraining(bots),defenderSkill)}:{})});},
+  startSite:(map,task,bots)=>{
+    set(released(get()));get().borrowSettings(siteSettings(map));
+    const {defenderAuto,defenderSkill}=get().settings;
+    get().startSession({site:{version:1,task,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(siteTraining(task,bots),defenderSkill)}:{})});},
   finish:async(session,keepTraining=false)=>{
     const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.

@@ -21333,13 +21333,318 @@
     },
     {
       "id": "msg_1e1eaacc898c",
-      "source": "자동은 교전 훈련의 1:1 봇 결투와 클러치 훈련에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
-      "en": "Automatic sets the difficulty after every round of the 1:1 bot duel and of clutch rounds in Gunfight, and does not use the aim and reaction values below. Turned on during training, it takes effect in the next one."
+      "source": "자동은 교전 훈련의 1:1 봇 결투, 클러치 훈련과 거점 훈련에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
+      "en": "Automatic sets the difficulty after every round of the 1:1 bot duel, clutch rounds and site rounds in Gunfight, and does not use the aim and reaction values below. Turned on during training, it takes effect in the next one."
     },
     {
       "id": "msg_a2eed9961e04",
       "source": "이 맵에서는 클러치 훈련을 할 수 없습니다.",
       "en": "Clutch rounds are not available on this map."
+    },
+    {
+      "id": "msg_80ff203ea4d2",
+      "source": "거점 방어",
+      "en": "Site defence"
+    },
+    {
+      "id": "msg_3c6f70742e0e",
+      "source": "거점 탈환",
+      "en": "Site retake"
+    },
+    {
+      "id": "msg_3d2ad86c360e",
+      "source": "거점 훈련",
+      "en": "Site rounds"
+    },
+    {
+      "id": "msg_b6e404e95299",
+      "source": "들어오는 봇 막기 · 빼앗긴 거점 되찾기",
+      "en": "Stop bots coming in · take a site back"
+    },
+    {
+      "id": "msg_0f3b6310081c",
+      "source": "봇이 두 진입로 가운데 하나로 들어와 신호기를 설치하려 합니다. 어느 쪽인지 먼저 알아차리고 막으세요.",
+      "en": "The bots come in one of two ways to set up a beacon. Find out which way it is and stop them."
+    },
+    {
+      "id": "msg_6d396e0991d2",
+      "source": "봇이 거점을 차지하고 신호기를 켜 두었습니다. 들어가서 정리하고 시간 안에 신호기를 끄세요.",
+      "en": "The bots hold the site and have switched a beacon on. Go in, clear it, and switch the beacon off in time."
+    },
+    {
+      "id": "msg_3237bcdbe8f2",
+      "source": "거점 맵",
+      "en": "Site map"
+    },
+    {
+      "id": "msg_d6dc3a7b3000",
+      "source": "의 거점과 두 진입로",
+      "en": ": the site and its two ways in"
+    },
+    {
+      "id": "msg_017549c519a4",
+      "source": "색칠한 곳이 거점이고, 1과 2가 두 진입로입니다.",
+      "en": "The coloured area is the site; 1 and 2 are the two ways in."
+    },
+    {
+      "id": "msg_e4381e643032",
+      "source": "60초를 버티거나 모두 잡으면 성공입니다. 쓰러지거나 봇이 4초 동안의 설치를 끝내면 실패입니다.",
+      "en": "Hold for 60 seconds or take everyone out to win. You lose if you fall or a bot finishes the 4-second set-up."
+    },
+    {
+      "id": "msg_cca076f861ce",
+      "source": "신호기 옆에서 ",
+      "en": "Next to the beacon, hold "
+    },
+    {
+      "id": "msg_766778016a22",
+      "source": " 키를 7초 동안 누르면 해제됩니다. 절반을 넘기면 손을 떼어도 거기부터 이어집니다. 한 라운드는 35초이고, 키는 설정에서 바꿀 수 있습니다.",
+      "en": " for 7 seconds to switch it off. Once you pass half, you can let go and carry on from there. A round lasts 35 seconds, and you can change the key in Settings."
+    },
+    {
+      "id": "msg_d9d243d3ec4d",
+      "source": "어려운 봇은 한쪽에서 소리를 내고 다른 쪽으로 들어옵니다.",
+      "en": "Harder bots make noise on one side and come in on the other."
+    },
+    {
+      "id": "msg_6ac8a0021c09",
+      "source": "어려운 봇은 해제 소리를 들으면 나옵니다.",
+      "en": "Harder bots come out when they hear the beacon being switched off."
+    },
+    {
+      "id": "msg_2c4b368fd828",
+      "source": "모두 잡음 · 성공",
+      "en": "All down · won"
+    },
+    {
+      "id": "msg_17c741b3c80e",
+      "source": "끝까지 버팀 · 성공",
+      "en": "Held to the end · won"
+    },
+    {
+      "id": "msg_e62447c2dbf3",
+      "source": "설치 완료 · 실패",
+      "en": "Beacon set up · lost"
+    },
+    {
+      "id": "msg_681f191c5740",
+      "source": "해제 완료 · 성공",
+      "en": "Switched off · won"
+    },
+    {
+      "id": "msg_9c2b3fc1f456",
+      "source": "시간 초과 · 실패",
+      "en": "Out of time · lost"
+    },
+    {
+      "id": "msg_df75b5739a00",
+      "source": "쓰러짐 · 실패",
+      "en": "You fell · lost"
+    },
+    {
+      "id": "msg_c4ffa9ac5846",
+      "source": "거점 훈련 점수",
+      "en": "Site rounds score"
+    },
+    {
+      "id": "msg_1e21849551e6",
+      "source": "봇이 설치하는 중",
+      "en": "A bot is setting up"
+    },
+    {
+      "id": "msg_e04fc6486524",
+      "source": "해제하는 중",
+      "en": "Switching off"
+    },
+    {
+      "id": "msg_445b75a4b0c4",
+      "source": "여기부터 이어집니다",
+      "en": "Carries on from here"
+    },
+    {
+      "id": "msg_2afe8405904d",
+      "source": "신호기",
+      "en": "Beacon"
+    },
+    {
+      "id": "msg_0fdbfef029b3",
+      "source": "길게 눌러 해제",
+      "en": "Hold to switch off"
+    },
+    {
+      "id": "msg_01c32517b263",
+      "source": "신호기 해제",
+      "en": "Switch beacon off"
+    },
+    {
+      "id": "msg_8f172900821a",
+      "source": "신호기 해제 키",
+      "en": "Key to switch the beacon off"
+    },
+    {
+      "id": "msg_faca6cf0865e",
+      "source": "해제 키에는 영문 문자 키 하나를 지정하세요.",
+      "en": "Choose one letter key for switching the beacon off."
+    },
+    {
+      "id": "msg_e62d09e51147",
+      "source": "진입로를 늦게 알아차린 라운드가 많았습니다",
+      "en": "You often noticed the way in too late"
+    },
+    {
+      "id": "msg_78cf2db83ac0",
+      "source": "두 진입로를 번갈아 살피고, 발소리가 난 쪽을 먼저 보세요. 두 진입로가 한 번에 보이는 자리를 찾으면 더 쉽습니다.",
+      "en": "Look at both ways in by turns, and first at the one where you hear steps. It is easier from a spot where you see both at once."
+    },
+    {
+      "id": "msg_711aa19d882c",
+      "source": "반대쪽 소리에 속은 라운드가 많았습니다",
+      "en": "Noise on the other side often fooled you"
+    },
+    {
+      "id": "msg_2885c155a76c",
+      "source": "발소리 하나만 나면 속임수일 수 있습니다. 소리 쪽을 잠깐 확인한 뒤 바로 반대쪽 진입로도 살피세요.",
+      "en": "Steps of only one bot can be a trick. Check that side briefly, then look at the other way in at once."
+    },
+    {
+      "id": "msg_8fb91e1eef0c",
+      "source": "설치를 막지 못한 라운드가 있었습니다",
+      "en": "In some rounds the beacon was set up"
+    },
+    {
+      "id": "msg_78be503248e4",
+      "source": "설치 소리가 나면 4초 안에 끊어야 합니다. 설치하는 봇은 총을 쏘지 못하므로, 소리가 들리면 바로 각을 열어 쏘세요.",
+      "en": "Once you hear the set-up you have 4 seconds to stop it. A bot that is setting up cannot shoot, so open the angle and shoot as soon as you hear it."
+    },
+    {
+      "id": "msg_851720eeec98",
+      "source": "해제할 시간이 모자랐습니다",
+      "en": "You ran out of time to switch it off"
+    },
+    {
+      "id": "msg_76c177b15f94",
+      "source": "해제에 7초가 걸립니다. 남은 시간이 15초쯤이면 정리가 덜 됐더라도 신호기로 가서 절반을 먼저 해제해 두세요.",
+      "en": "Switching off takes 7 seconds. With about 15 seconds left, go to the beacon and do the first half, even if the site is not clear yet."
+    },
+    {
+      "id": "msg_a10da419b691",
+      "source": "해제를 자주 끊겼습니다",
+      "en": "You often had to let go of the beacon"
+    },
+    {
+      "id": "msg_ee5e8cbe795c",
+      "source": "해제를 시작하기 전에 신호기가 보이는 자리를 하나씩 확인하세요. 절반만 넘기면 손을 떼어도 거기부터 이어집니다.",
+      "en": "Before you start, check the spots that see the beacon one by one. Once you pass half, you can let go and carry on from there."
+    },
+    {
+      "id": "msg_630083d56488",
+      "source": "다 잡은 뒤 해제까지 오래 걸렸습니다",
+      "en": "It took you long to start after the last bot"
+    },
+    {
+      "id": "msg_de7d9d70706a",
+      "source": "마지막 봇을 잡으면 바로 신호기로 달려가세요. 싸우면서 신호기 쪽으로 자리를 옮겨 두면 시간을 아낄 수 있습니다.",
+      "en": "Run to the beacon as soon as the last bot is down. Moving toward it while you fight saves time."
+    },
+    {
+      "id": "msg_6f14a3077659",
+      "source": "아래 평면도에 표시한 자리입니다. 그 자리가 어느 쪽에서 보이는지 살피고, 한쪽만 열리는 자리로 바꿔 보세요.",
+      "en": "It is marked on the plan below. See from where that spot is in view, and try one that is open to one side only."
+    },
+    {
+      "id": "msg_33131db28eb9",
+      "source": "거점 분석",
+      "en": "Site review"
+    },
+    {
+      "id": "msg_47bcde239ad3",
+      "source": "첫 교전까지 걸린 시간",
+      "en": "Time to the first fight"
+    },
+    {
+      "id": "msg_2cbb3bbcfbce",
+      "source": "진입로를 알아차린 시간",
+      "en": "Time to notice the way in"
+    },
+    {
+      "id": "msg_1bcf90e71cdc",
+      "source": "진입로를 보지 못한 라운드",
+      "en": "Rounds you never saw the way in"
+    },
+    {
+      "id": "msg_baeaabc20f9a",
+      "source": "설치를 끊은 횟수",
+      "en": "Set-ups you stopped"
+    },
+    {
+      "id": "msg_a33aa6fff620",
+      "source": "설치를 막지 못한 라운드",
+      "en": "Rounds lost to the set-up"
+    },
+    {
+      "id": "msg_625a767f5815",
+      "source": "성공했을 때 남은 시간",
+      "en": "Time left when you won"
+    },
+    {
+      "id": "msg_5124d2e18359",
+      "source": "다 잡은 뒤 해제를 시작하기까지",
+      "en": "From the last bot down to the beacon"
+    },
+    {
+      "id": "msg_d0383c3ae047",
+      "source": "해제를 끊긴 횟수",
+      "en": "Times you had to let go"
+    },
+    {
+      "id": "msg_9e0b4be22644",
+      "source": "봇이 1번 진입로로 ",
+      "en": "The bots came in way 1 "
+    },
+    {
+      "id": "msg_9e103f48ab85",
+      "source": "번, 2번 진입로로 ",
+      "en": " times and way 2 "
+    },
+    {
+      "id": "msg_1dcdffee537c",
+      "source": "번 들어왔습니다.",
+      "en": " times."
+    },
+    {
+      "id": "msg_fdf571c45f03",
+      "source": "반대쪽에서 소리를 낸 라운드는 ",
+      "en": "They made noise on the other side in "
+    },
+    {
+      "id": "msg_ea8f7d95f27c",
+      "source": "번이고, 그중 ",
+      "en": " rounds; you won "
+    },
+    {
+      "id": "msg_4d31d71a427f",
+      "source": "번 막았습니다.",
+      "en": " of those."
+    },
+    {
+      "id": "msg_8f3a1feff841",
+      "source": "구역 안에서 봇 ",
+      "en": "Hold the site against "
+    },
+    {
+      "id": "msg_6a5fab9710ca",
+      "source": "명을 막습니다. 봇은 두 진입로 가운데 하나로 들어와 신호기를 설치합니다. 60초를 버티거나 모두 잡으면 성공이고, 쓰러지거나 4초 동안의 설치가 끝나면 실패입니다.",
+      "en": " bots. They come in one of two ways to set up a beacon. Hold for 60 seconds or take everyone out to win. You lose if you fall or the 4-second set-up is finished."
+    },
+    {
+      "id": "msg_eaca6c951938",
+      "source": "명이 켜진 신호기를 지키고 있습니다. 35초 안에 구역을 정리하고 7초 동안 해제하면 성공입니다. 절반을 넘기면 손을 떼어도 거기부터 이어집니다.",
+      "en": " bots guard a beacon that is switched on. Clear the site and hold the key for 7 seconds, all within 35 seconds. Once you pass half, you can let go and carry on from there."
+    },
+    {
+      "id": "msg_2820457d1035",
+      "source": "이 맵에서는 거점 훈련을 할 수 없습니다.",
+      "en": "Site rounds are not available on this map."
     }
   ]
 }

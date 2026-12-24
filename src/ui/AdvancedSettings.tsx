@@ -7,6 +7,7 @@ import { readAudioAssets,saveAudioAsset,deleteAudioAsset,type LocalAudioAsset } 
 import { BINDING_ACTIONS,type Settings } from '../engine/types';
 import { InspectKeyField } from './InspectKeyField';
 import { AimKeyField } from './AimKeyField';
+import { UseKeyField } from './UseKeyField';
 import { isBindableKey } from '../config/settings';
 const actions:Record<AudioAction,string>={fire:'발사',reload:'재장전',equip:'장착',elimination:'제거 확인',bolt:'볼트 회복',scope:'스코프 조작'};
 const bindings:Record<typeof BINDING_ACTIONS[number],string>={forward:'앞으로',backward:'뒤로',left:'왼쪽',right:'오른쪽',walk:'걷기',crouch:'앉기',jump:'점프',reload:'재장전',weapons:'무기 선택'};
@@ -37,7 +38,7 @@ export function AdvancedSettings({section}:{section:'sensitivity'|'bindings'|'au
    return;}
    update({bindings:{...s.bindings,[k]:e.code}});
    setMessage('');}}/></label>)}
-   <AimKeyField onProblem={setMessage}/><InspectKeyField onProblem={setMessage}/></div>
+   <AimKeyField onProblem={setMessage}/><InspectKeyField onProblem={setMessage}/><UseKeyField onProblem={setMessage}/></div>
    <p className="field-note">입력칸을 선택한 뒤 사용할 키를 누르세요. 숫자 1·2·3·4는 무기 전환, 탈출 키는 마우스 잠금 해제입니다.</p>
    <p className="field-note">기본 앉기는 C입니다. Ctrl도 지원하지만 Ctrl+W는 브라우저 탭을 닫을 수 있습니다. 전체화면·키 잠금은 지원 브라우저에서만 단축키를 캡처합니다.</p></section>
   <section className="settings-card"><h3>조준과 자세</h3>

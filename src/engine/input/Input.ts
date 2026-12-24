@@ -33,6 +33,8 @@ export class BrowserInput {
   inspectKey:()=>string|null=()=>null;
   /** 13.25: the keyboard key that does what right-click does. */
   aimKey:()=>string|null=()=>null;
+  /** 13.46: the key held to switch the beacon off; null outside site rounds, whose input stays as it was. */
+  useKey:()=>string|null=()=>null;
   rawMode:'requested'|'fallback'|'unknown'='unknown';observer:InputObserver|null=null;
   /** 13.10: called when Y is pressed with the knife out (cosmetic inspection). */
   onKnifeInspect:(()=>void)|null=null;
@@ -111,6 +113,7 @@ export class BrowserInput {
     this.state.jumpHeld=false;
     this.state.jumpPresses=0;
     delete this.state.jumpRequestedAt;
+    delete this.state.use;
     delete this.state.movementYaw;}
   /** A weapon swap drops trigger, aim and scope intent but keeps held movement
    * keys: browsers stop auto-repeating a held key once another key is pressed,
@@ -178,7 +181,8 @@ export class BrowserInput {
   private held(code:string){return this.keys.has(code)||code.endsWith('Left')&&this.keys.has(code.replace('Left','Right'))||code.endsWith('Right')&&this.keys.has(code.replace('Right','Left'));}
   private updateAxes(){const b=this.simulation.settings.bindings;this.state.forward=Number(this.keys.has(b.forward))-Number(this.keys.has(b.backward));
     this.state.strafe=Number(this.keys.has(b.right))-Number(this.keys.has(b.left));this.state.walk=this.held(b.walk);
-      this.state.crouch=this.simulation.settings.crouchMode==='toggle'?this.crouchToggle:[...this.keys].some(k=>this.isCrouch(k));this.state.jumpHeld=this.keys.has(b.jump);}
+      this.state.crouch=this.simulation.settings.crouchMode==='toggle'?this.crouchToggle:[...this.keys].some(k=>this.isCrouch(k));this.state.jumpHeld=this.keys.has(b.jump);
+    const use=this.useKey();if(use&&this.keys.has(use))this.state.use=true;else delete this.state.use;}
   /**
    * VWE 1 phase 2: pointerrawupdate delivers mouse movement as soon as the
    * device reports it, instead of once per display frame. It is used only after

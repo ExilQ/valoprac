@@ -44,6 +44,8 @@ export interface InputState { forward: number;
   firePresses?: number;
   scopePresses?:number;
   zoomPresses?:number;
+  /** 13.46: the key that switches the beacon off is down. Only in site rounds. */
+  use?:true;
   scopeHeld?:boolean }
 export const emptyInput = (): InputState => ({forward:0, strafe:0, walk:false, crouch:false, jump:false,jumpHeld:false,jumpPresses:0, fire:false, ads:false, reload:false, firePresses:0,scopePresses:0,
   zoomPresses:0,scopeHeld:false});
@@ -203,6 +205,8 @@ export interface SessionData {
   hold?:import('../training/hold/holdTypes').HoldRecord;
   /** 13.45 clutch rounds. */
   clutch?:import('../training/clutch/clutchTypes').ClutchRecord;
+  /** 13.46 site rounds. */
+  site?:import('../training/site/siteTypes').SiteRecord;
   /** 13.38 hearing drill answers. */
   listen?:import('../training/listen/listenTypes').ListenRecord;
   /** 13.42 adaptive bot: how its difficulty moved, and where the next session starts. */
