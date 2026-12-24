@@ -1,3 +1,4 @@
+import {AdaptivePause} from '../ui/AdaptiveBot';
 import {LanguageSelect} from '../i18n/LanguageSelect';
 import {ExerciseHUD,ExerciseResults} from '../ui/ExerciseTraining';
 import {MovementPracticePanel} from '../ui/MovementPracticePanel';
@@ -27,6 +28,7 @@ import { SettingsPanel } from '../ui/SettingsPanel';
 import { Crosshair } from './Crosshair';
 import {BuyMenu} from '../ui/BuyMenu';
 import {DailyBrief} from '../ui/DailyTraining';
+import {SkillTestBrief} from '../ui/SkillTestOutcome';
 import {DrillConditionsText} from '../ui/DrillOutcome';
 import {PauseMenu} from '../ui/PauseMenu';
 import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
@@ -51,7 +53,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
     },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.reseed=reseed;
-      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>{if(!useApp.getState().sessionOptions.listen)setShop(true);};
+      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>{if(!options.skillTest&&!options.listen)setShop(true);};
       r.onRangeConsole=patch=>useApp.getState().updateSettings(patch);useApp.getState().reportGraphics(r.renderer.capabilities);}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
     return ()=>{runtime.current=null;r.dispose();};
@@ -60,11 +62,13 @@ export function GameStage({preview=false}:{preview?:boolean}){
   useEffect(()=>{runtime.current?.switchWeapon(weapon);},[weapon]);
   useEffect(()=>{if(locked){setInspectHud(false);setShop(false);}},[locked]);
   // B opens the shop from the pause menu too (the runtime handles it while playing).
-  useEffect(()=>{if(preview||locked||shop)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
+  useEffect(()=>{if(preview||locked||shop||options.skillTest)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
     if(event.repeat||event.code!==settings.bindings.weapons||t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;event.preventDefault();setShop(true);};document.addEventListener('keydown',open);
-      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons]);
+      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons,options.skillTest]);
   useEffect(()=>{if(!inspectHud)return;const leave=(event:KeyboardEvent)=>{if(event.code==='Escape'){event.preventDefault();setInspectHud(false);}};document.addEventListener('keydown',leave);
     return()=>document.removeEventListener('keydown',leave);},[inspectHud]);
+  // 13.40: a skill test sets the gun, the targets and the rules, so nothing here offers to change them.
+  const fixed=!preview&&!!options.skillTest;
   const exerciseResult=!preview&&options.exercise&&result?.exercise?result:null;
   const retryExercise=()=>{const r=runtime.current;if(r?.restartExercise()){setReview(null);useApp.setState({result:null,locked:false,paused:true});void r.resume();}};
   const death=runtime.current?.simulation.exposure.death;
@@ -114,7 +118,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button"
         onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
       {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} shopKey={settings.bindings.weapons} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
-      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
+      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu fixed={fixed} title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
         hint={options.listen&&<><kbd>Esc</kbd> 메뉴 · <kbd>1 2 3</kbd> 거리와 층 고르기 · <kbd>{trainingKeyLabel(settings.bindings.reload)}</kbd> 다시 듣기</>} shopKey={settings.bindings.weapons}
         ready={telemetry.graphicsReady!==false}
         facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,
@@ -123,20 +127,22 @@ export function GameStage({preview=false}:{preview?:boolean}){
         onResume={()=>resume()} onResumeLocked={()=>resume(true)} onShop={()=>setShop(true)} onRestart={()=>{setReview(null);if(runtime.current?.restartSession())useApp.setState({result:null,
           locked:false,paused:true});}}
         onFinish={()=>runtime.current?.finish()} onExit={menu} onInspect={()=>setInspectHud(true)} onDiagnostics={saveDiagnostics}
-        overview={<div className="pause-view-panel"><GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
+        overview={<div className="pause-view-panel">
+          {telemetry.adaptive&&<AdaptivePause live={telemetry.adaptive} onShift={direction=>runtime.current?.shiftDifficulty(direction)}/>}
+          <GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
           <MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>
           {review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person"
             onClose={()=>setReview(null)}/></Suspense>}
-          {!options.listen&&<details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary>
+          {!fixed&&!options.listen&&<details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary>
             <PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
             onResetStats={()=>runtime.current?.resetStatistics()}/></details>}</div>}/>}
       {!locked&&!inspectHud&&!shop&&!(started&&!death&&!exerciseResult)&&<div className="pause-overlay">{exerciseResult?<div className="pause-card"><ExerciseResults session={exerciseResult}
         onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
         <header className="training-brief">
           <div className="training-brief-language"><LanguageSelect/></div>
-          {!started&&<DailyBrief/>}
+          {!started&&<><DailyBrief/><SkillTestBrief/></>}
           <p className="training-brief-state">
             {started?<Pause size={15} aria-hidden="true"/>:<CrosshairIcon size={17} aria-hidden="true"/>}
             {death?'훈련 실패':started?'훈련 일시정지':'훈련 준비 완료'}
@@ -172,7 +178,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
                             ghostError={telemetry.ghostError}
                               ghost={runtime.current?.getMovementGhost()??null}/>{review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review}
                                 initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person" onClose={()=>setReview(null)}/></Suspense>}
-                                {!options.listen&&<details className="pause-settings"
+                                {!fixed&&!options.listen&&<details className="pause-settings"
                                   open={mode==='free'}><summary>무기 선택 · 표적 설정</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
                                     onResetStats={()=>runtime.current?.resetStatistics()}/></details>}<details className="pause-settings"><summary>환경 설정 · 조작·감도·화면·사운드</summary><SettingsPanel/></details><button className="secondary-button"
                                       onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();

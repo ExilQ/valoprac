@@ -12,4 +12,6 @@
 .versus-page>section{margin:0 0 22px}
 @media(max-width:900px){.utility-session-column .utility-map-context .tactical-map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.versus-page{padding:23px 16px 0}.training-views a{padding:0 11px;font-size:13px}}
+/* Four views do not fit one line of a phone; a clipped last one reads as missing. */
+@media(max-width:480px){.training-views{display:grid;grid-template-columns:1fr 1fr;gap:0}.training-views a{justify-content:center;padding:0 4px;font-size:14px}}
 @media(forced-colors:active){.training-views a[aria-current=page]{border-bottom-color:Highlight}}

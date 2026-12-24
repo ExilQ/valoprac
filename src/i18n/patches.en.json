@@ -1,4 +1,52 @@
 {
+  "13.43": {
+    "title": "Live 1v1 replays",
+    "description": "Watch your live 1v1 matches again from three views and see what decided each round.",
+    "changes": [
+      "Watch a live 1v1 against a person again from your view, your opponent's view or from above. Find it in the match results and under Replays in your history.",
+      "For each round a table shows who saw first, who shot first and the distance, and a map marks where you went down.",
+      "Press Watch in the table to jump to that round.",
+      "Your last 10 matches are kept on this device only. They are never uploaded to a server or your Google account, and never keep your opponent's name or the room code. Deleting your history deletes them too.",
+      "Save a replay as a file and open it again. Damaged or altered files are refused before they open.",
+      "Your opponent's movement is shown as it reached your computer. Because of latency it can differ slightly from what your opponent saw."
+    ]
+  },
+  "13.42": {
+    "title": "A bot that matches your skill",
+    "description": "The bot in the 1v1 bot duel adjusts to your round results and keeps your chance to win near 55%.",
+    "changes": [
+      "The bot skill has a new choice, \"Automatic\". It runs from Beginner to Expert as 0 to 100 and moves by at most 5 when a round ends.",
+      "Reaction, aim speed, first-shot error, recoil control and tactics change together. The hardest step equals the existing Expert.",
+      "\"Easier\" and \"Harder\" change the bot at once. Find them in the duel setup, the pause menu and the results.",
+      "The first 10 rounds are shown as measuring. A round you restart does not count.",
+      "The results show today's bot difficulty and the change since last time. With a linked Google account it follows you to other computers.",
+      "If your bot skill was Normal, you start with Automatic. Any other skill you had chosen stays, and you can switch at any time."
+    ]
+  },
+  "13.41": {
+    "title": "First visit and phones",
+    "description": "New players finish a first training in three steps, and a phone shows what works there.",
+    "changes": [
+      "A first visit opens a short guide: set your sensitivity, play a one-minute trial, then see one strength and one next training.",
+      "Type your Valorant sensitivity, import it from a settings file, or continue with the defaults. Skip the guide at any time.",
+      "The guide does not appear if you already have records or came through an invitation or challenge link. Open it again from Settings, General & diagnostics.",
+      "On a phone, the first page sends the address to your computer. Records, the weekly report, replays, the AI coach and the crosshair designer follow below it.",
+      "A 1v1 invitation or challenge opened on a phone can be passed on to your computer as it is.",
+      "A tablet with a mouse opens the normal site as soon as the mouse moves."
+    ]
+  },
+  "13.40": {
+    "title": "Skill test and weekly report",
+    "description": "Measure six skills under equal conditions, and see each week what improved, what slipped and what to work on.",
+    "changes": [
+      "Start it from Training, Skill test. In about 6 minutes it measures first shots, tracking, recoil, braking, reaction and headshots.",
+      "Everyone gets the same gun, targets and distance; only your sensitivity and crosshair are your own. Your settings return afterwards.",
+      "You get a level from 1 to 10 for each skill. Scores use this range's own scale and are not a ranking against other players.",
+      "It says you went up or down only when the difference is beyond the error. The first test of a day is the official one; later ones are practice.",
+      "History, Weekly report shows last week's training time, one gain, one loss and one focus. A button starts the training for that focus.",
+      "Today's training starts from your lowest skill if you took the test recently. Its measuring step is now called Baseline check."
+    ]
+  },
   "13.39": {
     "title": "Rematches and rules for live 1v1",
     "description": "Play again without making a new room, choose the match rules, and see your record and connection.",

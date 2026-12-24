@@ -3212,9 +3212,9 @@
       "en": "Independent session retests and retention after 24 hours separate day-to-day variation."
     },
     {
-      "id": "msg_0c1cccbb1ec5",
+      "id": "msg_daeb426baa14",
       "source": "기준 측정",
-      "en": "Baseline measurement"
+      "en": "Baseline check"
     },
     {
       "id": "msg_b8bae0b6b3e7",
@@ -13277,11 +13277,6 @@
       "en": "Should I erase all my training records?"
     },
     {
-      "id": "msg_ec00e5b7067b",
-      "source": "이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정은 유지됩니다. 필요한 기록은 먼저 내보내세요.",
-      "en": "Deletes replays associated with training results in this browser. Sensitivity and operating settings are retained. Export the necessary records first."
-    },
-    {
       "id": "msg_1702ed00e32b",
       "source": "기록을 삭제하지 못했습니다. 다시 시도하세요.",
       "en": "Failed to delete history. Please try again."
@@ -18802,206 +18797,6 @@
       "en": "Targets · ammo"
     },
     {
-      "id": "msg_64ccb1b38995",
-      "source": "화면 구성",
-      "en": "Screen view"
-    },
-    {
-      "id": "msg_636b022e8b33",
-      "source": "직접 선택",
-      "en": "Custom"
-    },
-    {
-      "id": "msg_e92185d109ae",
-      "source": "시간, 점수, 탄약, 체력만 보입니다.",
-      "en": "Shows only time, score, ammo and health."
-    },
-    {
-      "id": "msg_d67bce6499f6",
-      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
-      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
-    },
-    {
-      "id": "msg_cafcf2bdfada",
-      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
-      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
-    },
-    {
-      "id": "msg_eeb059fdca02",
-      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
-      "en": "Shows only what you turn on under Custom view readouts."
-    },
-    {
-      "id": "msg_e0777d76038c",
-      "source": "직접 선택할 정보",
-      "en": "Custom view readouts"
-    },
-    {
-      "id": "msg_b6ffa3c85100",
-      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
-      "en": "Choose Custom under Screen view to change these."
-    },
-    {
-      "id": "msg_5d6b164cecc9",
-      "source": "집중 보기",
-      "en": "Focus view"
-    },
-    {
-      "id": "msg_e407661ce8c7",
-      "source": "기본 보기",
-      "en": "Basic view"
-    },
-    {
-      "id": "msg_bde16b30e5c5",
-      "source": "분석 보기",
-      "en": "Analysis view"
-    },
-    {
-      "id": "msg_00f559f25ecd",
-      "source": "연결이 끊겼습니다. Esc로 끝내세요",
-      "en": "Connection lost. Press Esc to finish"
-    },
-    {
-      "id": "msg_a18f56d3b249",
-      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
-      "en": "Lost the connection to the match server. Search again or create a new room."
-    },
-    {
-      "id": "msg_e1af175a42b7",
-      "source": "회의 결과와 최근",
-      "en": "results and the detailed shooting data of the latest"
-    },
-    {
-      "id": "msg_7f09c277397a",
-      "source": "회의 상세 사격 데이터를 보관합니다.",
-      "en": "sessions are kept."
-    },
-    {
-      "id": "msg_c5c50d2e51a0",
-      "source": "저장할 수 있는 크기를 넘습니다.",
-      "en": "It is larger than what can be saved."
-    },
-    {
-      "id": "msg_db3a8d4d34fb",
-      "source": "계정에서 파일을 찾지 못했습니다.",
-      "en": "The file was not found in your account."
-    },
-    {
-      "id": "msg_4af1f7378a5e",
-      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
-      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
-    },
-    {
-      "id": "msg_2725999f7225",
-      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
-      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
-    },
-    {
-      "id": "msg_697f6317ee02",
-      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
-      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
-    },
-    {
-      "id": "msg_eda5f56c3f54",
-      "source": "구글 계정 동기화",
-      "en": "Google account sync"
-    },
-    {
-      "id": "msg_fc1d3b8f96f3",
-      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
-      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
-    },
-    {
-      "id": "msg_fb14209530e1",
-      "source": "동기화 중…",
-      "en": "Syncing…"
-    },
-    {
-      "id": "msg_09526db8df8e",
-      "source": "동기화하지 못했습니다",
-      "en": "Sync failed"
-    },
-    {
-      "id": "msg_18881e245dff",
-      "source": "마지막 동기화",
-      "en": "Last sync"
-    },
-    {
-      "id": "msg_8e2f0cbc8282",
-      "source": "지금 동기화",
-      "en": "Sync now"
-    },
-    {
-      "id": "msg_e6c785617d39",
-      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
-      "en": "The settings saved in your account differ from those in this browser."
-    },
-    {
-      "id": "msg_ba5af39ebb2d",
-      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
-      "en": "Which should be used? Your training records are already combined."
-    },
-    {
-      "id": "msg_77e5d1bd2e11",
-      "source": "계정 설정 가져오기",
-      "en": "Use account settings"
-    },
-    {
-      "id": "msg_6f81a9dd4e96",
-      "source": "이 브라우저 설정 유지",
-      "en": "Keep this browser's settings"
-    },
-    {
-      "id": "msg_2927f9658778",
-      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
-      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
-    },
-    {
-      "id": "msg_7961c2d8e041",
-      "source": "이전 기록 더 보기",
-      "en": "Show earlier records"
-    },
-    {
-      "id": "msg_04ac16c97549",
-      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
-      "en": "Your settings and training records are saved in this browser."
-    },
-    {
-      "id": "msg_47c2f46b6bbc",
-      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
-      "en": ": link a Google account there to keep them the same on your other computers."
-    },
-    {
-      "id": "msg_9912cfaad5ba",
-      "source": "설정 파일 저장",
-      "en": "Save settings file"
-    },
-    {
-      "id": "msg_1504bd37a27c",
-      "source": "설정 파일 불러오기",
-      "en": "Load settings file"
-    },
-    {
-      "id": "msg_7ff2be6293bd",
-      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
-      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
-    },
-    {
-      "id": "msg_ce89cc5228ec",
-      "source": "설정 파일을 적용했습니다.",
-      "en": "Settings file applied."
-    },
-    {
-      "id": "msg_f19603481c28",
-      "source": "VALOPRAC 설정 파일이 아닙니다.",
-      "en": "This is not a VALOPRAC settings file."
-    },
-    {
-      "id": "msg_91e44cb4c763",
-      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
-      "en": "These settings come from a newer version. Reload the page and try again."
-    },
-    {
       "id": "msg_dde0bf12acac",
       "source": "헤드샷 기준 측정",
       "en": "Headshot baseline"
@@ -19279,7 +19074,7 @@
     {
       "id": "msg_4dcbffecc68f",
       "source": "실력 측정",
-      "en": "Measure"
+      "en": "Skill test"
     },
     {
       "id": "msg_183dd80cca16",
@@ -19405,6 +19200,231 @@
       "id": "msg_b915c77a25f6",
       "source": "표적 6개",
       "en": "6 targets"
+    },
+    {
+      "id": "msg_e76871cebcb4",
+      "source": "AI 코치에게 묻기",
+      "en": "Ask the AI coach"
+    },
+    {
+      "id": "msg_9e4bdcd2d280",
+      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
+      "en": "The AI coach can only talk in Korean for now."
+    },
+    {
+      "id": "msg_167dced1ed79",
+      "source": "AI 코치 훈련",
+      "en": "AI coach training"
+    },
+    {
+      "id": "msg_9eb902583f3b",
+      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
+      "en": "Your result is saved. See the next step with the coach."
+    },
+    {
+      "id": "msg_5745b65b2791",
+      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
+      "en": "Not counted, because it was ended early."
+    },
+    {
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
+    },
+    {
+      "id": "msg_e1af175a42b7",
+      "source": "회의 결과와 최근",
+      "en": "results and the detailed shooting data of the latest"
+    },
+    {
+      "id": "msg_7f09c277397a",
+      "source": "회의 상세 사격 데이터를 보관합니다.",
+      "en": "sessions are kept."
+    },
+    {
+      "id": "msg_c5c50d2e51a0",
+      "source": "저장할 수 있는 크기를 넘습니다.",
+      "en": "It is larger than what can be saved."
+    },
+    {
+      "id": "msg_db3a8d4d34fb",
+      "source": "계정에서 파일을 찾지 못했습니다.",
+      "en": "The file was not found in your account."
+    },
+    {
+      "id": "msg_4af1f7378a5e",
+      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
+      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
+    },
+    {
+      "id": "msg_2725999f7225",
+      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
+      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
+    },
+    {
+      "id": "msg_697f6317ee02",
+      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
+      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
+    },
+    {
+      "id": "msg_eda5f56c3f54",
+      "source": "구글 계정 동기화",
+      "en": "Google account sync"
+    },
+    {
+      "id": "msg_fc1d3b8f96f3",
+      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
+      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
+    },
+    {
+      "id": "msg_fb14209530e1",
+      "source": "동기화 중…",
+      "en": "Syncing…"
+    },
+    {
+      "id": "msg_09526db8df8e",
+      "source": "동기화하지 못했습니다",
+      "en": "Sync failed"
+    },
+    {
+      "id": "msg_18881e245dff",
+      "source": "마지막 동기화",
+      "en": "Last sync"
+    },
+    {
+      "id": "msg_8e2f0cbc8282",
+      "source": "지금 동기화",
+      "en": "Sync now"
+    },
+    {
+      "id": "msg_e6c785617d39",
+      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
+      "en": "The settings saved in your account differ from those in this browser."
+    },
+    {
+      "id": "msg_ba5af39ebb2d",
+      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
+      "en": "Which should be used? Your training records are already combined."
+    },
+    {
+      "id": "msg_77e5d1bd2e11",
+      "source": "계정 설정 가져오기",
+      "en": "Use account settings"
+    },
+    {
+      "id": "msg_6f81a9dd4e96",
+      "source": "이 브라우저 설정 유지",
+      "en": "Keep this browser's settings"
+    },
+    {
+      "id": "msg_2927f9658778",
+      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
+      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
+    },
+    {
+      "id": "msg_7961c2d8e041",
+      "source": "이전 기록 더 보기",
+      "en": "Show earlier records"
+    },
+    {
+      "id": "msg_04ac16c97549",
+      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
+      "en": "Your settings and training records are saved in this browser."
+    },
+    {
+      "id": "msg_47c2f46b6bbc",
+      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
+      "en": ": link a Google account there to keep them the same on your other computers."
+    },
+    {
+      "id": "msg_9912cfaad5ba",
+      "source": "설정 파일 저장",
+      "en": "Save settings file"
+    },
+    {
+      "id": "msg_1504bd37a27c",
+      "source": "설정 파일 불러오기",
+      "en": "Load settings file"
+    },
+    {
+      "id": "msg_7ff2be6293bd",
+      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
+      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
+    },
+    {
+      "id": "msg_ce89cc5228ec",
+      "source": "설정 파일을 적용했습니다.",
+      "en": "Settings file applied."
+    },
+    {
+      "id": "msg_f19603481c28",
+      "source": "VALOPRAC 설정 파일이 아닙니다.",
+      "en": "This is not a VALOPRAC settings file."
+    },
+    {
+      "id": "msg_91e44cb4c763",
+      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "en": "These settings come from a newer version. Reload the page and try again."
+    },
+    {
+      "id": "msg_64ccb1b38995",
+      "source": "화면 구성",
+      "en": "Screen view"
+    },
+    {
+      "id": "msg_636b022e8b33",
+      "source": "직접 선택",
+      "en": "Custom"
+    },
+    {
+      "id": "msg_e92185d109ae",
+      "source": "시간, 점수, 탄약, 체력만 보입니다.",
+      "en": "Shows only time, score, ammo and health."
+    },
+    {
+      "id": "msg_d67bce6499f6",
+      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
+      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
+    },
+    {
+      "id": "msg_cafcf2bdfada",
+      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
+      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
+    },
+    {
+      "id": "msg_eeb059fdca02",
+      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
+      "en": "Shows only what you turn on under Custom view readouts."
+    },
+    {
+      "id": "msg_e0777d76038c",
+      "source": "직접 선택할 정보",
+      "en": "Custom view readouts"
+    },
+    {
+      "id": "msg_b6ffa3c85100",
+      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
+      "en": "Choose Custom under Screen view to change these."
+    },
+    {
+      "id": "msg_5d6b164cecc9",
+      "source": "집중 보기",
+      "en": "Focus view"
+    },
+    {
+      "id": "msg_e407661ce8c7",
+      "source": "기본 보기",
+      "en": "Basic view"
+    },
+    {
+      "id": "msg_bde16b30e5c5",
+      "source": "분석 보기",
+      "en": "Analysis view"
     },
     {
       "id": "msg_34a13beea756",
@@ -19762,29 +19782,444 @@
       "en": " / 60 rounds"
     },
     {
-      "id": "msg_e76871cebcb4",
-      "source": "AI 코치에게 묻기",
-      "en": "Ask the AI coach"
+      "id": "msg_cb2586836885",
+      "source": "누구에게나 같은 조건으로 여섯 가지 기술을 차례로 잽니다. 감도와 조준선은 내 설정을 그대로 쓰고, 무기와 표적은 시험이 정합니다.",
+      "en": "Measures six skills one after another, under the same conditions for everyone. Your sensitivity and crosshair stay as you set them; the test sets the gun and the targets."
     },
     {
-      "id": "msg_9e4bdcd2d280",
-      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
-      "en": "The AI coach can only talk in Korean for now."
+      "id": "msg_123df325d61f",
+      "source": "나타나는 표적의 머리에 첫 발을 맞히세요. 빗나가도 이어서 쏘지 말고 다음 표적을 노리세요.",
+      "en": "Land the first shot on the head of each target that appears. If you miss, do not follow up; go for the next target."
     },
     {
-      "id": "msg_167dced1ed79",
-      "source": "AI 코치 훈련",
-      "en": "AI coach training"
+      "id": "msg_9e56f9d568ea",
+      "source": "좌우로 움직이는 표적의 머리에 조준선을 계속 올려 두세요.",
+      "en": "Keep the crosshair on the heads of targets moving side to side."
     },
     {
-      "id": "msg_9eb902583f3b",
-      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
-      "en": "Your result is saved. See the next step with the coach."
+      "id": "msg_8c4d0f4990fb",
+      "source": "벽 중앙을 보고 탄창을 비우세요. 탄착이 한곳에 모이도록 반동을 잡으세요.",
+      "en": "Face the middle of the wall and empty the magazine. Control the recoil so the hits stay together."
     },
     {
-      "id": "msg_5745b65b2791",
-      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
-      "en": "Not counted, because it was ended early."
+      "id": "msg_f4013d59c942",
+      "source": "제동",
+      "en": "Braking"
+    },
+    {
+      "id": "msg_1110c2473c9e",
+      "source": "반응",
+      "en": "Reaction"
+    },
+    {
+      "id": "msg_447e9c149ad5",
+      "source": "좌우로 움직이다 멈추고 쏘세요. 완전히 멈춘 뒤에 쏜 비율을 잽니다.",
+      "en": "Move sideways, stop, then shoot. This measures how often you shoot after a complete stop."
+    },
+    {
+      "id": "msg_fd4161c1829b",
+      "source": "표적이 방향을 바꾸는 순간 바로 따라가 머리에 조준선을 올리세요.",
+      "en": "The moment a target changes direction, follow it and put the crosshair back on its head."
+    },
+    {
+      "id": "msg_02c7701c869c",
+      "source": "서 있는 표적의 머리만 노려 한 발씩 쏘세요.",
+      "en": "Shoot at the heads of standing targets, one shot at a time."
+    },
+    {
+      "id": "msg_4e5238740b56",
+      "source": "오늘의 공식 시험",
+      "en": "Today's official test"
+    },
+    {
+      "id": "msg_e5a8c5c832bb",
+      "source": "약 6분 걸립니다. 하루의 첫 시험만 단계에 반영하고, 그다음부터는 연습으로 남깁니다.",
+      "en": "Takes about 6 minutes. Only the first test of a day counts toward your levels; later ones are kept as practice."
+    },
+    {
+      "id": "msg_4f94e35cb649",
+      "source": "측정 결과 보기",
+      "en": "See test results"
+    },
+    {
+      "id": "msg_9580760521a0",
+      "source": "아직 공식 시험이 없습니다. 약 6분이면 여섯 가지 기술의 단계가 나옵니다.",
+      "en": "No official test yet. In about 6 minutes you get a level for six skills."
+    },
+    {
+      "id": "msg_eef46b501cbb",
+      "source": "점수를 읽는 법",
+      "en": "How to read the scores"
+    },
+    {
+      "id": "msg_07d2d8413831",
+      "source": "점수는 코치가 쓰는 하한과 목표를 0점과 100점으로 놓은 이 훈련장의 자체 기준입니다. 다른 사람과 비교한 순위가 아닙니다.",
+      "en": "Scores use this range's own scale: the coach's floor is 0 and its goal is 100. They are not a ranking against other players."
+    },
+    {
+      "id": "msg_2540f9b163fc",
+      "source": "단계는 최근 공식 시험 5번을 모아 정합니다. 시험 한 번은 오차가 커서, 오차보다 뚜렷하게 벗어날 때만 단계를 바꿉니다.",
+      "en": "A level combines your last 5 official tests. A single test has a large error, so a level changes only when the results clearly go beyond it."
+    },
+    {
+      "id": "msg_41c73e0e551c",
+      "source": "시험 조건이 바뀌면 조건 번호도 바뀌며, 번호가 다른 점수는 서로 비교하지 않습니다.",
+      "en": "When the test conditions change, so does their number. Scores with different numbers are never compared."
+    },
+    {
+      "id": "msg_d5d3394dfc34",
+      "source": "이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계는 유지됩니다. 필요한 기록은 먼저 내보내세요.",
+      "en": "Deletes the training results in this browser and their linked replays. Sensitivity and control settings, and your skill test scores and levels, are kept. Export any records you need first."
+    },
+    {
+      "id": "msg_f1d20e14c145",
+      "source": "주간 리포트",
+      "en": "Weekly report"
+    },
+    {
+      "id": "msg_0ae0b8590858",
+      "source": "공식 시험",
+      "en": "Official test"
+    },
+    {
+      "id": "msg_e1e0062a6120",
+      "source": "실력 측정이 남아 있습니다",
+      "en": "Your skill test is not finished"
+    },
+    {
+      "id": "msg_e00d51fcfa2e",
+      "source": "끝까지 하지 않아 이 항목을 기록하지 않았습니다.",
+      "en": "This part was not recorded because it was not played to the end."
+    },
+    {
+      "id": "msg_1a089bbda4ab",
+      "source": "공식 시험에서는 한 항목만 한 번 다시 할 수 있습니다. 더 다시 하면 연습 시험이 됩니다.",
+      "en": "In an official test you can repeat one part once. Any further repeat turns it into a practice test."
+    },
+    {
+      "id": "msg_d40b3346b88e",
+      "source": "이어서 측정하기",
+      "en": "Continue the test"
+    },
+    {
+      "id": "msg_a04086252d43",
+      "source": "시험 도중 무기나 훈련 조건이 바뀌어 이 항목을 기록하지 않았습니다.",
+      "en": "This part was not recorded because the gun or the training conditions changed during the test."
+    },
+    {
+      "id": "msg_854c76f3bcc6",
+      "source": "다음",
+      "en": "Next"
+    },
+    {
+      "id": "msg_d3ce2d28427e",
+      "source": "점",
+      "en": "pts"
+    },
+    {
+      "id": "msg_f38ffd607745",
+      "source": "기록이 모자라 점수를 내지 못했습니다",
+      "en": "Too few samples for a score"
+    },
+    {
+      "id": "msg_8c751c52b045",
+      "source": "점수는 이 훈련장의 자체 기준이며, 다른 사람과 비교한 순위가 아닙니다.",
+      "en": "Scores use this range's own scale and are not a ranking against other players."
+    },
+    {
+      "id": "msg_649464929bad",
+      "source": "단계와 추이 보기",
+      "en": "See levels and trends"
+    },
+    {
+      "id": "msg_6461ba42f0c0",
+      "source": "줄었습니다",
+      "en": "Down"
+    },
+    {
+      "id": "msg_3b47c64046e2",
+      "source": "늘었습니다",
+      "en": "Up"
+    },
+    {
+      "id": "msg_2fb511aefea7",
+      "source": "2주에 한 번 다시 재는 것을 권합니다.",
+      "en": "We suggest testing again every 2 weeks."
+    },
+    {
+      "id": "msg_57e140ea20da",
+      "source": "다음 권장일",
+      "en": "Next suggested date"
+    },
+    {
+      "id": "msg_b44e16cc07cd",
+      "source": "가장 낮은 항목",
+      "en": "Lowest skill"
+    },
+    {
+      "id": "msg_c4e372a9f045",
+      "source": "이 항목 훈련하기",
+      "en": "Train this skill"
+    },
+    {
+      "id": "msg_8591b5c04abe",
+      "source": "모든 시험 기록",
+      "en": "All tests"
+    },
+    {
+      "id": "msg_5caa75a8f14a",
+      "source": "날짜",
+      "en": "Date"
+    },
+    {
+      "id": "msg_af2feed6ce20",
+      "source": "구분",
+      "en": "Type"
+    },
+    {
+      "id": "msg_9e83fc0c83ae",
+      "source": "시험 조건",
+      "en": "Conditions"
+    },
+    {
+      "id": "msg_5e6a11301e04",
+      "source": "공식",
+      "en": "Official"
+    },
+    {
+      "id": "msg_2125bee71d35",
+      "source": "이전 조건으로 본 시험은 단계와 추이에서 뺐습니다.",
+      "en": "Tests taken under earlier conditions are left out of the levels and trends."
+    },
+    {
+      "id": "msg_bef91851280e",
+      "source": "/10단계",
+      "en": "/10"
+    },
+    {
+      "id": "msg_1cd4740a685d",
+      "source": "최근 시험",
+      "en": "Last test"
+    },
+    {
+      "id": "msg_48ea1d5162f0",
+      "source": "점수 추이",
+      "en": "score trend"
+    },
+    {
+      "id": "msg_13db54ba3bc9",
+      "source": "비교할 시험 없음",
+      "en": "No test to compare"
+    },
+    {
+      "id": "msg_adf4f06e3d34",
+      "source": "연습 시험 · 단계에 반영하지 않음",
+      "en": "Practice test · does not count toward levels"
+    },
+    {
+      "id": "msg_822ac17892bd",
+      "source": "마지막 실력 측정이 2주를 넘었습니다.",
+      "en": "Your last skill test was over 2 weeks ago."
+    },
+    {
+      "id": "msg_04472bcd66c8",
+      "source": "마지막 시험이 2주를 넘었습니다. 다시 재면 그동안의 변화를 알 수 있습니다.",
+      "en": "Your last test was over 2 weeks ago. Test again to see what has changed."
+    },
+    {
+      "id": "msg_f11cc6f1e19e",
+      "source": "연습 시험 완료",
+      "en": "Practice test finished"
+    },
+    {
+      "id": "msg_410749226b7f",
+      "source": "연습 시험",
+      "en": "Practice test"
+    },
+    {
+      "id": "msg_466f234ca40f",
+      "source": "실력 측정 완료",
+      "en": "Skill test finished"
+    },
+    {
+      "id": "msg_0b791572725e",
+      "source": "오차 안의 차이",
+      "en": "Within the error"
+    },
+    {
+      "id": "msg_0a78accb69ae",
+      "source": "오늘의 공식 시험은 이미 했으므로 이번 점수는 단계에 반영하지 않습니다.",
+      "en": "You already took today's official test, so this score does not count toward your levels."
+    },
+    {
+      "id": "msg_464a04e25f3b",
+      "source": "연습",
+      "en": "Practice"
+    },
+    {
+      "id": "msg_9fa498c9e1d7",
+      "source": "실력 측정 시작",
+      "en": "Start the skill test"
+    },
+    {
+      "id": "msg_70a8e8568267",
+      "source": "측정 결과를 준비합니다…",
+      "en": "Preparing the test results…"
+    },
+    {
+      "id": "msg_e1a2b7bc9337",
+      "source": "리포트를 준비합니다…",
+      "en": "Preparing the report…"
+    },
+    {
+      "id": "msg_eb9c4490c351",
+      "source": "같은 조건으로 여섯 가지 기술 재기",
+      "en": "Measure six skills under equal conditions"
+    },
+    {
+      "id": "msg_cee4eb92e625",
+      "source": "아직 점수가 없습니다.",
+      "en": "No score yet."
+    },
+    {
+      "id": "msg_f71cb04709e9",
+      "source": "지난주에는 훈련 기록이 없습니다.",
+      "en": "No training was recorded last week."
+    },
+    {
+      "id": "msg_534749725508",
+      "source": "이번 주에 집중할 것",
+      "en": "Focus for this week"
+    },
+    {
+      "id": "msg_ffe455ad357e",
+      "source": "아직 판단하기 이릅니다. 실력 측정을 한 번 하면 가장 낮은 기술을 알 수 있습니다.",
+      "en": "Too early to tell. One skill test shows your weakest skill."
+    },
+    {
+      "id": "msg_f46d341d5fb4",
+      "source": "지난주 훈련 리포트가 나왔습니다.",
+      "en": "Last week's training report is ready."
+    },
+    {
+      "id": "msg_367b87cd804a",
+      "source": "리포트 보기",
+      "en": "See the report"
+    },
+    {
+      "id": "msg_933c102bad7e",
+      "source": "훈련한 날",
+      "en": "Days trained"
+    },
+    {
+      "id": "msg_0a906b5a9e73",
+      "source": "/ 7일",
+      "en": "/ 7 days"
+    },
+    {
+      "id": "msg_c1e5f6d1771f",
+      "source": "그 전주",
+      "en": "Week before"
+    },
+    {
+      "id": "msg_69dbd4edce61",
+      "source": "요일별 훈련 시간",
+      "en": "Training time by weekday"
+    },
+    {
+      "id": "msg_a31b997bdf61",
+      "source": "그 전 4주 기록과 비교합니다. 무기나 훈련 조건이 다른 기록은 서로 비교하지 않습니다.",
+      "en": "Compared with the 4 weeks before. Records with a different gun or training conditions are never compared."
+    },
+    {
+      "id": "msg_12457a56692d",
+      "source": "지난 5주 기록에서 목표와 가장 먼 기술입니다.",
+      "en": "The skill furthest from its goal in the last 5 weeks."
+    },
+    {
+      "id": "msg_d600252c5e54",
+      "source": "이 조건으로 훈련",
+      "en": "Train under these conditions"
+    },
+    {
+      "id": "msg_289425bb8103",
+      "source": "코치에게 묻기",
+      "en": "Ask the coach"
+    },
+    {
+      "id": "msg_d3a4a038da59",
+      "source": "좋아진 점",
+      "en": "Improved"
+    },
+    {
+      "id": "msg_3a8eb515f394",
+      "source": "나빠진 점",
+      "en": "Declined"
+    },
+    {
+      "id": "msg_73530791a48f",
+      "source": "아직 판단하기 이릅니다.",
+      "en": "Too early to tell."
+    },
+    {
+      "id": "msg_c38601311ba7",
+      "source": "평소 흔들리는 폭을 넘는 변화가 없습니다.",
+      "en": "No change beyond your usual variation."
+    },
+    {
+      "id": "msg_bf5e73d507c2",
+      "source": "지난주에 가장 크게 줄어든 기술입니다.",
+      "en": "The skill that dropped the most last week."
+    },
+    {
+      "id": "msg_64b562de5f97",
+      "source": "실력 측정에서 가장 낮은 항목입니다.",
+      "en": "Your lowest skill in the skill test."
+    },
+    {
+      "id": "msg_f5168ce559c0",
+      "source": "오차 ±1단계",
+      "en": "Margin ±1 level"
+    },
+    {
+      "id": "msg_d40e01941bc4",
+      "source": "오차 ±2단계",
+      "en": "Margin ±2 levels"
+    },
+    {
+      "id": "msg_d34681b2ed7d",
+      "source": "오차 ±3단계",
+      "en": "Margin ±3 levels"
+    },
+    {
+      "id": "msg_97efff02986c",
+      "source": "오차 ±4단계",
+      "en": "Margin ±4 levels"
+    },
+    {
+      "id": "msg_689c462fea08",
+      "source": "오차 ±5단계",
+      "en": "Margin ±5 levels"
+    },
+    {
+      "id": "msg_bd6458b9575b",
+      "source": "오차 ±6단계",
+      "en": "Margin ±6 levels"
+    },
+    {
+      "id": "msg_191501db60cd",
+      "source": "오차 ±7단계",
+      "en": "Margin ±7 levels"
+    },
+    {
+      "id": "msg_9612051e9f06",
+      "source": "오차 ±8단계",
+      "en": "Margin ±8 levels"
+    },
+    {
+      "id": "msg_54ff872cc1ec",
+      "source": "오차 ±9단계",
+      "en": "Margin ±9 levels"
     },
     {
       "id": "msg_456a37b9f3a3",
@@ -20565,6 +21000,401 @@
       "id": "msg_198c9b979297",
       "source": "라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.",
       "en": "rounds wins the match. You wait at your start until your opponent arrives."
+    },
+    {
+      "id": "msg_62b66e24e3b9",
+      "source": "1분이면 첫 훈련이 끝납니다",
+      "en": "Your first training takes one minute"
+    },
+    {
+      "id": "msg_4f6c8b6d87d6",
+      "source": "설치와 가입 없이 내 감도로 바로 쏴 보세요.",
+      "en": "Shoot with your own sensitivity right away. No install, no sign-up."
+    },
+    {
+      "id": "msg_88130ab9ba71",
+      "source": "건너뛰기",
+      "en": "Skip"
+    },
+    {
+      "id": "msg_497f415c4a35",
+      "source": "내 감도 맞추기",
+      "en": "Set your sensitivity"
+    },
+    {
+      "id": "msg_43b39f725722",
+      "source": "이 안내는 설정의 일반·진단에서 다시 볼 수 있습니다.",
+      "en": "You can open this guide again in Settings, under General & diagnostics."
+    },
+    {
+      "id": "msg_f0a8073d0651",
+      "source": "감도 맞추기",
+      "en": "Sensitivity"
+    },
+    {
+      "id": "msg_07e667b6cd12",
+      "source": "1분 체험",
+      "en": "One-minute trial"
+    },
+    {
+      "id": "msg_3bc83f49cae5",
+      "source": "결과와 다음 훈련",
+      "en": "Result and next training"
+    },
+    {
+      "id": "msg_99d4baf2dff4",
+      "source": "첫 방문 안내 단계",
+      "en": "First-visit guide steps"
+    },
+    {
+      "id": "msg_0eb55b551e05",
+      "source": "발로란트에서 쓰는 감도를 그대로 넣으면 게임과 같은 느낌으로 조준할 수 있습니다.",
+      "en": "Enter the sensitivity you use in Valorant and aiming will feel like it does in the game."
+    },
+    {
+      "id": "msg_9e0c68def76d",
+      "source": "한 바퀴 도는 거리",
+      "en": "Distance for a full turn"
+    },
+    {
+      "id": "msg_dd6110f6e5e0",
+      "source": "발로란트 설정 파일에서 가져오기",
+      "en": "Import from a Valorant settings file"
+    },
+    {
+      "id": "msg_da598264abba",
+      "source": "이 감도로 계속",
+      "en": "Continue with this sensitivity"
+    },
+    {
+      "id": "msg_4b8f811c2066",
+      "source": "잘 모르겠어요, 기본값으로 계속",
+      "en": "Not sure, use the defaults"
+    },
+    {
+      "id": "msg_cd09aecb8626",
+      "source": "서 있는 표적 다섯 개의 머리를 60초 동안 쏩니다. 맞힌 표적은 다시 나타납니다. 빠르기보다 정확하게 쏘세요.",
+      "en": "Shoot the heads of five still targets for 60 seconds. Targets come back after you hit them. Go for accuracy, not speed."
+    },
+    {
+      "id": "msg_272e644acdb2",
+      "source": "조준",
+      "en": "Aim"
+    },
+    {
+      "id": "msg_ecbdaa2abf83",
+      "source": "1분 체험 시작",
+      "en": "Start the one-minute trial"
+    },
+    {
+      "id": "msg_91a4e33c6bbb",
+      "source": "감도 다시 맞추기",
+      "en": "Change sensitivity"
+    },
+    {
+      "id": "msg_bf650460be10",
+      "source": "첫 방문 안내",
+      "en": "First-visit guide"
+    },
+    {
+      "id": "msg_930aa24fdc1a",
+      "source": "안내 다시 보기",
+      "en": "Open the guide again"
+    },
+    {
+      "id": "msg_205d7571ccf7",
+      "source": "감도를 맞추고 1분 체험을 한 뒤 다음 훈련을 추천받는 세 단계 안내입니다.",
+      "en": "Three steps: set your sensitivity, play a one-minute trial and get a next training."
+    },
+    {
+      "id": "msg_effe9ac31164",
+      "source": "훈련을 마친 뒤 설정 메뉴에서 다시 볼 수 있습니다.",
+      "en": "After this training you can open it from the Settings menu."
+    },
+    {
+      "id": "msg_3248a2c4b264",
+      "source": "첫 훈련을 마쳤습니다",
+      "en": "First training complete"
+    },
+    {
+      "id": "msg_af8d5c2a36ff",
+      "source": "잘한 점",
+      "en": "What went well"
+    },
+    {
+      "id": "msg_c427201d4053",
+      "source": "머리를 잘 맞힙니다",
+      "en": "You hit heads well"
+    },
+    {
+      "id": "msg_d475eb11baa6",
+      "source": "쏜 총알이 머리에 맞은 비율입니다.",
+      "en": "The share of your bullets that hit the head."
+    },
+    {
+      "id": "msg_745ac82d2eab",
+      "source": "다음 훈련",
+      "en": "Next training"
+    },
+    {
+      "id": "msg_87a0b2361c98",
+      "source": "오늘의 훈련에 넣어 두었습니다. 손풀기부터 실전 적용까지 차례로 이어집니다.",
+      "en": "It is part of today's training, which runs from a warm-up to a real fight."
+    },
+    {
+      "id": "msg_daeb6fcbfc87",
+      "source": "다른 훈련 둘러보기",
+      "en": "Browse other trainings"
+    },
+    {
+      "id": "msg_865fadff1374",
+      "source": "표적을 놓치지 않습니다",
+      "en": "You rarely miss the target"
+    },
+    {
+      "id": "msg_536064814b5f",
+      "source": "쏜 총알이 표적에 맞은 비율입니다.",
+      "en": "The share of your bullets that hit a target."
+    },
+    {
+      "id": "msg_53fe2798daed",
+      "source": "첫 발이 정확합니다",
+      "en": "Your first shots are accurate"
+    },
+    {
+      "id": "msg_df6ba278dde3",
+      "source": "새 표적에 쏜 첫 발이 머리에 맞은 비율입니다.",
+      "en": "The share of first shots at a new target that hit the head."
+    },
+    {
+      "id": "msg_f550138e8bcb",
+      "source": "첫 기록을 남겼습니다",
+      "en": "Your first record is in"
+    },
+    {
+      "id": "msg_07b8adb374c3",
+      "source": "다음 훈련부터 이 기록과 비교해 드립니다.",
+      "en": "Your next trainings will be compared with it."
+    },
+    {
+      "id": "msg_516088a0f440",
+      "source": "아직 맞힌 표적이 없습니다",
+      "en": "No target hit yet"
+    },
+    {
+      "id": "msg_0137ac3ae440",
+      "source": "표적의 머리에 조준점을 올리고 왼쪽 버튼을 누르세요. 한 번 더 하면 결과를 보여 드립니다.",
+      "en": "Put the crosshair on a target's head and press the left button. Try once more to see your result."
+    },
+    {
+      "id": "msg_e89578d7459d",
+      "source": "1분 체험 다시 하기",
+      "en": "Repeat the one-minute trial"
+    },
+    {
+      "id": "msg_95a7d5e84e0c",
+      "source": "훈련장으로 가기",
+      "en": "Go to the training menu"
+    },
+    {
+      "id": "msg_cc1fb2ac5485",
+      "source": "훈련은 PC에서 시작하세요",
+      "en": "Start training on a computer"
+    },
+    {
+      "id": "msg_cbc1940fa62d",
+      "source": "마우스로 조준하는 훈련이라 휴대폰에서는 할 수 없습니다. 주소를 PC로 보내면 설치 없이 바로 시작합니다.",
+      "en": "You aim with a mouse, so training does not work on a phone. Send the address to your computer and start there, with nothing to install."
+    },
+    {
+      "id": "msg_2d76af9e55d2",
+      "source": "휴대폰에서 할 수 있는 것",
+      "en": "What you can do on a phone"
+    },
+    {
+      "id": "msg_ab4989d26aab",
+      "source": "결과와 점수 추이 보기",
+      "en": "See results and score trends"
+    },
+    {
+      "id": "msg_5292177189cf",
+      "source": "지난 훈련 다시 보기",
+      "en": "Watch past trainings"
+    },
+    {
+      "id": "msg_2204f0844cab",
+      "source": "안 되는 점을 적고 원인과 훈련법 받기",
+      "en": "Describe a problem and get causes and drills"
+    },
+    {
+      "id": "msg_35b33911e45d",
+      "source": "조준선 만들기",
+      "en": "Design a crosshair"
+    },
+    {
+      "id": "msg_f639d8c40a40",
+      "source": "만든 조준선은 코드로 복사해 PC로 옮기기",
+      "en": "Copy it as a code and paste it on your computer"
+    },
+    {
+      "id": "msg_a8eb6ca541d5",
+      "source": "구글 계정을 연동하지 않으면 기록과 설정은 기기마다 따로 저장됩니다.",
+      "en": "Without a linked Google account, records and settings are stored separately on each device."
+    },
+    {
+      "id": "msg_01660a17e1e1",
+      "source": "링크 복사",
+      "en": "Copy link"
+    },
+    {
+      "id": "msg_a651d8bd46e3",
+      "source": "PC로 보내기",
+      "en": "Send to computer"
+    },
+    {
+      "id": "msg_f0d2d0dda718",
+      "source": "마우스가 있는 컴퓨터에서 시작하세요",
+      "en": "Start on a computer with a mouse"
+    },
+    {
+      "id": "msg_fd6aa91bd857",
+      "source": "태블릿이라면 마우스를 연결해 움직여 보세요.",
+      "en": "On a tablet, connect a mouse and move it."
+    },
+    {
+      "id": "msg_a6c33e00d0f5",
+      "source": "1:1 대결은 마우스로 조준합니다. 이 주소를 PC로 보내면 같은 화면에서 이어집니다.",
+      "en": "You aim with a mouse in 1:1. Send this address to your computer to continue on the same page."
+    },
+    {
+      "id": "msg_033be924e00e",
+      "source": "휴대폰에서 할 수 있는 것 보기",
+      "en": "See what you can do on a phone"
+    },
+    {
+      "id": "msg_17ca99e23e13",
+      "source": "훈련은 마우스로 조준합니다. 주소를 PC로 보내 거기서 시작하세요.",
+      "en": "You aim with a mouse in training. Send the address to your computer and start there."
+    },
+    {
+      "id": "msg_12238f08fbd2",
+      "source": "마우스가 있는 컴퓨터에서 다시 볼 수 있습니다.",
+      "en": "You can open it again on a computer with a mouse."
+    },
+    {
+      "id": "msg_30ab34ae0e41",
+      "source": "도전은 마우스가 있는 컴퓨터에서 할 수 있습니다. 이 도전장을 PC로 보내세요.",
+      "en": "You need a computer with a mouse for a challenge. Send this one to your computer."
+    },
+    {
+      "id": "msg_c372715b658a",
+      "source": "링크를 복사했습니다. PC에서 열 수 있는 곳에 붙여 넣으세요.",
+      "en": "Link copied. Paste it somewhere you can open on your computer."
+    },
+    {
+      "id": "msg_ac3a0f0e822b",
+      "source": "복사하지 못했습니다. 아래 주소를 길게 눌러 복사하세요.",
+      "en": "Could not copy. Press and hold the address below to copy it."
+    },
+    {
+      "id": "msg_37c7f6c17b1c",
+      "source": "지난주에 좋아진 점과 집중할 것 보기",
+      "en": "See last week's gain and what to focus on"
+    },
+    {
+      "id": "msg_cfc8700150ce",
+      "source": "봇 난도",
+      "en": "Bot difficulty"
+    },
+    {
+      "id": "msg_ab9fd53c746a",
+      "source": "봇 난도 직접 조절",
+      "en": "Adjust bot difficulty"
+    },
+    {
+      "id": "msg_155af248a2c0",
+      "source": "더 쉽게",
+      "en": "Easier"
+    },
+    {
+      "id": "msg_f8c4a0fcdc68",
+      "source": "더 어렵게",
+      "en": "Harder"
+    },
+    {
+      "id": "msg_983e4a9cf078",
+      "source": "봇 난도 측정 중",
+      "en": "Measuring bot difficulty"
+    },
+    {
+      "id": "msg_f26c7f865276",
+      "source": "목표 승률",
+      "en": "Target win rate"
+    },
+    {
+      "id": "msg_8dbcec7f5275",
+      "source": "자동 난도는 전투 방식이 교전 훈련일 때만 움직입니다. 지금은 고른 실력으로 시작합니다.",
+      "en": "The automatic difficulty only works when the combat mode is Gunfight. For now the duel starts with the skill you chose."
+    },
+    {
+      "id": "msg_80bb08d7be14",
+      "source": "자동 난도를 꺼 두었습니다. 이 라운드는 난도 계산에 넣지 않습니다.",
+      "en": "The automatic difficulty is off. This round does not count towards it."
+    },
+    {
+      "id": "msg_01fb8b70bc50",
+      "source": "지난번과의 차이",
+      "en": "Change since last time"
+    },
+    {
+      "id": "msg_d5252d2a3858",
+      "source": "첫 측정",
+      "en": "First measurement"
+    },
+    {
+      "id": "msg_82f499a9308a",
+      "source": "그대로",
+      "en": "No change"
+    },
+    {
+      "id": "msg_be0add72ccfd",
+      "source": "난도에 반영한 라운드",
+      "en": "Rounds counted"
+    },
+    {
+      "id": "msg_3c90164f1a28",
+      "source": "이번 승률",
+      "en": "Win rate this time"
+    },
+    {
+      "id": "msg_bf0d187db6ac",
+      "source": "가장 쉬운 봇입니다. 승률이 목표보다 낮아도 더 쉬워지지 않습니다.",
+      "en": "This is the easiest bot. It gets no easier even when you win less than the target."
+    },
+    {
+      "id": "msg_da20872652df",
+      "source": "가장 어려운 봇입니다. 승률이 목표보다 높아도 더 어려워지지 않습니다.",
+      "en": "This is the hardest bot. It gets no harder even when you win more than the target."
+    },
+    {
+      "id": "msg_afae5640a6a9",
+      "source": "다음 봇 난도",
+      "en": "Next bot difficulty"
+    },
+    {
+      "id": "msg_eee68dfcf625",
+      "source": "봇 난도는 이기는 만큼 저절로 올라갑니다.",
+      "en": "The bot gets harder by itself as you win."
+    },
+    {
+      "id": "msg_947d7f5ca13f",
+      "source": "자동은 교전 훈련의 1:1 봇 결투에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 결투부터 적용됩니다.",
+      "en": "Automatic adjusts the bot after every round of a 1v1 bot duel in Gunfight mode and does not use the aim and reaction base values below. Turned on during training, it applies from the next duel."
+    },
+    {
+      "id": "msg_e86be4fe0b44",
+      "source": "오늘의 봇 난도",
+      "en": "Today's bot difficulty"
     },
     {
       "id": "msg_97f3d1b9f6ac",

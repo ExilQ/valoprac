@@ -1,4 +1,5 @@
 import {drillOf} from '../training/coach/drillConditions';
+import {testPart} from '../training/skillTest/conditions';
 import {courseFor,isDuelMap} from '../config/mapCourses';
 import {activeVersusLink} from '../versus/active';
 import {SCENARIO_ROUTE_TITLES} from '../training/scenarios/types';
@@ -16,6 +17,7 @@ type TrainingSettings=Pick<Settings,'practiceMap'|'drill'>;
 export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOptions){
  if(options?.exercise)return options.exercise.kind==='warmup'?'1분 워밍업':options.exercise.kind==='exposure'?'노출 반응 훈련':'플래시 회피 훈련';
  if(options?.scenario)return options.scenario.title;
+ if(options?.skillTest)return `실력 측정 · ${testPart(options.skillTest.part)!.title}`;
  if(options?.listen||mode==='free'&&s.practiceMap===LISTEN_MAP)return LISTEN_TITLE;
  if(options?.coach)return drillOf(options.coach.drill)?.title??MODES[mode].title;
  const selection=selectedTraining(mode,s);
@@ -37,6 +39,7 @@ export function sessionTitle(session:Pick<SessionData,'mode'|'settings'|'session
  return session.versus?'실시간 1:1 대결':trainingTitle(session.mode,session.settings,session.sessionOptions);
 }
 export function trainingDescription(mode:Mode,s:TrainingSettings,options?:SimulationOptions){
+ if(options?.skillTest)return testPart(options.skillTest.part)!.how;
  if(options?.coach)return drillOf(options.coach.drill)?.instructions??MODES[mode].description;
  if(options?.listen||mode==='free'&&s.practiceMap===LISTEN_MAP)return '벽 너머에서 소리가 나면 그쪽을 조준해 쏘세요. 거리와 층은 숫자 키 1, 2, 3으로 고릅니다. 답하면 실제 위치가 벽 너머로 보입니다. 재장전 키로 한 문제에 두 번까지 다시 들을 수 있습니다.';
  if(options?.exercise?.kind==='exposure')return '사선 곳곳에 멈춘 표적이 잠깐 나타납니다. 사라지기 전에 제거하세요. 60초 동안 제거 수와 제거까지 걸린 시간을 기록합니다.';

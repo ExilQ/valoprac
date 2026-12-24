@@ -7,16 +7,18 @@ import {LISTEN_DRILL,LISTEN_TITLE} from '../training/listen/listenTypes';
 import {soundCheckPassed} from '../training/listen/soundCheck';
 import {DAILY_MINUTES,dayOf,nextStep,runSeconds,stepSeconds,streak,type DailyKind,type DailyRun,withoutHearing} from '../training/daily/daily';
 import {useDaily} from '../training/daily/useDaily';
+import {weakestSkill} from '../training/skillTest/skillTest';
+import {useSkillTest} from '../training/skillTest/useSkillTest';
 import {GoalLines,useDrillVerdict} from './DrillOutcome';
 import './dailyTraining.css';
 
-const PART:Record<DailyKind,string>={warmup:'손풀기',listen:'소리 듣기',measure:'실력 측정',focus:'약점 집중',transfer:'실전 적용'};
+const PART:Record<DailyKind,string>={warmup:'손풀기',listen:'소리 듣기',measure:'기준 측정',focus:'약점 집중',transfer:'실전 적용'};
 const drillTitle=(drill:string|undefined)=>drill===LISTEN_DRILL?LISTEN_TITLE:drillOf(drill)?.title;
 /** The routine that is open or finished today; one left over from another day is gone. */
 const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 
-/** Opens the next step, first making today's routine from the player's records when there is none. */
-async function openDaily(fresh=false){
+/** Today's routine, made from the player's records when there is none to go on with. */
+export async function prepareDaily(fresh=false):Promise<DailyRun>{
  const daily=useDaily.getState(),app=useApp.getState();
  let run=fresh?null:todaysRun(daily.run);
  // Without a passed sound check on this computer the hearing drill cannot be answered fairly.
@@ -25,12 +27,16 @@ async function openDaily(fresh=false){
  if(!run||nextStep(run)<0){
   if(!app.history.length)await app.refreshHistory();
   const {planDaily}=await import('../training/coach/aiCoach');
-  run=planDaily(daily.minutes,useApp.getState().history,undefined,hearing);daily.setRun(run);
+  run=planDaily(daily.minutes,useApp.getState().history,undefined,hearing,weakestSkill(useSkillTest.getState().records,Date.now()));daily.setRun(run);
  }
- const step=nextStep(run);
+ return run;
+}
+/** Opens the next step of today's routine. */
+async function openDaily(fresh=false){
+ const run=await prepareDaily(fresh),step=nextStep(run);
  useApp.getState().startDrill(run.steps[step].drill,step);
 }
-function useOpenDaily(){
+export function useOpenDaily(){
  const [state,setState]=useState<'idle'|'busy'|'failed'>('idle');
  return {state,open:(fresh=false)=>{setState('busy');openDaily(fresh).then(()=>setState('idle'),()=>setState('failed'));}};
 }
