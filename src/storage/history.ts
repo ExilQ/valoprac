@@ -4,7 +4,7 @@ export const MAX_SESSIONS=3000;
 /** The newest sessions that keep every shot and their replay (about 0.6 MB a minute, against some 10 KB for a result). */
 export const MAX_DETAILED_SESSIONS=20;
 export interface Retention {sessions:number;detailed:number;}
-const RETENTION:Retention={sessions:MAX_SESSIONS,detailed:MAX_DETAILED_SESSIONS};
+export const RETENTION:Retention={sessions:MAX_SESSIONS,detailed:MAX_DETAILED_SESSIONS};
 /** `account`: this session is also in the linked Google account. Only the store and the sync know the mark. */
 type StoredSession=SessionData&{account?:true};
 let database:Promise<IDBDatabase>|null=null;

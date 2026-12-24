@@ -11772,9 +11772,9 @@
       "en": "Inputs and hit registration use the common engine and replay system. Graphics preparation is required on first entry; restarting after completion reuses the renderer. This task does not reproduce a native game's ability effect or clinical reaction-time test."
     },
     {
-      "id": "msg_e3af73d1104b",
-      "source": "이 브라우저의 1분 과제 최고 기록을 지웠습니다.",
-      "en": "One-minute task personal records were deleted from this browser."
+      "id": "msg_96d18542e56a",
+      "source": "1분 과제 최고 기록을 지웠습니다.",
+      "en": "One-minute task personal records were deleted."
     },
     {
       "id": "msg_1adbf094fef4",
@@ -18802,6 +18802,206 @@
       "en": "Targets · ammo"
     },
     {
+      "id": "msg_64ccb1b38995",
+      "source": "화면 구성",
+      "en": "Screen view"
+    },
+    {
+      "id": "msg_636b022e8b33",
+      "source": "직접 선택",
+      "en": "Custom"
+    },
+    {
+      "id": "msg_e92185d109ae",
+      "source": "시간, 점수, 탄약, 체력만 보입니다.",
+      "en": "Shows only time, score, ammo and health."
+    },
+    {
+      "id": "msg_d67bce6499f6",
+      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
+      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
+    },
+    {
+      "id": "msg_cafcf2bdfada",
+      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
+      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
+    },
+    {
+      "id": "msg_eeb059fdca02",
+      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
+      "en": "Shows only what you turn on under Custom view readouts."
+    },
+    {
+      "id": "msg_e0777d76038c",
+      "source": "직접 선택할 정보",
+      "en": "Custom view readouts"
+    },
+    {
+      "id": "msg_b6ffa3c85100",
+      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
+      "en": "Choose Custom under Screen view to change these."
+    },
+    {
+      "id": "msg_5d6b164cecc9",
+      "source": "집중 보기",
+      "en": "Focus view"
+    },
+    {
+      "id": "msg_e407661ce8c7",
+      "source": "기본 보기",
+      "en": "Basic view"
+    },
+    {
+      "id": "msg_bde16b30e5c5",
+      "source": "분석 보기",
+      "en": "Analysis view"
+    },
+    {
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
+    },
+    {
+      "id": "msg_e1af175a42b7",
+      "source": "회의 결과와 최근",
+      "en": "results and the detailed shooting data of the latest"
+    },
+    {
+      "id": "msg_7f09c277397a",
+      "source": "회의 상세 사격 데이터를 보관합니다.",
+      "en": "sessions are kept."
+    },
+    {
+      "id": "msg_c5c50d2e51a0",
+      "source": "저장할 수 있는 크기를 넘습니다.",
+      "en": "It is larger than what can be saved."
+    },
+    {
+      "id": "msg_db3a8d4d34fb",
+      "source": "계정에서 파일을 찾지 못했습니다.",
+      "en": "The file was not found in your account."
+    },
+    {
+      "id": "msg_4af1f7378a5e",
+      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
+      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
+    },
+    {
+      "id": "msg_2725999f7225",
+      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
+      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
+    },
+    {
+      "id": "msg_697f6317ee02",
+      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
+      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
+    },
+    {
+      "id": "msg_eda5f56c3f54",
+      "source": "구글 계정 동기화",
+      "en": "Google account sync"
+    },
+    {
+      "id": "msg_fc1d3b8f96f3",
+      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
+      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
+    },
+    {
+      "id": "msg_fb14209530e1",
+      "source": "동기화 중…",
+      "en": "Syncing…"
+    },
+    {
+      "id": "msg_09526db8df8e",
+      "source": "동기화하지 못했습니다",
+      "en": "Sync failed"
+    },
+    {
+      "id": "msg_18881e245dff",
+      "source": "마지막 동기화",
+      "en": "Last sync"
+    },
+    {
+      "id": "msg_8e2f0cbc8282",
+      "source": "지금 동기화",
+      "en": "Sync now"
+    },
+    {
+      "id": "msg_e6c785617d39",
+      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
+      "en": "The settings saved in your account differ from those in this browser."
+    },
+    {
+      "id": "msg_ba5af39ebb2d",
+      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
+      "en": "Which should be used? Your training records are already combined."
+    },
+    {
+      "id": "msg_77e5d1bd2e11",
+      "source": "계정 설정 가져오기",
+      "en": "Use account settings"
+    },
+    {
+      "id": "msg_6f81a9dd4e96",
+      "source": "이 브라우저 설정 유지",
+      "en": "Keep this browser's settings"
+    },
+    {
+      "id": "msg_2927f9658778",
+      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
+      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
+    },
+    {
+      "id": "msg_7961c2d8e041",
+      "source": "이전 기록 더 보기",
+      "en": "Show earlier records"
+    },
+    {
+      "id": "msg_04ac16c97549",
+      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
+      "en": "Your settings and training records are saved in this browser."
+    },
+    {
+      "id": "msg_47c2f46b6bbc",
+      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
+      "en": ": link a Google account there to keep them the same on your other computers."
+    },
+    {
+      "id": "msg_9912cfaad5ba",
+      "source": "설정 파일 저장",
+      "en": "Save settings file"
+    },
+    {
+      "id": "msg_1504bd37a27c",
+      "source": "설정 파일 불러오기",
+      "en": "Load settings file"
+    },
+    {
+      "id": "msg_7ff2be6293bd",
+      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
+      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
+    },
+    {
+      "id": "msg_ce89cc5228ec",
+      "source": "설정 파일을 적용했습니다.",
+      "en": "Settings file applied."
+    },
+    {
+      "id": "msg_f19603481c28",
+      "source": "VALOPRAC 설정 파일이 아닙니다.",
+      "en": "This is not a VALOPRAC settings file."
+    },
+    {
+      "id": "msg_91e44cb4c763",
+      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "en": "These settings come from a newer version. Reload the page and try again."
+    },
+    {
       "id": "msg_dde0bf12acac",
       "source": "헤드샷 기준 측정",
       "en": "Headshot baseline"
@@ -19207,204 +19407,914 @@
       "en": "6 targets"
     },
     {
-      "id": "msg_00f559f25ecd",
-      "source": "연결이 끊겼습니다. Esc로 끝내세요",
-      "en": "Connection lost. Press Esc to finish"
+      "id": "msg_34a13beea756",
+      "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀌지만 봇이 나오는 방향은 같습니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. 정한 라운드를 마치거나 Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
+      "en": "The angle changes every round between a wall corner, a wall open on both sides and a doorway, but the bot always comes out the same way. After 8 rounds you are told where to hold your crosshair. Finish the chosen rounds or press Esc to see the analysis in the results."
     },
     {
-      "id": "msg_a18f56d3b249",
-      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
-      "en": "Lost the connection to the match server. Search again or create a new room."
+      "id": "msg_83895e95fca0",
+      "source": "자리 익히기",
+      "en": "Learn the spot"
     },
     {
-      "id": "msg_e1af175a42b7",
-      "source": "회의 결과와 최근",
-      "en": "results and the detailed shooting data of the latest"
+      "id": "msg_3862a2b7a702",
+      "source": "실전 대기",
+      "en": "Realistic hold"
     },
     {
-      "id": "msg_7f09c277397a",
-      "source": "회의 상세 사격 데이터를 보관합니다.",
-      "en": "sessions are kept."
+      "id": "msg_de412e952b32",
+      "source": "빠른 반복",
+      "en": "Fast reps"
     },
     {
-      "id": "msg_c5c50d2e51a0",
-      "source": "저장할 수 있는 크기를 넘습니다.",
-      "en": "It is larger than what can be saved."
+      "id": "msg_199958b0d027",
+      "source": "두 명 연속",
+      "en": "Two in a row"
     },
     {
-      "id": "msg_db3a8d4d34fb",
-      "source": "계정에서 파일을 찾지 못했습니다.",
-      "en": "The file was not found in your account."
+      "id": "msg_7511170d651b",
+      "source": "조준선을 둘 자리를 화면에 고리로 보여 줍니다. 잘 맞추면 고리가 사라지고, 놓치면 다시 나옵니다.",
+      "en": "A ring shows where to hold your crosshair. It goes away once you hold well and comes back after a miss."
     },
     {
-      "id": "msg_4af1f7378a5e",
-      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
-      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
+      "id": "msg_bbfc3f37574f",
+      "source": "봇이 언제 나올지 알 수 없습니다. 실전처럼 오래 기다리는 라운드도 있습니다.",
+      "en": "You never know when the bot comes out. As in a match, some rounds make you wait a long time."
     },
     {
-      "id": "msg_2725999f7225",
-      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
-      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
+      "id": "msg_be070e3e8e84",
+      "source": "기다리는 시간을 줄여 같은 시간에 더 많은 라운드를 합니다.",
+      "en": "Shorter waits, so you play more rounds in the same time."
     },
     {
-      "id": "msg_697f6317ee02",
-      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
-      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
+      "id": "msg_27d622aada4b",
+      "source": "자주 진 각과 방식을 더 자주 냅니다. 진 라운드는 두 라운드 뒤에 다시 나옵니다.",
+      "en": "Angles and peeks that beat you come up more often. A lost round returns two rounds later."
     },
     {
-      "id": "msg_eda5f56c3f54",
-      "source": "구글 계정 동기화",
-      "en": "Google account sync"
+      "id": "msg_361033287eb6",
+      "source": "첫 번째 봇에 이어 두 번째 봇이 나옵니다. 둘 다 잡아야 이깁니다.",
+      "en": "A second bot follows the first. You win only by taking down both."
     },
     {
-      "id": "msg_fc1d3b8f96f3",
-      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
-      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
+      "id": "msg_3f8ba40d60d8",
+      "source": "훈련 방식",
+      "en": "Program"
     },
     {
-      "id": "msg_fb14209530e1",
-      "source": "동기화 중…",
-      "en": "Syncing…"
+      "id": "msg_bf9ef13043ff",
+      "source": "대기샷 훈련 방식",
+      "en": "Angle holding program"
     },
     {
-      "id": "msg_09526db8df8e",
-      "source": "동기화하지 못했습니다",
-      "en": "Sync failed"
+      "id": "msg_04d2858b4f66",
+      "source": "대기샷 라운드 수",
+      "en": "Angle holding rounds"
     },
     {
-      "id": "msg_18881e245dff",
-      "source": "마지막 동기화",
-      "en": "Last sync"
+      "id": "msg_609fb6b04fde",
+      "source": "라운드 수",
+      "en": "Rounds"
     },
     {
-      "id": "msg_8e2f0cbc8282",
-      "source": "지금 동기화",
-      "en": "Sync now"
+      "id": "msg_31c9e8bdaf13",
+      "source": "직접 끝낼 때까지",
+      "en": "Until I stop"
     },
     {
-      "id": "msg_e6c785617d39",
-      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
-      "en": "The settings saved in your account differ from those in this browser."
+      "id": "msg_8d627feb6146",
+      "source": "실전 각 모음",
+      "en": "Mixed angles"
     },
     {
-      "id": "msg_ba5af39ebb2d",
-      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
-      "en": "Which should be used? Your training records are already combined."
+      "id": "msg_fefbefdbfd8c",
+      "source": "8~20m, 높낮이",
+      "en": "8–20 m, high and low"
     },
     {
-      "id": "msg_77e5d1bd2e11",
-      "source": "계정 설정 가져오기",
-      "en": "Use account settings"
+      "id": "msg_4d0bf67969c0",
+      "source": "자동 (내 실력에 맞춤)",
+      "en": "Automatic (matches your level)"
     },
     {
-      "id": "msg_6f81a9dd4e96",
-      "source": "이 브라우저 설정 유지",
-      "en": "Keep this browser's settings"
+      "id": "msg_7a58cdc3b11c",
+      "source": "거리와 높이가 라운드마다 바뀝니다. 처음 보는 각에서도 머리 높이를 바로 찾는 연습을 합니다.",
+      "en": "Distance and height change every round. Practice finding head height at once, even on an angle you have not seen."
     },
     {
-      "id": "msg_2927f9658778",
-      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
-      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
+      "id": "msg_e8ce3fe6c554",
+      "source": "좋은 자리였습니다. 그대로 유지하세요",
+      "en": "Good spot. Keep holding there"
     },
     {
-      "id": "msg_7961c2d8e041",
-      "source": "이전 기록 더 보기",
-      "en": "Show earlier records"
+      "id": "msg_1d36422c67c2",
+      "source": "봇이 보이기 전에 쐈습니다. 머리가 보일 때 쏘세요",
+      "en": "You fired before the bot was visible. Shoot when you see the head"
     },
     {
-      "id": "msg_04ac16c97549",
-      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
-      "en": "Your settings and training records are saved in this browser."
+      "id": "msg_77bde201dee9",
+      "source": "봇 머리를 보기 전에 끝났습니다. 몸이 덜 드러나는 자리에 서세요",
+      "en": "The round ended before you saw the bot's head. Stand where less of you shows"
     },
     {
-      "id": "msg_47c2f46b6bbc",
-      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
-      "en": ": link a Google account there to keep them the same on your other computers."
+      "id": "msg_94a134ab8a2d",
+      "source": "다른 곳을 보고 있었습니다. 봇이 나올 모서리부터 찾으세요",
+      "en": "You were looking elsewhere. Find the corner the bot comes from first"
     },
     {
-      "id": "msg_9912cfaad5ba",
-      "source": "설정 파일 저장",
-      "en": "Save settings file"
+      "id": "msg_468b48eda91f",
+      "source": "조준선을 ",
+      "en": "Move your crosshair: "
     },
     {
-      "id": "msg_1504bd37a27c",
-      "source": "설정 파일 불러오기",
-      "en": "Load settings file"
+      "id": "msg_75c7ddbd758c",
+      "source": "cm 올리세요",
+      "en": " cm up"
     },
     {
-      "id": "msg_7ff2be6293bd",
-      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
-      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
+      "id": "msg_10bd70380e47",
+      "source": "cm 내리세요",
+      "en": " cm down"
     },
     {
-      "id": "msg_ce89cc5228ec",
-      "source": "설정 파일을 적용했습니다.",
-      "en": "Settings file applied."
+      "id": "msg_325d9e0db403",
+      "source": "cm 더 떨어뜨리세요",
+      "en": " cm further out"
     },
     {
-      "id": "msg_f19603481c28",
-      "source": "VALOPRAC 설정 파일이 아닙니다.",
-      "en": "This is not a VALOPRAC settings file."
+      "id": "msg_546a9daa33e2",
+      "source": "모서리 쪽으로 ",
+      "en": "Closer to the corner by "
     },
     {
-      "id": "msg_91e44cb4c763",
-      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
-      "en": "These settings come from a newer version. Reload the page and try again."
+      "id": "msg_bd9475d6f378",
+      "source": "cm 당기세요",
+      "en": " cm"
     },
     {
-      "id": "msg_64ccb1b38995",
-      "source": "화면 구성",
-      "en": "Screen view"
+      "id": "msg_b3ed89648e15",
+      "source": "움직이면서 쐈습니다. 멈춘 채 기다리세요",
+      "en": "You fired while moving. Wait standing still"
     },
     {
-      "id": "msg_636b022e8b33",
-      "source": "직접 선택",
-      "en": "Custom"
+      "id": "msg_f9b4ddaf0ab6",
+      "source": "자리는 좋았고 첫 발이 ",
+      "en": "Good spot, but your first shot was late: "
     },
     {
-      "id": "msg_e92185d109ae",
-      "source": "시간, 점수, 탄약, 체력만 보입니다.",
-      "en": "Shows only time, score, ammo and health."
+      "id": "msg_227fca0d204d",
+      "source": "초로 늦었습니다",
+      "en": " s"
     },
     {
-      "id": "msg_d67bce6499f6",
-      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
-      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
+      "id": "msg_792f044bafde",
+      "source": "봇 단계",
+      "en": "Bot level"
     },
     {
-      "id": "msg_cafcf2bdfada",
-      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
-      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
+      "id": "msg_df38b8ec7ca5",
+      "source": "봇 단계 ",
+      "en": "Bot level "
     },
     {
-      "id": "msg_eeb059fdca02",
-      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
-      "en": "Shows only what you turn on under Custom view readouts."
+      "id": "msg_bf3d5617972b",
+      "source": "좋은 자리 ",
+      "en": "Good spot, "
     },
     {
-      "id": "msg_e0777d76038c",
-      "source": "직접 선택할 정보",
-      "en": "Custom view readouts"
+      "id": "msg_86522b3cf11e",
+      "source": "연속",
+      "en": " in a row"
     },
     {
-      "id": "msg_b6ffa3c85100",
-      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
-      "en": "Choose Custom under Screen view to change these."
+      "id": "msg_fd382a621a8e",
+      "source": "알맞은 조준 자리",
+      "en": "Right spot to hold"
     },
     {
-      "id": "msg_5d6b164cecc9",
-      "source": "집중 보기",
-      "en": "Focus view"
+      "id": "msg_95fb91499922",
+      "source": "알맞은 자리에서 기다린 비율",
+      "en": "Rounds held in the right spot"
     },
     {
-      "id": "msg_e407661ce8c7",
-      "source": "기본 보기",
-      "en": "Basic view"
+      "id": "msg_e79e2056d0ba",
+      "source": "두 번째 봇까지 걸린 시간",
+      "en": "Time to the second bot"
     },
     {
-      "id": "msg_bde16b30e5c5",
-      "source": "분석 보기",
-      "en": "Analysis view"
+      "id": "msg_55ce06da1ce7",
+      "source": "각과 방식별 승률 (최근 5세트)",
+      "en": "Win rate by angle and peek (last 5 sets)"
+    },
+    {
+      "id": "msg_c23ea12dfb0f",
+      "source": "벽 모서리",
+      "en": "Wall corner"
+    },
+    {
+      "id": "msg_19c30f86d942",
+      "source": "양쪽이 열린 벽",
+      "en": "Wall open on both sides"
+    },
+    {
+      "id": "msg_15802872b87a",
+      "source": "문",
+      "en": "Doorway"
+    },
+    {
+      "id": "msg_a079945aa3cb",
+      "source": "지난 세트와 비교",
+      "en": "Compared with earlier sets"
+    },
+    {
+      "id": "msg_daa0de508557",
+      "source": "측정값",
+      "en": "Measure"
+    },
+    {
+      "id": "msg_3e9b6c058847",
+      "source": "이번",
+      "en": "This set"
+    },
+    {
+      "id": "msg_69bd1c5d180d",
+      "source": "지난 세트",
+      "en": "Last set"
+    },
+    {
+      "id": "msg_cfc40ab36584",
+      "source": "최근 5세트 평균",
+      "en": "Average of last 5"
+    },
+    {
+      "id": "msg_eb9c791e2104",
+      "source": "1분당 라운드",
+      "en": "Rounds per minute"
+    },
+    {
+      "id": "msg_de3301049c77",
+      "source": "이어서 훈련하기",
+      "en": "Train the next set"
+    },
+    {
+      "id": "msg_bb999b5d47e6",
+      "source": "다음 세트: ",
+      "en": "Next set: "
+    },
+    {
+      "id": "msg_69ea40eaf3c1",
+      "source": "조준선이 알맞은 자리에 있던 라운드가 ",
+      "en": "Rounds with your crosshair in the right spot: "
+    },
+    {
+      "id": "msg_f8634a88a8ce",
+      "source": "입니다. 자리를 보면서 먼저 익히세요.",
+      "en": ". Learn the spot with the ring first."
+    },
+    {
+      "id": "msg_9cc3d9bfaae4",
+      "source": "에서 ‘",
+      "en": ", “"
+    },
+    {
+      "id": "msg_cc9071aef7ae",
+      "source": "자리는 잡혔지만 첫 발까지 ",
+      "en": "You hold the right spot, but your first shot takes "
+    },
+    {
+      "id": "msg_505732b90d9c",
+      "source": "초 걸립니다. 짧은 라운드를 많이 반복하세요.",
+      "en": " s. Repeat many short rounds."
+    },
+    {
+      "id": "msg_624a48283489",
+      "source": "같은 거리에서는 안정적입니다. 거리와 높이가 바뀌는 각으로 넘어가세요.",
+      "en": "You are steady at a fixed distance. Move on to angles that change distance and height."
+    },
+    {
+      "id": "msg_6e636188c3f6",
+      "source": "한 명은 잘 잡습니다. 이어서 나오는 두 번째 봇까지 잡아 보세요.",
+      "en": "You handle one bot well. Try to take the second one that follows."
+    },
+    {
+      "id": "msg_b81f82d7740f",
+      "source": "같은 조건으로 한 세트 더 하면서 자리와 첫 발을 굳히세요.",
+      "en": "Play one more set like this to settle your spot and first shot."
+    },
+    {
+      "id": "msg_07e907b10eb7",
+      "source": "알맞은 자리는 모서리에서 ",
+      "en": "The right spot is "
+    },
+    {
+      "id": "msg_526dd4c94f07",
+      "source": "cm 떨어진 곳입니다.",
+      "en": " cm from the corner."
+    },
+    {
+      "id": "msg_425dd8abdd15",
+      "source": "cm 더 떨어뜨리세요. 반응하는 동안 봇은 모서리에서 멀어집니다.",
+      "en": " cm further from the corner. The bot moves away from it while you react."
+    },
+    {
+      "id": "msg_d149cb0b15a6",
+      "source": "문에서 ‘",
+      "en": "Doorway, “"
+    },
+    {
+      "id": "msg_ef9b4b54cfe7",
+      "source": "’에 진 라운드가 ",
+      "en": "”: "
+    },
+    {
+      "id": "msg_c002fb44dfd4",
+      "source": "라운드입니다. 이 조합을 모아서 연습하세요.",
+      "en": " lost. Practice this combination."
+    },
+    {
+      "id": "msg_a8ff62b0d78c",
+      "source": "20라운드",
+      "en": "20 rounds"
+    },
+    {
+      "id": "msg_3a04e995c982",
+      "source": "40라운드",
+      "en": "40 rounds"
+    },
+    {
+      "id": "msg_becc1833a51b",
+      "source": "60라운드",
+      "en": "60 rounds"
+    },
+    {
+      "id": "msg_66b1ab7b48d9",
+      "source": " / 20라운드",
+      "en": " / 20 rounds"
+    },
+    {
+      "id": "msg_dba2db2aee25",
+      "source": " / 40라운드",
+      "en": " / 40 rounds"
+    },
+    {
+      "id": "msg_357f06ae369e",
+      "source": " / 60라운드",
+      "en": " / 60 rounds"
+    },
+    {
+      "id": "msg_e76871cebcb4",
+      "source": "AI 코치에게 묻기",
+      "en": "Ask the AI coach"
+    },
+    {
+      "id": "msg_9e4bdcd2d280",
+      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
+      "en": "The AI coach can only talk in Korean for now."
+    },
+    {
+      "id": "msg_167dced1ed79",
+      "source": "AI 코치 훈련",
+      "en": "AI coach training"
+    },
+    {
+      "id": "msg_9eb902583f3b",
+      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
+      "en": "Your result is saved. See the next step with the coach."
+    },
+    {
+      "id": "msg_5745b65b2791",
+      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
+      "en": "Not counted, because it was ended early."
+    },
+    {
+      "id": "msg_456a37b9f3a3",
+      "source": "100점 만점",
+      "en": "out of 100"
+    },
+    {
+      "id": "msg_8abe48e6d7a5",
+      "source": "1단계부터 5단계까지 차례로",
+      "en": "Stages 1 to 5 in order"
+    },
+    {
+      "id": "msg_0a38b361dca3",
+      "source": "1단계",
+      "en": "Stage 1"
+    },
+    {
+      "id": "msg_f8dc5efc85ed",
+      "source": "2단계",
+      "en": "Stage 2"
+    },
+    {
+      "id": "msg_01cf320ec336",
+      "source": "3단계",
+      "en": "Stage 3"
+    },
+    {
+      "id": "msg_a57bca95ae60",
+      "source": "4단계",
+      "en": "Stage 4"
+    },
+    {
+      "id": "msg_00b0d2156455",
+      "source": "5단계",
+      "en": "Stage 5"
+    },
+    {
+      "id": "msg_da95d1cead3c",
+      "source": "가까움",
+      "en": "Near"
+    },
+    {
+      "id": "msg_6a7480d87a7f",
+      "source": "멂",
+      "en": "Far"
+    },
+    {
+      "id": "msg_a9de21c8a7ea",
+      "source": "같은 층",
+      "en": "Same floor"
+    },
+    {
+      "id": "msg_1cbb7c370249",
+      "source": "위층",
+      "en": "Floor above"
+    },
+    {
+      "id": "msg_5539ea795488",
+      "source": "아래층",
+      "en": "Floor below"
+    },
+    {
+      "id": "msg_d7c082d8f13c",
+      "source": "거리 구분",
+      "en": "Judging distance"
+    },
+    {
+      "id": "msg_d0cdb7c6a4b4",
+      "source": "위아래 층",
+      "en": "Floors above and below"
+    },
+    {
+      "id": "msg_5f136dd97bb4",
+      "source": "두 명",
+      "en": "Two people"
+    },
+    {
+      "id": "msg_686e1a9ca5b1",
+      "source": "한 명",
+      "en": "One person"
+    },
+    {
+      "id": "msg_d9285a31ce98",
+      "source": "총성이 섞인 상황",
+      "en": "With gunfire"
+    },
+    {
+      "id": "msg_48190d89a4b4",
+      "source": "거리 맞음",
+      "en": "Distance right"
+    },
+    {
+      "id": "msg_489c3123f169",
+      "source": "층 맞음",
+      "en": "Floor right"
+    },
+    {
+      "id": "msg_3104edd74a12",
+      "source": "층 틀림",
+      "en": "Floor wrong"
+    },
+    {
+      "id": "msg_9ecc32134cb5",
+      "source": "거리는 가까움",
+      "en": "It was near"
+    },
+    {
+      "id": "msg_15ed421e2708",
+      "source": "거리는 중간",
+      "en": "It was medium"
+    },
+    {
+      "id": "msg_5b74ac7627bf",
+      "source": "거리는 멂",
+      "en": "It was far"
+    },
+    {
+      "id": "msg_ffa443958133",
+      "source": "거리 정답률",
+      "en": "Distance accuracy"
+    },
+    {
+      "id": "msg_07386f94615a",
+      "source": "층 정답률",
+      "en": "Floor accuracy"
+    },
+    {
+      "id": "msg_a398ca8dbd33",
+      "source": "구분이 안 됨",
+      "en": "Can't tell"
+    },
+    {
+      "id": "msg_389dd9fda73b",
+      "source": "끝난 문제가 없어 결과를 계산할 수 없습니다.",
+      "en": "No question was finished, so there is no result."
+    },
+    {
+      "id": "msg_9522518246d7",
+      "source": "내가 쏜 쪽",
+      "en": "Your shot"
+    },
+    {
+      "id": "msg_d514fe914440",
+      "source": "다른 쪽에서 총성이 나는 동안 발소리를 찾습니다. 총성은 답이 아닙니다.",
+      "en": "Find the footsteps while shots ring out elsewhere. The gunfire is not the answer."
+    },
+    {
+      "id": "msg_56c3819607ca",
+      "source": "다섯 단계를 네 문제씩 풉니다. 뒤로 갈수록 어려워집니다.",
+      "en": "Four questions from each of five stages, getting harder as you go."
+    },
+    {
+      "id": "msg_345e71fe999d",
+      "source": "다시 듣기",
+      "en": "Play again"
+    },
+    {
+      "id": "msg_da154a7c0199",
+      "source": "다시 듣기 1번",
+      "en": "Play again (1 left)"
+    },
+    {
+      "id": "msg_7ac268689eea",
+      "source": "다시 듣기 2번",
+      "en": "Play again (2 left)"
+    },
+    {
+      "id": "msg_4ad7e6b8b6eb",
+      "source": "다시 듣기를 모두 썼습니다",
+      "en": "No replays left"
+    },
+    {
+      "id": "msg_a929b14445bd",
+      "source": "다시 들은 횟수",
+      "en": "Replays used"
+    },
+    {
+      "id": "msg_29ee1bb7ff28",
+      "source": "단계",
+      "en": "Stage"
+    },
+    {
+      "id": "msg_cb28e6c987bb",
+      "source": "단계별 결과",
+      "en": "Results by stage"
+    },
+    {
+      "id": "msg_5fff757535ca",
+      "source": "답한 시간",
+      "en": "Answer time"
+    },
+    {
+      "id": "msg_c65326b2de93",
+      "source": "뒤",
+      "en": "Behind"
+    },
+    {
+      "id": "msg_ec1a6b96ce68",
+      "source": "앞",
+      "en": "Ahead"
+    },
+    {
+      "id": "msg_a607ecf926b6",
+      "source": "오른쪽 앞",
+      "en": "Ahead right"
+    },
+    {
+      "id": "msg_01e66ba3caef",
+      "source": "오른쪽 뒤",
+      "en": "Behind right"
+    },
+    {
+      "id": "msg_541b1f8c4408",
+      "source": "왼쪽 앞",
+      "en": "Ahead left"
+    },
+    {
+      "id": "msg_cb9ed850d5c3",
+      "source": "왼쪽 뒤",
+      "en": "Behind left"
+    },
+    {
+      "id": "msg_bc0fca46ae9a",
+      "source": "문제",
+      "en": "Question"
+    },
+    {
+      "id": "msg_8735cb47a8f2",
+      "source": "20문제 시작",
+      "en": "Start 20 questions"
+    },
+    {
+      "id": "msg_6e25fe911dd7",
+      "source": "20문제",
+      "en": "20 questions"
+    },
+    {
+      "id": "msg_40a7199970ca",
+      "source": "문제별 답 보기",
+      "en": "Show every answer"
+    },
+    {
+      "id": "msg_3015cb389e71",
+      "source": "발소리",
+      "en": "Footsteps"
+    },
+    {
+      "id": "msg_d7895d764766",
+      "source": "방향",
+      "en": "Direction"
+    },
+    {
+      "id": "msg_fc4077a0f1ac",
+      "source": "방향 오차가 큽니다. 1단계만 골라 방향부터 익히세요.",
+      "en": "Your direction is often far off. Pick stage 1 alone and practise direction first."
+    },
+    {
+      "id": "msg_dda53ddb1dba",
+      "source": "방향, 거리, 층을 고르게 맞혔습니다. 각도 오차를 더 줄여 보세요.",
+      "en": "Direction, distance and floor are all solid. Work on a smaller angle error."
+    },
+    {
+      "id": "msg_0ddecd5c1c88",
+      "source": "방향과 거리에 더해 위층, 같은 층, 아래층을 고릅니다.",
+      "en": "Direction and distance, plus the floor: above, same or below."
+    },
+    {
+      "id": "msg_2750ffc948a4",
+      "source": "방향은 괜찮지만 거리를 자주 틀립니다. 2단계에서 가까운 소리와 먼 소리의 크기를 비교해 보세요.",
+      "en": "Direction is fine, but distance is often wrong. Compare the loudness of near and far sounds in stage 2."
+    },
+    {
+      "id": "msg_931ea3036a23",
+      "source": "방향을 쏜 뒤 가까운지, 중간인지, 먼지 고릅니다.",
+      "en": "Shoot the direction, then choose near, medium or far."
+    },
+    {
+      "id": "msg_88a978f83b2d",
+      "source": "1번째 소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the first sound"
+    },
+    {
+      "id": "msg_8ed83259c11f",
+      "source": "2번째 소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the second sound"
+    },
+    {
+      "id": "msg_654cd404ca9b",
+      "source": "벽 너머에서 나는 발소리, 착지, 재장전 소리를 듣고 상대가 어디에 있는지 맞힙니다. 소리가 난 쪽을 조준해 쏘고, 숫자 키로 거리와 층을 고르세요.",
+      "en": "Hear footsteps, landings and reloads through the wall and work out where the opponent is. Aim and shoot toward the sound, then choose the distance and floor with the number keys."
+    },
+    {
+      "id": "msg_cc0eb6987e09",
+      "source": "벽 너머에서 소리가 나면 그쪽을 조준해 쏘세요. 거리와 층은 숫자 키 1, 2, 3으로 고릅니다. 답하면 실제 위치가 벽 너머로 보입니다. 재장전 키로 한 문제에 두 번까지 다시 들을 수 있습니다.",
+      "en": "When you hear a sound through the wall, aim and shoot toward it. Choose the distance and floor with number keys 1, 2 and 3. After you answer, the real position shows through the wall. The reload key plays the sound again, up to twice per question."
+    },
+    {
+      "id": "msg_209cdd3024fe",
+      "source": "사방이 막힌 방 · 벽 너머 소리의 방향, 거리, 층 맞히기",
+      "en": "Closed room · Direction, distance and floor of sounds through the wall"
+    },
+    {
+      "id": "msg_a9d244bc98ea",
+      "source": "벽 너머 소리의 방향·거리·층",
+      "en": "Direction, distance and floor of sounds through walls"
+    },
+    {
+      "id": "msg_c2f6dd8e8145",
+      "source": "서로 다른 곳에서 두 명이 소리를 냅니다. 한 명씩 방향과 거리를 답합니다. 순서는 상관없습니다.",
+      "en": "Two people make sounds in different places. Answer direction and distance for each, in any order."
+    },
+    {
+      "id": "msg_d000c6508b76",
+      "source": "소리 확인 시작",
+      "en": "Start sound check"
+    },
+    {
+      "id": "msg_b4a6dc1d6775",
+      "source": "소리 확인을 마치면 시작할 수 있습니다.",
+      "en": "Finish the sound check to start."
+    },
+    {
+      "id": "msg_645454a5a1af",
+      "source": "소리 훈련 결과",
+      "en": "Hearing drill result"
+    },
+    {
+      "id": "msg_c6268cadd30a",
+      "source": "소리 훈련 단계",
+      "en": "Hearing drill stage"
+    },
+    {
+      "id": "msg_9e2957fcd57b",
+      "source": "소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the sound"
+    },
+    {
+      "id": "msg_6be6f4d42ede",
+      "source": "소리로 위치 맞히기",
+      "en": "Locate by sound"
+    },
+    {
+      "id": "msg_2993b6263569",
+      "source": "소리 듣기",
+      "en": "Listening"
+    },
+    {
+      "id": "msg_a33c0da1c507",
+      "source": "소리를 듣는 중",
+      "en": "Listening"
+    },
+    {
+      "id": "msg_cb2536432631",
+      "source": "소리를 재생하지 못했습니다. 다시 눌러 주세요.",
+      "en": "The sound could not be played. Press again."
+    },
+    {
+      "id": "msg_f725b995b3a2",
+      "source": "시간 안에 답하지 못한 소리",
+      "en": "Sounds not answered in time"
+    },
+    {
+      "id": "msg_28da62a7c85e",
+      "source": "시간 안에 답하지 못함",
+      "en": "Not answered in time"
+    },
+    {
+      "id": "msg_4f11198c588a",
+      "source": "시작 전 소리 확인",
+      "en": "Sound check before you start"
+    },
+    {
+      "id": "msg_9ade0fb01a74",
+      "source": "실제 위치",
+      "en": "Real position"
+    },
+    {
+      "id": "msg_c9aa85fe2d5b",
+      "source": "앞뒤 구분은 귀 모양과 헤드폰에 따라 달라집니다. 그래서 앞뒤를 바꿔 들은 횟수는 총점에 넣지 않고 따로 보여 드립니다.",
+      "en": "Telling front from back depends on your ears and headphones, so front/back mix-ups are shown apart and do not count toward the score."
+    },
+    {
+      "id": "msg_22d7a6f09c35",
+      "source": "앞뒤 바뀜",
+      "en": "Front/back swapped"
+    },
+    {
+      "id": "msg_5ba962cda50e",
+      "source": "앞뒤를 바꿔 들은 답은 앞뒤를 맞게 들었다고 보고 각도 오차를 쟀습니다. 앞뒤 구분은 귀 모양과 헤드폰에 따라 달라지기 때문입니다.",
+      "en": "For answers with front and back swapped, the angle error is measured as if front and back were right, because telling them apart depends on your ears and headphones."
+    },
+    {
+      "id": "msg_a378de66ff25",
+      "source": "앞뒤를 바꿔 들은 횟수 (총점 제외)",
+      "en": "Front/back mix-ups (not in the score)"
+    },
+    {
+      "id": "msg_238fccded5ca",
+      "source": "앞뒤를 바꿔 들음",
+      "en": "Front and back swapped"
+    },
+    {
+      "id": "msg_1a8ad3d9930d",
+      "source": "앞뒤를 자주 바꿔 들었습니다. 소리가 나면 화면을 조금 돌리고 다시 들어 보세요. 소리가 돌린 쪽의 반대 귀로 옮겨 가면 앞이고, 돌린 쪽 귀로 옮겨 가면 뒤입니다.",
+      "en": "You often swapped front and back. After a sound, turn a little and play it again. If it moves to the ear opposite your turn, it is ahead; if it moves to the ear on the side you turned to, it is behind."
+    },
+    {
+      "id": "msg_225ed89de494",
+      "source": "어느 쪽에서 들렸나요?",
+      "en": "Which side did you hear it on?"
+    },
+    {
+      "id": "msg_e235e259fdc8",
+      "source": "어느 층이었나요?",
+      "en": "Which floor was it on?"
+    },
+    {
+      "id": "msg_fd04ba37d094",
+      "source": "얼마나 멀었나요?",
+      "en": "How far away was it?"
+    },
+    {
+      "id": "msg_9f31fdd9cbf1",
+      "source": "왼쪽과 오른쪽이 구분되지 않습니다. 스피커 대신 이어폰이나 헤드폰을 쓰고, 컴퓨터의 모노 소리 설정을 끈 뒤 다시 확인하세요.",
+      "en": "Left and right could not be told apart. Use earphones or headphones instead of speakers, turn off mono audio on your computer, then check again."
+    },
+    {
+      "id": "msg_6e65b3f30f74",
+      "source": "왼쪽과 오른쪽이 맞게 들립니다. 훈련을 시작할 수 있습니다.",
+      "en": "Left and right are correct. You can start the drill."
+    },
+    {
+      "id": "msg_4ddd1ef3d394",
+      "source": "왼쪽과 오른쪽이 반대로 들립니다. 이어폰이나 헤드폰을 바꿔 낀 뒤 다시 확인하세요.",
+      "en": "Left and right are swapped. Put your earphones or headphones on the other way round, then check again."
+    },
+    {
+      "id": "msg_ce3e376f383a",
+      "source": "이 단계는 충분합니다. 다음 단계로 넘어가 보세요.",
+      "en": "You have this stage. Move on to the next one."
+    },
+    {
+      "id": "msg_2343bb979326",
+      "source": "이 컴퓨터에서 일주일 안에 확인을 마쳤습니다. 이어폰을 바꿨다면 다시 확인하세요.",
+      "en": "Checked on this computer within the last week. If you changed earphones, check again."
+    },
+    {
+      "id": "msg_0c2f1df51782",
+      "source": "지난번",
+      "en": "Last time"
+    },
+    {
+      "id": "msg_109688a30e63",
+      "source": "지난번과 비교",
+      "en": "Compared with last time"
+    },
+    {
+      "id": "msg_9b44148dd9af",
+      "source": "이어폰이나 헤드폰을 끼고 확인하세요. 소리를 네 번 들려드리면 왼쪽인지 오른쪽인지 고르면 됩니다.",
+      "en": "Put on earphones or headphones. You will hear four sounds; choose left or right for each."
+    },
+    {
+      "id": "msg_240f40e8fbc5",
+      "source": "잠시 뒤 소리가 납니다",
+      "en": "A sound is coming"
+    },
+    {
+      "id": "msg_5fdf7d804efd",
+      "source": "전체 음량이나 발소리 음량이 0입니다. 설정의 사운드에서 올린 뒤 확인하세요.",
+      "en": "Master or footstep volume is 0. Raise it under Sound in the settings, then check."
+    },
+    {
+      "id": "msg_276516218c1c",
+      "source": "점수",
+      "en": "Score"
+    },
+    {
+      "id": "msg_740d6a6ee18b",
+      "source": "총점",
+      "en": "Total score"
+    },
+    {
+      "id": "msg_6d00bca82b91",
+      "source": "청음 훈련동",
+      "en": "Hearing room"
+    },
+    {
+      "id": "msg_e39889d98614",
+      "source": "청음실",
+      "en": "Hearing room"
+    },
+    {
+      "id": "msg_49e814f953cd",
+      "source": "초 남음",
+      "en": " s left"
+    },
+    {
+      "id": "msg_6e7497deb353",
+      "source": "총성 말고 발소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the footsteps, not the gunfire"
+    },
+    {
+      "id": "msg_3a10b4894faa",
+      "source": "층을 구분하기 어려워합니다. 3단계에서 위와 아래 소리를 번갈아 들어 보세요.",
+      "en": "Floors are hard for you to tell apart. Compare sounds from above and below in stage 3."
+    },
+    {
+      "id": "msg_62bac0072242",
+      "source": "한 명이 내는 소리입니다. 소리가 난 쪽을 쏘면 됩니다.",
+      "en": "One person makes the sound. Just shoot toward it."
+    },
+    {
+      "id": "msg_f2c10bf5d512",
+      "source": "확인됨",
+      "en": "Checked"
+    },
+    {
+      "id": "msg_3b2e1e0f4b58",
+      "source": "거리와 층 고르기",
+      "en": "Choose distance and floor"
+    },
+    {
+      "id": "msg_a1278ae87d0d",
+      "source": "왼쪽과 오른쪽 소리 확인",
+      "en": "Left and right sound check"
+    },
+    {
+      "id": "msg_48a308a37aea",
+      "source": "이번 결과",
+      "en": "This result"
     },
     {
       "id": "msg_6249f3e930c3",

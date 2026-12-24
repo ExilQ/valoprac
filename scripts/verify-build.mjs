@@ -29,7 +29,7 @@ assert(readdirSync(join(root,'assets')).some(f=>f.includes('analysis.worker')),'
 assert.equal(JSON.parse(read('footstep-calibration.json')).actualValorantMeasured,false);
 assert(read('_headers').includes('immutable'));
 assert(read('_redirects').includes('/index.html 200'));
-for(const route of ['training','settings','statistics','results','weapons','tools','maps','versus']){
+for(const route of ['training','settings','statistics','results','weapons','tools','maps','versus','coach']){
  const document=read(`${route}/index.html`);
  assert(document.includes('<meta name="robots" content="noindex,follow">'));
  assert.equal(document.replace('<meta name="robots" content="noindex,follow">','<meta name="robots" content="index,follow,max-image-preview:large">'),html,'Search exclusion must preserve the application document');
