@@ -35,7 +35,7 @@ describe('air-control-v15: VALORANT air control',()=>{
   expect(replayRulesFor(old as never)).toBe(ARSENAL_SIMULATION_RULES);
   expect(replayCompatibility(AIR_CONTROL_SIMULATION_RULES).simulationVersion).toBe('valoprac-replay-simulation-15');
   expect(replayRulesFor(replayCompatibility(AIR_CONTROL_SIMULATION_RULES) as never)).toBe(AIR_CONTROL_SIMULATION_RULES);
-  expect(replayCompatibility().simulationVersion).toBe('valoprac-replay-simulation-19');
+  expect(replayCompatibility().simulationVersion).toBe('valoprac-replay-simulation-20');
   expect(replayCompatibility().calibrationFingerprint).not.toBe(old.calibrationFingerprint);
  });
 

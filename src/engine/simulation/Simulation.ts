@@ -821,7 +821,7 @@ class SimulationCore {
     let bot=null,sees=false;
     if(t&&t.enabled&&(memory||versus)){t.headPosition(this.duelHead);const v=memory?.movement.velocity??t.velocity;
       bot={alive:t.active,head:{x:this.duelHead.x,y:this.duelHead.y,z:this.duelHead.z},speed:Math.hypot(v.x,v.z),lastShotTime:memory?memory.lastShot?.time??null:versus!.lastShotTime,
-        style:memory?.style?.style.id??null};
+        style:this.defenders?.styleOf(t.id)??null};
       sees=t.active&&visibleBetween(this.obstacles,this.duelEye,this.duelHead);}
     this.duel!.sample({time:this.time,weapon:this.weaponId,eye:{x:this.duelEye.x,y:this.duelEye.y,z:this.duelEye.z},view:{x:this.duelView.x,y:this.duelView.y,z:this.duelView.z},
       playerSpeed:Math.hypot(m.velocity.x,m.velocity.z),reloading:this.weapon.reloadingUntil!==null,bot,sees,health:versus?.health??this.defenders?.health??150});

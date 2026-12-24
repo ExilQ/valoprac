@@ -38,7 +38,7 @@ const PATIENCE=.6;
 /** Room (m) looked at on each side, in steps; less than MIN_ROOM is no room to strafe. */
 const ROOM=2.7,ROOM_STEP=.3,MIN_ROOM=.45;
 /** Closer than this (m) a spray is worth standing for. */
-const CLOSE=7,LANE_REACH=8,HURT=.45,ARRIVED=.09,HITCH=.08;
+const CLOSE=7,/** Peeking this much wider (m) for nobody, it hides for less long. */LOOK_ON=1.6,LOOK_ON_WAIT=1.4,LANE_REACH=8,HURT=.45,ARRIVED=.09,HITCH=.08;
 
 export class FootworkController {
   phase:FootworkPhase='hide';
@@ -51,11 +51,13 @@ export class FootworkController {
   private widen=0;private push=0;private homeAt:number|null=null;private lane:number|null=null;private blocked=0;private offset=0;private listened=false;
   // The fight.
   private stage:'strafe'|'brake'|'shoot'='shoot';private moveId:MoveId='short';private recent:MoveId[]=[];private beat=0;private dir=1;private legMin=0;private legEnds=0;
-  private travelled=0;private room=0;private timing=0;private counter=true;private hitch=Infinity;private crouched=false;private dipUntil=-1;private stoppedAt=0;private fired=false;private burst:number|null=null;
+  private travelled=0;private room=0;private timing=0;private counter=true;private hitch=Infinity;
+  private crouched=false;private dipUntil=-1;private stoppedAt=0;private fired=false;private burst:number|null=null;
   private centre:Vec3={x:0,y:0,z:0};private spot:Vec3={x:0,y:0,z:0};private lostAt=-1;private patience=1;private escapeUntil=-1;private connected=false;private finishing=false;
   private path:Vec3[]=[];private pathIndex=0;private quiet=false;private beats=0;
   private readonly body!:BotBody;
-  constructor(/** null: the default defender. */readonly id:BotMovementStyleId|null,seed:number,movement:Movement,runSpeed:number,/** Duels: go looking for a silent player. */private readonly clearing:boolean){
+  constructor(/** null: the default defender. */readonly id:BotMovementStyleId|null,seed:number,movement:Movement,runSpeed:number,
+    /** Duels: go looking for a silent player. */private readonly clearing:boolean){
     this.rng=new SeededRandom(seed);
     // The body is the bot's Movement, which the replay checksum already covers.
     Object.defineProperty(this,'body',{value:new BotBody(movement,runSpeed),enumerable:false});
@@ -160,7 +162,7 @@ export class FootworkController {
       this.phase='hide';
       if(this.jiggle&&this.jigglesLeft>0){this.jigglesLeft--;this.until=ctx.time+this.rng.range(.04,.12);}
       else{const [a,b]=this.style.hidden;this.jigglesLeft=this.style.jiggles;
-        this.until=ctx.time+this.rng.range(a,b)*(ctx.known?.6:this.push?PUSH_WAIT:this.id?UNAWARE_WAIT:1);}
+        this.until=ctx.time+this.rng.range(a,b)*(ctx.known?.6:this.push?PUSH_WAIT:!this.id?1:this.widen<LOOK_ON?UNAWARE_WAIT:LOOK_ON_WAIT);}
       this.jiggle=false;
     }
     // Reloads end behind cover.
@@ -232,7 +234,7 @@ export class FootworkController {
     const axis=this.axis(body,ctx),v=body.velocity.x*axis.lx+body.velocity.z*axis.lz,lateral=this.lateral(body.position,ctx.face);
     if(Math.abs(lateral)<=this.style.leash*.8)this.widen=0;
     if(Math.abs(v)>.8){
-      // Swinging out: the feet keep going through the reaction, then brake for the first shot.
+      // Swinging out: the feet keep going through the reaction (but not back out of sight), then brake for the first shot.
       this.dir=Math.sign(v);this.open(body,ctx,world,axis,true);this.legMin=ctx.time;this.legEnds=ctx.time+1;this.stage='strafe';
     }else{this.dir=this.rng.next()<.5?-1:1;this.open(body,ctx,world,axis);this.stand(ctx);}
   }
@@ -253,8 +255,10 @@ export class FootworkController {
   private open(body:StyleBody,ctx:FootworkContext,world:StyleWorld,axis:ReturnType<FootworkController['axis']>,keep=false){
     const {rng,work,style:s}=this,ahead=this.lookRoom(body,ctx,world,axis,this.dir),behind=this.lookRoom(body,ctx,world,axis,-this.dir);
     // A shot connected: some styles stand for the next one and finish with a spray (never twice in a row).
-    this.finishing=!!s.spray&&this.connected&&!this.finishing&&axis.distance<=s.spray.range;this.connected=false;
-    const hurt=ctx.time-ctx.hitAt<HURT,move=this.finishing?MOVES.short:chooseMove(work,{distance:axis.distance,weapon:ctx.weapon,hurt,room:Math.max(ahead,behind),tactics:ctx.tactics},this.recent,this.beat,rng);
+    const single=ctx.weapon==='operator'||ctx.weapon==='sheriff';
+    this.finishing=!!s.spray&&!single&&this.connected&&!this.finishing&&axis.distance<=s.spray.range;this.connected=false;
+    const hurt=ctx.time-ctx.hitAt<HURT,situation={distance:axis.distance,weapon:ctx.weapon,hurt,room:Math.max(ahead,behind),tactics:ctx.tactics};
+    const move=this.finishing?MOVES.short:chooseMove(work,situation,this.recent,this.beat,rng);
     const rel=((body.position.x-this.centre.x)*axis.lx+(body.position.z-this.centre.z)*axis.lz)*this.dir/s.leash;
     // Which way: the move's habit, pulled back toward the middle of the fight, and away from a line that just hurt.
     let turn=this.move.turn+(this.move.turn>0?Math.max(-.3,Math.min(.45,rel*.45)):0)+(hurt?.15:0);
@@ -265,7 +269,8 @@ export class FootworkController {
     // Hands and feet are never exactly together; practice makes the slip smaller and the counter key surer.
     this.timing=rng.range(-.045,.075)*(1-ctx.tactics);this.counter=rng.next()<.3+ctx.tactics*.8;
     this.crouched=move.fire==='duck'||rng.next()<(move.crouch??(move.fire==='reverse'?work.dip??0:0))||!!work.bob&&this.beat%2===0||s.crouch==='spray'&&axis.distance<CLOSE;
-    const burst=this.finishing?s.spray!.burst:axis.distance>CLOSE?work.burst:undefined;this.burst=burst?Math.round(rng.range(burst[0],burst[1])):null;this.patience=PATIENCE*rng.range(.8,1.2);this.fired=false;
+    const burst=this.finishing?s.spray!.burst:!single&&axis.distance>CLOSE?work.burst:undefined;
+    this.burst=burst?Math.round(rng.range(burst[0],burst[1])):null;this.patience=PATIENCE*rng.range(.8,1.2);this.fired=false;
     if(this.room>=MIN_ROOM)this.stage='strafe';else this.stand(ctx);
   }
   private get strafing(){return this.stage==='strafe';}
@@ -286,7 +291,9 @@ export class FootworkController {
       if(fire==='duck'){if(edge||time>=this.legEnds)this.open(body,ctx,world,axis);return along(this.dir);}
       // Timed backwards from the shot: brake so that the speed is under the deadzone when it can go.
       const need=brakeSeconds(speed,ctx.deadzone*.9,this.counter);
-      if(ctx.reacted&&time>=this.legMin&&left<=need+ctx.dt||edge||time>=this.legEnds&&left<need+.16){this.stage='brake';if(fire==='reverse'){this.dir=-this.dir;if(this.crouched)this.dipUntil=time+this.rng.range(.2,.32);}}
+      if(ctx.reacted&&time>=this.legMin&&left<=need+ctx.dt||edge||time>=this.legEnds&&left<need+.16){
+        this.stage='brake';if(fire==='reverse'){this.dir=-this.dir;if(this.crouched)this.dipUntil=time+this.rng.range(.2,.32);}
+      }
       // The gun is not ready for a while: turn and keep moving.
       else if(time>=this.legEnds)this.open(body,ctx,world,axis);
       // A hitch: the keys come up for a moment, as if to stop and shoot, and the same way it goes on.
