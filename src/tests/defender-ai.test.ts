@@ -6,6 +6,7 @@ import {Target} from '../engine/targets/Target';
 import {SeededRandom} from '../engine/simulation/random';
 import type {Obstacle} from '../engine/collision/environment';
 import type {Settings,GunId,WeaponId} from '../engine/types';
+import {STANCE_SIMULATION_RULES} from '../engine/simulation/rules';
 import {standingSpace} from '../engine/tactical/levels';
 
 const dt=1/120;
@@ -74,13 +75,18 @@ describe('Defender information limits, cadence and navigation',()=>{
   const gaps:Partial<Record<WeaponId,number[]>>={};for(const id of ['rifleA','sheriff','operator'] as const){const {ai}=setup(id);ai.health=1e6;step(ai,player(),4);gaps[id]=ai.shots.slice(1).map((s,i)=>s.time-ai.shots[i].time);expect(gaps[id]!.length).toBeGreaterThan(0);}
   expect(Math.min(...gaps.rifleA!)).toBeLessThan(.2);expect(Math.min(...gaps.sheriff!)).toBeGreaterThanOrEqual(.65);expect(Math.min(...gaps.operator!)).toBeGreaterThanOrEqual(1/.6);
  });
+ // The next two are the walk between posts up to 13.30; footwork-v20: bot-footwork.test.ts.
  it('moves continuously along valid cover routes without entering walls or exceeding speed limits',()=>{
-  const obstacles=[wall(1,-10,.8,2)],{ai,target}=setup('operator',obstacles,{defenderReposition:1,targetSpeed:1},[{facingYaw:0,alternatives:[{x:3,y:0,z:-10}]}]);ai.health=1e6;
+  const obstacles=[wall(1,-10,.8,2)],{ai,target}=setup('operator',obstacles,{defenderReposition:1,targetSpeed:1},[{facingYaw:0,alternatives:[{x:3,y:0,z:-10}]}]);
+  ai.setSimulationRules(STANCE_SIMULATION_RULES);
+  ai.health=1e6;
   let moved=0,firstSpeed:number|null=null,last=target.position.clone();for(let i=0;i<900;i++){ai.step(dt,i*dt,player());const distance=last.distanceTo(target.position);expect(distance).toBeLessThanOrEqual(3.2*dt+1e-7);expect(target.velocity.length()).toBeCloseTo(distance/dt,7);expect(standingSpace(obstacles,target.position,.3)).toBe(true);if(distance>0&&firstSpeed===null)firstSpeed=distance/dt;moved+=distance;last.copy(target.position);}
   expect(moved).toBeGreaterThan(1);expect(firstSpeed).toBeLessThan(.1);expect(target.velocity.length()).toBe(0);
  });
  it('cannot teleport from a platform across an unsupported vertical drop',()=>{
-  const platform:Obstacle={box:new Box3(new Vector3(-1,0,-11),new Vector3(1,2.4,-9)),kind:'cover',color:0};const {ai,target}=setup('operator',[platform],{defenderReposition:1},[{facingYaw:0,alternatives:[{x:3,y:0,z:-10}]}]);target.spawn(0,-10,0,2.4);ai.retry();ai.health=1e6;step(ai,player(),5);expect(target.position.y).toBeCloseTo(2.4);expect(target.position.x).toBeCloseTo(0);
+  const platform:Obstacle={box:new Box3(new Vector3(-1,0,-11),new Vector3(1,2.4,-9)),kind:'cover',color:0};const {ai,target}=setup('operator',[platform],{defenderReposition:1},[{facingYaw:0,alternatives:[{x:3,y:0,z:-10}]}]);
+  ai.setSimulationRules(STANCE_SIMULATION_RULES);
+  target.spawn(0,-10,0,2.4);ai.retry();ai.health=1e6;step(ai,player(),5);expect(target.position.y).toBeCloseTo(2.4);expect(target.position.x).toBeCloseTo(0);
  });
  it('produces identical decisions for identical seeds and body motion',()=>{
   const a=setup('rifleA',[],{defenderReposition:1}),b=setup('rifleA',[],{defenderReposition:1});a.ai.health=b.ai.health=1e6;

@@ -4,7 +4,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../config/settings';
 import {emptyInput} from '../engine/types';
 import {visibleBetween} from '../engine/tactical/levels';
-import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,STANCE_SIMULATION_RULES} from '../engine/simulation/rules';
 import {simulationChecksum} from '../engine/replay/integrity';
 import {BOT_MOVEMENT_STYLES,BotMovementController} from '../engine/tactical/botMovementStyles';
 import {SeededRandom} from '../engine/simulation/random';
@@ -18,7 +18,8 @@ import {FIELD_CHARACTER_GEOMETRY,FIELD_GEOMETRY_VERSIONS,LINE_HOLD_FIELD_GEOMETR
 type Run={rounds:number;wins:number;contacts:number};
 function duel(map:string,skill:string,geometry:CharacterGeometryVersion,seconds=45,offset=-1.6):Run{
  const settings=sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:map,botMovement:'random',targetCount:1,eliminationRule:'damage',exposureEnabled:true,defenderSkill:skill});
- const sim=new Simulation('free','rifleA',settings,{},CURRENT_SIMULATION_RULES,geometry);sim.running=true;
+ // Older bodies with the bots of their time: footwork-v20 moves its own way.
+ const rules=geometry===FIELD_CHARACTER_GEOMETRY?CURRENT_SIMULATION_RULES:STANCE_SIMULATION_RULES,sim=new Simulation('free','rifleA',settings,{},rules,geometry);sim.running=true;
  const spawn=sim.level!.spawn,head=new Vector3();let seenAt=-1;
  // The player holds an angle off to one side: it reacts 0.3 s after the bot's head appears and fires.
  for(let i=0;i<120*seconds;i++){const m=sim.movement,input=emptyInput(),dx=spawn.x+offset-m.position.x,t=sim.targets[0];

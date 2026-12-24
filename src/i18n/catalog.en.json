@@ -16052,9 +16052,9 @@
       "en": "Bot movement"
     },
     {
-      "id": "msg_eeffd583cc3f",
-      "source": "기본 (각 고정 · 재배치)",
-      "en": "Default (hold and reposition)"
+      "id": "msg_0641d5c7a1d0",
+      "source": "기본 (각을 지키다 움직이며 교전)",
+      "en": "Default (holds an angle, fights on the move)"
     },
     {
       "id": "msg_d3c39dcdb7b8",
@@ -16077,14 +16077,14 @@
       "en": " movement styles, peeks from cover and fights. The last-death analysis names the style."
     },
     {
-      "id": "msg_372d408e8f00",
-      "source": "봇이 자리를 지키다 재배치합니다(이전과 같음).",
-      "en": "Bots hold their angle and reposition (as before)."
+      "id": "msg_7a12f1a884ff",
+      "source": "봇이 각을 지키다가 교전이 시작되면 좌우로 움직이고, 멈춰서 쏩니다. 상대를 놓치면 기다리거나 엄폐물에서 다시 나오거나 자리를 옮깁니다.",
+      "en": "Bots hold an angle. In a fight they strafe and stop to shoot. When they lose you they wait, swing out of cover again or move elsewhere."
     },
     {
-      "id": "msg_c44f677e37a7",
-      "source": "봇도 플레이어와 같은 규칙을 따릅니다. 멈춰서 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 정확히 쏩니다. 무빙은 연습을 위해 단순화한 근사입니다.",
-      "en": "Bots follow the player's rules: they shoot accurately only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. The movements are simplified approximations for training."
+      "id": "msg_fb6dacc139ea",
+      "source": "봇도 플레이어와 똑같이 가속하고 반대 키로 멈춥니다. 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 쏩니다. 무빙은 연습을 위해 단순화한 근사입니다.",
+      "en": "Bots speed up and counter-strafe exactly like you. They shoot only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. The movements are simplified approximations for training."
     },
     {
       "id": "msg_a87024e39758",
