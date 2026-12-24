@@ -19,8 +19,8 @@ const PART:Record<DailyKind,string>={warmup:'손풀기',listen:'소리 듣기',m
 /** The routine that is open or finished today; one left over from another day is gone. */
 const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 
-/** Opens the next step, first making today's routine from the player's records when there is none. */
-async function openDaily(fresh=false){
+/** Today's routine, made from the player's records when there is none to go on with. */
+export async function prepareDaily(fresh=false):Promise<DailyRun>{
  const daily=useDaily.getState(),app=useApp.getState();
  let run=fresh?null:todaysRun(daily.run);
  // Without a passed sound check on this computer the hearing drill cannot be answered fairly.
@@ -32,10 +32,14 @@ async function openDaily(fresh=false){
   const {history}=useApp.getState(),task=recommendTask(history,useWeaponTasks.getState().records)?.task??null;
   run=planDaily(daily.minutes,history,undefined,hearing,weakestSkill(useSkillTest.getState().records,Date.now()),task);daily.setRun(run);
  }
- const step=nextStep(run);
+ return run;
+}
+/** Opens the next step of today's routine. */
+async function openDaily(fresh=false){
+ const run=await prepareDaily(fresh),step=nextStep(run);
  useApp.getState().startDrill(run.steps[step].drill,step);
 }
-function useOpenDaily(){
+export function useOpenDaily(){
  const [state,setState]=useState<'idle'|'busy'|'failed'>('idle');
  return {state,open:(fresh=false)=>{setState('busy');openDaily(fresh).then(()=>setState('idle'),()=>setState('failed'));}};
 }

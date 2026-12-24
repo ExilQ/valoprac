@@ -139,7 +139,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     <div className="kill-counter"><strong>{telemetry.exercise?.score??telemetry.weaponTask?.score??telemetry.score}</strong>
      <small>{telemetry.exercise?.kind==='flash'?'회피 성공':telemetry.weaponTask?weaponTask(telemetry.weaponTask.task).score:'제거'}</small></div>
    </div>
-   {telemetry.duel&&<DuelHud live={telemetry.duel} versus={telemetry.versus}/>}
+   {telemetry.duel&&<DuelHud live={telemetry.duel} versus={telemetry.versus} adaptive={show.coaching?telemetry.adaptive:undefined}/>}
    {telemetry.hold&&<HoldHud live={telemetry.hold}/>}
    {show.physics&&<MovementProfileStatus settings={settings} movement={movement}/>}
    <GameplayDiagnostics runtime={runtime} placement="training" statusOnly={!show.coaching}/>

@@ -34,6 +34,7 @@ export class ReplayRecorder {
   this.wrap('retryTactical',()=>[7]);this.wrap('resetTargets',()=>[8]);this.wrap('resetStatistics',()=>[9]);this.wrap('clearMovementInput',()=>[10]);
   this.wrap('trainingAction',a=>{if(!isMovementAction(a[0])){this.fail('지원하지 않는 이동 연습 명령입니다.');return null;}return[12,copy(a[0])];});
   this.wrap('answerListen',a=>[13,a[0] as 1|2|3]);
+  this.wrap('shiftDifficulty',a=>[14,a[0] as 'harder'|'easier']);
   this.wrap('step',a=>{
    if(!simulation.running||simulation.completed)return null;
    if(!Number.isFinite(a[0])||Math.abs((a[0] as number)-REPLAY_FIXED_DT)>1e-12){this.fail('120Hz 이외의 연산 간격은 이 리플레이 버전에서 지원하지 않습니다.');return null;}

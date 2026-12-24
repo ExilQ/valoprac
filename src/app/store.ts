@@ -1,6 +1,8 @@
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
-import {isHoldMap} from '../config/mapCourses';
+import {isDuelMap,isHoldMap} from '../config/mapCourses';
+import {useAdaptive} from '../training/adaptive/useAdaptive';
+import {activeVersusLink} from '../versus/active';
 import {holdOptions} from '../training/hold/holdTypes';
 import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
@@ -62,6 +64,8 @@ interface AppState {
   seedPinned:boolean;
   locked:boolean;
   paused:boolean;
+  /** Whether `history` is what this browser holds yet. */
+  records:'loading'|'ready'|'failed';
   history:SessionData[];result:SessionData|null;notice:string;activeTab:'training'|'coach'|'versus'|'maps'|'settings'|'history'|'weapons'|'aim'|'tools';
   /** Settings a one-minute task, scenario or challenge changed for its own session: the player's value and the borrowed one. */
   borrowed:BorrowedSettings;
@@ -113,7 +117,7 @@ export const useApp=create<AppState>((set,get)=>({
   },
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
     persistSettings(ownSettings(settings,get().borrowed));set({settings});},
-  screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,history:[],result:null,
+  screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,records:'loading',history:[],result:null,
     notice:'',activeTab:'training',
   updateSettings:patch=>{const settings=sanitizeSettings({...get().settings,...patch});Object.assign(settings,automaticGraphicsPatch(settings,get().graphics?.recommendLow??false,
     get().graphics?.kind));const saved=persistSettings(ownSettings(settings,get().borrowed));set({settings,...(!saved?{notice:'설정을 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.'}:{})});},
@@ -127,9 +131,12 @@ export const useApp=create<AppState>((set,get)=>({
   // A running 1:1 match keeps to its weapon rules.
   setWeapon:weapon=>matchAllows(weapon)&&set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
-  start:()=>{navigate('/training.html');const {mode,settings,history}=get();
+  start:()=>{navigate('/training.html');const {mode,settings,history,seedPinned}=get();
+    // 13.42: a challenge keeps the bot its sender met.
+    const adaptive=mode==='free'&&isDuelMap(settings.practiceMap)&&settings.defenderAuto&&settings.combatMode==='gunfight'&&!seedPinned&&!activeVersusLink(settings.practiceMap);
     // 13.23: hold practice starts from what worked against this player in the saved rounds; 13.25: and from one set side.
-    set({screen:'training',paused:true,result:null,notice:'',sessionOptions:mode==='free'&&isHoldMap(settings.practiceMap)?{hold:holdOptions(history,settings)}:{}});},
+    set({screen:'training',paused:true,result:null,notice:'',sessionOptions:mode==='free'&&isHoldMap(settings.practiceMap)?{hold:holdOptions(history,settings)}
+      :adaptive?{adaptive:useAdaptive.getState().options('duel',settings.defenderSkill)}:{}});},
   startSession:(options,weapon)=>{set(released(get()));const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
@@ -145,6 +152,7 @@ export const useApp=create<AppState>((set,get)=>({
     if(drill)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
     if(session.weaponTask)useWeaponTasks.getState().complete(session);
+    useAdaptive.getState().complete(session);
     const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
     if(test?.next)get().startSkillTest();
     else if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
@@ -156,7 +164,7 @@ export const useApp=create<AppState>((set,get)=>({
     try{await saveSession(session);
     await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
-  refreshHistory:async()=>{try{set({history:await loadHistory()});}catch{set({notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
+  refreshHistory:async()=>{try{set({history:await loadHistory(),records:'ready'});}catch{set({records:'failed',notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
 // The first play of a skill test part is what counts as starting it, not reading its briefing.
 useApp.subscribe((state,previous)=>{if(state.locked&&!previous.locked&&state.screen==='training'&&state.sessionOptions.skillTest)useSkillTest.getState().begin();});

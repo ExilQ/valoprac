@@ -14,7 +14,9 @@ import {joinTaskRecords,parseTaskRecords,WEAPON_TASKS_STORAGE_KEY,writeTaskRecor
 import {useWeaponTasks} from '../../training/weaponTasks/useWeaponTasks';
 import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
 import {mergeProblems,PROBLEMS_STORAGE_KEY,useProblems} from '../../training/coach/problems/useProblems';
+import {ADAPTIVE_STORAGE_KEY,adaptiveText,mergeAdaptive,parseAdaptive,useAdaptive} from '../../training/adaptive/useAdaptive';
 import {useDaily} from '../../training/daily/useDaily';
+import {useWelcome,WELCOME_KEY} from '../welcome';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
 import {preferencesArrived} from '../../ui/useStored';
 
@@ -84,11 +86,13 @@ export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-exercise-records-v1',limit:64_000,merge:bestScores},
  {key:'valoprac-ai-coach-v1',limit:2_000_000,merge:coachMerge},
  {key:DAILY_STORAGE_KEY,limit:64_000,apply:raw=>useDaily.getState().adopt(raw),merge:dailyMerge},
+ {key:WELCOME_KEY,limit:8,apply:()=>useWelcome.getState().markSeen()},
  {key:SKILL_TEST_STORAGE_KEY,limit:200_000,apply:raw=>useSkillTest.getState().adopt(raw),
   merge:(mine,theirs)=>JSON.stringify({version:1,...joinSkillTests(parseSkillTest(mine),parseSkillTest(theirs))})},
  {key:WEAPON_TASKS_STORAGE_KEY,limit:400_000,apply:raw=>useWeaponTasks.getState().adopt(raw),
   merge:(mine,theirs)=>writeTaskRecords(joinTaskRecords(parseTaskRecords(mine),parseTaskRecords(theirs)))},
  {key:WEEKLY_SEEN_KEY,limit:16,merge:(mine,theirs)=>mine>theirs?mine:theirs},
+ {key:ADAPTIVE_STORAGE_KEY,limit:4096,apply:raw=>useAdaptive.getState().adopt(raw),merge:(mine,theirs)=>adaptiveText(mergeAdaptive(parseAdaptive(mine),parseAdaptive(theirs)))},
  {key:PROBLEMS_STORAGE_KEY,limit:200_000,apply:raw=>useProblems.getState().adopt(raw),merge:problemMerge},
 ];
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));

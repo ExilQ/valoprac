@@ -1,4 +1,5 @@
 import {Vector3} from 'three';
+import {standingSpace,visibleBetween} from '../../engine/tactical/levels';
 import type {Simulation} from '../../engine/simulation/Simulation';
 import {emptyInput,type InputState} from '../../engine/types';
 
@@ -92,4 +93,41 @@ export function playToEnd(sim:Simulation,seed:number,skill:PlayerSkill){
   const player=new VirtualPlayer(sim,seed,skill);sim.running=true;
   for(let i=0;i<120*900&&!sim.completed&&sim.running;i++)sim.step(1/120,player.input());
   return sim.snapshot();
+}
+
+/** A scripted opponent for the bot duel: it stands where it can be found, keeps the crosshair where it saw or heard the
+ * bot last, and answers with the same human-sized delays and errors. It never moves, so it is a weak duelist for its aim. */
+export class VirtualDuelist {
+  private k:number;private life=-1;private seenAt=-1;private lostAt=-1;private fireAt=0;private ex=0;private ey=0;private listenAt=0;private look={x:0,y:1.6,z:0};
+  constructor(readonly sim:Simulation,seed:number,readonly skill:Pick<PlayerSkill,'aim'|'react'>){this.k=seed*7919%2147483646+1;}
+  private u(){this.k=this.k*48271%2147483647;return this.k/2147483647;}
+  private g(){return Math.sqrt(-2*Math.log(this.u()+1e-12))*Math.cos(2*Math.PI*this.u());}
+  private aimAgain(at:number,spread=1){this.fireAt=at;this.ex=this.g()*this.skill.aim*spread;this.ey=this.g()*this.skill.aim*spread;}
+  /** Call before every step. `places` are the open spots it takes in turn, a new one each round. */
+  input(places:readonly {x:number;z:number}[]):InputState{
+    const {sim,skill}=this,input=emptyInput(),bot=sim.targets[0],m=sim.movement,now=sim.time;
+    if(sim.lifeGeneration!==this.life){this.life=sim.lifeGeneration;this.seenAt=this.lostAt=-1;const p=places[this.life%places.length];
+      m.position.set(p.x,m.position.y,p.z);m.previous.copy(m.position);this.look={x:bot.position.x,y:1.6,z:bot.position.z};}
+    const head=bot.headPosition(new Vector3()),eye={x:m.position.x,y:m.position.y+m.eyeHeight,z:m.position.z};
+    if(bot.active&&visibleBetween(sim.obstacles,eye,head)){
+      if(this.seenAt<0){this.seenAt=now;this.aimAgain(now+skill.react*Math.max(.6,1+.18*this.g()),2);}
+      this.lostAt=now;if(now>=this.seenAt+skill.react*.6)this.look={x:head.x,y:head.y,z:head.z};
+    }else if(now-this.lostAt>.25){this.seenAt=-1;
+      // Running steps are heard: the crosshair goes to about where they come from.
+      if(now>=this.listenAt){this.listenAt=now+.3+skill.react*.5;const b=bot.position,far=Math.hypot(b.x-m.position.x,b.z-m.position.z);
+        if(far<18&&Math.hypot(bot.velocity.x,bot.velocity.z)>3){const off=skill.aim*far*.12;this.look={x:b.x+this.g()*off,y:1.6,z:b.z+this.g()*off};}}}
+    const dx=this.look.x-eye.x,dy=this.look.y-eye.y,dz=this.look.z-eye.z,r=sim.weapon.recoil;
+    sim.yaw+=wrap(Math.atan2(-dx,-dz)+(this.ex-.4*r.yaw)*DEG-sim.yaw);sim.pitch=Math.atan2(dy,Math.hypot(dx,dz))+(this.ey-.4*r.pitch)*DEG;
+    if(this.seenAt>=0&&now>=this.fireAt){input.fire=true;input.firePresses=1;this.aimAgain(now+Math.max(.17,skill.react*.45*(1+.18*this.g())));}
+    return input;
+  }
+}
+/** Open spots of a duel arena near the player's side, from which the bot's start is not in view. */
+export function openPlaces(sim:Simulation){
+  const {spawn}=sim.level!,bot=sim.targets[0].position,out:{x:number;z:number}[]=[];
+  for(const back of [0,.12,.25])for(let x=-7;x<=7;x+=1.75){
+    const p={x:spawn.x+x,y:spawn.y,z:spawn.z+(bot.z-spawn.z)*back};
+    if(standingSpace(sim.obstacles,p,.4)&&!visibleBetween(sim.obstacles,{...p,y:1.6},{x:bot.x,y:1.6,z:bot.z}))out.push(p);
+  }
+  return out;
 }

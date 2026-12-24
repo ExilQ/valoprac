@@ -42,6 +42,7 @@ export class ReplayPlayer {
   case 11:s.running=c[1];s.completed=c[2];break;
   case 12:s.trainingAction(structuredClone(c[1]));break;
   case 13:s.answerListen(c[1]);break;
+  case 14:s.shiftDifficulty(c[1]);break;
  }}
  private one(){const c=this.recording.commands[this.cursor];this.execute(c);this.cursor++;
   while(this.checkpointCursor<this.recording.checkpoints.length&&this.recording.checkpoints[this.checkpointCursor].command===this.cursor){const expected=this.recording.checkpoints[this.checkpointCursor++],actual=simulationChecksum(this.simulation);

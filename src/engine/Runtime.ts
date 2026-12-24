@@ -12,6 +12,7 @@ import {visibleBetween} from './tactical/levels';
 import { Simulation } from './simulation/Simulation';
 import {activeVersusLink,matchAllows} from '../versus/active';
 import {bindVersus,type VersusBridge} from '../versus/bridge';
+import {keepMatch} from '../versus/replay/store';
 import type {VersusLink} from '../versus/link';
 import { FixedClock } from './simulation/FixedClock';
 import { RangeRenderer } from './rendering/RangeRenderer';
@@ -38,6 +39,7 @@ export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   /** 13.38 hearing drill. */listen?:import('../training/listen/listenTypes').ListenLive;
   /** 13.14 free-range console: current values, flick run and last result. */
   rangeConsole?:import('../training/range/RangeConsole').RangeConsoleSnapshot;
+  /** 13.42 adaptive bot. */adaptive?:import('../training/adaptive/adaptive').AdaptiveLive;
   /** 13.10 real-time 1:1 state. */
   versus?:import('../versus/opponent').VersusLive;
   /** VWE 1: engine timing, present only while the engine overlay is on. */
@@ -164,16 +166,14 @@ export class Runtime {
   private bindSimulation(){
     // The renderer attaches displayed-target history before recording begins.
     // Preview navigation never creates a training recording.
-    // 13.10: the other player is outside the input record, so a match keeps no replay.
+    // 13.10: the other player is outside the input record, so a match has no input replay; the bridge records positions instead.
     if(this.versusLink){this.versusBridge=bindVersus(this.simulation,this.versusLink,{audio:this.audio,renderer:this.renderer,damage:this.damage,
-      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});
-      this.replayState='unavailable';this.replayIssue='실시간 1:1 대결은 재생 기록을 남기지 않습니다.';}
+      publish:()=>this.publishTelemetry(),finish:()=>this.finish()});}
     else if(!this.preview){try{this.replayRecorder=new ReplayRecorder(this.simulation);this.replayState='recording';}catch(error){this.recordingUnavailable(error);}}
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{
       // The number keys answer the hearing drill instead of changing weapons.
       if(this.simulation.listen){if(this.simulation.answerListen(slot))this.audio.answerCue();this.publishTelemetry();return;}
-      const id=weaponForSlot(slot,
-      this.primary,this.sidearm);
+      const id=weaponForSlot(slot,this.primary,this.sidearm);
       if(!id||this.disposed||this.preview||this.simulation.options.skillTest||!this.simulation.allowsWeapon(id)||id===this.simulation.weaponId||
         this.versusLink&&!matchAllows(id))return;
       this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
@@ -354,6 +354,7 @@ export class Runtime {
       this.replayState='complete';}else this.recordingUnavailable(this.replayRecorder.status.reason??'완전한 기록을 만들지 못했습니다.');}catch(error){this.recordingUnavailable(error);
       try{this.replayRecorder.dispose();}catch{/* Recording failure must not interrupt result delivery. */}}}
     if(this.replayIssue)data.replayIssue=this.replayIssue;
+    const match=data.versus&&this.versusBridge?.recorder.finish(data.createdAt,data.versus.wins,data.versus.losses);if(match)void keepMatch(data.id,match);
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();this.onFinish(data);
   }
   private contextLost=(event:Event)=>{event.preventDefault();
@@ -436,6 +437,7 @@ export class Runtime {
     if(this.aimEnds){this.aimEnds=false;this.input.releaseAim();}
     // A shot in the hearing drill fires nothing, so it gets a short tick.
     if(shots!==undefined&&s.listen!.aims().length>shots)this.audio.answerCue();
+    this.versusBridge?.recorder.sample();
     if(s.movement.jumpSerial!==jump)this.ghostStartTime=s.time;
     const cue=s.exercise?.currentCue;
     if(cue&&cue.id!==this.lastExerciseCue){this.lastExerciseCue=cue.id;
@@ -463,7 +465,7 @@ export class Runtime {
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope||hasCombatOptic(s.weaponId)?s.adsAmount:0,
           operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
-          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
+          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),adaptive:s.adaptive?.live(),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
             reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
               accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,
                 release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,
@@ -495,6 +497,7 @@ export class Runtime {
     this.renderer.clearImpacts();
     this.latency.clearPending();
     this.publishTelemetry();}
+  shiftDifficulty(direction:'harder'|'easier'){this.simulation.shiftDifficulty(direction);this.publishTelemetry();}
   resetTargets(){this.simulation.resetTargets();this.publishTelemetry();}
   resetStatistics(){this.simulation.resetStatistics();this.renderer.clearImpacts();this.publishTelemetry();}
   dispose(){this.disposed=true;this.pacer?.dispose();this.pacer=null;

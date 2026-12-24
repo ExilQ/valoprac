@@ -1,16 +1,16 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {MapPin} from 'lucide-react';
 import {loadMapPlans,type MapPlan} from './mapPlanData';
 
 /** Menu-only plan drawn from the same collision/route definitions, precomputed in
- *  public/map-plans.json so the landing page does not need Three.js. */
-export function TrainingMapPlan({map}:{map:string}){
+ *  public/map-plans.json so the landing page does not need Three.js. `children` are drawn on it, in metres. */
+export function TrainingMapPlan({map,children}:{map:string;children?:ReactNode}){
  const [plan,setPlan]=useState<MapPlan|null|undefined>(undefined);
  useEffect(()=>{let live=true;setPlan(undefined);void loadMapPlans().then(plans=>{if(live)setPlan(plans?.[map]??null);});return ()=>{live=false;};},[map]);
- return <MapPlanView map={map} plan={plan}/>;
+ return <MapPlanView map={map} plan={plan}>{children}</MapPlanView>;
 }
 /** Pure drawing; `undefined` while loading, `null` when the plan is unavailable. */
-export function MapPlanView({map,plan}:{map:string;plan:MapPlan|null|undefined}){
+export function MapPlanView({map,plan,children}:{map:string;plan:MapPlan|null|undefined;children?:ReactNode}){
  if(map==='tactical')return <div className="utility-legacy-map-note"><MapPin size={30}/><strong>기존 코너 피킹</strong><p>이전 발소리 시제품입니다. 노출 사망은 지원하지 않습니다.</p></div>;
  if(!plan)return <svg className="utility-map-plan" viewBox="0 0 26 42" role="img" aria-busy={plan===undefined} aria-label={plan===undefined?'평면도를 불러오는 중':'평면도를 불러오지 못했습니다'}/>;
  const [bx,bz,bw,bd]=plan.bounds,[sx,sz]=plan.spawn;
@@ -21,5 +21,6 @@ export function MapPlanView({map,plan}:{map:string;plan:MapPlan|null|undefined})
   {plan.transfer&&<g><title>전이문 입구 · 전이문 출구</title>{plan.transfer.map(([x,z],i)=><path key={i} d={`M${x} ${z-1}l1 1-1 1-1-1z`} fill="none" stroke="currentColor" strokeWidth=".35"/>)}</g>}
   {plan.defenders.map(([x,z],i)=><circle key={i} cx={x} cy={z} r=".7" className="utility-plan-defender"/>)}
   <circle cx={sx} cy={sz} r=".85" className="utility-plan-start"/><path transform={plan.entryYaw?`rotate(${-plan.entryYaw*180/Math.PI} ${sx} ${sz})`:undefined} d={`M${sx-1.5} ${sz+2.3}h3l-1.5-1.4z`} className="utility-plan-start"/>
+  {children}
  </svg>;
 }

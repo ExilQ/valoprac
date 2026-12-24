@@ -11,6 +11,7 @@ import {isMovementAction,type MovementAction,type MovementActionResult} from '..
 import {RenderedTargets,headPositionInFrame,poseForTarget,type RenderedTargetFrame} from '../collision/RenderedTargets';
 import {DefenderAI} from '../tactical/DefenderAI';
 import {DuelRecorder,DUEL_ROUND_PAUSE} from '../../training/duel/duel';
+import {AdaptiveBot,type AdaptiveDirection} from '../../training/adaptive/adaptive';
 import {BRIEF_SPREAD,HoldSession} from '../../training/hold/hold';
 import {isDuelMap,isHoldMap} from '../../config/mapCourses';
 import type {VersusOpponent} from '../../versus/opponent';
@@ -80,6 +81,8 @@ class SimulationCore {
   hold:HoldSession|null=null;
   /** One of the four weapon tasks: places its targets, or counts its duel rounds. */
   weaponTask:WeaponTaskRun|null=null;
+  /** 13.42 adaptive bot of a duel: its difficulty follows the player's results. Only with the session option. */
+  adaptive:AdaptiveBot|null=null;
   private duelResetAt:number|null=null;
   private duelBriefed=false;
   onDuelRound?:()=>void;
@@ -211,7 +214,8 @@ class SimulationCore {
     this.practiceBounds=this.level?.bounds??[minX,minZ,Math.max(...this.obstacles.map(o=>o.box.max.x))-minX,Math.max(...this.obstacles.map(o=>o.box.max.z))-minZ];
     if(this.scenario){this.angles=null;this.hearing=null;this.movement.reset(this.scenario.spawn,0,true);this.yaw=this.scenario.yaw;this.pitch=this.scenario.pitch;this.applyScenarioTargets();}
     this.defenders?.setSimulationRules(this.rules);
-    if(this.defenders&&isDuelMap(this.practiceMap))this.duel=new DuelRecorder(this.weaponId);
+    if(this.defenders&&isDuelMap(this.practiceMap)){this.duel=new DuelRecorder(this.weaponId);
+      if(this.options.adaptive){this.adaptive=new AdaptiveBot(this.options.adaptive);this.followAdaptive();this.adaptive.begin();}}
     if(this.defenders&&isHoldMap(this.practiceMap)){this.hold=new HoldSession(courseFor(this.practiceMap)!,settings.seed^0xB01D,this.weaponId,this.options.hold);this.resetEncounter();}
     if(this.options.listen){this.listen=new ListenSession(settings.seed^0x115E,this.options.listen);this.resetTargets();}
     if(this.options.exercise){this.exercise=new Exercises(this.options.exercise,this.settings.seed);this.exercise.initialize(this);}
@@ -490,7 +494,7 @@ class SimulationCore {
       this.exposure.max=Math.max(this.exposure.max,value);}
       if(this.duel)this.sampleDuel();else if(this.hold)this.sampleHold(dt);
       if(this.defenders.death&&this.hold){if(this.duelResetAt===null){this.hold.playerKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
-      else if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);
+      else if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);this.adaptive?.finish('loss');
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}}else if(this.defenders.death){const d=this.defenders.death;
       this.exposure.death={bot:d.bot,angle:`${d.weapon} · ${d.region}`,duration:d.duration,time:d.time,player:d.player,defender:d.defender};
       this.exposure.deaths=this.defenders.report.deaths;
@@ -683,7 +687,7 @@ class SimulationCore {
     this.drill?.eliminated(t,this.time);
     this.defenders?.eliminated(t.id);
     this.weaponTask?.killed(this,t);
-    if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);
+    if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);this.adaptive?.finish('win');
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
     if(this.hold&&this.duelResetAt===null){
       if(this.targets.some(other=>other.enabled&&other.active))this.hold.oneDown(this.time);
@@ -785,8 +789,17 @@ class SimulationCore {
     this.footsteps.configure(footstepProfile(this.settings));
     this.configureAmmo();
     this.weapon.configureScope(this.settings);
+    this.followAdaptive();
     if(this.mode==='free'&&targetChange)this.resetTargets();
   }
+  /** Gives the bot its adaptive difficulty, or the chosen skill while the player has turned that off. */
+  private followAdaptive(){
+    if(!this.adaptive)return;
+    this.adaptive.setActive(this.settings.defenderAuto&&this.settings.combatMode==='gunfight');
+    this.defenders?.setDifficulty(this.adaptive.difficulty);
+  }
+  /** The player asks for a harder or easier bot. */
+  shiftDifficulty(direction:AdaptiveDirection){if(this.adaptive?.shift(direction))this.followAdaptive();}
   resetTargets(){this.clearFireView();
     this.renderedTargets.clear();
     // 13.10: the other player stays hidden until its next life (its own round reset).
@@ -842,7 +855,9 @@ class SimulationCore {
     this.weapon.equip(this.time);this.ads=false;this.adsAmount=0;this.previousAdsAmount=0;
     this.adsChangedAt=this.time;this.stoppedAt=null;this.operatorLastShot=null;
     this.lastHitAt=-100;this.lastHit='miss';this.lastEarlyAt=-100;this.lastShotAt=-100;
-    this.footsteps.resetEncounter();this.landings.resetEncounter(this.movement);this.exposure.reset();this.exposure.max=0;this.resetTargets();
+    this.footsteps.resetEncounter();this.landings.resetEncounter(this.movement);this.exposure.reset();this.exposure.max=0;
+    if(this.adaptive){this.adaptive.begin();this.followAdaptive();}
+    this.resetTargets();
   }
   /** 13.23: the one bot of this round waits behind its wall, facing the player. */
   private placeHoldBot(hold:HoldSession){
@@ -884,7 +899,7 @@ class SimulationCore {
   /** 13.10: the other player replaces the duel bot (duel arenas only; call before the first step). */
   attachVersus(opponent:VersusOpponent){
     if(!isDuelMap(this.practiceMap)||!this.level)throw new Error('Real-time 1:1 needs a duel arena.');
-    this.versus=opponent;this.defenders=null;this.angles=null;this.hearing=null;this.drill=null;
+    this.versus=opponent;this.defenders=null;this.adaptive=null;this.angles=null;this.hearing=null;this.drill=null;
     this.duel=new DuelRecorder(this.weaponId);this.duelResetAt=null;
     this.resetEncounter();
   }
@@ -897,7 +912,9 @@ class SimulationCore {
   }
   /** 13.10: the other player reports its death in life `life`. When both fell at once, both hear of it here and the round counts for neither. */
   versusOpponentDied(life:number){
-    const v=this.versus,t=this.targets[0];if(!v||!t||life!==v.remoteLife)return false;
+    const v=this.versus,t=this.targets[0];
+    // A slow screen may not have shown this life yet; the death still counts, or the two scores would part for good.
+    if(!v||!t||life<v.remoteLife)return false;
     if(t.active)this.eliminateTarget(t);else if(this.duelResetAt===null){this.duel?.botKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
     if(!v.alive)this.duel?.drawRound();
     return true;
@@ -923,7 +940,7 @@ class SimulationCore {
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
   /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
   private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
-  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
     ...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
