@@ -13,7 +13,7 @@ import {respond,take,type Situation} from '../training/coach/problems/chat';
 import {startProblemRun} from '../training/coach/problems/problemRun';
 import {STEPS,TESTS,compareRuns,isRun,measure} from '../training/coach/problems/runs';
 import {minutesIn,readMessage} from '../training/coach/problems/understand';
-import {readProblems} from '../training/coach/problems/useProblems';
+import {readProblems,useProblems} from '../training/coach/problems/useProblems';
 import {ProblemCard} from '../ui/ProblemCard';
 import {ProblemCoach} from '../ui/ProblemCoach';
 import {TrainingViews} from '../ui/TrainingViews';
@@ -161,6 +161,16 @@ describe('around the training',()=>{
     expect(readProblems({version:1,cases:[good,{id:'b',problem:'gone',createdAt:1},{...good,minutes:9999,cause:'no',results:[{}]},null]}).cases)
       .toEqual([good,{id:'a',problem:'spray',said:'x',createdAt:1,minutes:60,results:[]}]);
     for(const raw of [null,[],{version:2,cases:[good]},'x'])expect(readProblems(raw).cases).toEqual([]);
+  });
+  it('follows the player to another browser with the results of both',async()=>{
+    const {applyEntries,mergeEntries}=await import('../app/sync/entries'),name='store/valoprac-problems-v1';
+    const result=(session:string,at:number)=>({session,at,bots:'normal',result:{kind:'value' as const,value:at/10}});
+    const one=(id:string,createdAt:number,...results:ReturnType<typeof result>[]):ProblemCase=>({id,problem:'spray',said:'x',createdAt,minutes:10,results});
+    const saved=(...cases:ProblemCase[])=>JSON.stringify({version:1,cases});
+    const merged=mergeEntries({[name]:saved(one('a',1,result('s1',1),result('s3',3)))},{[name]:saved(one('b',2),one('a',1,result('s1',1),result('s2',2)))},{});
+    applyEntries(merged,()=>{});
+    expect(useProblems.getState().cases).toEqual([one('b',2),one('a',1,result('s1',1),result('s2',2),result('s3',3))]);
+    useProblems.setState({cases:[],active:null});
   });
   it('has its own address and a place among the training views',async()=>{
     expect(parseRoute('/coach.html')).toEqual({screen:'menu',activeTab:'coach'});expect(TAB_PATHS.coach).toBe('/coach.html');

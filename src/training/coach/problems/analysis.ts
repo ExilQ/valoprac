@@ -83,6 +83,10 @@ export interface TestResult {session:string;at:number;result:Measurement;
   /** Bot skill at the time: results against other bots are not compared. */
   bots:string}
 
+/** In order of time: the first result, which later ones are compared with, and the newest. */
+export function keepResults(results:readonly TestResult[]):TestResult[]{
+  const all=[...results].sort((a,b)=>a.at-b.at);return all.length>20?[all[0],...all.slice(-19)]:all;
+}
 /** The case with any new results of its test added; the same object when there are none. */
 export function absorbResults(c:ProblemCase,test:TestId,history:readonly SessionData[]):ProblemCase{
   const t=TESTS[test],known=new Set(c.results.map(r=>r.session)),fresh:TestResult[]=[];
@@ -93,7 +97,7 @@ export function absorbResults(c:ProblemCase,test:TestId,history:readonly Session
   if(!fresh.length)return c;
   const all=[...c.results,...fresh].sort((a,b)=>a.at-b.at);
   // The first result is what every later one is compared with, so it stays.
-  return {...c,results:all.length>20?[all[0],...all.slice(-19)]:all};
+  return {...c,results:keepResults(all)};
 }
 
 export interface TestProgress {first:TestResult|null;latest:TestResult|null;verdict:Verdict|null;runs:number}
