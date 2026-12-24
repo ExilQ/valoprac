@@ -1,5 +1,5 @@
 import type { WeaponSurfaceFinish } from '../../config/weaponFinishes';
-import {REVOLVER_MUZZLE,buildRevolver} from './SidearmView';
+import {REVOLVER_GAP_Z,REVOLVER_MUZZLE,buildRevolver} from './SidearmView';
 import {createOperatorVisual} from './OperatorVisual';
 import {createArms} from './ViewmodelArms';
 import * as T from 'three';
@@ -195,7 +195,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   const arms=createArms(root,id as 'rifleA'|'rifleB'|'sheriff',geometry,material,surfaces);
   // 13.11: revolver flash with cylinder-gap jets, the suppressor's faint glow, the AK slant
   // compensator's flash thrown up and to the right. Placed at the front of each muzzle.
-  const effectSpec:MuzzleEffectSpec=sheriff?{device:'revolver',caliber:'magnum',hotRadius:.0145,hotLength:.06,cylinderGap:.2925}
+  const effectSpec:MuzzleEffectSpec=sheriff?{device:'revolver',caliber:'magnum',hotRadius:.0145,hotLength:.06,cylinderGap:REVOLVER_GAP_Z-REVOLVER_MUZZLE[2]}
     :phantom?{device:'suppressor',caliber:'rifle',hotRadius:.0195,hotLength:.19}:{device:'slant',caliber:'rifle',hotRadius:.0115,hotLength:.06};
   const effect=createMuzzleEffect(effectSpec,geometry,material),muzzle=effect.mesh;root.add(muzzle);
   if(sheriff)muzzle.position.set(...REVOLVER_MUZZLE);else muzzle.position.set(0,phantom?.014:.005,phantom?-.615:-.612);
