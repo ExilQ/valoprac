@@ -137,7 +137,8 @@ describe('the goal of a drill',()=>{
  const past=(heads:number)=>Array.from({length:6},(_,i)=>played('hs-core',1_000+i,{heads}));
  it('is judged against the level before the session',()=>{
   const met=judgeDrill(played('hs-core',5_000,{shots:200,heads:120}),past(18))!.goals.map(goalLine)[0];
-  expect(met).toMatchObject({state:'met',label:'헤드샷 정밀도',measured:'60.0%',atLeast:true});expect(parseFloat(met.target!)).toBeGreaterThan(30);expect(parseFloat(met.target!)).toBeLessThan(40);
+  expect(met).toMatchObject({state:'met',label:'헤드샷 정밀도',measured:'60.0%',atLeast:true});
+  expect(parseFloat(met.target!)).toBeGreaterThan(30);expect(parseFloat(met.target!)).toBeLessThan(40);
   resetCoachForTests();store.clear();
   expect(judgeDrill(played('hs-core',5_000,{shots:200,heads:20}),past(30))!.goals.map(goalLine)[0].state).toBe('below');
  });
@@ -158,7 +159,8 @@ describe('today’s training',()=>{
   for(const history of [[],weakFirst])for(const minutes of DAILY_MINUTES){
    resetCoachForTests();store.clear();const run=planDaily(minutes,history,Date.now());
    expect(Math.abs(runSeconds(run)/60-minutes),`${minutes} min, ${history.length}`).toBeLessThanOrEqual(2);
-   const kinds=run.steps.map(s=>s.kind);expect(['warmup','measure']).toContain(kinds[0]);expect(kinds).toContain('focus');expect(kinds.at(-1)).toBe('transfer');expect(drillConditions(run.steps.at(-1)!.drill)!.mode).toBe('free');
+   const kinds=run.steps.map(s=>s.kind);expect(['warmup','measure']).toContain(kinds[0]);expect(kinds).toContain('focus');
+    expect(kinds.at(-1)).toBe('transfer');expect(drillConditions(run.steps.at(-1)!.drill)!.mode).toBe('free');
    if(history.length){expect(kinds[0]).toBe('warmup');expect(run.focus).toBe('firstShot');expect(run.steps.at(-1)!.drill).toBe('fs-adv');}
   }
  });
@@ -185,7 +187,8 @@ describe('the screens',()=>{
  it('are in English from end to end',async()=>{
   const locale=await import('../i18n/locale');
   await locale.setLocale('en');
-  const {useApp}=await import('../app/store'),{useDaily}=await import('../training/daily/useDaily'),ui=await import('../ui/DailyTraining'),{GoalLines,DrillConditionsText}=await import('../ui/DrillOutcome');
+  const {useApp}=await import('../app/store'),{useDaily}=await import('../training/daily/useDaily');
+   const ui=await import('../ui/DailyTraining'),{GoalLines,DrillConditionsText}=await import('../ui/DrillOutcome');
   const {trainingTitle,trainingDescription}=await import('../ui/trainingPresentation');
   locale.clearMissingTranslations();
   const run=planDaily(10,[],Date.now()),session=played(run.steps[0].drill,Date.now());
@@ -196,7 +199,8 @@ describe('the screens',()=>{
   useApp.getState().startDrill(run.steps[1].drill,1);sync();html+=renderToStaticMarkup(h(ui.DailyBrief));useApp.getState().menu();
   for(const drill of DRILLS){html+=renderToStaticMarkup(h(DrillConditionsText,{drill:drill.id}));
    const options={coach:{version:1 as const,drill:drill.id}};
-   for(const text of [trainingTitle(drill.mode,DEFAULT_SETTINGS,options),trainingDescription(drill.mode,DEFAULT_SETTINGS,options)])html+=renderToStaticMarkup(h('p',null,locale.translateText(text)));
+   for(const text of [trainingTitle(drill.mode,DEFAULT_SETTINGS,options),trainingDescription(drill.mode,DEFAULT_SETTINGS,options)])
+     html+=renderToStaticMarkup(h('p',null,locale.translateText(text)));
    for(const kind of ['focus','warmup'] as const)html+=renderToStaticMarkup(h(GoalLines,{verdict:judgeDrill(played(drill.id,5_000),[],{since:0,baseline:{},kind,duels:{win:9,loss:5}})!}));}
   expect(locale.missingTranslations()).toEqual([]);expect(html).not.toMatch(/[가-힣]/);
   for(const text of ['1-day streak','Continue','min left','Just finished','3 targets'])expect(html).toContain(text);
