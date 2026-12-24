@@ -23,11 +23,12 @@ import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES} from '../../config/surfaces';
 import {zoneAt} from './complex';
 import {SeededRandom} from '../simulation/random';
-import {CURRENT_SIMULATION_RULES,usesCombatRules,usesCurrentWeapons,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
+import {CURRENT_SIMULATION_RULES,usesCombatRules,usesCurrentWeapons,usesFootworkRules,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
 import {staticBroadphaseFor} from '../collision/StaticBroadphase';
 import {damageAt,weaponProfilesFor} from '../../config/weapons';
 import {BotMovementController,chooseStyle,type BotMovementStyleId} from './botMovementStyles';
 import {HoldPeekController,type HoldPeekPlan} from './HoldPeekController';
+import {FootworkController} from './footwork/FootworkController';
 
 export type DefenderState='holding'|'listening'|'alert'|'tracking'|'firing'|'recovering'|'repositioning'|'re-peeking'|'returning'|'eliminated';
 export interface PlayerBody {position:Vec3;velocity:Vec3;eyeHeight:number;crouch:number;grounded:boolean;yaw:number;pitch:number;scoped?:boolean;}
@@ -161,6 +162,8 @@ export interface DefenderMemory {
  observations:Observation[];recoilHistory:RecoilObservation[];nextRecoilObservation:number;lastHeard:number;lastHeardPoint:Vec3|null;
  /** 12.40 movement style controller (undefined when styles are off). */
  style?:BotMovementController;
+ /** footwork rules: how this bot moves, in place of `style` and the classic holding AI (absent before them: memory is hashed). */
+ feet?:FootworkController;
  /** 13.23 hold practice: comes out of cover on a plan (absent in every other mode: memory is hashed). */
  peek?:HoldPeekController;
  preferHead:boolean;
@@ -455,7 +458,7 @@ export class DefenderAI {
    m.motor.compensate(dt,feedback?.pitch??0,feedback?.yaw??0,m.profile);
    const recovering=time<m.nextShot||m.gun.reloadingUntil!==null;
    if(recovering){m.state='recovering';
-     if(time>=m.decision&&!m.destination&&!m.peek&&!this.sectors[t.id]?.motion&&!this.styleFor(t,m)){m.decision=time+.5;
+     if(time>=m.decision&&!m.destination&&!m.peek&&!this.sectors[t.id]?.motion&&!this.feetFor(t,m)&&!this.styleFor(t,m)){m.decision=time+.5;
      if(this.rng.next()<this.settings.defenderReposition)this.reposition(t,m,time);}}
    else if(seen)m.state='tracking';else if(m.destination)m.state=time-m.lastSeen<3?'repositioning':'returning';else m.state=m.alertUntil>time?'alert':'holding';
    this.move(t,m,dt,time);
@@ -484,7 +487,7 @@ export class DefenderAI {
   const ready=(time>=m.triggerAt||m.visible===0&&heardReady)&&time>=m.pauseUntil&&time>=m.nextShot&&gun.reloadingUntil===null&&time>=gun.equipUntil&&time>=gun.boltUntil;
   const angularError=m.motor.error(yaw,pitch),tolerance=Math.max(.8*Math.PI/180,Math.atan2(.22,Math.max(1,distance)));
   let information:'visual'|'memory'|'sound'='visual',admit=false;
-  const style=m.peek??m.style,run=gun.profile.movementSpeed??5.4,deadzone=usesReferenceRules(this.rules)?VALORANT_REFERENCE.deadzone*run:.55;
+  const style=m.peek??m.feet??m.style,run=gun.profile.movementSpeed??5.4,deadzone=usesReferenceRules(this.rules)?VALORANT_REFERENCE.deadzone*run:.55;
   const settled=style?style.canShoot(speed,t.crouch,deadzone,run):speed<(m.weapon==='operator'?.5:m.profile.tactics<.4?1.4:.55);
   if(this.settings.combatMode==='gunfight'&&look&&ready&&settled){
    if(m.visible>0&&time>=m.acquisitionUntil&&angularError<tolerance*(m.burstRemaining?1.6:1)){
@@ -590,7 +593,7 @@ export class DefenderAI {
  /** The bot's movement style for this life, chosen once (null: classic holding AI).
   * Recorded motions and scenario policies keep their own movement. */
  private styleFor(t:Target,m:Memory){
-  if(m.style||m.peek)return m.style??null;
+  if(m.style||m.peek||m.feet)return m.style??null;
   // Nothing is stored when styles are off: memory is part of the replay checksum.
   const choice=this.settings.botMovement;
   if(!choice||choice==='off'||this.sectors[t.id]?.motion||this.policy)return null;
@@ -598,8 +601,14 @@ export class DefenderAI {
    usesClearingPeek(t.characterGeometry)&&isDuelMap(this.settings.practiceMap),usesClearingPush(t.characterGeometry)&&isDuelMap(this.settings.practiceMap));
   return m.style??null;
  }
+ /** footwork rules: the legs of this bot's life. Recorded motions, scenario policies and hold practice keep their own. */
+ private feetFor(t:Target,m:Memory){
+  if(m.feet||m.peek||!usesFootworkRules(this.rules)||this.sectors[t.id]?.motion||this.policy)return m.feet??null;
+  const style=chooseStyle(this.settings.botMovement,m.rng);
+  return m.feet=new FootworkController(style?.id??null,Math.floor(m.rng.next()*4294967296),m.movement,m.gun.profile.movementSpeed??5.4,isDuelMap(this.settings.practiceMap));
+ }
  /** Style of a bot, for the HUD and death replay. */
- styleOf(id:number):BotMovementStyleId|null{return this.memories[id]?.style?.style.id??null;}
+ styleOf(id:number):BotMovementStyleId|null{const m=this.memories[id];return m?styleIn(m):null;}
  /** When this bot's next shot can go, from its own reaction, aim and weapon; Infinity with nobody in view. */
  private shotAt(m:Memory){
   if(m.visible<=0||m.gun.ammo===0)return Infinity;
@@ -609,9 +618,21 @@ export class DefenderAI {
   const aimed=Math.max(gate,(aiming?this.clock:m.reactionUntil)+aimArrival(left,aiming?motor.angularSpeed:0,SHOT_TOLERANCE,m.profile));
   return Math.max(aimed,m.nextShot,m.pauseUntil,m.gun.reloadingUntil??0,m.gun.equipUntil,m.gun.boltUntil);
  }
+ private walk(t:Target,m:Memory,feet:FootworkController,dt:number,time:number){
+  const gun=m.gun,run=gun.profile.movementSpeed??5.4;
+  feet.step(t,{time,dt,runSpeed:run,pace:t.pace(time)*(gun.ads?gun.profile.adsMoveModifier:1),face:m.holdingFace,aimYaw:m.motor.yaw,known:m.known,seen:m.visible>0,
+   reacted:m.aimStartedAt>=0,shotAt:this.shotAt(m),bursting:m.burst>0&&m.burstRemaining>0,reload:gun.reloadingUntil===null?0:Math.max(0,gun.reloadingUntil-time),
+   hitAt:t.tag?.at??-100,tactics:m.profile.tactics,deadzone:VALORANT_REFERENCE.deadzone*run,weapon:m.weapon},
+   {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
+  if(!feet.wantsPost)return;
+  // The fight is over and the player is out of sight: sometimes somewhere else is a better place to wait.
+  if(m.rng.next()<this.settings.defenderReposition)this.reposition(t,m,time);
+  if(m.destination){feet.travel(m.path);m.destination=null;m.path=[];}else feet.stay();
+ }
  private move(t:Target,m:Memory,dt:number,time:number){
-  const motion=this.sectors[t.id]?.motion,posture=m.posture,style=this.styleFor(t,m);
-  if(m.peek){
+  const motion=this.sectors[t.id]?.motion,posture=m.posture,feet=this.feetFor(t,m),style=feet?null:this.styleFor(t,m);
+  if(feet)this.walk(t,m,feet,dt,time);
+  else if(m.peek){
    m.peek.step(t,{time,dt,runSpeed:(m.gun.profile.movementSpeed??5.4)*t.pace(time),seen:m.visible>0,shotAt:this.shotAt(m),composure:m.profile.tactics},
     {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
   }else if(style){
@@ -628,7 +649,7 @@ export class DefenderAI {
    const y=this.ground(pose.x,pose.z,pose.y)??pose.y;
    t.velocity.set((pose.x-t.position.x)/dt,(y-t.position.y)/dt,(pose.z-t.position.z)/dt);
    t.position.set(pose.x,y,pose.z);t.crouch=pose.crouch;
-  }else if(style||m.peek){/* Position and velocity come from the movement style. */}
+  }else if(feet||style||m.peek){/* Position and velocity come from the movement style. */}
   else if(m.destination){let goal=m.path[m.pathIndex]??m.destination,d=distance2(t.position,goal);if(d<.008){m.pathIndex++;goal=m.path[m.pathIndex]??m.destination;d=distance2(t.position,goal);}
    if(d<.008&&m.pathIndex>=m.path.length){m.destination=null;m.path=[];m.state='re-peeking';t.velocity.set(0,0,0);}else{
     // Braking distance keeps turns at validated waypoints. Interpolating velocity
@@ -644,7 +665,7 @@ export class DefenderAI {
    }
   }else t.velocity.set(0,0,0);
   const ground=motion?t.position.y:this.ground(t.position.x,t.position.z,t.position.y),grounded=ground!==null&&Math.abs(ground-t.position.y)<.02;
-  m.footsteps.step({previous:t.previous,position:t.position,velocity:t.velocity,grounded,crouch:t.crouch},m.peek?.walking??false,dt,time);
+  m.footsteps.step({previous:t.previous,position:t.position,velocity:t.velocity,grounded,crouch:t.crouch},(m.peek??feet)?.walking??false,dt,time);
   const facing=usesBodyFacing(t.characterGeometry);if(facing)t.lookYaw=Math.atan2(m.face.x,m.face.z);
   // One world-matrix update after the arms are posed (12.64; was two per tick).
   t.updatePose(time,false);
@@ -734,7 +755,8 @@ export class DefenderAI {
  private kill(t:Target,m:Memory,p:PlayerBody,time:number,cause:'shot'|'exposure',region:string,shot?:DefenderShot){
   if(this.death)return;
   const path=[...this.report.path.slice(-59).map(vec),vec(p.position)];
-  this.death={...(m.style?{style:m.style.style.id}:{}),bot:t.id,weapon:m.weapon,region,cause,time,playerVisible:m.visible>0,playerShotVelocity:time-this.lastPlayerShotAt<3?this.lastPlayerShotVelocity:null,duration:m.exposure,player:vec(p.position),defender:vec(t.position),reactionTime:shot?.reactionTime,aimAcquisitionTime:shot?.aimAcquisitionTime,shotsFired:m.engagementShots,hits:m.engagementHits,penetratedLayers:shot?.penetratedLayers,line:shot?[vec(shot.origin),vec(shot.impact)]:[{x:t.position.x,y:t.position.y+1.68,z:t.position.z},{x:p.position.x,y:p.position.y+p.eyeHeight,z:p.position.z}],path};
+  const style=styleIn(m);
+  this.death={...(style?{style}:{}),bot:t.id,weapon:m.weapon,region,cause,time,playerVisible:m.visible>0,playerShotVelocity:time-this.lastPlayerShotAt<3?this.lastPlayerShotVelocity:null,duration:m.exposure,player:vec(p.position),defender:vec(t.position),reactionTime:shot?.reactionTime,aimAcquisitionTime:shot?.aimAcquisitionTime,shotsFired:m.engagementShots,hits:m.engagementHits,penetratedLayers:shot?.penetratedLayers,line:shot?[vec(shot.origin),vec(shot.impact)]:[{x:t.position.x,y:t.position.y+1.68,z:t.position.z},{x:p.position.x,y:p.position.y+p.eyeHeight,z:p.position.z}],path};
   this.report.lastDeath=this.death;
   this.report.deaths++;
  }
@@ -813,6 +835,8 @@ export class DefenderAI {
  snapshot():PeekReport{const enabled=this.targets.filter(t=>t.enabled),unclearedAngles=enabled.filter(t=>t.active).length;
    return{...this.report,combatSummary:this.combatSummary(),totalAngles:enabled.length,currentClears:enabled.length-unclearedAngles,unclearedAngles,health:Math.max(0,this.health),episodes:[...this.report.episodes.map(e=>({...e})),...this.current?[{...this.current}]:[]],path:this.report.path.map(vec),lastDeath:this.report.lastDeath?{...this.report.lastDeath,player:vec(this.report.lastDeath.player),defender:vec(this.report.lastDeath.defender),line:this.report.lastDeath.line.map(vec),path:this.report.lastDeath.path.map(vec)}:null,operator:{...this.report.operator}};}
 }
+/** Movement style of a bot, under either set of rules (null: the default defender). */
+const styleIn=(m:Memory):BotMovementStyleId|null=>m.feet?.id??m.style?.style.id??null;
 /** Pitch and yaw the defender's weapon points (radians): aim, recoil and the compensation for it. */
 export function defenderAim(m:Pick<Memory,'motor'|'gun'>):[number,number]{
  return [m.motor.pitch+m.motor.compensationPitch+m.gun.recoil.pitch*Math.PI/180,m.motor.compensationYaw+m.gun.recoil.yaw*Math.PI/180];
