@@ -3,7 +3,7 @@ import {toCreasedNormals} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {ARSENAL_IDS,type ArsenalId} from '../../config/arsenal';
 import {GUN_FINISHES,type GunFinishId} from '../../config/gunFinishes';
 import {createArsenalView} from './ArsenalView';
-import {withGunDetail,type GunDetail} from './GunDetail';
+import {HD_UV_MARK,withGunDetail,type GunDetail} from './GunDetail';
 import {gunParts} from './HdGunModels';
 import {createWeaponView,type WeaponVisual} from './WeaponView';
 
@@ -24,6 +24,10 @@ export const HD_GUN_IDS:readonly HdGunId[]=['sheriff','operator',...ARSENAL_IDS]
 export const HD_FORMAT_VERSION=1;
 /** Longest edge after splitting, in metres. */
 export const HD_MAX_EDGE=.0035;
+/** 13.29: the long guns are two to four times the size of a sidearm and full of small parts; at .0035 a file reached 46 MB. */
+export const HD_LONG_EDGE=.0055;
+const SIDEARMS:readonly HdGunId[]=['sheriff','classic','shorty','frenzy','ghost','bandit'];
+export const hdEdge=(id:HdGunId)=>SIDEARMS.includes(id)?HD_MAX_EDGE:HD_LONG_EDGE;
 /** Occlusion bake: voxel size, how far rays look, and how many rays each vertex casts. */
 export const HD_AO={voxel:.0005,reach:.03,rays:48};
 
@@ -79,6 +83,7 @@ function gunUVs(soup:Soup,toRoot:T.Matrix4,metersPerTile:number){
     uv[i*2]=u/metersPerTile;uv[i*2+1]=w/metersPerTile;
   };
   for(let t=0;t<soup.count;t+=3){
+    if(uv[t*2]>HD_UV_MARK*.9){for(let c=t*2;c<t*2+6;c++)uv[c]=(uv[c]-HD_UV_MARK)/metersPerTile;continue;}
     a.fromArray(p,t*3).applyMatrix4(toRoot);b.fromArray(p,t*3+3).applyMatrix4(toRoot);c.fromArray(p,t*3+6).applyMatrix4(toRoot);
     n.subVectors(c,b).cross(new T.Vector3().subVectors(a,b));
     const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z),axis=ax>=ay&&ax>=az?0:ay>=az?1:2;
@@ -146,7 +151,8 @@ export function exportGun(id:HdGunId,log:(line:string)=>void=()=>{}):HdPart[]{
   const prepared=parts.map(({index,mesh})=>{
     const m=mesh.material as T.MeshStandardMaterial,finish=(m.userData.gunFinish??null) as GunFinishId|null;
     const toRoot=rootInverse.clone().multiply(mesh.matrixWorld);
-    const creased=toCreasedNormals(mesh.geometry.clone(),T.MathUtils.degToRad(35));
+    // In millimetres: three joins vertices within 0.01 units, which in metres averaged whole centimetres of a curve.
+    const creased=toCreasedNormals(mesh.geometry.clone().scale(1000,1000,1000),T.MathUtils.degToRad(35)).scale(.001,.001,.001);
     const tile=(m.userData.surfaceMetersPerTile as number|undefined)??(finish?GUN_FINISHES[finish].tile:.1);
     const base=soupOf(creased);gunUVs(base,toRoot,tile);
     return {index,mesh,m,finish,toRoot,base};
@@ -162,7 +168,7 @@ export function exportGun(id:HdGunId,log:(line:string)=>void=()=>{}):HdPart[]{
     }}
   const dirs=hemisphere(HD_AO.rays),out:HdPart[]=[];
   for(const p of prepared){
-    const dense=tessellate(p.base,HD_MAX_EDGE),ao=new Float32Array(dense.count),normalMatrix=new T.Matrix3().getNormalMatrix(p.toRoot);
+    const dense=tessellate(p.base,hdEdge(id)),ao=new Float32Array(dense.count),normalMatrix=new T.Matrix3().getNormalMatrix(p.toRoot);
     const pos=new T.Vector3(),nrm=new T.Vector3();
     for(let i=0;i<dense.count;i++){
       pos.fromArray(dense.data.position,i*3).applyMatrix4(p.toRoot);nrm.fromArray(dense.data.normal,i*3).applyMatrix3(normalMatrix).normalize();

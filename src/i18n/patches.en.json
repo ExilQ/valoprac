@@ -1,4 +1,15 @@
 {
+  "13.29": {
+    "title": "New long guns",
+    "description": "Every submachine gun, shotgun, rifle, sniper rifle and machine gun has a new model based on real firearms. They look more detailed and cover less of the screen.",
+    "changes": [
+      "Rebuilt all twelve: Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Warden, Marshal, Outlaw, Ares, Odin and Operator. Each follows a different kind of real firearm.",
+      "Barrels, scopes and suppressors are round, stocks and grips are shaped to the hand, and vents and ejection ports are cut through the metal.",
+      "The Vandal and Phantom have the same level of detail when a weapon skin is equipped.",
+      "At the hip every one of the twelve covers less of the screen than before, and none reaches into the upper half. Sights and aiming are unchanged.",
+      "The high-detail versions for Medium texture quality and above were made again, sidearms included. Highlights and wood grain no longer break into patches, and the downloads are about half the size."
+    ]
+  },
   "13.28": {
     "title": "Menus and settings where you expect them",
     "description": "Trainings, 1v1 and settings are regrouped by what you want to do. Every function, saved setting and record is kept.",

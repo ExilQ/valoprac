@@ -15,7 +15,7 @@ describe('Operator original viewmodel and tactical architecture',()=>{
    const receiver=v.root.getObjectByName('receiver') as Mesh,barrel=v.root.getObjectByName('barrel') as Mesh;
    receiver.geometry.computeBoundingBox();barrel.geometry.computeBoundingBox();
    const size=receiver.geometry.boundingBox!.getSize(new Vector3());expect(size.x).toBeLessThan(.065);expect(size.z/size.x).toBeGreaterThan(6);
-   expect(barrel.geometry.boundingBox!.getSize(new Vector3()).y).toBeGreaterThan(.39);
+   expect(barrel.geometry.boundingBox!.getSize(new Vector3()).z).toBeGreaterThan(.39);
    // Both exterior-facing chamfers and a genuine stock window matter from the
    // real hip camera; a thinner texture on a solid slab would fail these rays.
    v.root.updateMatrixWorld(true);

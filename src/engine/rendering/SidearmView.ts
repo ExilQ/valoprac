@@ -13,7 +13,7 @@ import {bend,createSidearmTools,gripRings,gripSurface,superPoint,type GripShape,
 export type SidearmId=Extract<ArsenalId,'classic'|'shorty'|'frenzy'|'ghost'|'bandit'>;
 export const isSidearmModel=(id:ArsenalId):id is SidearmId=>id==='classic'||id==='shorty'||id==='frenzy'||id==='ghost'||id==='bandit';
 type M=T.MeshStandardMaterial;
-export interface SidearmMaterials {metal:M;frame:M;dark:M;bright:M;rubber:M;panel:M;brass:M;pin:M;accent:M;}
+export interface SidearmMaterials {metal:M;frame:M;dark:M;bright:M;rubber:M;panel:M;brass:M;pin:M;accent:M;glass?:M;}
 export interface SidearmGroups {root:T.Group;action:T.Group;magazine:T.Group;sights:T.Group;}
 /** Slide top, slide and frame numbers of one pistol (metres, along the bore unless said otherwise). */
 export interface SidearmSpec {front:number;back:number;top:number;height:number;width:number;grip:number;drop:number;suppressor?:number;}
@@ -75,7 +75,7 @@ function buildSights(k:SidearmTools,rear:number,front:number,top:number,m:Sidear
  k.tube(.0012,front+.0036,front+.0046,top+.0046,m.accent,group,0,12);
 }
 /** The trigger the finger rests on, with a blade safety or a skeleton cut. */
-function buildTrigger(k:SidearmTools,z:number,y:number,m:M,kind:'blade'|'skeleton'|'plain',inner:M){
+export function buildTrigger(k:SidearmTools,z:number,y:number,m:M,kind:'blade'|'skeleton'|'plain',inner:M){
  const hole:Point[][]=kind==='skeleton'?[[[z-.0078,y+.012],[z-.0048,y+.012],[z-.0052,y+.002],[z-.0082,y+.003]]]:[];
  k.plate([[z+.002,y+.019],[z-.0032,y+.008],[z-.0036,y+.001],[z-.0008,y-.0078],[z-.003,y-.0092],[z-.0092,y-.0052],[z-.0119,y+.003],[z-.0116,y+.011],[z-.009,y+.021]],
   .008,m,undefined,0,hole,.0012).name='curved trigger';
@@ -98,9 +98,9 @@ function buildRail(k:SidearmTools,front:number,back:number,y:number,slots:number
  outline.push([back,y-.0052],[back,y+.004]);
  k.plate(outline,.0212,m,undefined,0,[],.0007);
 }
-const gripAt=(g:number,keys:[number,number,number,number][],squareness=2.9):GripShape=>({keys:keys.map(([y,f,b,h])=>[y,g+f,g+b,h] as const),squareness});
+export const gripAt=(g:number,keys:[number,number,number,number][],squareness=2.9):GripShape=>({keys:keys.map(([y,f,b,h])=>[y,g+f,g+b,h] as const),squareness});
 /** Cut texture on both sides (and the straps) of a grip. */
-function checkerGrip(k:SidearmTools,shape:GripShape,y:Point,side:Point,m:M,density:number,height:number,straps=true,keep?:(u:number,v:number)=>boolean){
+export function checkerGrip(k:SidearmTools,shape:GripShape,y:Point,side:Point,m:M,density:number,height:number,straps=true,keep?:(u:number,v:number)=>boolean){
  const at=gripSurface(shape),fine=isHdDetail()?2.6:.85,nu=Math.round(density*fine),nv=Math.round(density*1.7*fine),lift=-.0001;
  for(const turn of [0,Math.PI]){const s=turn?-1:1;k.checker((u,v)=>at(turn+s*u,v,lift),side,y,nu,nv,height,m,undefined,keep);}
  if(!straps)return;

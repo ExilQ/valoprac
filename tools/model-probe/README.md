@@ -23,6 +23,8 @@ Main query parameters:
 - `hide=a,b` hides gun meshes whose name starts with `a` (or whose parent group is `a`, e.g.
   `magazine`, `action`, `sights`, `batched`); `ds=1` draws the gloves double-sided (a mesh that looks
   different with it has faces wound the wrong way).
+- `hd=1` puts the high-detail file on the gun (`wait` ms for its textures, default 2500).
+- `nohands=1` hides the arms, to look at the gun alone.
 - Lighting: `tm` (Neutral tone mapping exposure), `env`/`envs`/`envi` (environment map),
   `min=1` with `lift` (Minimum preset Lambert swap), `hemi`/`ground`, `fill`/`fillc`, `bg`.
 
