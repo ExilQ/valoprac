@@ -11,7 +11,7 @@ export const SETTINGS_INDEX:readonly SettingsEntry[]=[
  ...list('sensitivity',['마우스 감도','sensitivity sens 센스'],['마우스 해상도','dpi edpi'],['소총 1.25배 감도 배율','ads 정조준 감도'],['오퍼레이터 2.5배 감도 배율','스코프 감도 scope'],
   ['오퍼레이터 5배 감도 배율','스코프 감도 scope'],['회전 기준','cm/360 회전 거리'],['감도 계수','yaw 보정'],['다른 게임 감도 변환','cs2 overwatch convert 감도 환산'],['발로란트 설정 가져오기','valorant import']),
  ...list('crosshair',['조준선 모양','crosshair 크로스헤어 에임'],['조준선 색상','crosshair color'],['중앙점 표시','dot 점'],['조준선 코드','crosshair code 공유 프로필'],['소총 정조준 모양','ads dot 정조준 점 크기']),
- ...list('controls',['키 지정','keybind 단축키 이동 점프 앉기 재장전 무기 선택 걷기'],['소총 정조준 방식','ads toggle hold 토글 홀드'],['앉기 방식','crouch toggle 토글'],['마우스 휠 점프','wheel jump 버니합'],
+ ...list('controls',['키 지정','keybind 단축키 이동 점프 앉기 재장전 무기 선택 걷기 신호기 해제'],['소총 정조준 방식','ads toggle hold 토글 홀드'],['앉기 방식','crouch toggle 토글'],['마우스 휠 점프','wheel jump 버니합'],
   ['스코프 조작','operator scope 오퍼레이터'],['배율 전환 키','operator zoom 오퍼레이터'],['볼트 회복 후 자동 재조준','rescope 오퍼레이터 마샬']),
  ...list('graphics',['전체 화면 전환','fullscreen'],['화면 비율','aspect 4:3 16:9 해상도'],['수평 시야각','fov'],['렌더링 배율','resolution 해상도 선명'],['최대 렌더링 프레임','fps 프레임 제한'],
   ['GPU 대기 프레임 줄이기','지연 latency'],['GPU 시간에 맞춘 동적 해상도','fps 프레임'],['그래픽 품질','quality 그림자 재질 최저 렉'],['윤곽선 부드럽게','antialias msaa'],['적 윤곽 강조','enemy color 색각 아웃라인'],

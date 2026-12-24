@@ -1,13 +1,12 @@
 import {SeededRandom} from '../../engine/simulation/random';
 import type {Settings,Vec3} from '../../engine/types';
+import {SKILL_LEVEL} from '../squad/skillLevel';
 import {placeOf,type SquadStart} from '../squad/starts';
 import {SquadRounds} from '../squad/SquadRounds';
 import type {SquadPlan} from '../squad/SquadMind';
 import {CLUTCH_STARTS} from './clutchStarts';
 import {CLUTCH_RULES,type ClutchOptions,type ClutchRecord} from './clutchTypes';
 
-/** Difficulty of the four fixed skills, on the scale of the automatic one. */
-const SKILL_LEVEL:Readonly<Record<Settings['defenderSkill'],number>>={beginner:0,normal:1/3,advanced:2/3,expert:1};
 /** From here on (0-1) the bots come in pairs. */
 export const PAIRS_FROM=.5;
 /** From here on they come with the crosshair where the player was last noticed. */

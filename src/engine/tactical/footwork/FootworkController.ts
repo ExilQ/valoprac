@@ -44,6 +44,7 @@ export class FootworkController {
   phase:FootworkPhase='hide';
   /** Quiet steps this tick. */walking=false;
   /** Asks the AI for another post (it owns the map); the AI answers with travel() or stay(). */wantsPost=false;
+  /** Site rounds: the bot is on one knee at the beacon and stays there. Absent otherwise: this state is hashed. */declare kneel?:true;
   readonly rng:SeededRandom;
   private post:Vec3={x:0,y:0,z:0};private started=false;private until=0;
   // Cover and peeking, in metres across and along the held angle.
@@ -93,6 +94,7 @@ export class FootworkController {
       case'hold':order=this.hold(body,ctx,world);break;
       default:order=this.toCover(body,ctx);
     }
+    if(this.kneel)order={x:0,z:0,crouch:true};
     const x=body.position.x,z=body.position.z;this.walking=!!order.walk;
     this.body.drive(body,order,ctx.aimYaw,ctx.pace,ctx.dt,ctx.time,world);
     const moved=Math.hypot(body.position.x-x,body.position.z-z);

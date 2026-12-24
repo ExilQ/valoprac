@@ -23,7 +23,7 @@ export interface SquadPlan {/** How many set off together. */group:number;/** Se
 /** A dated place where the player was seen or heard. */
 export interface Sighting {x:number;y:number;z:number;at:number;}
 interface Message extends Sighting {by:number;due:number;}
-interface Mate {
+export interface Mate {
   /** Bots of one group look for the player together. */
   group:number;released:boolean;started:boolean;
   own:Sighting|null;told:Sighting|null;sentAt:number;
@@ -33,7 +33,7 @@ interface Mate {
   /** Where it was at the last look at its progress. */
   mark:{x:number;z:number;at:number};
 }
-interface SquadWorld {grid:NavGrid;/** Places to look at, over the whole map. */spots:readonly Vec3[];/** Nothing solid between two points. */clear:(a:Vec3,b:Vec3)=>boolean;}
+export interface SquadWorld {grid:NavGrid;/** Places to look at, over the whole map. */spots:readonly Vec3[];/** Nothing solid between two points. */clear:(a:Vec3,b:Vec3)=>boolean;}
 
 /** The first ones set off this long (s) after the start: time to look where one is. */
 const SET_OFF=[1.4,2.4] as const;
@@ -46,12 +46,12 @@ const LEAD=5,LEAD_PACE=.5,/** Less than 0.7 m in this time (s) is not getting an
 const spotLists=new WeakMap<NavGrid,readonly Vec3[]>();
 /** The places a group looks at on a map. */
 export function squadSpots(grid:NavGrid):readonly Vec3[]{let list=spotLists.get(grid);if(!list)spotLists.set(grid,list=grid.spots(5));return list;}
-const flat=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
+export const flat=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 
 export class SquadMind {
   readonly mates:Mate[];readonly messages:Message[]=[];
-  private readonly rng:SeededRandom;private readonly seenAt:number[];private look=0;private turn=0;private nextGroup=1;private nextAt:number;private emptyAt=-1;private pathAt=-1;
-  private readonly world!:SquadWorld;
+  protected readonly rng:SeededRandom;private readonly seenAt:number[];private look=0;private turn=0;private nextGroup=1;private nextAt:number;private emptyAt=-1;private pathAt=-1;
+  protected readonly world!:SquadWorld;
   constructor(count:number,private readonly plan:SquadPlan,world:SquadWorld,time:number){
     // The map never changes and is large, so it stays out of the replay checksum.
     Object.defineProperty(this,'world',{value:world,enumerable:false});
@@ -75,7 +75,7 @@ export class SquadMind {
     }
     this.lookAround(time,targets,memories,alive);
   }
-  private release(time:number,alive:(i:number)=>boolean){
+  protected release(time:number,alive:(i:number)=>boolean){
     const waiting=this.mates.some((m,i)=>!m.released&&alive(i));if(!waiting)return;
     if(this.mates.some((m,i)=>m.released&&alive(i)))this.emptyAt=-1;else if(this.emptyAt<0)this.emptyAt=time;
     if(time<this.nextAt&&(this.emptyAt<0||time<this.emptyAt+RELIEF))return;
@@ -102,7 +102,7 @@ export class SquadMind {
     }
   }
   private lastKnown(mate:Mate):Sighting|null{const {own,told}=mate;return own&&(!told||own.at>=told.at)?own:told;}
-  private partner(i:number,targets:readonly Target[]):Mate|null{
+  protected partner(i:number,targets:readonly Target[]):Mate|null{
     const j=this.mates.findIndex((m,k)=>k!==i&&m.group===this.mates[i].group&&m.released&&targets[k].active);
     return j<0?null:this.mates[j];
   }
@@ -124,7 +124,7 @@ export class SquadMind {
       if(last)this.face(m,t.position,last);
       return 1;
     }
-    const news=last&&time-last.at<FRESH&&last.at>mate.followed?last:null;
+    const news=last&&time-last.at<FRESH&&last.at>mate.followed&&this.heeds(i,last)?last:null;
     if(mate.smoother){
       const path=mate.smoother.step(this.world.grid);
       if(path){mate.smoother=null;mate.path=path;mate.corner=0;mate.going=true;mate.mark={x:t.position.x,z:t.position.z,at:time};feet.travel(path);}
@@ -144,6 +144,8 @@ export class SquadMind {
     if(time<mark.at+STALL)return false;
     const stuck=flat(p,mark)<.7;mate.mark={x:p.x,z:p.z,at:time};return stuck;
   }
+  /** Whether a bot goes to where the player was last noticed. A training with a place to be in overrides this. */
+  protected heeds(_i:number,_last:Sighting):boolean{return true;}
   /** Chooses the next place and starts on the way there. At most one search for a path a tick. */
   private depart(i:number,targets:readonly Target[],time:number,news:Sighting|null){
     if(this.pathAt===time)return;this.pathAt=time;
@@ -152,15 +154,20 @@ export class SquadMind {
     // First at the place of the two: waits for a partner that is nearly there, not for one still far away.
     if(!news&&arrived&&flat(targets[this.mates.indexOf(partner!)].position,together)<WAIT_FOR){mate.lookUntil=time+.4;return;}
     const goal=news??(together&&!arrived?together:this.nextSpot(i,from,time,partner&&!arrived?targets[this.mates.indexOf(partner)].position:from));
+    if(!goal){this.stay(i,time);return;}
     mate.replanAt=time+REPLAN_EVERY;
     // Two that go to one place come from two sides where the map has them.
-    const avoid=partner?.goal&&partner.path.length&&flat(partner.goal,goal)<4?partner.path.filter(p=>flat(p,goal)>5&&flat(p,from)>4):undefined;
+    const avoid=this.avoid(i)??(partner?.goal&&partner.path.length&&flat(partner.goal,goal)<4?partner.path.filter(p=>flat(p,goal)>5&&flat(p,from)>4):undefined);
     const path=this.world.grid.path(from,goal,avoid?.length?avoid:undefined);
     if(!path||path.length<2){if(news)mate.followed=news.at;mate.goal=null;mate.lookUntil=time+.4;return;}
     mate.goal={x:goal.x,y:goal.y,z:goal.z};mate.lead=news?.at??null;mate.smoother=new PathSmoother(path);
   }
-  /** The place nobody has looked at for longest, not too far for either of a pair, near the last trace of the player, and not where a mate is going. */
-  private nextSpot(i:number,from:Vec3,time:number,other:Vec3):Vec3{
+  /** The bot is where it wants to be, with nothing new to look into. */
+  protected stay(i:number,time:number){this.mates[i].lookUntil=time+.4;}
+  /** Places a bot goes round, before those on its partner's way. */
+  protected avoid(_i:number):readonly Vec3[]|undefined{return undefined;}
+  /** The place nobody has looked at for longest, not too far for either of a pair, near the last trace of the player, and not where a mate is going. Null: stay. */
+  protected nextSpot(i:number,from:Vec3,time:number,other:Vec3):Vec3|null{
     const {spots}=this.world,last=this.lastKnown(this.mates[i]),age=last?time-last.at:Infinity;let best=spots[0],top=-Infinity;
     for(let k=0;k<spots.length;k++){
       // Never the place it already stands on: that would win whenever everything near was looked at lately.
@@ -177,7 +184,7 @@ export class SquadMind {
     if(!partner?.goal||!partner.going||!mate.goal||flat(partner.goal,mate.goal)>4)return 1;
     return flat(targets[i].position,mate.goal)<flat(targets[j].position,partner.goal)-LEAD?LEAD_PACE:1;
   }
-  private face(m:DefenderMemory,from:Vec3,to:{x:number;z:number}){const d=flat(from,to);if(d>.3)m.holdingFace={x:(to.x-from.x)/d,y:0,z:(to.z-from.z)/d};}
+  protected face(m:DefenderMemory,from:Vec3,to:{x:number;z:number}){const d=flat(from,to);if(d>.3)m.holdingFace={x:(to.x-from.x)/d,y:0,z:(to.z-from.z)/d};}
   /** On the way: the crosshair on the corner ahead, or on the last trace of the player once it is near. */
   private watchPath(mate:Mate,m:DefenderMemory,at:Vec3,news:Sighting|null){
     const {path}=mate;while(mate.corner<path.length-1&&flat(path[mate.corner],at)<2)mate.corner++;

@@ -3,6 +3,7 @@ import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
 import {isDuelMap,isHoldMap} from '../../config/mapCourses';
 import {isClutchMap} from '../../training/clutch/clutchStarts';
+import {isSiteMap} from '../../training/site/siteLayouts';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {LISTEN_MAP} from '../../training/listen/listenTypes';
 import {isMovementAction} from '../../training/movementTools/types';
@@ -10,7 +11,7 @@ import {FIELD_GEOMETRY_VERSIONS} from '../targets/characterProfile';
 import {integrityHash} from './integrity';
 import {ARSENAL_IDS} from '../../config/arsenal';
 import {isSimulationRules,usesArsenalRules} from '../simulation/rules';
-import {MAX_REPLAY_COMMANDS,MAX_REPLAY_SECONDS,ReplayError,type ReplayRecording} from './types';
+import {MAX_REPLAY_COMMANDS,MAX_REPLAY_SECONDS,ReplayError,USE_FLAG,type ReplayRecording} from './types';
 const MODES=['free','precision','braking','spray','tracking'],LEGACY_WEAPONS=['rifleA','rifleB','sheriff','operator','knife'];
 /** 13.01 arsenal weapons exist only in recordings made under arsenal rules. */
 const ARSENAL_WEAPONS:readonly string[]=ARSENAL_IDS;
@@ -66,7 +67,8 @@ function validateHeader(r:ReplayRecording){
  if(options.weaponTask&&(h.initial.mode!=='free'||h.map!==taskSettings(options.weaponTask.task,initial.defenderSkill).practiceMap||h.initial.weapon!==options.weaponTask.weapon))fail();
  if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.clutch&&(h.initial.mode!=='free'||!isClutchMap(h.map)))fail();
- if(options.adaptive&&!options.clutch&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
+ if(options.site&&(h.initial.mode!=='free'||!isSiteMap(h.map)))fail();
+ if(options.adaptive&&!options.clutch&&!options.site&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
  if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
  if(options.listen?h.initial.mode!=='free'||h.map!==LISTEN_MAP:h.map===LISTEN_MAP)fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();
@@ -74,13 +76,13 @@ function validateHeader(r:ReplayRecording){
 }
 /** Every command is well formed, frames are ordered, and steps add up to the tick count. */
 function validateCommands(r:ReplayRecording){
- const WEAPONS=weaponsFor(r);
+ const WEAPONS=weaponsFor(r),flags=r.header.initial.options.site?2*USE_FLAG-1:USE_FLAG-1;
  if(!Array.isArray(r.commands)||r.commands.length>MAX_REPLAY_COMMANDS||!Array.isArray(r.checkpoints)||r.checkpoints.length>MAX_REPLAY_SECONDS+1000||!Array.isArray(r.events)||r.events.length>20_000)fail();
  let steps=0,lastStamp=-Infinity,lastFrame=0;
  for(const c of r.commands){if(!Array.isArray(c)||!integer(c[0],0,14))fail();switch(c[0]){
   case 0:{if(c.length!==2||!Array.isArray(c[1])||c[1].length!==9)fail();
     const p=c[1];
-    if(!num(p[0],-1,1)||!num(p[1],-1,1)||!integer(p[2],0,1023)||p[3]!==null&&!num(p[3],-1e9,1e9)||p[4]!==null&&!num(p[4],-MAX_REPLAY_SECONDS,MAX_REPLAY_SECONDS)||p.slice(5).some(n=>!integer(n,0,1024)))fail();
+    if(!num(p[0],-1,1)||!num(p[1],-1,1)||!integer(p[2],0,flags)||p[3]!==null&&!num(p[3],-1e9,1e9)||p[4]!==null&&!num(p[4],-MAX_REPLAY_SECONDS,MAX_REPLAY_SECONDS)||p.slice(5).some(n=>!integer(n,0,1024)))fail();
     steps++;
     break;}
   case 1:if(c.length!==3||!num(c[1],-1e6,1e6)||!num(c[2],-1e6,1e6))fail();break;

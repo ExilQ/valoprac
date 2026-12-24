@@ -15,7 +15,11 @@ import {AdaptiveBot,type AdaptiveDirection} from '../../training/adaptive/adapti
 import {ClutchSession,type ClutchStart} from '../../training/clutch/ClutchSession';
 import {isClutchMap} from '../../training/clutch/clutchStarts';
 import type {SquadResult} from '../../training/squad/SquadRounds';
-import {SquadMind,squadSpots} from '../../training/squad/SquadMind';
+import {SiteSession,spotsInside,type SiteStart} from '../../training/site/SiteSession';
+import {SiteMind} from '../../training/site/SiteMind';
+import {isSiteMap} from '../../training/site/siteLayouts';
+import type {SiteEnd,SiteSound} from '../../training/site/siteTypes';
+import {SquadMind,squadSpots,type SquadWorld} from '../../training/squad/SquadMind';
 import {navGridFor} from '../../training/squad/NavGrid';
 import {BRIEF_SPREAD,HoldSession} from '../../training/hold/hold';
 import {isDuelMap,isHoldMap} from '../../config/mapCourses';
@@ -54,6 +58,7 @@ import type {ReferenceSpread} from '../../config/valorantReference';
 const AIRBURST_CONE=4;
 import {ListenSession} from '../../training/listen/ListenSession';
 import {LISTEN_MAP,type ListenSound} from '../../training/listen/listenTypes';
+import {FIXED_DT} from './FixedClock';
 import {clearEdgeInput,stepTick} from '../../../packages/vwe-physics/src/step/tick';
 import type { Mode, Settings, PracticeMap, WeaponId, InputState, PelletTrace, ShotEvent, KillEvent, DirectionResponse, SessionData, HitZone, MeleeEvent, GunId } from '../types';
 import { Movement } from '../movement/Movement';
@@ -72,6 +77,8 @@ import {emptyInput} from '../types';
 export const DETAIL_LIMIT=2048;
 /** What the bots of a group carry when the player asked for mixed weapons. */
 const SQUAD_WEAPONS:readonly WeaponId[]=['rifleA','rifleB','rifleA','sheriff'];
+/** Bots that came into a site look this far (m) round it. */
+const SEARCH_MARGIN=4;
 const DEG=Math.PI/180;
 /** audio-v8: the push-off of a jump, heard like a footstep. */
 export interface JumpSoundEvent extends FootstepEvent {kind:'jump';}
@@ -90,7 +97,13 @@ class SimulationCore {
   weaponTask:WeaponTaskRun|null=null;
   /** 13.45 clutch rounds against several bots. Only with the session option. */
   clutch:ClutchSession|null=null;
-  /** 13.42 adaptive bot of a duel or of clutch rounds: its difficulty follows the player's results. Only with the session option. */
+  /** 13.46 site defence and retake. Only with the session option. */
+  site:SiteSession|null=null;
+  /** The beacon of a site round makes a sound (the runtime plays it). */
+  onSiteSound?:(sound:SiteSound)=>void;
+  /** The rounds against a group, whichever training they belong to. */
+  get squadRounds():ClutchSession|SiteSession|null{return this.clutch??this.site;}
+  /** 13.42 adaptive bot of a duel or of rounds against a group: its difficulty follows the player's results. Only with the session option. */
   adaptive:AdaptiveBot|null=null;
   private duelResetAt:number|null=null;
   private duelBriefed=false;
@@ -230,6 +243,11 @@ class SimulationCore {
       this.angles=null;this.clutch=new ClutchSession(this.practiceMap,this.options.clutch,settings.seed^0xC1A7);
       if(this.options.adaptive)this.adaptive=new AdaptiveBot(this.options.adaptive);
       this.resetEncounter();}
+    if(this.options.site){
+      if(!this.defenders||!isSiteMap(this.practiceMap))throw new Error('이 맵에서는 거점 훈련을 할 수 없습니다.');
+      this.angles=null;this.site=new SiteSession(this.practiceMap,this.options.site,settings.seed^0x517E);
+      if(this.options.adaptive)this.adaptive=new AdaptiveBot(this.options.adaptive);
+      this.resetEncounter();}
     if(this.defenders&&isHoldMap(this.practiceMap)){this.hold=new HoldSession(courseFor(this.practiceMap)!,settings.seed^0xB01D,this.weaponId,this.options.hold);this.resetEncounter();}
     if(this.options.listen){this.listen=new ListenSession(settings.seed^0x115E,this.options.listen);this.resetTargets();}
     if(this.options.exercise){this.exercise=new Exercises(this.options.exercise,this.settings.seed);this.exercise.initialize(this);}
@@ -239,7 +257,7 @@ class SimulationCore {
   }
   private movementContext(){return{movement:this.movement,map:this.practiceMap,bounds:this.practiceBounds,yaw:this.yaw,pitch:this.pitch,time:this.time,ticks:this.ticks};}
   trainingAction(action:MovementAction):MovementActionResult{
-    if(this.listen||this.clutch)return{ok:false,message:'이 훈련에서는 이동 연습 도구를 쓸 수 없습니다.'};
+    if(this.listen||this.squadRounds)return{ok:false,message:'이 훈련에서는 이동 연습 도구를 쓸 수 없습니다.'};
     if(!isMovementAction(action)||!this.settings.movementTools?.enabled||this.weaponTask)return{ok:false,message:'이동 연습 도구를 먼저 켜세요.'};
     const result=this.movementPractice.action(action,this.movementContext());
     if(result.ok&&result.restored){
@@ -278,7 +296,7 @@ class SimulationCore {
   }
   /** training-v7: on training maps eliminated bots come back after the set
    * delay (scenario drills and exercises keep their own rules). */
-  get botsReturn(){return !this.duel&&!this.hold&&!this.clutch&&usesTrainingRules(this.rules)&&this.settings.botRespawn&&!this.scenario&&!this.exercise&&!this.drill&&!!(this.defenders||this.angles);}
+  get botsReturn(){return !this.duel&&!this.hold&&!this.squadRounds&&usesTrainingRules(this.rules)&&this.settings.botRespawn&&!this.scenario&&!this.exercise&&!this.drill&&!!(this.defenders||this.angles);}
   /** A returning bot takes its post or one of the post's alternative spots,
    * so the player cannot pre-aim the exact same pixel every time. */
   private respawnBot(t:Target){
@@ -387,14 +405,14 @@ class SimulationCore {
   tickFinished(){
     if(this.weaponTask)return this.weaponTask.done(this)&&(this.weaponTask.range||this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt);
     const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
-    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit||!!this.listen?.done||!!(this.hold??this.clutch)?.done&&this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt;
+    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit||!!this.listen?.done||!!(this.hold??this.squadRounds)?.done&&this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt;
   }
   tickFinish(){this.onFinish?.();}
   /** Duel: between rounds the player is frozen, then both sides reset. */
   private stepRoundGate(input:InputState):InputState{
     if(this.listen)return this.stepListen(this.listen,input);
     // 12.53 duel: between rounds the player is frozen; then both sides reset.
-    if((this.duel||this.hold||this.clutch)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt&&!this.hold?.done&&!this.clutch?.done&&!this.weaponTask?.done(this)){this.duelResetAt=null;
+    if((this.duel||this.hold||this.squadRounds)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt&&!this.hold?.done&&!this.squadRounds?.done&&!this.weaponTask?.done(this)){this.duelResetAt=null;
       this.resetEncounter();
       this.duelBriefed=false;
       if(this.versus&&this.finishVersus())return emptyInput();
@@ -404,8 +422,22 @@ class SimulationCore {
     if(this.versus&&!this.versus.ready())return emptyInput();
     if(this.versus&&!this.versus.started){this.versus.started=true;this.resetEncounter();}
     if(this.versus&&!this.versus.alive)return emptyInput();
+    if(this.site?.running)return this.stepBeacon(this.site,input);
     return input;
   }
+  /** 13.46: the player at the beacon. Switching it off takes both hands: no steps and no shots until the key is let go. */
+  private stepBeacon(site:SiteSession,input:InputState):InputState{
+    const {position,grounded}=this.movement,work=site.defuse(!!input.use,grounded,position,FIXED_DT,this.time,this.siteSound);
+    if(work==='no')return input;
+    if(work==='done')this.endSite('defused');
+    const still={...emptyInput(),crouch:input.crouch,...(input.movementYaw!==undefined?{movementYaw:input.movementYaw}:{})};
+    clearEdgeInput(input);
+    return still;
+  }
+  private readonly siteSound=(sound:SiteSound)=>{
+    if(sound.kind==='defuse'&&this.defenders?.squad instanceof SiteMind)this.defenders.squad.hearDefuse(sound.position,this.time,this.targets);
+    this.onSiteSound?.(sound);
+  };
   /** 13.38 hearing drill: the player stands still, and the trigger points at the sound instead of firing. */
   private stepListen(listen:ListenSession,input:InputState):InputState{
     const {x,y,z}=this.movement.position,shoot=(input.firePresses??0)>0,again=input.reload;
@@ -506,8 +538,9 @@ class SimulationCore {
       for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;
       this.exposure.values[i]=value;
       this.exposure.max=Math.max(this.exposure.max,value);}
-      if(this.duel)this.sampleDuel();else if(this.hold)this.sampleHold(dt);else if(this.clutch)this.sampleClutch(this.clutch,dt);
+      if(this.duel)this.sampleDuel();else if(this.hold)this.sampleHold(dt);else if(this.clutch)this.sampleClutch(this.clutch,dt);else if(this.site)this.sampleSite(this.site,dt);
       if(this.defenders.death&&this.clutch)this.endClutch('loss');
+      else if(this.defenders.death&&this.site)this.endSite('fell');
       else if(this.defenders.death&&this.hold){if(this.duelResetAt===null){this.hold.playerKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
       else if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);this.adaptive?.finish('loss');
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}}else if(this.defenders.death){const d=this.defenders.death;
@@ -708,8 +741,11 @@ class SimulationCore {
       if(this.targets.some(other=>other.enabled&&other.active))this.hold.oneDown(this.time);
       else{this.hold.botKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
     if(this.clutch){
-      this.clutch.down(this.time,this.clutchWatchers());
+      this.clutch.down(this.time,this.squadWatchers());
       if(!this.targets.some(other=>other.enabled&&other.active))this.endClutch('win');}
+    if(this.site){
+      this.site.down(this.time,this.squadWatchers());
+      if(!this.targets.some(other=>other.enabled&&other.active)){if(this.site.defending)this.endSite('clear');else this.site.cleared(this.time);}}
     if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);
     if(this.rangeConsole?.killed(this.time))this.resetTargets();
     this.onKill?.();
@@ -809,7 +845,7 @@ class SimulationCore {
     this.weapon.configureScope(this.settings);
     this.followAdaptive();
     // A round against a group starts over at new places; between rounds the next one takes the change over.
-    if(this.clutch){if(targetChange&&this.duelResetAt===null)this.resetEncounter();}
+    if(this.squadRounds){if(targetChange&&this.duelResetAt===null)this.resetEncounter();}
     else if(this.mode==='free'&&targetChange)this.resetTargets();
   }
   /** Gives the bot its adaptive difficulty, or the chosen skill while the player has turned that off. */
@@ -848,7 +884,7 @@ class SimulationCore {
     this.exposure?.reset();
     this.angles?.reset();
     if(this.hold){this.placeHoldBot(this.hold);return;}
-    if(this.clutch){this.placeSquad();return;}
+    if(this.squadRounds){this.placeSquad(this.squadRounds);return;}
     for(const t of this.targets){if(this.mode==='free'){t.behavior=this.settings.behavior;
     t.enabled=t.id<Math.min(this.settings.targetCount,this.hearing?5:this.settings.behavior==='peek'?1:12)&&!(this.settings.analysisWall&&!this.hearing);}
     if(this.rangeConsole?.flick){t.behavior=this.rangeConsole.behavior(this.settings);t.enabled=this.rangeConsole.targetEnabled(t.id);}
@@ -859,7 +895,7 @@ class SimulationCore {
     if(this.versus||this.listen||this.weaponTask)return;
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
-    this.retrySignature=signature;this.running=false;if(this.hold||this.clutch)this.duelResetAt=null;this.resetEncounter();
+    this.retrySignature=signature;this.running=false;if(this.hold||this.squadRounds)this.duelResetAt=null;this.resetEncounter();
   }
   /** Resets player, weapons and bots for a new encounter (manual retry or the next duel round). */
   private resetEncounter(){
@@ -869,37 +905,52 @@ class SimulationCore {
     this.currentInput=emptyInput();this.pendingBrakeShot=null;this.braking=new Braking();
     const zone=this.practiceMap==='complex'?zoneForScenario(this.settings.peekScenario):undefined;
     const hold=this.hold?.begin(this.time);
-    if(this.clutch){if(this.adaptive){this.adaptive.begin();this.followAdaptive();}
-      this.clutchStart=this.clutch.next(this.settings.defenderSkill,this.adaptive?.difficulty);}
-    this.movement.reset(hold?.player??this.clutchStart?.player??this.versus?.spawn??this.scenario?.spawn??zone?.entry??this.level.spawn,this.time,true);
-    this.yaw=hold?.yaw??this.clutchStart?.yaw??this.versus?.yaw??this.scenario?.yaw??this.level.entryYaw??(zone&&zone.center.z>0?Math.PI:0);this.pitch=hold?.pitch??this.scenario?.pitch??0;
+    if(this.squadRounds){if(this.adaptive){this.adaptive.begin();this.followAdaptive();}
+      const {defenderSkill}=this.settings,difficulty=this.adaptive?.difficulty;
+      if(this.clutch)this.squadStart=this.clutch.next(defenderSkill,difficulty);
+      else if(this.site)this.squadStart=this.siteStart=this.site.next(defenderSkill,difficulty,spotsInside(squadSpots(navGridFor(this.level)),this.practiceMap));}
+    this.movement.reset(hold?.player??this.squadStart?.player??this.versus?.spawn??this.scenario?.spawn??zone?.entry??this.level.spawn,this.time,true);
+    this.yaw=hold?.yaw??this.squadStart?.yaw??this.versus?.yaw??this.scenario?.yaw??this.level.entryYaw??(zone&&zone.center.z>0?Math.PI:0);this.pitch=hold?.pitch??this.scenario?.pitch??0;
     this.versus?.respawn();
     for(const weapon of Object.values(this.weapons))weapon.resetForEncounter(this.time,true);
     this.weapon.equip(this.time);this.ads=false;this.adsAmount=0;this.previousAdsAmount=0;
     this.adsChangedAt=this.time;this.stoppedAt=null;this.operatorLastShot=null;
     this.lastHitAt=-100;this.lastHit='miss';this.lastEarlyAt=-100;this.lastShotAt=-100;
     this.footsteps.resetEncounter();this.landings.resetEncounter(this.movement);this.exposure.reset();this.exposure.max=0;
-    if(this.adaptive&&!this.clutch){this.adaptive.begin();this.followAdaptive();}
+    if(this.adaptive&&!this.squadRounds){this.adaptive.begin();this.followAdaptive();}
     this.resetTargets();
   }
-  /** Clutch rounds: this round's start. Absent in every other mode. */
-  private clutchStart?:ClutchStart;
-  /** The bots of a clutch round at their starts, and the round's clock. */
-  private placeSquad(){
-    const clutch=this.clutch!,{bots,plan}=this.clutchStart!,grid=navGridFor(this.level!);
+  /** Rounds against a group: this round's start. Absent in every other mode. */
+  private squadStart?:ClutchStart|SiteStart;private siteStart?:SiteStart;
+  /** The bots of a round at their starts, and the round's clock. */
+  private placeSquad(rounds:ClutchSession|SiteSession){
+    const {bots,plan}=this.squadStart!,site=this.siteStart,grid=navGridFor(this.level!),spots=squadSpots(grid);
     for(const t of this.targets){const at=bots[t.id];t.enabled=!!at;if(!at){t.active=false;continue;}
       t.behavior='stationary';t.scale=1;t.speedMultiplier=1;t.spawn(at.x,at.z,this.time,at.y);t.updatePose(this.time);}
     const middle={x:(this.level!.bounds[0]+this.level!.bounds[2]/2),z:(this.level!.bounds[1]+this.level!.bounds[3]/2)};
-    this.defenders!.setSectors(bots.map((at,i)=>({facingYaw:Math.atan2(middle.x-at.x,middle.z-at.z),weapon:SQUAD_WEAPONS[i]})));
-    this.defenders!.squad=new SquadMind(bots.length,plan,{grid,spots:squadSpots(grid),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)},this.time);
+    this.defenders!.setSectors(bots.map((at,i)=>({facingYaw:Math.atan2((site?.watch[i]??middle).x-at.x,(site?.watch[i]??middle).z-at.z),weapon:SQUAD_WEAPONS[i%SQUAD_WEAPONS.length]})));
+    const clear=(...[a,b]:Parameters<SquadWorld['clear']>)=>visibleBetween(this.obstacles,a,b,this.rules);
+    this.defenders!.squad=site?new SiteMind(bots.length,site.plan,{grid,spots:spotsInside(spots,this.practiceMap,SEARCH_MARGIN),clear},this.time)
+      :new SquadMind(bots.length,plan,{grid,spots,clear},this.time);
     this.defenders!.retry();
-    if(!clutch.done)clutch.begin(this.time);
+    if(!rounds.done)rounds.begin(this.time);
   }
-  clutchLive(){return this.clutch?.live(this.time,this.targets.filter(t=>t.enabled&&t.active).length);}
-  private clutchWatchers(){let n=0;for(const t of this.targets)if(t.enabled&&t.active&&(this.defenders?.memories[t.id]?.visible??0)>0)n++;return n;}
+  squadLive(){return this.squadRounds?.live(this.time,this.targets.filter(t=>t.enabled&&t.active).length);}
+  private squadWatchers(){let n=0;for(const t of this.targets)if(t.enabled&&t.active&&(this.defenders?.memories[t.id]?.visible??0)>0)n++;return n;}
   private sampleClutch(clutch:ClutchSession,dt:number){
-    const {x,z}=this.movement.position;clutch.sample({time:this.time,dt,x,z,watching:this.clutchWatchers()});
+    const {x,z}=this.movement.position;clutch.sample({time:this.time,dt,x,z,watching:this.squadWatchers()});
     if(clutch.timedOut(this.time))this.endClutch('timeout');
+  }
+  private sampleSite(site:SiteSession,dt:number){
+    const {x,z}=this.movement.position,mind=this.defenders?.squad instanceof SiteMind?this.defenders.squad:null;
+    site.observe({time:this.time,dt,x,z,yaw:this.viewYaw,watching:this.squadWatchers(),arrivedAt:mind?.arrivedAt??null});
+    if(site.defending&&site.plant(mind!==null&&mind.planting!==null,dt,this.time,this.siteSound))this.endSite('planted');
+    else if(site.timedOut(this.time))this.endSite(site.defending?'held':'late');
+  }
+  private endSite(end:SiteEnd){
+    if(this.duelResetAt!==null)return;
+    const site=this.site!;site.close(end,this.time);
+    this.adaptive?.finish(site.rounds.at(-1)!.result==='win'?'win':'loss');this.duelResetAt=this.time+site.rules.pause;
   }
   private endClutch(result:SquadResult){
     if(this.duelResetAt!==null)return;
@@ -986,7 +1037,7 @@ class SimulationCore {
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
   /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
   private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
-  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.site?{site:this.site.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
     ...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),

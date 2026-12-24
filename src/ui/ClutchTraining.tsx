@@ -1,12 +1,12 @@
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {AlertTriangle,Map as MapIcon,Play,TrendingUp,Users} from 'lucide-react';
 import {Panel} from '../components/utility/Controls';
 import {useApp} from '../app/store';
 import {TACTICAL_COURSES} from '../config/mapCourses';
 import {isClutchMap} from '../training/clutch/clutchStarts';
 import {CLUTCH_BOTS,CLUTCH_RULES,clutchTraining,type ClutchBots,type ClutchRecord} from '../training/clutch/clutchTypes';
-import {CLUTCH_MIN_ROUNDS,reviewClutch,type ClutchAdvice,type ClutchReview} from '../training/clutch/clutchReview';
-import type {SquadLive} from '../training/squad/SquadRounds';
+import {CLUTCH_MIN_ROUNDS,reviewClutch,type ClutchAdvice,type ClutchReview,type FallPlace} from '../training/clutch/clutchReview';
+import type {SquadLive,SquadRound} from '../training/squad/SquadRounds';
 import type {AdaptiveLive} from '../training/adaptive/adaptive';
 import type {PracticeMap,SessionData,Settings} from '../engine/types';
 import {AdaptiveHud,AdaptiveSetup,AUTO_SKILL_LABEL} from './AdaptiveBot';
@@ -47,7 +47,7 @@ export function ClutchSetup(){
 }
 
 const RESULT={win:'라운드 성공',loss:'라운드 실패',timeout:'시간 초과'} as const;
-const clock=(seconds:number)=>{const s=Math.ceil(seconds);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
+export const clock=(seconds:number)=>{const s=Math.ceil(seconds);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
 export function ClutchHud({live,adaptive}:{live:SquadLive;adaptive?:AdaptiveLive}){
   return <section className="duel-hud clutch-hud" aria-label="클러치 점수">
     <span className="duel-score"><b>{live.wins}</b><small>성공</small><i>:</i><small>실패</small><b>{live.losses}</b></span>
@@ -66,17 +66,18 @@ const ADVICE:Readonly<Record<ClutchAdvice,{title:string;text:string}>>={
   first:{title:'첫 봇을 잡기 전에 쓰러진 라운드가 많았습니다',text:'시작하면 먼저 엄폐를 찾고, 발소리가 들리는 쪽 모서리에 조준선을 미리 두세요.'},
 };
 /** Kills and falls on the plan of the map. */
-function ClutchPlan({record,review}:{record:ClutchRecord;review:ClutchReview}){
+export function SquadPlan({record,place,children}:{record:{map:string;rounds:readonly SquadRound[]};place:FallPlace|null;/** Under the marks, in metres. */children?:ReactNode}){
   const downs=record.rounds.flatMap(r=>r.downs),falls=record.rounds.flatMap(r=>r.fall?[r.fall]:[]);
   if(!downs.length&&!falls.length)return null;
   return <figure className="clutch-plan">
     <TrainingMapPlan map={record.map} label="봇을 잡은 자리와 쓰러진 자리" bare>
-      {review.place&&<circle className="clutch-place" cx={review.place.x} cy={review.place.z} r={6}><title>{`이 근처에서 ${review.place.count}번 쓰러졌습니다`}</title></circle>}
+      {children}
+      {place&&<circle className="clutch-place" cx={place.x} cy={place.z} r={6}><title>{`이 근처에서 ${place.count}번 쓰러졌습니다`}</title></circle>}
       {downs.map((d,i)=><circle key={`d${i}`} className="clutch-down" cx={d.x} cy={d.z} r={.7}/>)}
       {falls.map((f,i)=><path key={`f${i}`} className="clutch-fall" d={`M${f.x-.9} ${f.z-.9}l1.8 1.8m0-1.8l-1.8 1.8`}/>)}
     </TrainingMapPlan>
     <figcaption><span><i className="clutch-key"/>봇을 잡을 때 내 자리</span><span><i className="clutch-key fall"/>쓰러진 자리</span>
-      {review.place&&<span><i className="clutch-key place"/>{`자주 쓰러진 자리 (${review.place.count}번)`}</span>}</figcaption>
+      {place&&<span><i className="clutch-key place"/>{`자주 쓰러진 자리 (${place.count}번)`}</span>}</figcaption>
   </figure>;
 }
 export function ClutchReport({record,createdAt=Infinity,sessions}:{record:ClutchRecord;createdAt?:number;/** Saved sessions; the store's by default. */sessions?:SessionData[]}){
@@ -97,6 +98,6 @@ export function ClutchReport({record,createdAt=Infinity,sessions}:{record:Clutch
       <ol className="duel-insights duel-plan">{r.advice.map(id=><li key={id} className="duel-insight"><strong>{ADVICE[id].title}</strong><p>{ADVICE[id].text}</p></li>)}</ol></>}
     {r.rounds>=CLUTCH_MIN_ROUNDS&&!r.advice.length&&<p className="duel-clean">자리와 싸우는 순서에서 뚜렷한 문제가 보이지 않았습니다. 봇 수나 실력을 한 단계 올려 보세요.</p>}
     <h4><MapIcon size={16} aria-hidden="true"/> 싸운 자리</h4>
-    <ClutchPlan record={record} review={r}/>
+    <SquadPlan record={record} place={r.place}/>
   </section>;
 }

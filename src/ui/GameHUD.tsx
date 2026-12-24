@@ -3,6 +3,7 @@ import {altLabel} from './altLabel';
 import {DuelHud} from './DuelReport';
 import {HoldHud} from './HoldSetup';
 import {ClutchHud} from './ClutchTraining';
+import {SiteHud} from './SiteTraining';
 import {ListenHud} from './ListenHud';
 import {EngineProfileHud} from './EngineProfileHud';
 /** Seconds of play after which the control-hint strip fades out. */
@@ -142,7 +143,8 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    </div>
    {telemetry.duel&&<DuelHud live={telemetry.duel} versus={telemetry.versus} adaptive={show.coaching?telemetry.adaptive:undefined}/>}
    {telemetry.hold&&<HoldHud live={telemetry.hold}/>}
-   {telemetry.clutch&&<ClutchHud live={telemetry.clutch} adaptive={show.coaching?telemetry.adaptive:undefined}/>}
+   {telemetry.squad&&(telemetry.site?<SiteHud live={telemetry.squad} site={telemetry.site} settings={settings} adaptive={show.coaching?telemetry.adaptive:undefined}/>
+    :<ClutchHud live={telemetry.squad} adaptive={show.coaching?telemetry.adaptive:undefined}/>)}
    {show.physics&&<MovementProfileStatus settings={settings} movement={movement}/>}
    <GameplayDiagnostics runtime={runtime} placement="training" statusOnly={!show.coaching}/>
   </div>
@@ -151,7 +153,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    <div className="hud-right-stack">
     {show.coaching&&runtime?.simulation.practiceMap==='bunny'&&<HopFeedback compact h={runtime.simulation.movement.hopSnapshot()}/>}
     {show.coaching&&runtime?.simulation.practiceMap==='wallbang'&&<WallbangFeedback simulation={runtime.simulation}/>}
-    {show.coaching&&telemetry.peeking&&!telemetry.hold&&!telemetry.clutch&&<PeekingFeedback report={telemetry.peeking} compact showHealth={false} summary={show.stats?telemetry.summary:null}/>}
+    {show.coaching&&telemetry.peeking&&!telemetry.hold&&!telemetry.squad&&<PeekingFeedback report={telemetry.peeking} compact showHealth={false} summary={show.stats?telemetry.summary:null}/>}
     {mode==='free'&&!telemetry.peeking&&show.stats&&telemetry.summary&&<details className="practice-stat-hud" open={show.details}>
      <summary>사격 통계 <b>{telemetry.summary.hitAccuracy.toFixed(1)}%</b></summary>
      <div className="hud-practice-details">
@@ -170,7 +172,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    </div>
    {show.slots&&<WeaponSlots weapon={weapon}/>}
    <Magazine weapon={weapon} settings={settings} telemetry={telemetry}/>
-   {(settings.combatMode==='gunfight'||!!telemetry.duel||!!telemetry.hold||!!telemetry.clutch)
+   {(settings.combatMode==='gunfight'||!!telemetry.duel||!!telemetry.hold||!!telemetry.squad)
       &&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health} lastHit={telemetry.lastDamage??0}/>}
   </div>
   <div className="hud-bottom-center">

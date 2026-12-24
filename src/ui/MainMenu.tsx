@@ -10,7 +10,7 @@ import {TacticalControls} from './TacticalControls';
 import {HoldChoices} from './HoldSetup';
 import {TacticalMapSelection} from './TacticalMapSelection';
 import {isFundamental,picksTacticalMap,selectedTraining,trainingChoice} from '../app/trainingNavigation';
-import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,Ear,SlidersHorizontal,ZoomIn,Gauge,Users} from 'lucide-react';
+import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,Ear,SlidersHorizontal,ZoomIn,Gauge,Users,Flag} from 'lucide-react';
 import {useApp} from '../app/store';
 import {GameStage} from '../components/LazyGameStage';
 import {TrainingMapPlan} from './TrainingMapPlan';
@@ -31,9 +31,10 @@ const SkillTestSetup=lazy(()=>import('./SkillTestPanel').then(m=>({default:m.Ski
 const WeaponTaskSetup=lazy(()=>import('./WeaponTaskPanel').then(m=>({default:m.WeaponTaskSetup})));
 const ListenSetup=lazy(()=>import('./ListenSetup').then(m=>({default:m.ListenSetup})));
 const ClutchSetup=lazy(()=>import('./ClutchTraining').then(m=>({default:m.ClutchSetup})));
+const SiteSetup=lazy(()=>import('./SiteTraining').then(m=>({default:m.SiteSetup})));
 const MovementToolSetup=lazy(()=>import('./MovementToolSetup').then(m=>({default:m.MovementToolSetup})));
 /** Entries with their own setup instead of the shared task panel. */
-type PanelId=ExerciseKind|'movement'|'listen'|'skill-test'|'weapon-task'|'clutch';
+type PanelId=ExerciseKind|'movement'|'listen'|'skill-test'|'weapon-task'|'clutch'|'site';
 /** 13.28: every training, grouped by what it trains. An entry is listed once. */
 const TRAINING_ROWS=[
  {id:'free',name:'자유 훈련장',desc:'시간 제한 없는 기본기 연습',category:'조준과 사격',Icon:Infinity},
@@ -51,6 +52,7 @@ const TRAINING_ROWS=[
  {id:'mixed',name:'복합 전술 훈련',desc:'고저차와 여러 진입로를 한 번에',category:'각과 교전',Icon:Layers3},
  {id:'hold',name:'대기샷 훈련',desc:'각을 잡고 나오는 봇 먼저 쏘기',category:'각과 교전',Icon:Target},
  {id:'clutch',name:'클러치 훈련',desc:'혼자서 봇 2~4명을 한 명씩 잡기',category:'각과 교전',Icon:Users},
+ {id:'site',name:'거점 훈련',desc:'들어오는 봇 막기 · 빼앗긴 거점 되찾기',category:'각과 교전',Icon:Flag},
  {id:'listen',name:'소리로 위치 맞히기',desc:'벽 너머 소리의 방향·거리·층',category:'각과 교전',Icon:Ear},
  {id:'exposure',name:'노출 반응',desc:'잠깐 나타나는 표적 맞히기',category:'각과 교전',Icon:Eye},
  {id:'flash',name:'플래시 회피',desc:'신호를 보고 시야 돌리기',category:'각과 교전',Icon:EyeOff},
@@ -61,7 +63,7 @@ const TRAINING_ROWS=[
 ] as const;
 type RowId=(typeof TRAINING_ROWS)[number]['id'];
 const CATEGORIES=['조준과 사격','각과 교전','이동'] as const;
-const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test'||id==='weapon-task'||id==='clutch';
+const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test'||id==='weapon-task'||id==='clutch'||id==='site';
 const BRAKING_DRILLS:readonly Drill[]=['tapAD','tapDA','release','wide','repeat','stopMoving','moving'];
 
 export function MainMenu(){
@@ -110,7 +112,7 @@ export function MainMenu(){
    </section>
    <div className="utility-session-container"><div className="utility-session-column">
     {panel?<div className="training-panel-slot"><Suspense fallback={<p className="utility-loading" role="status">훈련을 준비합니다…</p>}>
-     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>
+     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>
       :<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
     <section className="utility-task-panel" aria-labelledby="selected-training-title">
      <header className="training-brief">

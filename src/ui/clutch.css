@@ -21,3 +21,9 @@
 .clutch-key{width:10px;height:10px;border-radius:50%;background:var(--ink)}
 .clutch-key.fall{height:3px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
 .clutch-key.place{background:none;border:1.5px dashed var(--accent)}
+/* Two columns: the clock stays in view on a short screen too. */
+:root[data-theme] .clutch-hud{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:4px 14px}
+.clutch-hud .duel-score{grid-column:1/-1}
+.clutch-hud .duel-round:last-child,.clutch-hud .clutch-clock~*{grid-column:1/-1}
+.clutch-hud .duel-round{order:1}
+.clutch-hud .clutch-clock~*{order:2}

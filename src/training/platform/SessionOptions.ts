@@ -5,6 +5,7 @@ import {HOLD_CELLS,HOLD_LEVELS,HOLD_RECENT,isHoldDrill,type HoldOptions} from '.
 import {isAdaptiveTraining,readAdaptiveState,type AdaptiveOptions} from '../adaptive/adaptive';
 import {isListenStage,type ListenOptions} from '../listen/listenTypes';
 import {clutchTraining,isClutchBots,type ClutchOptions} from '../clutch/clutchTypes';
+import {isSiteBots,isSiteTask,siteTraining,type SiteOptions} from '../site/siteTypes';
 import {isDrillId,type DrillOptions} from '../coach/drillConditions';
 import {fitsTask,isWeaponTaskId,WEAPON_TASK_VERSION,type WeaponTaskOptions} from '../weaponTasks/conditions';
 import {isTestSkill,TEST_CONDITIONS,type SkillTestOptions} from '../skillTest/conditions';
@@ -30,9 +31,11 @@ export interface SimulationOptions {
  readonly adaptive?:AdaptiveOptions;
  /** 13.45 clutch rounds: how many bots come looking for the player. Goes together with `adaptive` when their difficulty is automatic. */
  readonly clutch?:ClutchOptions;
+ /** 13.46 site rounds: defence or retake, and how many bots. Goes together with `adaptive` as clutch rounds do. */
+ readonly site?:SiteOptions;
 }
 
-const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest','adaptive','weaponTask','clutch'];
+const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest','adaptive','weaponTask','clutch','site'];
 const HOLD_KEYS=['version','recent','side','program','level','rounds','cells'];
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 function object(value:unknown):value is Record<string,unknown>{
@@ -49,6 +52,11 @@ function freeze<T>(value:T):T {
 function readClutch(raw:unknown):ClutchOptions{
  if(!object(raw)||Object.keys(raw).length!==2||raw.version!==1||!isClutchBots(raw.bots))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
  return{version:1,bots:raw.bots};
+}
+
+function readSite(raw:unknown):SiteOptions{
+ if(!object(raw)||Object.keys(raw).length!==3||raw.version!==1||!isSiteTask(raw.task)||!isSiteBots(raw.task,raw.bots))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+ return{version:1,task:raw.task,bots:raw.bots};
 }
 
 /** Validators return fresh bounded canonical data. Freezing prevents a live UI
@@ -78,14 +86,20 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
  if(Object.hasOwn(raw,'adaptive')){
   const adaptive=raw.adaptive,state=object(adaptive)?readAdaptiveState(adaptive.state):null;
   const clutch=Object.hasOwn(raw,'clutch')?readClutch(raw.clutch):undefined;
-  if(!object(adaptive)||!state||Object.keys(raw).length!==(clutch?2:1)||Object.keys(adaptive).length!==3||
-   adaptive.version!==1||!isAdaptiveTraining(adaptive.training)||adaptive.training!==(clutch?clutchTraining(clutch.bots):'duel'))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
-  return freeze({...(clutch?{clutch}:{}),adaptive:{version:1,training:adaptive.training,state}});
+  const site=Object.hasOwn(raw,'site')?readSite(raw.site):undefined,training=clutch?clutchTraining(clutch.bots):site?siteTraining(site.task,site.bots):'duel';
+  if(!object(adaptive)||!state||Object.keys(raw).length!==1+Number(!!clutch)+Number(!!site)||clutch&&site||Object.keys(adaptive).length!==3||
+   adaptive.version!==1||!isAdaptiveTraining(adaptive.training)||adaptive.training!==training)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({...(clutch?{clutch}:{}),...(site?{site}:{}),adaptive:{version:1,training:adaptive.training,state}});
  }
  if(Object.hasOwn(raw,'clutch')){
   const clutch=readClutch(raw.clutch);
   if(Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({clutch});
+ }
+ if(Object.hasOwn(raw,'site')){
+  const site=readSite(raw.site);
+  if(Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({site});
  }
  if(Object.hasOwn(raw,'skillTest')){
   const test=raw.skillTest;
