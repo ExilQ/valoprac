@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "release": "13.0.30",
-  "patchLabel": "13.30",
-  "generatedAt": "2026-12-24T10:55:27.776Z",
+  "release": "13.0.31",
+  "patchLabel": "13.31",
+  "generatedAt": "2026-12-24T11:18:47.328Z",
   "captureRelease": "11.0.0",
   "capturePatchLabel": "11.00",
   "captureEvidenceDirectory": "docs/interface-11.00",
   "direction": "Precision Utility",
   "tests": {
-    "application": 2831,
+    "application": 2853,
     "hosting": 61,
     "passed": true,
     "renderSchedules": [
@@ -675,8 +675,8 @@
   },
   "currentSimulation": {
     "gameVersion": "12.0.0",
-    "simulationVersion": "valoprac-replay-simulation-19",
-    "rules": "stance-v19",
+    "simulationVersion": "valoprac-replay-simulation-20",
+    "rules": "footwork-v20",
     "materialPhysicsVersion": "physical-surfaces-1.0.0",
     "validation": "/physics-materials-validation.json"
   },
