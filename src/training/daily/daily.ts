@@ -1,6 +1,7 @@
 // 13.35 today's training: a warm-up, the weakest skill, then that skill in a fight. This module is
 // the routine itself (composing, stepping, streak, saving); it knows nothing about the screen.
 import {drillConditions,isDrillId} from '../coach/drillConditions';
+import {taskOfStep,taskSeconds,taskStep,type WeaponTaskId} from '../weaponTasks/conditions';
 import {duelsOf,type Baseline,type Duels,type JudgeContext,type StepKind} from '../coach/drillGoal';
 import type {SkillId} from '../../../packages/valoprac-ai/src/coach/types';
 import {SKILL_ORDER} from '../../../packages/valoprac-ai/src/coach/skills';
@@ -9,6 +10,7 @@ import type {SessionData} from '../../engine/types';
 export const DAILY_STORAGE_KEY='valoprac-daily-v1';
 export const DAILY_MINUTES=[10,20,30] as const;
 export type DailyMinutes=typeof DAILY_MINUTES[number];
+/** `drill` is a coach drill's id, or a weapon task's step id. */
 export interface DailyStep {kind:StepKind;drill:string;done:boolean}
 export interface DailyRun {
   /** Local calendar day it was made for. */
@@ -21,18 +23,19 @@ export interface DailyRun {
 export interface DailyState {minutes:DailyMinutes;run:DailyRun|null;
   /** Days on which a whole routine was finished, oldest first. */
   days:string[]}
-export interface DailyBlock {kind:StepKind;drill:string;skill:SkillId}
+export interface DailyBlock {kind:Exclude<StepKind,'weapon'>;drill:string;skill:SkillId}
 
-const KINDS:readonly StepKind[]=['warmup','measure','focus','transfer'];
+const KINDS:readonly StepKind[]=['warmup','measure','focus','weapon','transfer'];
 /** Share of the time each part should get. */
-const SHARE:Record<StepKind,number>={warmup:.2,measure:.1,focus:.45,transfer:.35};
+const SHARE:Record<DailyBlock['kind'],number>={warmup:.2,measure:.1,focus:.45,transfer:.35};
 /** Clearing angles held by armed bots. */
 const FIGHT_DRILL='fs-adv';
 const MAX_STEPS=30,MAX_DAYS=800;
 /** A session shorter than this part of its drill does not finish the step. */
 const ENOUGH=.5;
 
-export const stepSeconds=(drill:string)=>drillConditions(drill)?.settings.duration??60;
+const isStep=(id:unknown):id is string=>isDrillId(id)||taskOfStep(id)!==null;
+export const stepSeconds=(id:string)=>{const task=taskOfStep(id);return task?taskSeconds(task):drillConditions(id)?.settings.duration??60;};
 export const runSeconds=(run:Pick<DailyRun,'steps'>)=>run.steps.reduce((sum,step)=>sum+stepSeconds(step.drill),0);
 
 /** The local day as YYYY-MM-DD. */
@@ -45,8 +48,8 @@ export function streak(days:readonly string[],today:string):number{
   return count;
 }
 
-/** Fits the coach's plan to the minutes: every part once, then whichever part is furthest below its share again. */
-export function composeDaily(plan:readonly DailyBlock[],focus:SkillId|null,baseline:Baseline,minutes:DailyMinutes,now:number):DailyRun{
+/** Fits the coach's plan to the minutes: every part and the weapon task once, then whichever part is furthest below its share again. */
+export function composeDaily(plan:readonly DailyBlock[],focus:SkillId|null,baseline:Baseline,minutes:DailyMinutes,now:number,task:WeaponTaskId|null=null):DailyRun{
   // The plan may end with a measurement of some other skill; a short routine stays on one subject.
   const blocks=plan.filter(b=>b.kind!=='measure'||b.skill===focus);
   // Some skills' last drill is a harder range drill. It still trains the skill; the routine ends in a real fight.
@@ -54,15 +57,17 @@ export function composeDaily(plan:readonly DailyBlock[],focus:SkillId|null,basel
   if(last?.kind==='transfer'&&drillConditions(last.drill)?.mode!=='free')
     blocks.splice(-1,1,{...last,kind:'focus'},{kind:'transfer',drill:FIGHT_DRILL,skill:last.skill});
   const parts=blocks.map(b=>({...b,seconds:stepSeconds(b.drill),times:1}));
-  const budget=minutes*60;let total=parts.reduce((sum,p)=>sum+p.seconds,0);
+  const budget=minutes*60;let total=parts.reduce((sum,p)=>sum+p.seconds,task?taskSeconds(task):0);
   for(let i=0;i<MAX_STEPS;i++){
     const next=parts.filter(p=>p.kind!=='measure'&&total+p.seconds<=budget*1.05)
       .sort((a,b)=>a.seconds*a.times/SHARE[a.kind]-b.seconds*b.times/SHARE[b.kind])[0];
     if(!next)break;
     next.times++;total+=next.seconds;
   }
-  return {day:dayOf(now),minutes,createdAt:now,focus,baseline,duels:{},
-    steps:parts.flatMap(p=>Array.from({length:p.times},()=>({kind:p.kind,drill:p.drill,done:false})))};
+  const steps:DailyStep[]=parts.flatMap(p=>Array.from({length:p.times},()=>({kind:p.kind,drill:p.drill,done:false})));
+  // Right before the real fights, so the gun's own skill is fresh in them.
+  if(task){const fight=steps.findIndex(s=>s.kind==='transfer');steps.splice(fight<0?steps.length:fight,0,{kind:'weapon',drill:taskStep(task),done:false});}
+  return {day:dayOf(now),minutes,createdAt:now,focus,baseline,duels:{},steps};
 }
 
 export const nextStep=(run:DailyRun|null)=>run?run.steps.findIndex(step=>!step.done):-1;
@@ -71,8 +76,10 @@ export interface DailyResult {state:DailyState;context:JudgeContext;counted:bool
 /** Books a finished session on its step. Ending it early leaves the step open and does not move on. */
 export function completeStep(state:DailyState,session:SessionData,index:number):DailyResult|null{
   const step=state.run?.steps[index];
-  if(!state.run||!step||session.sessionOptions?.coach?.drill!==step.drill)return null;
-  const counted=session.duration>=stepSeconds(step.drill)*ENOUGH;
+  const task=taskOfStep(step?.drill);
+  if(!state.run||!step||(task?session.sessionOptions?.weaponTask?.task!==task:session.sessionOptions?.coach?.drill!==step.drill))return null;
+  // A task of rounds has no fixed length: it is done when it is played out.
+  const counted=task?!!session.weaponTask?.completed:session.duration>=stepSeconds(step.drill)*ENOUGH;
   const before=state.run.duels[step.drill]??{win:0,loss:0},now=duelsOf(session),duels={win:before.win+now.win,loss:before.loss+now.loss};
   const run:DailyRun={...state.run,duels:{...state.run.duels,[step.drill]:duels},steps:state.run.steps.map((s,i)=>i===index&&counted?{...s,done:true}:s)};
   const at=nextStep(run),finished=at<0,today=dayOf(session.createdAt);
@@ -88,10 +95,10 @@ const minutesOf=(v:unknown):DailyMinutes=>DAILY_MINUTES.find(m=>m===v)??20;
 function readRun(v:unknown):DailyRun|null{
   if(!object(v)||!day(v.day)||!count(v.createdAt)||!Array.isArray(v.steps)||!v.steps.length||v.steps.length>MAX_STEPS+KINDS.length)return null;
   const steps:DailyStep[]=[];
-  for(const s of v.steps){if(!object(s)||!KINDS.includes(s.kind as StepKind)||!isDrillId(s.drill))return null;steps.push({kind:s.kind as StepKind,drill:s.drill,done:s.done===true});}
+  for(const s of v.steps){if(!object(s)||!KINDS.includes(s.kind as StepKind)||!isStep(s.drill))return null;steps.push({kind:s.kind as StepKind,drill:s.drill,done:s.done===true});}
   const baseline:Baseline={},duels:Record<string,Duels>={};
   if(object(v.baseline))for(const skill of SKILL_ORDER){const n=v.baseline[skill];if(typeof n==='number'&&Number.isFinite(n))baseline[skill]=n;}
-  if(object(v.duels))for(const [id,d] of Object.entries(v.duels))if(isDrillId(id)&&object(d)&&count(d.win)&&count(d.loss))duels[id]={win:d.win,loss:d.loss};
+  if(object(v.duels))for(const [id,d] of Object.entries(v.duels))if(isStep(id)&&object(d)&&count(d.win)&&count(d.loss))duels[id]={win:d.win,loss:d.loss};
   return {day:v.day,minutes:minutesOf(v.minutes),createdAt:v.createdAt,focus:SKILL_ORDER.find(s=>s===v.focus)??null,baseline,steps,duels};
 }
 /** Reads a saved state; whatever is damaged starts fresh. */

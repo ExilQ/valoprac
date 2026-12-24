@@ -1,3 +1,4 @@
+import {weaponTask} from '../training/weaponTasks/conditions';
 import {altLabel} from './altLabel';
 import {DuelHud} from './DuelReport';
 import {HoldHud} from './HoldSetup';
@@ -14,7 +15,7 @@ import type {Mode,WeaponId,Settings} from '../engine/types';
 import {KNIFE_SKINS,slotOf, ALL_WEAPONS} from '../config/weapons';
 import {loadKnifeSkin} from '../config/weaponFinishes';
 import {useApp} from '../app/store';
-import {trainingTitle,trainingTimed,scenarioTitleIsLiteral,trainingKeyLabel} from './trainingPresentation';
+import {trainingTitle,trainingTimed,trainingSeconds,scenarioTitleIsLiteral,trainingKeyLabel} from './trainingPresentation';
 import {FootstepHUD} from './FootstepHUD';
 import {knifeInspectKey} from '../engine/input/knifeInspect';
 import {GameplayDiagnostics} from './GameplayDiagnostics';
@@ -89,7 +90,7 @@ function HealthGauge({health,lastHit}:{health:number;lastHit:number}) {
 export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRuntime|null;settings:Settings;telemetry:Telemetry;mode:Mode;weapon:WeaponId}){
  const options=runtime?.simulation.options;
  const timed=trainingTimed(mode,settings,options);
- const duration=options?.exercise?.durationSeconds??options?.scenario?.rules.duration??settings.duration;
+ const duration=trainingSeconds(settings,options);
  const remaining=timed?Math.max(0,Math.ceil(duration-telemetry.time)):Math.floor(telemetry.time);
  const timeText=`${Math.floor(remaining/60).toString().padStart(2,'0')}:${(remaining%60).toString().padStart(2,'0')}`;
  const fraction=timed?Math.max(0,Math.min(1,(duration-telemetry.time)/duration)):0;
@@ -129,7 +130,8 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
      <small>{timed?'남은 시간':'경과 시간'}</small><strong>{timeText}</strong>
      {timed&&<span className="hud-round-progress" aria-hidden="true"><i style={{width:`${fraction*100}%`}}/></span>}
     </div>
-    <div className="kill-counter"><strong>{telemetry.exercise?.score??telemetry.score}</strong><small>{telemetry.exercise?.kind==='flash'?'회피 성공':'제거'}</small></div>
+    <div className="kill-counter"><strong>{telemetry.exercise?.score??telemetry.weaponTask?.score??telemetry.score}</strong>
+     <small>{telemetry.exercise?.kind==='flash'?'회피 성공':telemetry.weaponTask?weaponTask(telemetry.weaponTask.task).score:'제거'}</small></div>
    </div>
    {telemetry.duel&&<DuelHud live={telemetry.duel} versus={telemetry.versus}/>}
    {telemetry.hold&&<HoldHud live={telemetry.hold}/>}
@@ -169,7 +171,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     <span><kbd>{trainingKeyLabel(binding.crouch)}</kbd> 앉기</span><span><kbd>{trainingKeyLabel(binding.reload)}</kbd> 재장전</span>
     {weapon==='operator'&&<span><kbd>{trainingKeyLabel(settings.operatorZoomBinding)}</kbd> 배율 전환</span>}
     {weapon==='knife'&&knifeInspectKey(settings)&&<span><kbd>{trainingKeyLabel(knifeInspectKey(settings)!)}</kbd> 칼 살펴보기</span>}
-    <span><kbd>1·2·3</kbd> 주무기·보조·칼</span><span><kbd>Esc</kbd> 설정</span><span><kbd>{trainingKeyLabel(binding.weapons)}</kbd> 무기 선택</span>
+    <span><kbd>1·2·3</kbd> 주무기·보조·칼</span><span><kbd>Esc</kbd> 설정</span>{!options?.weaponTask&&<span><kbd>{trainingKeyLabel(binding.weapons)}</kbd> 무기 선택</span>}
    </div>}
    {show.performance&&<div className="performance-hud">{Math.round(telemetry.fps)} 프레임/초 <span>·</span> 지연 상위 5% {telemetry.p95.toFixed(1)} 밀리초 <span>·</span> 120회/초 연산 {telemetry.debt>0&&`· 대기 ${telemetry.debt}회`}</div>}
    {settings.engineProfiler&&telemetry.engine&&<EngineProfileHud profile={telemetry.engine}/>}

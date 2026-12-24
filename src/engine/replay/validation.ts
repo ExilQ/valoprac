@@ -1,3 +1,4 @@
+import {taskSettings} from '../../training/weaponTasks/conditions';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
 import {isHoldMap} from '../../config/mapCourses';
@@ -60,6 +61,7 @@ function validateHeader(r:ReplayRecording){
  const initial=h.initial.settings,expectedMap=h.initial.mode==='free'?initial.practiceMap:'range',expectedPhysics=initial.movementPhysics==='counterStrike'?`counterStrike/${initial.csMovementPreset}`:'valorant';
  if(h.map!==expectedMap||h.physics!==expectedPhysics)fail();
  if(options.exercise&&(h.initial.mode!=='free'||h.map!=='range'))fail();
+ if(options.weaponTask&&(h.initial.mode!=='free'||h.map!==taskSettings(options.weaponTask.task,initial.defenderSkill).practiceMap||h.initial.weapon!==options.weaponTask.weapon))fail();
  if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();

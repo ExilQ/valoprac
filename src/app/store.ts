@@ -13,6 +13,9 @@ import { drillConditions } from '../training/coach/drillConditions';
 import { useDaily } from '../training/daily/useDaily';
 import { partSettings,TEST_CONDITIONS,TEST_WEAPON,testPart } from '../training/skillTest/conditions';
 import { useSkillTest } from '../training/skillTest/useSkillTest';
+import { gunFor,taskOfStep,taskSettings,WEAPON_TASK_VERSION,type BotSkill,type WeaponTaskId } from '../training/weaponTasks/conditions';
+import { gunsUsed } from '../training/weaponTasks/records';
+import { useWeaponTasks } from '../training/weaponTasks/useWeaponTasks';
 export type Screen='menu'|'training'|'results';
 export interface GraphicsObservation {kind:string;renderer:string;reason:string;recommendLow:boolean;}
 /**
@@ -42,6 +45,8 @@ interface AppState {
   startBorrowed:(run:BorrowedRun,step?:number|null)=>void;
   /** 13.40: opens the next part of the skill test, or a new test. */
   startSkillTest:(fresh?:boolean)=>void;
+  /** Starts a weapon task. Without a gun or a bot skill it takes the player's own; a gun that does not fit is replaced for the task. */
+  startWeaponTask:(task:WeaponTaskId,choice?:{weapon?:GunId;skill?:BotSkill},step?:number|null)=>void;
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;
   mode:Mode;
@@ -75,12 +80,21 @@ const released=(state:AppState):Partial<AppState>=>state.drill?{...returned(stat
 export const useApp=create<AppState>((set,get)=>({
   drill:null,stage:0,
   startDrill:(id,step=null)=>{
+    const task=taskOfStep(id);if(task){get().startWeaponTask(task,{},step);return;}
     const conditions=drillConditions(id);if(!conditions)return;
     get().startBorrowed({id,mode:conditions.mode,settings:conditions.settings,weapon:conditions.weapon,options:{coach:{version:1,drill:id}}},step);
   },
   startSkillTest:(fresh=false)=>{
     const skill=useSkillTest.getState().open(fresh),part=testPart(skill)!;
     get().startBorrowed({id:`test:${skill}`,mode:part.mode,settings:partSettings(part),weapon:TEST_WEAPON,options:{skillTest:{version:TEST_CONDITIONS,part:skill}}});
+  },
+  startWeaponTask:(task,{weapon:chosen,skill}={},step=null)=>{
+    // From the player's own gun and settings, not from what the training before this one borrowed.
+    set({...returned(get()),...released(get())});
+    const {weapon,primaryWeapon,secondaryWeapon,history,settings}=get();
+    const gun=gunFor(task,...(chosen?[chosen]:[]),weapon,primaryWeapon,secondaryWeapon,...gunsUsed(history));
+    get().startBorrowed({id:`weapon-task:${task}`,mode:'free',weapon:gun,settings:taskSettings(task,skill??settings.defenderSkill),
+      options:{weaponTask:{version:WEAPON_TASK_VERSION,task,weapon:gun}}},step);
   },
   startBorrowed:(run,step=null)=>{
     // Also what a challenge still holds on the results page: a drill starts from the player's own settings.
@@ -125,6 +139,7 @@ export const useApp=create<AppState>((set,get)=>({
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
     if(drill)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
+    if(session.weaponTask)useWeaponTasks.getState().complete(session);
     const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
     if(test?.next)get().startSkillTest();
     else if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);

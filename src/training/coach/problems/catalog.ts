@@ -106,16 +106,16 @@ export const PROBLEMS:readonly Problem[]=[
     says:['근거리에서 져','가까우면 못 맞춰','근접전이 약해','코앞에서 지는 경우가 많아','붙으면 져','샷건한테 맨날 져','가까이 오면 당황해','근접 교전에서 에임이 안 돼'],
     causes:[
       {id:'panic',label:'놀라서 몸통에 연사해요',sign:'가까이서 만나면 놀라서 막 쏴요',says:['놀라서 막 쏴','가까우면 난사해'],
-        fix:'가까운 각을 지날 때는 조준선을 그 각에 미리 두세요. 놀라지 않으면 첫 발을 머리에 쏠 수 있어요.',signals:[{test:'close'}],steps:['closeWindow','preaim']},
+        fix:'가까운 각을 지날 때는 조준선을 그 각에 미리 두세요. 놀라지 않으면 첫 발을 머리에 쏠 수 있어요.',signals:[{test:'close'}],steps:['closeWindow','closeTask']},
       {id:'follow',label:'빠르게 지나가는 적을 못 따라가요',sign:'적이 옆으로 빠지면 놓쳐요',says:['옆으로 빠지면 놓쳐'],
-        fix:'가까울수록 화면을 크게 돌려야 해요. 팔로 돌리고, 적이 멈출 때 쏘세요.',signals:[{skill:'tracking'},{test:'flick'}],steps:['trackStrafe','wideWindow']}]},
+        fix:'가까울수록 화면을 크게 돌려야 해요. 팔로 돌리고, 적이 멈출 때 쏘세요.',signals:[{skill:'tracking'},{test:'flick'}],steps:['trackStrafe','closeTask']}]},
   {id:'multi',title:'여러 명이 나오면 무너져요',test:'flick',
     says:['여러 명 나오면 져','두 명 이상이면 못 이겨','한 명 잡고 바로 죽어','트레이드 당해','다음 적으로 못 넘어가','2대1에서 져','한 명 잡으면 두 번째한테 죽어','여럿이 들어오면 대응 못 해','클러치를 못 해'],
     causes:[
       {id:'together',label:'여러 명에게 동시에 보이고 있어요',sign:'동시에 두 명 이상이 저를 쏴요',says:['동시에 여러 명이 쏴','같이 나와서 쏴'],
         fix:'한 명을 잡으면 바로 엄폐로 돌아가세요. 한 번에 한 명만 보이는 자리에서 싸우세요.',signals:[{test:'peek'}],steps:['angles','mixedSite']},
       {id:'transfer',label:'다음 표적으로 옮기는 속도가 느려요',sign:'다음 적으로 조준을 옮기는 게 느려요',says:['다음 적으로 옮기는 게 느려','전환이 느려'],
-        fix:'연사한 채로 옮기지 말고, 끊고 옮긴 뒤 다시 쏘세요. 눈이 먼저 다음 적을 봐야 해요.',signals:[{test:'flick'}],steps:['wideWindow','flickPlaza']},
+        fix:'연사한 채로 옮기지 말고, 끊고 옮긴 뒤 다시 쏘세요. 눈이 먼저 다음 적을 봐야 해요.',signals:[{test:'flick'}],steps:['rifleTask','wideWindow']},
       {id:'ammo',label:'첫 적에게 탄을 너무 많이 써요',sign:'재장전하다가 죽어요',says:['재장전하다 죽어','탄이 없어서 죽어'],
         fix:'적을 잡은 뒤 바로 재장전하지 말고, 먼저 숨으세요. 첫 적은 짧게 끊어 쏘세요.',signals:[{pattern:'burstDecay'}],steps:['firstBullet','sprayWall']}]},
   {id:'clear',title:'각을 놓치고 뒤를 잡혀요',test:'peek',
@@ -157,8 +157,17 @@ export const PROBLEMS:readonly Problem[]=[
     causes:[
       {id:'place',label:'조준선이 적이 지나갈 길에서 벗어나 있어요',sign:'적이 조준경 밖으로 지나가요',says:['조준경 밖으로 지나가'],
         fix:'조준선을 모서리에서 조금 떨어진 곳에 두고, 적이 들어오는 순간 쏘세요.',signals:[{test:'crossing'}],steps:['operatorWindow','shortWindow']},
+      {id:'exposed',label:'쏜 뒤에도 그 자리에 오래 서 있어요',sign:'쏘고 나서 맞아 죽어요',says:['쏘고 바로 죽어','쏘고 나면 무방비','무기 바꾸는 게 느려'],
+        fix:'한 발을 쏘면 맞았든 빗나갔든 바로 다른 무기로 바꾸며 숨으세요. 다음 발은 다시 자리를 잡고 쏘세요.',signals:[{test:'operator'}],steps:['sniperTask','operatorWindow']},
       {id:'moving',label:'움직이면서 쏘고 있어요',sign:'피킹하면서 쏘면 빗나가요',says:['피킹하면서 저격'],
         fix:'저격총은 완전히 멈춰야 정확해요. 멈춘 것을 확인하고 쏘세요.',signals:[{skill:'braking'},{pattern:'moving'}],steps:['releaseBrake','operatorWindow']}]},
+  {id:'sidearm',title:'권총 싸움에서 져요',test:'close',
+    says:['권총이 안 맞아','권총으로 못 이겨','피스톨 라운드에서 져','권총전이 약해','세이브 라운드에 아무것도 못 해','돈 없을 때 못 싸워','클래식으로 못 잡아'],
+    causes:[
+      {id:'far',label:'먼 거리에서 소총과 맞서고 있어요',sign:'멀리서 소총한테 져요',says:['소총한테 밀려','거리가 멀어서 져'],
+        fix:'권총은 가까울수록 유리해요. 엄폐를 타고 거리를 좁힌 뒤, 상대가 나오는 순간에 싸우세요.',signals:[{pattern:'far'}],steps:['sidearmTask','closeWindow']},
+      {id:'spam',label:'첫 발을 맞히기 전에 연타하고 있어요',sign:'권총을 막 연타해요',says:['권총 난사해','빨리 누르기만 해'],
+        fix:'첫 발은 머리에 맞추고, 조준선이 돌아온 뒤 다음 발을 쏘세요. 권총은 첫 발이 가장 정확해요.',signals:[{skill:'firstShot'}],steps:['firstBullet','sidearmTask']}]},
   {id:'consistency',title:'판마다 기복이 심해요',test:'precision',
     says:['기복이 심해','어떤 날은 잘 맞고 어떤 날은 안 맞아','에임이 들쭉날쭉해','잘될 때랑 안될 때 차이가 커','컨디션에 따라 달라','감을 잃었어','갑자기 에임이 안 돼','며칠 쉬었더니 안 맞아','슬럼프야'],
     causes:[

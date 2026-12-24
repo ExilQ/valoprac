@@ -43,7 +43,7 @@ export function conditionOf(s:SessionData):string|null{
   const keys:readonly (keyof Settings)[]=s.mode==='free'?[...COMMON,...TARGETS,...FREE]:own?[...COMMON,...TARGETS]:COMMON;
   // What hold practice remembers of earlier rounds changes every time; the way it is run does not.
   const hold=o?.hold&&[o.hold.program,o.hold.level,o.hold.side];
-  return JSON.stringify([s.mode,s.weapon,keys.map(k=>s.settings[k]),o?.exercise,o?.scenario,hold,o?.coach?.drill,o?.skillTest]);
+  return JSON.stringify([s.mode,s.weapon,keys.map(k=>s.settings[k]),o?.exercise,o?.scenario,hold,o?.coach?.drill,o?.skillTest,o?.weaponTask]);
 }
 
 /** Local clock time as if it were UTC: the coach then counts days and weeks as the player's calendar does, through clock changes too. */
