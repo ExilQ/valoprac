@@ -3,10 +3,11 @@ import {selectedTraining} from '../../../app/trainingNavigation';
 import {duelsOf} from '../drillGoal';
 import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,validateExerciseOptions} from '../../exercises/types';
 import type {ExposureOptions,FlashOptions,WarmupOptions} from '../../exercises/types';
+import {taskSeconds,weaponTask,type WeaponTaskId} from '../../weaponTasks/conditions';
 import type {Measurement,ProblemRun,ProblemStep,ProblemTest,StepId,TestId} from './types';
 
 const range={practiceMap:'range',drill:'none',analysisWall:false} as const;
-const exposure=(patch:Partial<ExposureOptions>={}):ProblemRun=>({kind:'exercise',options:{...DEFAULT_EXPOSURE_OPTIONS,...patch}});
+const exposure=(patch:Partial<ExposureOptions>={}):Extract<ProblemRun,{kind:'exercise'}>=>({kind:'exercise',options:{...DEFAULT_EXPOSURE_OPTIONS,...patch}});
 const warmup=(patch:Partial<WarmupOptions>={}):ProblemRun=>({kind:'exercise',options:{...DEFAULT_WARMUP_OPTIONS,...patch}});
 const flash=(patch:Partial<FlashOptions>={}):ProblemRun=>({kind:'exercise',options:{...DEFAULT_FLASH_OPTIONS,...patch}});
 const precision=(duration:number):ProblemRun=>({kind:'mode',mode:'precision',settings:{...range,duration,targetSize:1}});
@@ -15,6 +16,8 @@ const tracking=(behavior:'random'|'strafe'|'stopGo',duration:number):ProblemRun=
 
 /** The peeking lab against armed bots, on the clock. */
 const duelMap=(duration:number):ProblemRun=>({kind:'training',training:'tactical',settings:{peekingTimed:true,duration,botRespawn:true,botMovement:'off'}});
+
+const task=(id:WeaponTaskId):Pick<ProblemStep,'title'|'run'|'how'>=>({title:weaponTask(id).title,run:{kind:'task',task:id},how:weaponTask(id).how});
 
 /** A test keeps its conditions fixed, so two runs of it can be compared. */
 export const TESTS:Readonly<Record<TestId,ProblemTest>>={
@@ -84,12 +87,16 @@ export const STEPS:Readonly<Record<StepId,ProblemStep>>={
   flashMixed:{id:'flashMixed',title:'여러 방향 신호',run:flash({cueDirection:'mixed'}),how:'신호가 온 방향의 반대쪽으로 돌리세요.'},
   vertical:{id:'vertical',title:'수직 각체크',run:{kind:'training',training:'vertical'},how:'적이 선 바닥을 먼저 보고, 그 위 머리 높이로 조준선을 맞추세요.'},
   mixedSite:{id:'mixedSite',title:'복합 전술 훈련',run:{kind:'training',training:'mixed'},how:'진입 순서를 먼저 정하고, 한 각을 끝낸 뒤 다음 각으로 가세요.'},
+  sniperTask:{id:'sniperTask',...task('sniper')},
+  rifleTask:{id:'rifleTask',...task('rifle')},
+  sidearmTask:{id:'sidearmTask',...task('sidearm')},
+  closeTask:{id:'closeTask',...task('close')},
 };
 
 /** Seconds a timed run lasts; null when the player ends it. */
-export const runSeconds=(run:ProblemRun):number|null=>run.kind==='exercise'?60:run.settings?.duration??null;
+export const runSeconds=(run:ProblemRun):number|null=>run.kind==='task'?taskSeconds(run.task):run.kind==='exercise'?60:run.settings?.duration??null;
 /** Every test and step starts with the Vandal unless it names another weapon, so results stay comparable. */
-export const runWeapon=(run:ProblemRun)=>run.weapon??'rifleA';
+export const runWeapon=(run:Exclude<ProblemRun,{kind:'task'}>)=>run.weapon??'rifleA';
 
 const same=(a:unknown,b:unknown)=>{
   const x=a as Record<string,unknown>,y=b as Record<string,unknown>,keys=Object.keys(x);
@@ -97,11 +104,12 @@ const same=(a:unknown,b:unknown)=>{
 };
 /** Whether a saved session is this run, played to (nearly) its end. */
 export function isRun(session:SessionData,run:ProblemRun):boolean{
+  if(run.kind==='task')return session.weaponTask?.task===run.task&&session.weaponTask.completed&&!session.weaponTask.changed;
   if((session.runtime??'browser')!=='browser'||session.weapon!==runWeapon(run))return false;
   const options=session.sessionOptions;
   if(run.kind==='exercise')return !!options?.exercise&&session.exercise?.completed===true&&same(validateExerciseOptions(options.exercise),validateExerciseOptions(run.options));
   if(options?.exercise||options?.scenario)return false;
-  if(options?.coach||options?.skillTest)return false;
+  if(options?.coach||options?.skillTest||options?.weaponTask)return false;
   if(run.kind==='training'?session.mode!=='free'||selectedTraining('free',session.settings)!==run.training:session.mode!==run.mode)return false;
   if(session.duration<(run.settings?.duration===undefined?30:.8*run.settings.duration))return false;
   return Object.entries(run.settings??{}).every(([key,value])=>session.settings[key as keyof Settings]===value);

@@ -20,13 +20,15 @@ import {lazy,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react'
 import { Pause, Play, RotateCcw, Crosshair as CrosshairIcon, LogOut, AlertCircle } from 'lucide-react';
 import { useApp } from '../app/store';
 import { Runtime, INITIAL_TELEMETRY, type Telemetry } from '../engine/Runtime';
-import {trainingTitle,trainingDescription,trainingMapTitle,trainingLength,trainingKeyLabel,scenarioTitleIsLiteral} from '../ui/trainingPresentation';
+import {trainingTitle,trainingDescription,trainingMapTitle,trainingTimed,trainingSeconds,trainingRounds,trainingKeyLabel,scenarioTitleIsLiteral} from '../ui/trainingPresentation';
+import {LISTEN_QUESTIONS} from '../training/listen/listenTypes';
 import { PracticeControls } from '../ui/PracticeControls';
 import { ALL_WEAPONS } from '../config/weapons';
 import { SettingsPanel } from '../ui/SettingsPanel';
 import { Crosshair } from './Crosshair';
 import {BuyMenu} from '../ui/BuyMenu';
 import {DailyBrief} from '../ui/DailyTraining';
+import {WeaponTaskBrief,WeaponTaskHint} from '../ui/WeaponTaskOutcome';
 import {SkillTestBrief} from '../ui/SkillTestOutcome';
 import {DrillConditionsText} from '../ui/DrillOutcome';
 import {PauseMenu} from '../ui/PauseMenu';
@@ -52,7 +54,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
     },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.reseed=reseed;
-      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>{if(!options.skillTest&&!options.listen)setShop(true);};
+      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>{if(!options.skillTest&&!options.listen&&!options.weaponTask)setShop(true);};
       r.onRangeConsole=patch=>useApp.getState().updateSettings(patch);useApp.getState().reportGraphics(r.renderer.capabilities);}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
     return ()=>{runtime.current=null;r.dispose();};
@@ -61,18 +63,18 @@ export function GameStage({preview=false}:{preview?:boolean}){
   useEffect(()=>{runtime.current?.switchWeapon(weapon);},[weapon]);
   useEffect(()=>{if(locked){setInspectHud(false);setShop(false);}},[locked]);
   // B opens the shop from the pause menu too (the runtime handles it while playing).
-  useEffect(()=>{if(preview||locked||shop||options.skillTest)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
+  useEffect(()=>{if(preview||locked||shop||options.skillTest||options.weaponTask)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
     if(event.repeat||event.code!==settings.bindings.weapons||t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;event.preventDefault();setShop(true);};document.addEventListener('keydown',open);
-      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons,options.skillTest]);
+      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons,options.skillTest,options.weaponTask]);
   useEffect(()=>{if(!inspectHud)return;const leave=(event:KeyboardEvent)=>{if(event.code==='Escape'){event.preventDefault();setInspectHud(false);}};document.addEventListener('keydown',leave);
     return()=>document.removeEventListener('keydown',leave);},[inspectHud]);
-  // 13.40: a skill test sets the gun, the targets and the rules, so nothing here offers to change them.
-  const fixed=!preview&&!!options.skillTest;
+  // 13.40: a skill test or a weapon task sets the gun, the targets and the rules, so nothing here offers to change them.
+  const fixed=!preview&&!!(options.skillTest||options.weaponTask);
   const exerciseResult=!preview&&options.exercise&&result?.exercise?result:null;
   const retryExercise=()=>{const r=runtime.current;if(r?.restartExercise()){setReview(null);useApp.setState({result:null,locked:false,paused:true});void r.resume();}};
   const death=runtime.current?.simulation.exposure.death;
   const started=telemetry.time>0;
-  const duration=options.exercise?.durationSeconds??options.scenario?.rules.duration??settings.duration;
+  const duration=trainingSeconds(settings,options),rounds=trainingRounds(options);
   const keys=settings.bindings;
   const movementKeys=[keys.forward,keys.left,keys.backward,keys.right].map(trainingKeyLabel).join(' ');
   const saveDiagnostics=()=>{const r=runtime.current;if(!r)return;const blob=new Blob([JSON.stringify({recordedAt:new Date().toISOString(),mode:'browser',display:{width:window.innerWidth,
@@ -99,7 +101,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       <PatchNotes/><ExerciseHUD report={telemetry.exercise}/>
       <DamageOverlay runtime={runtime.current} health={telemetry.health}/>
       <GameHUD runtime={runtime.current} settings={settings} telemetry={telemetry} mode={mode} weapon={weapon}/>
-      <QuickMatchBadge/>
+      <QuickMatchBadge/><WeaponTaskHint live={telemetry.weaponTask}/>
       {weapon==='operator'&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} state={telemetry.operatorState} zoomBinding={settings.operatorZoomBinding}/>}
       {weapon!=='operator'&&weapon!=='knife'&&ALL_WEAPONS[weapon].alt?.scope&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} fixed={{name:ALL_WEAPONS[weapon].name,
         zoom:ALL_WEAPONS[weapon].adsZoom}}/>}
@@ -117,10 +119,11 @@ export function GameStage({preview=false}:{preview?:boolean}){
       {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button"
         onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
       {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} shopKey={settings.bindings.weapons} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
-      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu fixed={fixed} title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
+      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu fixed={fixed} restart={!options.skillTest} title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
         hint={options.listen&&<><kbd>Esc</kbd> 메뉴 · <kbd>1 2 3</kbd> 거리와 층 고르기 · <kbd>{trainingKeyLabel(settings.bindings.reload)}</kbd> 다시 듣기</>} shopKey={settings.bindings.weapons}
         ready={telemetry.graphicsReady!==false}
-        facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingLength(mode,settings,duration,options)],['경과',`${telemetry.time.toFixed(0)}초`]]}
+        facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,
+          options)?`${duration}초`:options.listen?`${LISTEN_QUESTIONS}문제`:rounds?`${rounds}라운드`:'무제한'],['경과',`${telemetry.time.toFixed(0)}초`]]}
         notice={error?<div className="inline-notice"><AlertCircle size={16}/>{error}</div>:undefined}
         onResume={()=>resume()} onResumeLocked={()=>resume(true)} onShop={()=>setShop(true)} onRestart={()=>{setReview(null);if(runtime.current?.restartSession())useApp.setState({result:null,
           locked:false,paused:true});}}
@@ -140,7 +143,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
         onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
         <header className="training-brief">
           <div className="training-brief-language"><LanguageSelect/></div>
-          {!started&&<><DailyBrief/><SkillTestBrief/></>}
+          {!started&&<><DailyBrief/><SkillTestBrief/><WeaponTaskBrief/></>}
           <p className="training-brief-state">
             {started?<Pause size={15} aria-hidden="true"/>:<CrosshairIcon size={17} aria-hidden="true"/>}
             {death?'훈련 실패':started?'훈련 일시정지':'훈련 준비 완료'}
@@ -150,7 +153,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
           <dl className="training-brief-facts">
             <div><dt>훈련장</dt><dd>{trainingMapTitle(settings)}</dd></div>
             <div><dt>장착 무기</dt><dd>{ALL_WEAPONS[weapon].name}</dd></div>
-            <div><dt>훈련 시간</dt><dd>{trainingLength(mode,settings,duration,options)}</dd></div>
+            <div><dt>훈련 시간</dt><dd>{trainingTimed(mode,settings,options)?`${duration}초`:options.listen?`${LISTEN_QUESTIONS}문제`:rounds?`${rounds}라운드`:'무제한'}</dd></div>
             {options.coach&&mode!=='free'&&mode!=='spray'&&<div><dt>훈련 조건</dt><dd><DrillConditionsText drill={options.coach.drill} targets/></dd></div>}
           </dl>
         </header>
