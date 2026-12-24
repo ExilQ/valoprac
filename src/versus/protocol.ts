@@ -9,9 +9,15 @@
  * the victim's life it was aimed at, so a late hit cannot carry into the next
  * round.
  */
-import type {Vec3,WeaponId} from '../engine/types';
+import type {GunId,Vec3,WeaponId} from '../engine/types';
+import {ARMS,FIRST_TO,VERSUS_MAPS,type Arms,type FirstTo,type MatchSetup,type VersusMap} from './rules';
+export {VERSUS_MAPS,type VersusMap} from './rules';
 
-export const VERSUS_PROTOCOL=1;
+/**
+ * 2: greeting, rules, ready, match numbers, match end and latency probes. A page still open on another
+ * version is told apart by its greeting (or, for version 1, by not greeting) and is not played against.
+ */
+export const VERSUS_PROTOCOL=2;
 /** Characters of a room code: no 0/O, 1/I/L. */
 export const ROOM_ALPHABET='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE_LENGTH=6;
@@ -21,14 +27,10 @@ export const ROOM_CODE_LENGTH=6;
  * relay's 90 messages a second, and an older 20 Hz peer still works.
  */
 export const STATE_RATE=40;
-/** Rounds needed to win a match. */
-export const VERSUS_FIRST_TO=5;
 /** Largest message the relay forwards (characters). */
 export const MAX_MESSAGE_LENGTH=1024;
 /** Largest damage one shot may report (every pellet of a shotgun on one body). */
 export const MAX_SHOT_DAMAGE=400;
-export const VERSUS_MAPS=['duel','duel-close'] as const;
-export type VersusMap=typeof VERSUS_MAPS[number];
 export type Role='host'|'guest';
 
 /** A player's own state, sent STATE_RATE times a second. */
@@ -52,9 +54,19 @@ export interface ShotMessage {t:'f';o:[number,number,number];i:[number,number,nu
   l:number;}
 /** The sender died (it was killed in its life `l`). */
 export interface DiedMessage {t:'k';l:number;}
-/** Host: the match starts on this map. */
-export interface GoMessage {t:'go';map:VersusMap;v:number;}
-export type PeerMessage=StateMessage|ShotMessage|DiedMessage|GoMessage;
+/** Greeting, sent when both players are in the room: the sender's protocol version. */
+export interface HelloMessage {t:'h';v:number;}
+/** Host: the rules on offer. `k` counts changes, `n` the matches started in this room. */
+export interface RulesMessage {t:'u';k:number;n:number;setup:MatchSetup;}
+/** Ready (or not any more) for match `n` under rules `k`. */
+export interface ReadyMessage {t:'r';n:number;k:number;y:0|1;}
+/** Host: match `n` starts under these rules. */
+export interface GoMessage {t:'go';v:number;n:number;setup:MatchSetup;}
+/** The sender's match `n` is over, at its own score. */
+export interface EndMessage {t:'e';n:number;w:number;l:number;}
+/** Latency probe and its echo. */
+export interface PingMessage {t:'p'|'q';i:number;}
+export type PeerMessage=StateMessage|ShotMessage|DiedMessage|HelloMessage|RulesMessage|ReadyMessage|GoMessage|EndMessage|PingMessage;
 /**
  * From the relay itself. Quick match adds `queued` (waiting for an opponent), `timeout` (nobody
  * came) and `open` on hello (a quick-match room, which ends when either player leaves).
@@ -80,6 +92,15 @@ const vec=(v:unknown,limit:number):v is [number,number,number]=>Array.isArray(v)
 const life=(v:unknown):v is number=>Number.isInteger(v)&&(v as number)>=0&&(v as number)<1e6;
 const weapon=(v:unknown):v is WeaponId=>typeof v==='string'&&WIRE_WEAPONS.includes(v);
 const flag=(v:unknown):v is 0|1=>v===0||v===1;
+const score=(v:unknown):v is number=>life(v)&&v<100;
+/** Rules from the other player: only listed values, and a gun exactly when the rules name one. */
+export function parseSetup(value:unknown):MatchSetup|null{
+  if(!value||typeof value!=='object')return null;
+  const {map,first,arms,gun,head}=value as Record<string,unknown>;
+  if(!VERSUS_MAPS.includes(map as VersusMap)||!FIRST_TO.includes(first as FirstTo)||!ARMS.includes(arms as Arms)||typeof head!=='boolean')return null;
+  if(arms==='same'?!weapon(gun)||gun==='knife':gun!==null)return null;
+  return {map:map as VersusMap,first:first as FirstTo,arms:arms as Arms,gun:gun as GunId|null,head};
+}
 
 /** Parses a message from the other player; anything malformed is dropped (null). */
 export function parsePeerMessage(raw:unknown):PeerMessage|null{
@@ -92,7 +113,15 @@ export function parsePeerMessage(raw:unknown):PeerMessage|null{
     case 'f':return vec(m.o,500)&&vec(m.i,1000)&&weapon(m.w)&&(m.h==='head'||m.h==='body'||m.h==='leg'||m.h==='miss')&&finite(m.d,MAX_SHOT_DAMAGE)&&m.d>=0&&life(m.l)
       ?{t:'f',o:m.o,i:m.i,w:m.w,h:m.h,d:m.h==='miss'?0:m.d,l:m.l}:null;
     case 'k':return life(m.l)?{t:'k',l:m.l}:null;
-    case 'go':return VERSUS_MAPS.includes(m.map as VersusMap)&&m.v===VERSUS_PROTOCOL?{t:'go',map:m.map as VersusMap,v:VERSUS_PROTOCOL}:null;
+    case 'h':return life(m.v)?{t:'h',v:m.v}:null;
+    case 'u':{const setup=parseSetup(m.setup);return setup&&life(m.k)&&life(m.n)?{t:'u',k:m.k,n:m.n,setup}:null;}
+    case 'r':return life(m.n)&&life(m.k)&&flag(m.y)?{t:'r',n:m.n,k:m.k,y:m.y}:null;
+    case 'go':{
+      // A start from another version says which version it is, like a greeting.
+      if(life(m.v)&&m.v!==VERSUS_PROTOCOL)return {t:'h',v:m.v};
+      const setup=parseSetup(m.setup);return setup&&life(m.n)&&m.v===VERSUS_PROTOCOL?{t:'go',v:VERSUS_PROTOCOL,n:m.n,setup}:null;}
+    case 'e':return life(m.n)&&score(m.w)&&score(m.l)?{t:'e',n:m.n,w:m.w,l:m.l}:null;
+    case 'p':case 'q':return life(m.i)?{t:m.t,i:m.i}:null;
     default:return null;
   }
 }

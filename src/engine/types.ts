@@ -180,7 +180,7 @@ export interface KillEvent {timestamp:number;targetId:number;generation:number;e
 export interface DirectionResponse {targetId:number;changeTime:number;latency:number}
 export interface SessionData {
   /** 13.10 real-time 1:1 against another player (the duel record holds the rounds). */
-  versus?:import('../versus/opponent').VersusReport;
+  versus?:import('../versus/report').VersusReport;
   sessionOptions?:import('../training/platform/SessionOptions').SimulationOptions;
   exercise?:import('../training/exercises/types').ExerciseReport;
   movementPractice?:import('../training/movementTools/types').MovementPracticeSnapshot;

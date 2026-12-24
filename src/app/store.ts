@@ -11,6 +11,7 @@ import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
 import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
 import { drillConditions } from '../training/coach/drillConditions';
+import { matchAllows } from '../versus/active';
 import { useDaily } from '../training/daily/useDaily';
 export type Screen='menu'|'training'|'results';
 export interface GraphicsObservation {kind:string;renderer:string;reason:string;recommendLow:boolean;}
@@ -100,7 +101,9 @@ export const useApp=create<AppState>((set,get)=>({
       if(before[key]!==after[key]||loan)next[key]={own:loan&&loan.used===before[key]?loan.own:before[key],used:after[key]};}
     set({borrowed:next});get().updateSettings(patch);},
   // Every other way into a training picks its mode first, so a drill's conditions never leak into it.
-  setMode:mode=>set(state=>({...released(state),mode})),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
+  setMode:mode=>set(state=>({...released(state),mode})),
+  // A running 1:1 match keeps to its weapon rules.
+  setWeapon:weapon=>matchAllows(weapon)&&set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
   start:()=>{navigate('/training.html');const {mode,settings,history}=get();
     // 13.23: hold practice starts from what worked against this player in the saved rounds; 13.25: and from one set side.

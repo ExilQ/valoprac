@@ -1,4 +1,16 @@
 {
+  "13.39": {
+    "title": "Rematches and rules for live 1v1",
+    "description": "Play again without making a new room, choose the match rules, and see your record and connection.",
+    "changes": [
+      "The room stays open for 60 seconds after a match. When both players press Rematch, the next one starts.",
+      "In a friend room the host picks the arena, the first to 3, 5 or 9 rounds, the weapons and whether only headshots count. The other player sees the rules before getting ready.",
+      "The pillar arena joins the live 1v1 arenas. Quick match is always first to 5 with any weapon.",
+      "The 1v1 page shows your last 50 matches. It never keeps who you played.",
+      "Latency is shown during a match, with a warning above 150 ms. A match that breaks off is void and is not a loss.",
+      "If a page was open before this update, refresh it to play live 1v1."
+    ]
+  },
   "13.38": {
     "title": "Locate enemies by sound",
     "description": "A new 20-question drill: hear a sound through the wall and work out its direction, distance and floor.",
