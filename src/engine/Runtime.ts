@@ -170,10 +170,8 @@ export class Runtime {
     this.input=new BrowserInput(this.renderer.canvas,this.simulation,this.handleLock,this.onError,()=>{this.publishTelemetry();if(!this.preview)this.onShop?.();},slot=>{
       // The number keys answer the hearing drill instead of changing weapons.
       if(this.simulation.listen){if(this.simulation.answerListen(slot))this.audio.answerCue();this.publishTelemetry();return;}
-      const id=weaponForSlot(slot,
-      this.primary,this.sidearm);
-      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||id===this.simulation.weaponId||
-        this.versusLink&&!matchAllows(id))return;
+      const id=weaponForSlot(slot,this.primary,this.sidearm);
+      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||id===this.simulation.weaponId||this.versusLink&&!matchAllows(id))return;
       this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     this.input.onInspect=()=>this.renderer.inspect();
     this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);

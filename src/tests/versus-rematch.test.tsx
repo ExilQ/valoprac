@@ -151,6 +151,9 @@ describe('1:1 rounds and results',()=>{
   for(let i=0;i<3;i++){expect(a.sim.completed).toBe(false);const life=b.opponent.life;b.sim.versusHit(150,life);a.sim.versusOpponentDied(life);
    if(i<2)expect(b.sim.versusReport()).toMatchObject({outcome:'void',reason:'quit',complete:false});tick(200);}
   expect(a.sim.completed).toBe(true);expect(a.sim.versusReport()).toMatchObject({outcome:'win',wins:3,firstTo:3});expect(b.sim.versusReport()).toMatchObject({outcome:'loss',losses:3});
+  // A stalled screen still shows the last life when the next one falls: the win counts all the same, an old life does not.
+  const slow=sides(),shown=slow.a.opponent.remoteLife;expect(slow.a.sim.versusOpponentDied(shown-1)).toBe(false);
+  expect(slow.a.sim.versusOpponentDied(shown+1)).toBe(true);expect(slow.a.sim.duel!.live(slow.a.sim.time)).toMatchObject({wins:1,losses:0,between:true});
   // Saved before outcomes existed.
   expect(versusOutcome({role:'host',wins:2,losses:5,firstTo:5,complete:true})).toBe('loss');
  });
