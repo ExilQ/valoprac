@@ -110,6 +110,9 @@ test('sync files are written by name, read by id and stay apart from the replays
  await put('settings','{}');const {files}=await (await site.go('/api/sync')).json();
  assert.deepEqual(files.map(f=>f.name),['settings',name]);assert.equal(files[1].version,after.version);
  assert.equal(gunzipSync(Buffer.from(await (await site.go('/api/sync/'+id)).arrayBuffer())).toString(),'two');
+ const over=version=>put(name,'three',{'content-type':'application/gzip','x-sync-over':version});
+ for(const old of [version,'none']){const reply=await over(old);assert.equal(reply.status,409);assert.equal((await reply.json()).code,'changed');}
+ assert.equal((await over(after.version)).status,200);
  assert.deepEqual((await (await site.go('/api/replays')).json()).replays.map(r=>r.session),['session-0001']);
  assert.equal((await site.go('/api/sync/'+id,{method:'DELETE'})).status,204);assert.equal((await (await site.go('/api/sync')).json()).files.length,1);
 });

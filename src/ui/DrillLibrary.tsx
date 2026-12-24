@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { decodeScenario } from '../training/scenarios/codec';
 import { loadDrills, updateDrill, type SavedDrill } from '../training/scenarios/library';
 import type { ScenarioDefinition } from '../training/scenarios/types';
+import {useStored} from './useStored';
 
 export function DrillLibrary({ onStart, onEdit }: {
   onStart: (scenario: ScenarioDefinition) => void;
   onEdit: (scenario: ScenarioDefinition) => void;
 }) {
-  const [drills, setDrills] = useState(loadDrills);
+  const [drills, setDrills] = useStored(loadDrills);
   const [message, setMessage] = useState('');
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const sorted = [...drills].sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.lastPlayed - a.lastPlayed);

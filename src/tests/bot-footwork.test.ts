@@ -12,7 +12,7 @@ import {BOT_KINEMATICS,BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice} from '../e
 import {BotBody,brakeDistance,brakeSeconds} from '../engine/tactical/footwork/BotBody';
 import type {FootworkController} from '../engine/tactical/footwork/FootworkController';
 import {standingSpace,visibleBetween} from '../engine/tactical/levels';
-import {emptyInput,type InputState,type Settings} from '../engine/types';
+import {emptyInput,type Behavior,type InputState,type Settings} from '../engine/types';
 
 // docs/BOT_FOOTWORK_V20.md. Bots used to move with their own acceleration and stop for a drawn time; the default one
 // stood still for a whole fight. Now they press keys on the player's movement solver and brake for the shot.
@@ -109,6 +109,38 @@ describe('what a bot knows',()=>{
    return path;};
   expect(run(-300)).toEqual(run(300));
  });
+});
+
+describe('training targets (footwork-v20)',()=>{
+ it('range targets speed up and brake within what the player can do, and reach the same span as before',()=>{
+  const run=(behavior:Behavior,rules:SimulationRulesId)=>{
+   const sim=new Simulation('tracking','rifleA',sanitizeSettings({...DEFAULT_SETTINGS,behavior,seed:4}),{},rules),before=new Vector3();sim.running=true;
+   const t=sim.targets.find(x=>x.enabled&&x.active)!;let speedUp=0,brake=0,reach=0;
+   for(let i=0;i<2400;i++){
+    before.copy(t.velocity);sim.step(DT,emptyInput());const a=t.velocity.x,b=before.x;
+    // Speeding up from a stand, and letting go or pressing the other way.
+    if(a*b>=0&&Math.abs(a)>Math.abs(b))speedUp=Math.max(speedUp,(Math.abs(a)-Math.abs(b))/DT);
+    if(a*b>0&&Math.abs(a)<Math.abs(b))brake=Math.max(brake,(Math.abs(b)-Math.abs(a))/DT);
+    reach=Math.max(reach,Math.abs(t.position.x-t.anchor.x));}
+   return{speedUp,brake,reach};};
+  const {braking,counterStrafe}=VALORANT_REFERENCE,most=Math.max(braking.friction*RUN+braking.deceleration,counterStrafe.friction*RUN+counterStrafe.deceleration);
+  const player=new Movement().profile.groundAcceleration;
+  for(const behavior of ['strafe','long','wide'] as const){
+   const now=run(behavior,FOOTWORK),old=run(behavior,'stance-v19');
+   expect(now.speedUp,behavior).toBeLessThanOrEqual(player+1e-6);expect(old.speedUp,behavior).toBeGreaterThan(player*1.5);
+   expect(now.brake,behavior).toBeLessThanOrEqual(most+1e-6);expect(Math.abs(now.reach-old.reach),behavior).toBeLessThan(.4);
+  }
+ });
+ it('older rulesets move range, hearing and fundamentals targets as before',()=>{
+  // Taken on the code before training targets changed.
+  const cases=[['tracking',{behavior:'mixed'},'9dafe1785d9c027e'],['tracking',{behavior:'wide'},'5147158200d354cc'],['free',{practiceMap:'tactical'},'7070610c2d572822'],
+   ['free',{practiceMap:'fd-angles'},'65004ab705625c43'],['free',{practiceMap:'fd-micro'},'b6ad8d3840a0229c']] as const;
+  for(const [mode,patch,checksum] of cases){
+   const sim=new Simulation(mode,'rifleA',sanitizeSettings({...DEFAULT_SETTINGS,...patch,seed:20} as Settings),{},'stance-v19');sim.running=true;
+   for(let i=0;i<1800;i++)sim.step(DT,{...emptyInput(),strafe:i%240<100?1:i%240<200?-1:0,fire:i%90<20,firePresses:i%90===0?1:0});
+   expect(simulationChecksum(sim),JSON.stringify(patch)).toBe(checksum);
+  }
+ },30000);
 });
 
 describe('weapons and duels',()=>{
