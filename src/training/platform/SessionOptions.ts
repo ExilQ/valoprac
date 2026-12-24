@@ -2,6 +2,7 @@ import {validateExerciseOptions,type ExerciseOptions} from '../exercises/types';
 import type {ScenarioDefinition} from '../scenarios/types';
 import {validateScenario} from '../scenarios/validation';
 import {HOLD_CELLS,HOLD_LEVELS,HOLD_RECENT,isHoldDrill,type HoldOptions} from '../hold/holdTypes';
+import {isAdaptiveTraining,readAdaptiveState,type AdaptiveOptions} from '../adaptive/adaptive';
 import {isDrillId,type DrillOptions} from '../coach/drillConditions';
 import {isTestSkill,TEST_CONDITIONS,type SkillTestOptions} from '../skillTest/conditions';
 
@@ -18,8 +19,11 @@ export interface SimulationOptions {
  readonly coach?:DrillOptions;
  /** 13.40 skill test: which part this is, under which numbered conditions. Its targets come from the settings, as in a coach drill. */
  readonly skillTest?:SkillTestOptions;
+ /** 13.42 adaptive bot: the estimate of the player it starts from. Its later changes are computed in the simulation. */
+ readonly adaptive?:AdaptiveOptions;
 }
 
+const OPTIONS=['exercise','scenario','rangeConsole','hold','coach','skillTest','adaptive'];
 const HOLD_KEYS=['version','recent','side','program','level','rounds','cells'];
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 function object(value:unknown):value is Record<string,unknown>{
@@ -36,7 +40,7 @@ function freeze<T>(value:T):T {
 /** Validators return fresh bounded canonical data. Freezing prevents a live UI
  * object from changing already recorded conditions between simulation ticks. */
 export function validateSessionOptions(raw:unknown={}):SimulationOptions {
- if(!object(raw)||Object.keys(raw).some(key=>key!=='exercise'&&key!=='scenario'&&key!=='rangeConsole'&&key!=='hold'&&key!=='coach'&&key!=='skillTest'))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+ if(!object(raw)||Object.keys(raw).some(key=>!OPTIONS.includes(key)))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
  if(Object.hasOwn(raw,'rangeConsole')){
   if(raw.rangeConsole!==1||Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({rangeConsole:1});
@@ -56,6 +60,12 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
   const coach=raw.coach;
   if(!object(coach)||Object.keys(raw).length!==1||Object.keys(coach).some(key=>key!=='version'&&key!=='drill')||coach.version!==1||!isDrillId(coach.drill))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({coach:{version:1,drill:coach.drill}});
+ }
+ if(Object.hasOwn(raw,'adaptive')){
+  const adaptive=raw.adaptive,state=object(adaptive)?readAdaptiveState(adaptive.state):null;
+  if(!object(adaptive)||!state||Object.keys(raw).length!==1||Object.keys(adaptive).length!==3||
+   adaptive.version!==1||!isAdaptiveTraining(adaptive.training))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({adaptive:{version:1,training:adaptive.training,state}});
  }
  if(Object.hasOwn(raw,'skillTest')){
   const test=raw.skillTest;

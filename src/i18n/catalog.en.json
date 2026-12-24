@@ -20220,6 +20220,101 @@
       "id": "msg_54ff872cc1ec",
       "source": "오차 ±9단계",
       "en": "Margin ±9 levels"
+    },
+    {
+      "id": "msg_cfc8700150ce",
+      "source": "봇 난도",
+      "en": "Bot difficulty"
+    },
+    {
+      "id": "msg_ab9fd53c746a",
+      "source": "봇 난도 직접 조절",
+      "en": "Adjust bot difficulty"
+    },
+    {
+      "id": "msg_155af248a2c0",
+      "source": "더 쉽게",
+      "en": "Easier"
+    },
+    {
+      "id": "msg_f8c4a0fcdc68",
+      "source": "더 어렵게",
+      "en": "Harder"
+    },
+    {
+      "id": "msg_983e4a9cf078",
+      "source": "봇 난도 측정 중",
+      "en": "Measuring bot difficulty"
+    },
+    {
+      "id": "msg_f26c7f865276",
+      "source": "목표 승률",
+      "en": "Target win rate"
+    },
+    {
+      "id": "msg_8dbcec7f5275",
+      "source": "자동 난도는 전투 방식이 교전 훈련일 때만 움직입니다. 지금은 고른 실력으로 시작합니다.",
+      "en": "The automatic difficulty only works when the combat mode is Gunfight. For now the duel starts with the skill you chose."
+    },
+    {
+      "id": "msg_80bb08d7be14",
+      "source": "자동 난도를 꺼 두었습니다. 이 라운드는 난도 계산에 넣지 않습니다.",
+      "en": "The automatic difficulty is off. This round does not count towards it."
+    },
+    {
+      "id": "msg_01fb8b70bc50",
+      "source": "지난번과의 차이",
+      "en": "Change since last time"
+    },
+    {
+      "id": "msg_d5252d2a3858",
+      "source": "첫 측정",
+      "en": "First measurement"
+    },
+    {
+      "id": "msg_82f499a9308a",
+      "source": "그대로",
+      "en": "No change"
+    },
+    {
+      "id": "msg_be0add72ccfd",
+      "source": "난도에 반영한 라운드",
+      "en": "Rounds counted"
+    },
+    {
+      "id": "msg_3c90164f1a28",
+      "source": "이번 승률",
+      "en": "Win rate this time"
+    },
+    {
+      "id": "msg_bf0d187db6ac",
+      "source": "가장 쉬운 봇입니다. 승률이 목표보다 낮아도 더 쉬워지지 않습니다.",
+      "en": "This is the easiest bot. It gets no easier even when you win less than the target."
+    },
+    {
+      "id": "msg_da20872652df",
+      "source": "가장 어려운 봇입니다. 승률이 목표보다 높아도 더 어려워지지 않습니다.",
+      "en": "This is the hardest bot. It gets no harder even when you win more than the target."
+    },
+    {
+      "id": "msg_afae5640a6a9",
+      "source": "다음 봇 난도",
+      "en": "Next bot difficulty"
+    },
+    {
+      "id": "msg_eee68dfcf625",
+      "source": "봇 난도는 이기는 만큼 저절로 올라갑니다.",
+      "en": "The bot gets harder by itself as you win."
+    },
+    {
+      "id": "msg_947d7f5ca13f",
+      "source": "자동은 교전 훈련의 1:1 봇 결투에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 결투부터 적용됩니다.",
+      "en": "Automatic adjusts the bot after every round of a 1v1 bot duel in Gunfight mode and does not use the aim and reaction base values below. Turned on during training, it applies from the next duel."
+    },
+    {
+      "id": "msg_e86be4fe0b44",
+      "source": "오늘의 봇 난도",
+      "en": "Today's bot difficulty"
     }
   ]
 }

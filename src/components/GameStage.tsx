@@ -1,3 +1,4 @@
+import {AdaptivePause} from '../ui/AdaptiveBot';
 import {LanguageSelect} from '../i18n/LanguageSelect';
 import {ExerciseHUD,ExerciseResults} from '../ui/ExerciseTraining';
 import {MovementPracticePanel} from '../ui/MovementPracticePanel';
@@ -124,7 +125,9 @@ export function GameStage({preview=false}:{preview?:boolean}){
         onResume={()=>resume()} onResumeLocked={()=>resume(true)} onShop={()=>setShop(true)} onRestart={()=>{setReview(null);if(runtime.current?.restartSession())useApp.setState({result:null,
           locked:false,paused:true});}}
         onFinish={()=>runtime.current?.finish()} onExit={menu} onInspect={()=>setInspectHud(true)} onDiagnostics={saveDiagnostics}
-        overview={<div className="pause-view-panel"><GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
+        overview={<div className="pause-view-panel">
+          {telemetry.adaptive&&<AdaptivePause live={telemetry.adaptive} onShift={direction=>runtime.current?.shiftDifficulty(direction)}/>}
+          <GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
           <MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>

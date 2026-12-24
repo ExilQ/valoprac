@@ -28,13 +28,35 @@ export interface BotControlProfile {
  compensationDelay:number;compensationGain:number;compensationSpeed:number;tactics:number;
 }
 type ControlSettings=Settings&Partial<{defenderSkill:DefenderSkill;defenderAimSpeed:number;defenderAimAcceleration:number;defenderStability:number;defenderFirstShotError:number;defenderRecoilControl:number;defenderTactics:number;}>;
+type SkillFactors={[K in Exclude<keyof typeof BOT_SKILL_PROFILES.normal,'label'>]:number};
+/** The base values an adaptive bot scales, whatever the player set for fixed skills: a difficulty always means the
+ * same bot. Changing one breaks the replays of adaptive sessions. */
+const ADAPTIVE_CONTROLS={defenderReaction:.42,defenderAimSpeed:180,defenderAimAcceleration:1200,defenderStability:.7,defenderFirstShotError:.8,
+ defenderRecoilControl:.6,defenderTactics:.55,defenderAccuracy:.75} as const;
+const SKILL_ORDER=['beginner','normal','advanced','expert'] as const;
+const heldReactionOf=(reaction:number)=>Math.max(HELD_ANGLE_TIMING_CALIBRATION.minimumReactionSeconds,clamp(reaction,.15,1.5)*HELD_ANGLE_TIMING_CALIBRATION.reactionMultiplier);
+/** The bot at a difficulty of 0 to 1: the four skills are its marks at 0, 1/3, 2/3 and 1, and every value in between
+ * moves with the others. Never beyond the hardest skill. */
+export function resolveDifficultyProfile(difficulty:number,weapon:WeaponId):BotControlProfile{
+ const at=clamp(difficulty,0,1)*(SKILL_ORDER.length-1),low=Math.min(SKILL_ORDER.length-2,Math.floor(at)),t=at-low;
+ const a=BOT_SKILL_PROFILES[SKILL_ORDER[low]],b=BOT_SKILL_PROFILES[SKILL_ORDER[low+1]],mix=(x:number,y:number)=>x*(1-t)+y*t;
+ const factors:SkillFactors={reaction:mix(a.reaction,b.reaction),speed:mix(a.speed,b.speed),acceleration:mix(a.acceleration,b.acceleration),error:mix(a.error,b.error),
+  trackingDelay:mix(a.trackingDelay,b.trackingDelay),acquisition:mix(a.acquisition,b.acquisition),compensation:mix(a.compensation,b.compensation),tactics:mix(a.tactics,b.tactics)};
+ const profile=controlProfile(ADAPTIVE_CONTROLS,SKILL_ORDER[Math.round(at)],factors,weapon);
+ // Only the hardest skill answers faster on an angle it already holds, so that grows in over the last third.
+ profile.heldReaction=low===SKILL_ORDER.length-2&&t>0?mix(profile.reaction,heldReactionOf(ADAPTIVE_CONTROLS.defenderReaction)):null;
+ return profile;
+}
 /** Provisional training controls, not measured rank or human physiology data.
  * Accuracy changes continuous error amplitudes; it never rolls a hit chance. */
 export function resolveBotProfile(settings:Settings,weapon:WeaponId):BotControlProfile{
  const s=settings as ControlSettings,skill=s.defenderSkill??(s.botDifficulty==='easy'?'beginner':s.botDifficulty==='hard'?'advanced':'normal'),p=BOT_SKILL_PROFILES[skill]??BOT_SKILL_PROFILES.normal;
+ return controlProfile(s,skill,p,weapon);
+}
+function controlProfile(s:Partial<ControlSettings>&Pick<Settings,'defenderAccuracy'>,skill:DefenderSkill,p:SkillFactors,weapon:WeaponId):BotControlProfile{
  const familiarity=weapon==='operator'?.9:weapon==='sheriff'?.94:1;
  return {skill,reaction:Math.max(.15,clamp(s.defenderReaction??.42,.15,1.5)*p.reaction),recognition:.035,acquisition:p.acquisition,trackingDelay:p.trackingDelay,
-  heldReaction:skill==='expert'?Math.max(HELD_ANGLE_TIMING_CALIBRATION.minimumReactionSeconds,clamp(s.defenderReaction??.42,.15,1.5)*HELD_ANGLE_TIMING_CALIBRATION.reactionMultiplier):null,
+  heldReaction:skill==='expert'?heldReactionOf(s.defenderReaction??.42):null,
   heldAngle:HELD_ANGLE_TIMING_CALIBRATION.maximumAngleDegrees*RAD,
   maxSpeed:clamp(s.defenderAimSpeed??180,30,480)*p.speed*RAD,maxAcceleration:clamp(s.defenderAimAcceleration??1200,120,5000)*p.acceleration*RAD,
   initialError:clamp(s.defenderFirstShotError??.8,.12,4)*p.error*(1.1-.4*clamp(s.defenderAccuracy,.1,.98))*RAD,

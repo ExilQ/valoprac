@@ -12,6 +12,7 @@ import {joinSkillTests,parseSkillTest,SKILL_TEST_STORAGE_KEY} from '../../traini
 import {useSkillTest} from '../../training/skillTest/useSkillTest';
 import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
 import {mergeProblems,PROBLEMS_STORAGE_KEY,useProblems} from '../../training/coach/problems/useProblems';
+import {ADAPTIVE_STORAGE_KEY,adaptiveText,mergeAdaptive,parseAdaptive,useAdaptive} from '../../training/adaptive/useAdaptive';
 import {useDaily} from '../../training/daily/useDaily';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
 
@@ -84,6 +85,7 @@ export const PREFERENCES:readonly Preference[]=[
  {key:SKILL_TEST_STORAGE_KEY,limit:200_000,apply:raw=>useSkillTest.getState().adopt(raw),
   merge:(mine,theirs)=>JSON.stringify({version:1,...joinSkillTests(parseSkillTest(mine),parseSkillTest(theirs))})},
  {key:WEEKLY_SEEN_KEY,limit:16,merge:(mine,theirs)=>mine>theirs?mine:theirs},
+ {key:ADAPTIVE_STORAGE_KEY,limit:4096,apply:raw=>useAdaptive.getState().adopt(raw),merge:(mine,theirs)=>adaptiveText(mergeAdaptive(parseAdaptive(mine),parseAdaptive(theirs)))},
  {key:PROBLEMS_STORAGE_KEY,limit:200_000,apply:raw=>useProblems.getState().adopt(raw),merge:problemMerge},
 ];
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));

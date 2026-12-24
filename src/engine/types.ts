@@ -61,6 +61,8 @@ export interface Settings {
   movementPhysics:'valorant'|'counterStrike';csMovementPreset:'cs2'|'sourceClassic';physicsDiagnostics:boolean;wheelJump:'off'|'up'|'down';
   combatMode:'learning'|'gunfight'|'exposure';
   defenderSkill:'beginner'|'normal'|'advanced'|'expert';
+  /** 13.42: the duel bot follows the player's results instead of the chosen skill. */
+  defenderAuto:boolean;
   defenderAimSpeed:number;
   defenderAimAcceleration:number;
   defenderStability:number;
@@ -199,6 +201,8 @@ export interface SessionData {
   duel?:import('../training/duel/duel').DuelRecord;
   /** 13.23 hold practice rounds. */
   hold?:import('../training/hold/holdTypes').HoldRecord;
+  /** 13.42 adaptive bot: how its difficulty moved, and where the next session starts. */
+  adaptive?:import('../training/adaptive/adaptive').AdaptiveRecord;
   tactical?:{clears:number;deaths:number;maxExposure:number;lastDeath:import('./tactical/Exposure').ExposureDeath|null};
   drill?:import('../training/modes/TapDrill').DrillStats;
   runtime?:'browser'|'unreal';streamEvidence?:{schema:1;session:string;epoch:number;processedThrough:number;lastSequence:number;lostEvents:number;detailsComplete:boolean;endedNormally:boolean;};

@@ -9,7 +9,7 @@ export const CURRENT_SETTINGS_REVISION=2;
 export const DEFAULT_SETTINGS: Settings = {
   movementTools:defaultMovementTools(),
   movementPhysics:'valorant',csMovementPreset:'cs2',physicsDiagnostics:false,wheelJump:'off',
-  combatMode:'gunfight',defenderSkill:'normal',defenderAimSpeed:180,defenderAimAcceleration:1200,defenderStability:.7,defenderFirstShotError:.8,defenderRecoilControl:.6,defenderTactics:.55,botDiagnostics:false,jumpBufferMs:80,penetrationDiagnostics:false,
+  combatMode:'gunfight',defenderSkill:'normal',defenderAuto:true,defenderAimSpeed:180,defenderAimAcceleration:1200,defenderStability:.7,defenderFirstShotError:.8,defenderRecoilControl:.6,defenderTactics:.55,botDiagnostics:false,jumpBufferMs:80,penetrationDiagnostics:false,
   gameplayRevision:CURRENT_SETTINGS_REVISION,aimTelemetry:true,peekingTimed:false,operatorScopeMode:'toggle',operatorAutoRescope:false,operatorZoomBinding:'KeyV',peekScenario:'free',defenderWeapon:'mixed',defenderReaction:.42,defenderAccuracy:.75,defenderReposition:.45,randomDefenders:true,
   practiceMap:'range',drill:'none',crouchMode:'hold',inputDiagnostics:false,adsDotSize:2,botDifficulty:'normal',exposureEnabled:true,exposureLimit:3,exposureMode:'continuous',footstepHud:true,soundMinimap:true,footstepVolume:.7,
   stepPerMeter:.625,stepWalkingGain:0,stepWalkingDecay:.02,stepStationaryDecay:3.5,stepStationaryVelocity:.035,stepStationaryDelay:.12,stepAudibleVelocity:2.7,stepThreshold:1,stepGraceDistance:.2,stepHearingRadius:20,
@@ -67,6 +67,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   if(['learning','gunfight','exposure'].includes(String(o.combatMode)))s.combatMode=o.combatMode as Settings['combatMode'];
   if(['beginner','normal','advanced','expert'].includes(String(o.defenderSkill)))s.defenderSkill=o.defenderSkill as Settings['defenderSkill'];
   else if(o.botDifficulty==='easy')s.defenderSkill='beginner';else if(o.botDifficulty==='hard')s.defenderSkill='advanced';
+  // A profile from before 13.42 with a skill of its own keeps it; the rest start with the adaptive bot.
+  s.defenderAuto=typeof o.defenderAuto==='boolean'?o.defenderAuto:s.defenderSkill==='normal';
   if(['stationary','strafe','random','stopGo','crouch','peek','appearing','short','long','reactive','wide','mixed'].includes(String(o.behavior)))s.behavior=o.behavior as Settings['behavior'];
   for(const key of ['textureQuality','effectsQuality'] as const)if(['low','medium','high','ultra'].includes(String(o[key])))s[key]=o[key] as Quality;
   if(['minimum','low','medium','high','ultra'].includes(String(o.graphicsPreset)))s.graphicsPreset=o.graphicsPreset as GraphicsPreset;

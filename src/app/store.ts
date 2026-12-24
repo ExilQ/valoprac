@@ -1,6 +1,8 @@
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
-import {isHoldMap} from '../config/mapCourses';
+import {isDuelMap,isHoldMap} from '../config/mapCourses';
+import {useAdaptive} from '../training/adaptive/useAdaptive';
+import {activeVersusLink} from '../versus/active';
 import {holdOptions} from '../training/hold/holdTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
@@ -108,9 +110,12 @@ export const useApp=create<AppState>((set,get)=>({
   // Every other way into a training picks its mode first, so a drill's conditions never leak into it.
   setMode:mode=>set(state=>({...released(state),mode})),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
-  start:()=>{navigate('/training.html');const {mode,settings,history}=get();
+  start:()=>{navigate('/training.html');const {mode,settings,history,seedPinned}=get();
+    // 13.42: a challenge keeps the bot its sender met.
+    const adaptive=mode==='free'&&isDuelMap(settings.practiceMap)&&settings.defenderAuto&&settings.combatMode==='gunfight'&&!seedPinned&&!activeVersusLink(settings.practiceMap);
     // 13.23: hold practice starts from what worked against this player in the saved rounds; 13.25: and from one set side.
-    set({screen:'training',paused:true,result:null,notice:'',sessionOptions:mode==='free'&&isHoldMap(settings.practiceMap)?{hold:holdOptions(history,settings)}:{}});},
+    set({screen:'training',paused:true,result:null,notice:'',sessionOptions:mode==='free'&&isHoldMap(settings.practiceMap)?{hold:holdOptions(history,settings)}
+      :adaptive?{adaptive:useAdaptive.getState().options('duel',settings.defenderSkill)}:{}});},
   startSession:(options,weapon)=>{set(released(get()));const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
@@ -125,6 +130,7 @@ export const useApp=create<AppState>((set,get)=>({
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
     if(drill)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
+    useAdaptive.getState().complete(session);
     const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
     if(test?.next)get().startSkillTest();
     else if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
