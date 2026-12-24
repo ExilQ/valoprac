@@ -32,7 +32,6 @@ export function formatMetric(value: number, unit: SkillDefinition['unit']): stri
 const CONFIDENCE_KO: Record<Confidence, string> = { high: '높음', medium: '보통', low: '낮음', insufficient: '판단 보류' };
 const TREND_KO: Record<Trend, string> = { improving: '개선 중', flat: '정체', declining: '하락 중', unknown: '추세 판단 전' };
 export const describeConfidence = (c: Confidence) => CONFIDENCE_KO[c];
-export const describeTrend = (t: Trend) => TREND_KO[t];
 
 export function estimateSkill(def: SkillDefinition, sessions: readonly CoachSession[]): SkillEstimate {
   const ordered = [...sessions].sort((a, b) => a.createdAt - b.createdAt);

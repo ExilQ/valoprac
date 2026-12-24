@@ -1,5 +1,5 @@
 import { DRILLS, type DrillSettings, type ValopracMode } from '../coach/drills.ts';
-import type { Intent } from '../coach/intent.ts';
+import type { Intent } from './understand.ts';
 import { HELP_ARTICLES } from '../coach/knowledge.ts';
 import { SKILLS } from '../coach/skills.ts';
 
@@ -79,8 +79,11 @@ const AI_COMMANDS: readonly Command[] = [
   { id: 'ai:easier', kind: 'ai', title: '봇 더 쉽게', aliases: ['난이도 내리기', '쉽게', 'easier'], action: { type: 'askAI', intent: 'bot_easier' } },
 ];
 
+let defaults: readonly Command[] | null = null;
 /** The commands that exist in every VALOPRAC build this package targets. */
-export function defaultCommands(): Command[] {
+export const defaultCommands = (): Command[] => [...(defaults ??= buildCommands())];
+
+function buildCommands(): Command[] {
   const drills: Command[] = DRILLS.map((d) => ({
     id: `drill:${d.id}`, kind: 'drill', title: d.title,
     aliases: [`${SKILLS[d.skill].label} ${LEVEL_KO[d.level]}`, `${SKILLS[d.skill].label} 연습`],

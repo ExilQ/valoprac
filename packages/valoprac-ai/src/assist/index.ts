@@ -5,4 +5,4 @@ export * from './search.ts';
 export * from './interpret.ts';
 export * from './suggest.ts';
 export * from './tips.ts';
-export * from './spell.ts';
+export * from './understand.ts';

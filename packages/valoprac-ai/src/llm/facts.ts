@@ -1,4 +1,4 @@
-import type { Intent } from '../coach/intent.ts';
+import type { Intent } from '../assist/understand.ts';
 
 /**
  * The only payload that ever leaves the browser for the optional LLM layer:
@@ -14,7 +14,7 @@ export interface GroundedFacts {
   plan?: { title: string; minutes: number; reason: string; instructions: string; success: string }[];
   progress?: { title: string; status: string; goals: string[] }[];
   help?: { title: string; body: string; link?: string }[];
-  bot?: { difficulty: number; tier: string; targetWinRate: number; smoothedWinRate: number; engagements: number; duelRating: number; readability?: number };
+  bot?: { difficulty: number; tier: string; targetWinRate: number; recentWinRate: number; fights: number; rating: number; readability?: number };
 }
 
 export const LIMITS = { message: 500, draft: 4000, text: 600, findings: 5, plan: 6, help: 3, evidence: 4, bodyBytes: 16_384 } as const;
@@ -65,7 +65,7 @@ export function validateFacts(input: unknown): Result {
   }
   if (input.bot !== undefined) {
     const b = input.bot;
-    if (!isObj(b) || !onlyKeys(b, ['difficulty', 'tier', 'targetWinRate', 'smoothedWinRate', 'engagements', 'duelRating', 'readability']) || !str(b.tier, 20) || ![b.difficulty, b.targetWinRate, b.smoothedWinRate, b.engagements, b.duelRating].every(num)
+    if (!isObj(b) || !onlyKeys(b, ['difficulty', 'tier', 'targetWinRate', 'recentWinRate', 'fights', 'rating', 'readability']) || !str(b.tier, 20) || ![b.difficulty, b.targetWinRate, b.recentWinRate, b.fights, b.rating].every(num)
       || (b.readability !== undefined && !(num(b.readability) && b.readability >= 0 && b.readability <= 1)))
       return { ok: false, error: 'invalid bot state' };
   }
@@ -84,7 +84,7 @@ function readings(raw: string): string[] {
 }
 
 const NUMBER = /\d[\d,]*(?:\.\d+)?/g;
-/** "1." / "2)" at the start of a line: list numbering the narrator may add. */
+/** "1." / "2)" at the start of a line: list numbering the writer may add. */
 const LIST_MARKER = /^(\s*)\d{1,2}[.)](?=\s)/gm;
 
 /**

@@ -21,7 +21,7 @@ export interface ActivePlanState {
    * Fights since the plan started. `expected` sums the score each fight would
    * have been expected to give at the player's rating when the plan started
    * (added later; older saves lack it), so the bot goal can tell an improvement
-   * from a Director that simply set easy bots.
+   * from a matchmaker that simply set easy bots.
    */
   duels: { win: number; loss: number; draw: number; expected?: number };
   /** Duel rating when the plan started. */

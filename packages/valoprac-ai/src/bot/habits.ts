@@ -1,4 +1,4 @@
-import { aimAt, angularDistance, type Vec3 } from '../shared/math.ts';
+import { type Vec3 } from '../shared/math.ts';
 
 /**
  * Where the player tends to appear. Each first sighting after a gap is a sample;
@@ -142,12 +142,6 @@ export class PlayerHabits implements HabitSource {
       confidence: total / (total + CONFIDENCE_HALF),
       samples: total,
     };
-  }
-
-  /** Candidates a bot standing at `eye` can cover from its watch direction. */
-  predictFrom(eye: Vec3, watch: Vec3, maxAngle: number): HabitPrediction | null {
-    const center = aimAt(eye, watch);
-    return this.predict((p) => angularDistance(center, aimAt(eye, p)) <= maxAngle);
   }
 
   /**
