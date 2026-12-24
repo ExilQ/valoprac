@@ -21,7 +21,7 @@ import {clearMissingTranslations,missingTranslations,setLocale} from '../i18n/lo
 import {ListenHud} from '../ui/ListenHud';
 import {ListenSetup} from '../ui/ListenSetup';
 import {STAGE_NOTES} from '../training/listen/listenTypes';
-import {sessionDescription} from '../ui/trainingPresentation';
+import {trainingDescription} from '../ui/trainingPresentation';
 import {GameHUD} from '../ui/GameHUD';
 import {ListenReport} from '../ui/ListenReport';
 import {INITIAL_TELEMETRY} from '../engine/Runtime';
@@ -243,6 +243,6 @@ it('has English for every line of the drill',async()=>{
     markup.push(renderToStaticMarkup(h(ListenReport,{session,record:session.listen!})));
   }
   for(const live of lives.values())markup.push(renderToStaticMarkup(h(ListenHud,{live})));
-  for(const note of [...Object.values(STAGE_NOTES),sessionDescription('free',DEFAULT_SETTINGS,{listen:{version:1}})])markup.push(renderToStaticMarkup(h('p',null,note)));
+  for(const note of [...Object.values(STAGE_NOTES),trainingDescription('free',DEFAULT_SETTINGS,{listen:{version:1}})])markup.push(renderToStaticMarkup(h('p',null,note)));
   const missing=missingTranslations();await setLocale('ko');expect(lives.size).toBeGreaterThan(200);expect(missing).toEqual([]);
 });

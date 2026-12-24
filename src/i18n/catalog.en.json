@@ -19207,6 +19207,31 @@
       "en": "6 targets"
     },
     {
+      "id": "msg_e76871cebcb4",
+      "source": "AI 코치에게 묻기",
+      "en": "Ask the AI coach"
+    },
+    {
+      "id": "msg_9e4bdcd2d280",
+      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
+      "en": "The AI coach can only talk in Korean for now."
+    },
+    {
+      "id": "msg_167dced1ed79",
+      "source": "AI 코치 훈련",
+      "en": "AI coach training"
+    },
+    {
+      "id": "msg_9eb902583f3b",
+      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
+      "en": "Your result is saved. See the next step with the coach."
+    },
+    {
+      "id": "msg_5745b65b2791",
+      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
+      "en": "Not counted, because it was ended early."
+    },
+    {
       "id": "msg_00f559f25ecd",
       "source": "연결이 끊겼습니다. Esc로 끝내세요",
       "en": "Connection lost. Press Esc to finish"
