@@ -13,7 +13,7 @@ describe('12.40 English coverage of bot movement and look',()=>{
   await setLocale('en');clearMissingTranslations();
   for(const botMovement of ['off','random',...BOT_MOVEMENT_STYLE_IDS] as const){useApp.setState(s=>({settings:{...s.settings,botMovement}}));renderToStaticMarkup(h(BotStyleControls));}
   const report={lastDeath:{style:'poppin',bot:0,weapon:'rifleA',region:'head',cause:'shot',time:3,duration:.4,player:{x:0,y:0,z:0},defender:{x:1,y:0,z:1},line:[],path:[]}} as never;
-  expect(renderToStaticMarkup(h(DeathReplay,{report}))).toContain('Poppin swing');
+  expect(renderToStaticMarkup(h(DeathReplay,{report}))).toContain('Nonstop Wide');
   expect(missingTranslations()).toEqual([]);
  });
 });
