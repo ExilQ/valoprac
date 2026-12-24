@@ -55,6 +55,7 @@ import { Target } from '../targets/Target';
 import { SeededRandom } from './random';
 import { damageAt, WEAPON_ORDER, ALL_GUNS, EQUIP_ORDER, ARSENAL_EQUIP_ORDER, ARSENAL_WEAPONS, GUNPLAY_WEAPONS, KNIFE_ATTACKS, weaponProfilesFor, type KnifeAttack, type WeaponProfile } from '../../config/weapons';
 import { MODES } from '../../training/modes/modes';
+import { PRECISION_LAYOUT_DISTANCE } from '../../training/coach/drillConditions';
 import { castWeaponShot,castShot, type HitResult } from '../collision/shoot';
 import { summarize } from '../../training/analytics/statistics';
 import { LifetimeStats } from '../../training/analytics/LifetimeStats';
@@ -173,8 +174,8 @@ class SimulationCore {
       ...(usesGunplayRules(rules)?GUNPLAY_WEAPONS:{})};
       this.weapons=Object.fromEntries((usesArsenalRules(rules)?ARSENAL_EQUIP_ORDER:EQUIP_ORDER).map((id,i)=>[id,new Weapon(profiles[id]!,settings.seed+i*907)])) as Record<WeaponId,Weapon>;
         this.weapon=this.weapons[weaponId];this.configureAmmo();this.rng=new SeededRandom(settings.seed^0xF91);
-    for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:MODES[mode].count);i++){
-      const behavior=mode==='tracking'||mode==='free'||settings.drill==='stopMoving'?settings.behavior:'stationary';
+    for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:this.coached?settings.targetCount:MODES[mode].count);i++){
+      const behavior=mode==='tracking'||mode==='free'||this.coached||settings.drill==='stopMoving'?settings.behavior:'stationary';
       const t=new Target(i,behavior,new SeededRandom(settings.seed+i*139+1),this.characterGeometry);
       this.targets.push(t);
       if(this.practiceMap!=='tactical')this.spawn(t);
@@ -291,14 +292,16 @@ class SimulationCore {
     const e={id:-1,timestamp:this.time,position:{x:p.x,y:p.y,z:p.z},radius,kind:'gunfire'} as unknown as FootstepEvent;
     if(this.defenders)this.defenders.hear(e);else this.angles?.hear(e);
   }
+  /** 13.35: a timed coach drill sets its own targets; every other timed session keeps the mode's fixed layout. */
+  private get coached(){return !!this.options.coach&&this.mode!=='free';}
   private spawn(t:Target){
-    t.difficulty=this.settings.botDifficulty;t.scale=this.mode==='free'?this.settings.targetSize:1;t.speedMultiplier=this.mode==='free'?this.settings.targetSpeed:1;
+    const free=this.mode==='free'||this.coached;
+    t.difficulty=this.settings.botDifficulty;t.scale=free?this.settings.targetSize:1;t.speedMultiplier=free?this.settings.targetSpeed:1;
     if(this.angles){this.angles.spawn(t,this.time,this.rules);return;}
     if(this.hearing){this.hearing.spawn(t,this.time,this.movement.position.x,this.movement.position.z);return;}
 
     const positions=[[-6,-19],[-3,-15],[0,-21],[3,-17],[6,-23]];
     let x:number,z:number;
-    t.scale=this.mode==='free'?this.settings.targetSize:1;t.speedMultiplier=this.mode==='free'?this.settings.targetSpeed:1;
     if(this.mode==='free'){
       x=t.behavior==='peek'?6.4:(t.id-(this.settings.targetCount-1)/2)*Math.min(2.6,17/this.settings.targetCount);z=5-this.settings.targetDistance+this.rng.range(-0.3,0.3);
       if(t.behavior==='peek')z=-18.5;
@@ -308,7 +311,13 @@ class SimulationCore {
       else if(this.rangeConsole)z=Math.min(z,RANGE_CONSOLE_TARGET_Z);
     }else if(this.mode==='spray'){x=-4;z=-19;}else if(this.mode==='tracking'){
       x=t.behavior==='peek'?6.4:([-7,-2.5,2.5,7][t.id]);z=t.behavior==='peek'?-18.5:-16-t.id*2.6;
-    }else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);}
+    }else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);
+      // A coach drill keeps the layout's angles and moves it to the drill's distance.
+      if(this.coached){const near=this.settings.targetDistance/PRECISION_LAYOUT_DISTANCE;
+        z=5+(z-5)*near;
+        if(t.behavior!=='appearing')x*=near;
+        // Anywhere across the range, but never inside cover or behind it.
+        else for(let tries=0;tries<12;tries++){x=this.rng.range(-8,8);if(this.flickSpot(x,z,t.scale))break;}}}
     t.spawn(x,z,this.time);
   }
   /** A flick target needs room to stand and a clear line from the player's eye to its head. */
@@ -420,7 +429,7 @@ class SimulationCore {
     if(this.versus){this.versus.stepTarget(this.targets,this.time);return;}
     if(usesBodyFacing(this.characterGeometry))for(const t of this.targets)t.lookYaw=Math.atan2(this.movement.position.x-t.position.x,this.movement.position.z-t.position.z);
     for(const t of this.targets){if(this.drill)break;t.difficulty=this.settings.botDifficulty;if(!t.enabled)continue;
-      if(this.mode==='free'&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
+      if((this.mode==='free'||this.coached)&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
       if(!t.active&&this.botsReturn&&this.time-t.deadAt>=this.settings.botRespawnDelay)this.respawnBot(t);
       if(this.rangeConsole?.flick&&t.active&&this.rangeConsole.expired(t.spawnAt,this.time)){t.eliminate(this.time);this.rangeConsole.timedOut();}
       const respawnDelay=this.rangeConsole?.flick?this.rangeConsole.respawnDelay:this.mode==='free'?this.settings.spawnInterval:0.55;

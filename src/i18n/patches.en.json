@@ -1,4 +1,15 @@
 {
+  "13.35": {
+    "title": "Today's training, and coach drills ready to start",
+    "description": "One button runs today's drills in order, and the coach's recommendation starts under the conditions it names.",
+    "changes": [
+      "Press Start today's training at the top of the training page for a warm-up, your weakest skill and a fight against bots, in 10, 20 or 30 minutes.",
+      "Each finished step opens the next. Completing the routine adds a day to your streak, and you can resume one you stopped.",
+      "The coach's recommendation starts with exactly the gun, targets, distance and time it names. It used to open only the training mode.",
+      "After a coach drill you are told whether you reached its goal, compared with your level before it.",
+      "Settings and guns changed for the drill return afterwards. A setting you change yourself during the drill stays."
+    ]
+  },
   "13.34": {
     "title": "Bots that move like players",
     "description": "Bots used to stand still for most of a fight. Now they strafe, brake to shoot and mix their patterns.",

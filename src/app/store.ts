@@ -8,9 +8,21 @@ import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '.
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
-import { coachAfterSave } from '../training/coach/coachHook';
+import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
+import { drillConditions } from '../training/coach/drillConditions';
+import { useDaily } from '../training/daily/useDaily';
 export type Screen='menu'|'training'|'results';
 export interface GraphicsObservation {kind:string;renderer:string;reason:string;recommendLow:boolean;}
+/**
+ * 13.35: a coach drill runs under its own conditions. Its settings are borrowed like those of any other task;
+ * `own` is the mode and the weapons the player had, which come back whichever way the training ends.
+ */
+export interface ActiveDrill {
+  id:string;
+  /** Step of today's training this drill is, or null when started on its own. */
+  step:number|null;
+  own:{mode:Mode;weapon:WeaponId;primaryWeapon:GunId;secondaryWeapon:GunId};
+}
 type BorrowedSettings=Partial<Record<keyof Settings,{own:unknown;used:unknown}>>;
 /** `settings` with the player's own values back in place of the borrowed ones. A setting changed during the session stays. */
 export function ownSettings(settings:Settings,borrowed:BorrowedSettings):Settings{
@@ -18,6 +30,10 @@ export function ownSettings(settings:Settings,borrowed:BorrowedSettings):Setting
   return own.length?{...settings,...Object.fromEntries(own)}:settings;
 }
 interface AppState {
+  drill:ActiveDrill|null;
+  /** Counts drill starts: each opens a fresh training stage. */
+  stage:number;
+  startDrill:(id:string,step?:number|null)=>void;
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;
   mode:Mode;
@@ -44,7 +60,25 @@ interface AppState {
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
 }
+/** State patch that gives every borrowed setting back. */
+const returned=(state:AppState):Partial<AppState>=>({settings:ownSettings(state.settings,state.borrowed),borrowed:{}});
+/** State patch that ends a coach drill: everything it borrowed is as before. */
+const released=(state:AppState):Partial<AppState>=>state.drill?{...returned(state),...state.drill.own,drill:null}:{};
 export const useApp=create<AppState>((set,get)=>({
+  drill:null,stage:0,
+  startDrill:(id,step=null)=>{
+    const conditions=drillConditions(id);if(!conditions)return;
+    // Also what a challenge still holds on the results page: a drill starts from the player's own settings.
+    set({...returned(get()),...released(get())});
+    const {mode,weapon,primaryWeapon,secondaryWeapon,stage}=get();
+    // A drill needs a gun; without one of its own it keeps the player's, or the last primary when a knife is out.
+    const gun=conditions.weapon??(weapon==='knife'?primaryWeapon:weapon);
+    get().borrowSettings(conditions.settings);
+    navigate('/training.html');
+    set({drill:{id,step,own:{mode,weapon,primaryWeapon,secondaryWeapon}},stage:stage+1,mode:conditions.mode,
+      screen:'training',sessionOptions:{coach:{version:1,drill:id}},seedPinned:false,locked:false,paused:true,result:null,notice:''});
+    get().setWeapon(gun);
+  },
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
     persistSettings(ownSettings(settings,get().borrowed));set({settings});},
   screen:'menu',mode:'free',weapon:'rifleA',primaryWeapon:'rifleA',secondaryWeapon:'classic',settings:loadSettingsForApplication(),sessionOptions:{},seedPinned:false,locked:false,paused:true,history:[],result:null,
@@ -56,12 +90,13 @@ export const useApp=create<AppState>((set,get)=>({
     for(const key of Object.keys(patch) as (keyof Settings)[]){const loan=borrowed[key];
       if(before[key]!==after[key]||loan)next[key]={own:loan&&loan.used===before[key]?loan.own:before[key],used:after[key]};}
     set({borrowed:next});get().updateSettings(patch);},
-  setMode:mode=>set({mode}),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
+  // Every other way into a training picks its mode first, so a drill's conditions never leak into it.
+  setMode:mode=>set(state=>({...released(state),mode})),setWeapon:weapon=>set(state=>({weapon,primaryWeapon:isPrimary(weapon)?weapon:state.primaryWeapon,secondaryWeapon:isSidearm(weapon)?weapon:state.secondaryWeapon})),
     setTab:(activeTab,fragment)=>{navigate(TAB_PATHS[activeTab]+(fragment?'#'+encodeURIComponent(fragment):''));set({activeTab,screen:'menu',locked:false,paused:true,seedPinned:false});},
   start:()=>{navigate('/training.html');const {mode,settings,history}=get();
     // 13.23: hold practice starts from what worked against this player in the saved rounds; 13.25: and from one set side.
     set({screen:'training',paused:true,result:null,notice:'',sessionOptions:mode==='free'&&isHoldMap(settings.practiceMap)?{hold:holdMemory(history,holdDirection(settings.holdSide))}:{}});},
-  startSession:(options,weapon)=>{const scenario=options.scenario;
+  startSession:(options,weapon)=>{set(released(get()));const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
         analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:{};
@@ -70,9 +105,14 @@ export const useApp=create<AppState>((set,get)=>({
     get().setWeapon(scenario?.player.weapon??weapon??get().weapon);
     navigate('/training.html');
     set({screen:'training',mode:'free',sessionOptions:structuredClone(options),paused:true,locked:false,result:null,notice:''});},
-  finish:async(session,keepTraining=false)=>{if(!keepTraining)navigate('/results.html');
-    set({screen:keepTraining?'training':'results',result:session,locked:false,paused:true});
-    void coachAfterSave(session,get().history);
+  finish:async(session,keepTraining=false)=>{
+    const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
+    // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
+    if(drill)void judgeAfterSave(session,history,daily?.context);
+    void coachAfterSave(session,history);
+    if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
+    else{if(!keepTraining)navigate('/results.html');
+      set({...released(get()),screen:keepTraining?'training':'results',result:session,locked:false,paused:true});}
     // 13.26: a linked Google account also gets the replay. Its own module, so the menu does not load it.
     if(session.replay)void import('./replayAccount').then(m=>m.autoSaveReplay(session)).catch(()=>{});
     try{await saveSession(session);
@@ -80,6 +120,8 @@ export const useApp=create<AppState>((set,get)=>({
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory()});}catch{set({notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
+// Leaving the stage by any route (menu, another page, the browser's Back) ends the drill.
+useApp.subscribe(state=>{if(state.drill&&state.screen!=='training')useApp.setState(released(state));});
 // Back in the menu, a finished or abandoned task gives the player's own settings back. The results page keeps
 // them borrowed, because a challenge starts again from there.
 useApp.subscribe((state,previous)=>{

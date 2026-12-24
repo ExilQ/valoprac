@@ -7,6 +7,8 @@ import {CURRENT_SETTINGS_REVISION,DEFAULT_SETTINGS,loadSettings,sanitizeSettings
 import {equipKnifeSkin} from '../../config/weaponFinishes';
 import {CALIBRATION_PROFILE_LIMIT,CALIBRATION_PROFILES_KEY} from '../../aim/precision/profiles';
 import type {KnifeSkinId,Settings} from '../../engine/types';
+import {DAILY_STORAGE_KEY} from '../../training/daily/daily';
+import {useDaily} from '../../training/daily/useDaily';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
 import {preferencesArrived} from '../../ui/useStored';
 
@@ -74,7 +76,7 @@ export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-saved-drills-v1',limit:1_400_000,merge:listMerge('code',40)},
  {key:'valoprac-exercise-records-v1',limit:64_000,merge:bestScores},
  {key:'valoprac-ai-coach-v1',limit:2_000_000,merge:coachMerge},
- {key:'valoprac-daily-v1',limit:64_000,merge:dailyMerge},
+ {key:DAILY_STORAGE_KEY,limit:64_000,apply:raw=>useDaily.getState().adopt(raw),merge:dailyMerge},
 ];
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));
 const fieldOf=(name:string)=>{const field=name.startsWith('settings/')?name.slice(9) as keyof Settings:null;return field&&SYNCED_FIELDS.includes(field)?field:null;};

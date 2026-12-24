@@ -1,3 +1,4 @@
+import {drillOf} from '../training/coach/drillConditions';
 import {courseFor,isDuelMap} from '../config/mapCourses';
 import {activeVersusLink} from '../versus/active';
 import {SCENARIO_ROUTE_TITLES} from '../training/scenarios/types';
@@ -14,6 +15,7 @@ type TrainingSettings=Pick<Settings,'practiceMap'|'drill'>;
 export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOptions){
  if(options?.exercise)return options.exercise.kind==='warmup'?'1분 워밍업':options.exercise.kind==='exposure'?'노출 반응 훈련':'플래시 회피 훈련';
  if(options?.scenario)return options.scenario.title;
+ if(options?.coach)return drillOf(options.coach.drill)?.title??MODES[mode].title;
  const selection=selectedTraining(mode,s);
  if(mode==='free'&&isDuelMap(s.practiceMap))return activeVersusLink(s.practiceMap)?'실시간 1:1 대결':'1:1 봇 결투';
  if(selection==='hold')return '대기샷 훈련';
@@ -29,6 +31,7 @@ export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOp
  return MODES[mode].title;
 }
 export function trainingDescription(mode:Mode,s:TrainingSettings,options?:SimulationOptions){
+ if(options?.coach)return drillOf(options.coach.drill)?.instructions??MODES[mode].description;
  if(options?.exercise?.kind==='exposure')return '사선 곳곳에 멈춘 표적이 잠깐 나타납니다. 사라지기 전에 제거하세요. 60초 동안 제거 수와 제거까지 걸린 시간을 기록합니다.';
  if(options?.exercise)return options.exercise.kind==='warmup'?'각을 잡고 지나가는 표적을 조준하세요. 60초 동안 실제 사격으로 제거한 수를 기록하며, 완료 후 같은 설정으로 즉시 다시 시작할 수 있습니다.':'시각·소리 신호를 확인하면 직접 시야를 돌리세요. 실제 카메라 회전 시작과 기준 각도 도달을 120Hz 시뮬레이션 시각으로 기록합니다.';
  if(options?.scenario?.rules.defenderPolicy)return '엄폐에서 머리 높이에 조준한 채 진입하세요. 첫 탄이 나오기 전에 앉아서 피하고, 수비수가 자세를 낮추면 머리 높이를 다시 맞추세요.';

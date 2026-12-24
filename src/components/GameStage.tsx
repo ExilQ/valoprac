@@ -25,6 +25,8 @@ import { ALL_WEAPONS } from '../config/weapons';
 import { SettingsPanel } from '../ui/SettingsPanel';
 import { Crosshair } from './Crosshair';
 import {BuyMenu} from '../ui/BuyMenu';
+import {DailyBrief} from '../ui/DailyTraining';
+import {DrillConditionsText} from '../ui/DrillOutcome';
 import {PauseMenu} from '../ui/PauseMenu';
 import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
 import '../ui/trainingBrief.css';
@@ -131,6 +133,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
         onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
         <header className="training-brief">
           <div className="training-brief-language"><LanguageSelect/></div>
+          {!started&&<DailyBrief/>}
           <p className="training-brief-state">
             {started?<Pause size={15} aria-hidden="true"/>:<CrosshairIcon size={17} aria-hidden="true"/>}
             {death?'훈련 실패':started?'훈련 일시정지':'훈련 준비 완료'}
@@ -141,6 +144,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
             <div><dt>훈련장</dt><dd>{trainingMapTitle(settings)}</dd></div>
             <div><dt>장착 무기</dt><dd>{ALL_WEAPONS[weapon].name}</dd></div>
             <div><dt>훈련 시간</dt><dd>{trainingTimed(mode,settings,options)?`${duration}초`:'무제한'}</dd></div>
+            {options.coach&&mode!=='free'&&mode!=='spray'&&<div><dt>훈련 조건</dt><dd><DrillConditionsText drill={options.coach.drill} targets/></dd></div>}
           </dl>
         </header>
         {death&&<div className="exposure-feedback">
