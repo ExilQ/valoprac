@@ -404,8 +404,9 @@ export class Runtime {
   /** A shot or a reload ended the aim. Applied once the tick is over: the simulation puts its input's aim back after the gun has stepped. */
   private aimEnds=false;
   private step=(dt:number)=>{const s=this.simulation,landing=s.movement.landingSerial,jump=s.movement.jumpSerial;
-    s.step(dt,this.input.consumeMovementTick(dt,s.time));this.versusBridge?.recorder.sample();
+    s.step(dt,this.input.consumeMovementTick(dt,s.time));
     if(this.aimEnds){this.aimEnds=false;this.input.releaseAim();}
+    this.versusBridge?.recorder.sample();
     if(s.movement.jumpSerial!==jump)this.ghostStartTime=s.time;
     const cue=s.exercise?.currentCue;
     if(cue&&cue.id!==this.lastExerciseCue){this.lastExerciseCue=cue.id;

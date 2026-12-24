@@ -67,7 +67,8 @@ export function matchRounds(r:MatchRecording,visible:(a:Vec3,b:Vec3)=>boolean):R
       if(mine===null&&onScreen(me,foe,visible))mine=time;
       if(theirs===null&&onScreen(foe,me,visible))theirs=time;
     }
-    const shot=r.shots.find(s=>s.time>=round.start&&s.time<=round.end);
+    // Saved times are rounded: the shot that ended the round may be a moment after it.
+    const shot=r.shots.find(s=>s.time>=round.start&&s.time<=round.end+1/RECORDING_HZ);
     // One sample before the end: the last one may already be the next life.
     const end=Math.max(round.start,round.end-1/RECORDING_HZ),me=poseAt(r,'me',end),foe=poseAt(r,'foe',end);
     return {...round,index:n+1,sawFirst:mine===null?theirs===null?null:'foe':theirs===null?'me':Math.abs(mine-theirs)<=SAME_MOMENT?'both':mine<theirs?'me':'foe',

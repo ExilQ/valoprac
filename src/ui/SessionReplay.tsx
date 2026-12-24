@@ -21,11 +21,13 @@ function MatchReplay({session}:{session:SessionData}){
  useEffect(()=>{void refreshMatches();},[session.id]);
  return <>
   {match&&<section className="data-card session-replay-entry"><h3>1:1 대결 리플레이</h3>
-   <p className="field-note">내 시점, 상대 시점, 위에서 보기로 다시 보고, 라운드마다 누가 먼저 보고 쏘았는지 확인합니다. 최근 {MAX_MATCHES}경기를 이 기기에만 보관하고 서버에는 올리지 않습니다.</p>
+   <p className="field-note">내 시점, 상대 시점, 위에서 보기로 다시 보고, 라운드마다 누가 먼저 보고 쏘았는지 확인합니다.
+    최근 {MAX_MATCHES}경기를 이 기기에만 보관하고 서버에는 올리지 않습니다.</p>
    <div className="session-replay-actions"><button type="button" className="secondary-button" onClick={()=>setOpen({at:null})}>처음부터 다시 보기</button></div></section>}
   {!match&&saving===session.id&&<p className="inline-notice" role="status">리플레이를 저장하는 중입니다…</p>}
   {!match&&failed===session.id&&<p className="inline-notice" role="alert">이 경기의 리플레이를 저장하지 못했습니다. 결과는 그대로 남습니다.</p>}
-  {match&&open&&<Suspense fallback={<p role="status">리플레이를 준비합니다…</p>}><MatchReplayFile key={`${match.id}:${open.at}`} bytes={match.bytes} sessionTime={open.at??undefined} onClose={()=>setOpen(null)}/></Suspense>}
+  {match&&open&&<Suspense fallback={<p role="status">리플레이를 준비합니다…</p>}>
+   <MatchReplayFile key={`${match.id}:${open.at}`} bytes={match.bytes} sessionTime={open.at??undefined} onClose={()=>setOpen(null)}/></Suspense>}
   <ShotTimeline key={session.id} session={session} onSeek={seek}/>
   <SessionHighlights session={session} onSeek={seek}/>
  </>;

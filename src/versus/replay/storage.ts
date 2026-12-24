@@ -37,6 +37,6 @@ export async function saveMatch(match:StoredMatch){
 export async function clearMatches(until=Infinity){
   await run('readwrite',store=>{
     if(until===Infinity){store.clear();return;}
-    const old=store.index('createdAt').openCursor(IDBKeyRange.upperBound(until));old.onsuccess=()=>{const c=old.result;if(c){c.delete();c.continue();}};
+    const old=store.index('createdAt').openCursor();old.onsuccess=()=>{const c=old.result;if(c&&c.value.createdAt<=until){c.delete();c.continue();}};
   });
 }

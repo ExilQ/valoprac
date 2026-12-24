@@ -52,6 +52,6 @@ export class MatchRecorder {
     const end=matchDuration({count}),at=(time:number)=>clamp(time-start,0,end);
     const rounds=(this.sim.duel?.record.rounds??[]).slice(0,MAX_ROUNDS).filter(r=>r.end-start<=end+1/RECORDING_HZ).map(r=>({start:at(r.start),end:at(r.end),won:r.result==='win'}));
     if(!rounds.length)return null;
-    return {createdAt,setup:{...this.opponent.setup},wins,losses,start,count,me:this.me,foe:this.foe,shots:this.shots.filter(s=>s.time<=end),rounds};
+    return {createdAt,setup:{...this.opponent.setup},wins,losses,start,count,me:this.me,foe:this.foe,shots:this.shots.map(s=>s.time>end?{...s,time:end}:s),rounds};
   }
 }

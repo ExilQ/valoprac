@@ -40,3 +40,4 @@
 .match-places{flex:0 1 260px;margin:0}.match-places figcaption{font-size:12px;color:var(--muted,#a8b0b8)}
 .match-places .utility-plan-route,.match-places .utility-plan-start,.match-places .utility-plan-defender{display:none}
 .match-places circle{fill:#ef5261}.match-places text{fill:#fff;font-weight:700}
+.replay-viewer .replay-controls button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}

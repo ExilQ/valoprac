@@ -27,7 +27,8 @@ import {SessionReplay} from '../ui/SessionReplay';
 function play(lose:readonly boolean[]){
  const sim=new Simulation('free','rifleA',{...structuredClone(DEFAULT_SETTINGS),practiceMap:'duel'});
  const foe:RemoteSample={life:0,position:{x:0,y:0,z:0},velocity:{x:0,y:0,z:0},yaw:0,pitch:0,crouch:0,alive:true,playing:true,weapon:'operator',air:false};
- const link={role:'host',setup:{...DEFAULT_SETUP,first:3},ended:null,handlers:{},provider:null,send:()=>true,present:()=>true,sample:()=>({...foe,position:{...foe.position}})} as unknown as VersusLink;
+ const link={role:'host',setup:{...DEFAULT_SETUP,first:3},ended:null,handlers:{},provider:null,
+  send:()=>true,present:()=>true,sample:()=>({...foe,position:{...foe.position}})} as unknown as VersusLink;
  const audio=new Proxy({},{get:()=>()=>undefined}),view={audio,renderer:{addDefenderShot:()=>undefined},damage:new DamageFeed(),publish:()=>undefined,finish:()=>undefined};
  const bridge:VersusBridge=bindVersus(sim,link,view as never),home={...sim.level!.angles[0].position};
  foe.position={...home};sim.running=true;
@@ -48,14 +49,16 @@ function play(lose:readonly boolean[]){
 }
 const match=play([false,true,false,false]);
 const repack=async(r:MatchRecording,edit:(plain:Buffer)=>Buffer)=>{const file=await encodeMatch(r);return new Uint8Array([...file.subarray(0,4),...gzipSync(edit(gunzipSync(file.subarray(4))))]);};
-const swap=(from:string,to:string)=>(plain:Buffer)=>{expect(plain.includes(from)).toBe(true);expect(to.length).toBe(from.length);const at=plain.indexOf(from);return Buffer.concat([plain.subarray(0,at),Buffer.from(to),plain.subarray(at+from.length)]);};
+const swap=(from:string,to:string)=>(plain:Buffer)=>{expect(plain.includes(from)).toBe(true);expect(to.length).toBe(from.length);
+ const at=plain.indexOf(from);return Buffer.concat([plain.subarray(0,at),Buffer.from(to),plain.subarray(at+from.length)]);};
 
 describe('1:1 match recording',()=>{
  it('keeps where both players were, their shots and the rounds, and reads back the same',async()=>{
   const r=match.recording,back=await decodeMatch(await encodeMatch(r));
   expect(back.rounds).toEqual(r.rounds);expect(r.rounds.map(x=>x.won)).toEqual([true,false,true,true]);
   for(const key of ['x','z','yaw','state'] as const){expect(back.me[key]).toEqual(r.me[key]);expect(back.foe[key]).toEqual(r.foe[key]);}
-  expect(back.me.health).toEqual(r.me.health);expect(back.shots.map(s=>[s.mine,s.weapon,s.zone,s.damage])).toEqual([[true,'rifleA','head',160],[false,'operator','body',150],[true,'rifleA','head',160],[true,'rifleA','head',160]]);
+  expect(back.me.health).toEqual(r.me.health);expect(back.shots.map(s=>[s.mine,s.weapon,s.zone,s.damage])).toEqual([
+   [true,'rifleA','head',160],[false,'operator','body',150],[true,'rifleA','head',160],[true,'rifleA','head',160]]);
   // I walked, the other player swayed with a turning view, and I was dead between the lost round and the next.
   expect(Math.max(...r.me.x)-Math.min(...r.me.x)).toBeGreaterThan(UNITS.position);expect(poseAt(r,'foe',1.5).weapon).toBe('operator');
   const lost=r.rounds[1];expect(poseAt(r,'me',lost.end+.5)).toMatchObject({alive:false,health:0});expect(poseAt(r,'me',lost.start+1)).toMatchObject({alive:true,health:150});
@@ -89,7 +92,8 @@ describe('1:1 match recording',()=>{
   await bad(await repack(r,swap('"map":"duel"','"map":"dual"')));await bad(await repack(r,swap(`"count":${r.count}`,`"count":${'9'.repeat(String(r.count).length)}`)));
   await bad(await repack(r,swap('"won":true','"won":1234')));await bad(await repack(r,swap('"wins":3','"wins":x')));
   // Values out of range inside the columns.
-  for(const edit of [{x:r.me.x.map(()=>200*501)},{state:r.me.state.map(()=>21<<4)},{health:r.me.health.map(()=>151)},{pitch:r.me.pitch.map(()=>-20001)}])await bad(await encodeMatch({...r,me:{...r.me,...edit}}));
+  for(const edit of [{x:r.me.x.map(()=>200*501)},{state:r.me.state.map(()=>21<<4)},{health:r.me.health.map(()=>151)},{pitch:r.me.pitch.map(()=>-20001)}])
+   await bad(await encodeMatch({...r,me:{...r.me,...edit}}));
   // A small file that unpacks to far more than any match.
   await bad(new Uint8Array([...file.subarray(0,4),...gzipSync(Buffer.alloc(30_000_000))]));
  },30_000);
@@ -123,12 +127,18 @@ describe('1:1 replay on screen',()=>{
   const away={...r,foe:{...r.foe,yaw:r.foe.yaw.map((_,i)=>Math.round((poseAt(r,'me',i/30).position.z<poseAt(r,'foe',i/30).position.z?Math.PI:0)*UNITS.yaw)<<16>>16)}};
   expect(matchRounds(away,()=>true)[0].sawFirst).toBe('me');
  });
+ it('keeps the shot that ended the round, even when its saved time is rounded past the end',()=>{
+  const r=match.recording,late={...r,shots:r.shots.map(s=>({...s,time:s.time+.01}))};
+  expect(matchRounds(late,()=>true).map(x=>x.firstShot)).toEqual(['me','foe','me','me']);
+ });
  it('explains its limits, in English too',async()=>{
   const r=match.recording,session={...match.sim.snapshot(),id:'m1'} as SessionData,stored=[{id:'m1',createdAt:5,seconds:60,wins:3,losses:1,map:'duel' as const,bytes:new Uint8Array()}];
   useMatchReplays.setState({matches:stored,saving:null,failed:null});
-  const all=()=>renderToStaticMarkup(<><MatchReplayViewer recording={r} onClose={()=>undefined}/><MatchRounds rounds={matchRounds(r,()=>true)} map="duel" onWatch={()=>undefined}/><MatchList matches={stored} onWatch={()=>undefined}/><SessionReplay session={session}/></>);
+  const all=()=>renderToStaticMarkup(<><MatchReplayViewer recording={r} onClose={()=>undefined}/><MatchRounds rounds={matchRounds(r,()=>true)} map="duel" onWatch={()=>undefined}/>
+   <MatchList matches={stored} onWatch={()=>undefined}/><SessionReplay session={session}/></>);
   const html=all();
-  for(const text of ['내 시점','상대 시점','위에서 보기','지연 때문에 상대가 본 화면과 조금 다를 수 있습니다','내가 먼저 쏜 3라운드 중 3라운드를 이겼습니다','이 기기에만'])expect(html).toContain(text);
+  for(const text of ['내 시점','상대 시점','위에서 보기',
+   '지연 때문에 상대가 본 화면과 조금 다를 수 있습니다','내가 먼저 쏜 3라운드 중 3라운드를 이겼습니다','이 기기에만'])expect(html).toContain(text);
   try{await setLocale('en');clearMissingTranslations();const english=all();expect(missingTranslations()).toEqual([]);expect(english).toContain('Opponent&#x27;s view');}
   finally{await setLocale('ko');useMatchReplays.setState({matches:null});}
  });
@@ -150,6 +160,7 @@ describe('1:1 recordings on this device',()=>{
   expect(useMatchReplays.getState().failed).toBe('y');
  });
  it('is out of reach of the account sync and the replay upload',()=>{
-  for(const dir of ['src/app','src/app/sync'])for(const file of readdirSync(dir).filter(f=>f.endsWith('.ts')))expect(readFileSync(`${dir}/${file}`,'utf8'),file).not.toMatch(/versus\/replay|valoprac-matches/);
+  for(const dir of ['src/app','src/app/sync'])for(const file of readdirSync(dir).filter(f=>f.endsWith('.ts')))
+   expect(readFileSync(`${dir}/${file}`,'utf8'),file).not.toMatch(/versus\/replay|valoprac-matches/);
  });
 });
