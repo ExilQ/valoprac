@@ -1,4 +1,15 @@
 {
+  "13.45": {
+    "title": "Clutch rounds",
+    "description": "Ten rounds alone against two to four bots, taking them one at a time.",
+    "changes": [
+      "Choose the number of bots (1v2, 1v3 or 1v4) and the map in Training, under Angles and fights. It works on the 13 tactical maps.",
+      "A round lasts 90 seconds. You win it by taking out every bot, and lose it when you fall or the time runs out. The starting place changes every round.",
+      "The bots set off from different places to look for you. They know only what they saw or heard, and tell each other 0.6 seconds later.",
+      "Easier bots come one at a time, harder ones in pairs. With automatic bot skill, each number of bots is matched to your level on its own.",
+      "The results show how often you fought one bot at a time, how long two or more could see you, whether you moved after a kill, and where you fell most often."
+    ]
+  },
   "13.44": {
     "title": "Weapon tasks",
     "description": "Practise and record the one skill that snipers, rifles, pistols and close-range guns each really need.",

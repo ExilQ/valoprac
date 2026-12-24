@@ -9,7 +9,7 @@ export const ADAPTIVE_STEP=.05;
 /** Rounds before the estimate is shown as one. */
 export const ADAPTIVE_MEASURING=10;
 /** Trainings that keep an estimate of their own. */
-export const ADAPTIVE_TRAININGS=['duel'] as const;
+export const ADAPTIVE_TRAININGS=['duel','clutch2','clutch3','clutch4'] as const;
 export type AdaptiveTraining=(typeof ADAPTIVE_TRAININGS)[number];
 export type AdaptiveDirection='harder'|'easier';
 export interface AdaptiveOptions {readonly version:1;readonly training:AdaptiveTraining;readonly state:Readonly<MatchmakerState>;}

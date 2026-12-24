@@ -3,6 +3,7 @@ import { navigate,TAB_PATHS } from './navigation';
 import {isDuelMap,isHoldMap} from '../config/mapCourses';
 import {useAdaptive} from '../training/adaptive/useAdaptive';
 import {activeVersusLink} from '../versus/active';
+import {clutchSettings,clutchTraining,type ClutchBots} from '../training/clutch/clutchTypes';
 import {holdOptions} from '../training/hold/holdTypes';
 import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
@@ -75,6 +76,8 @@ interface AppState {
   setTab:(tab:AppState['activeTab'], fragment?: string)=>void;
   start:()=>void;
   startSession:(options:SimulationOptions,weapon?:WeaponId)=>void;
+  /** 13.45 clutch rounds on a map against so many bots, at the skill chosen in the settings. */
+  startClutch:(map:Settings['practiceMap'],bots:ClutchBots)=>void;
   finish:(session:SessionData,keepTraining?:boolean)=>Promise<void>;
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
@@ -146,6 +149,10 @@ export const useApp=create<AppState>((set,get)=>({
     get().setWeapon(scenario?.player.weapon??weapon??get().weapon);
     navigate('/training.html');
     set({screen:'training',mode:'free',sessionOptions:structuredClone(options),paused:true,locked:false,result:null,notice:''});},
+  startClutch:(map,bots)=>{
+    set(released(get()));get().borrowSettings(clutchSettings(map));
+    const {defenderAuto,defenderSkill}=get().settings;
+    get().startSession({clutch:{version:1,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(clutchTraining(bots),defenderSkill)}:{})});},
   finish:async(session,keepTraining=false)=>{
     const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.

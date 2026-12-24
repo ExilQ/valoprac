@@ -203,6 +203,8 @@ export interface SessionData {
   duel?:import('../training/duel/duel').DuelRecord;
   /** 13.23 hold practice rounds. */
   hold?:import('../training/hold/holdTypes').HoldRecord;
+  /** 13.45 clutch rounds. */
+  clutch?:import('../training/clutch/clutchTypes').ClutchRecord;
   /** 13.38 hearing drill answers. */
   listen?:import('../training/listen/listenTypes').ListenRecord;
   /** 13.42 adaptive bot: how its difficulty moved, and where the next session starts. */

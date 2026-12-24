@@ -30,6 +30,8 @@ import {damageAt,weaponProfilesFor} from '../../config/weapons';
 import {BotMovementController,chooseStyle,type BotMovementStyleId} from './botMovementStyles';
 import {HoldPeekController,type HoldPeekPlan} from './HoldPeekController';
 import {FootworkController} from './footwork/FootworkController';
+import {roomOn} from '../../training/squad/NavGrid';
+import type {SquadMind} from '../../training/squad/SquadMind';
 
 export type DefenderState='holding'|'listening'|'alert'|'tracking'|'firing'|'recovering'|'repositioning'|'re-peeking'|'returning'|'eliminated';
 export interface PlayerBody {position:Vec3;velocity:Vec3;eyeHeight:number;crouch:number;grounded:boolean;yaw:number;pitch:number;scoped?:boolean;}
@@ -278,6 +280,8 @@ export class DefenderAI {
  private skill?:Pick<Settings,'defenderSkill'|'defenderReaction'>;
  /** Adaptive bot: its difficulty (0-1), instead of the skill in the settings. Absent otherwise: this state is hashed. */
  private difficulty?:number;
+ /** Rounds against several bots that look for the player together. Absent in every other mode: this state is hashed. */
+ squad?:SquadMind;
  // holdingPoint is never read here, but it is serialized into the replay
  // checksum (engine/replay/integrity.ts), so it must stay an own property.
  constructor(public targets:Target[],public obstacles:Obstacle[],public settings:Settings,readonly holdingPoint:Vec3,seed=1947,private sectors:readonly DefenderSector[]=[],private readonly policy?:DefenderPolicy){this.seed=seed;
@@ -437,6 +441,8 @@ export class DefenderAI {
   let controlsChanged=false;for(let i=0;i<CONTROL_KEYS.length;i++)if(this.controlValues[i]!==this.settings[CONTROL_KEYS[i]]){controlsChanged=true;break;}
   if(controlsChanged){this.controlValues=CONTROL_KEYS.map(key=>this.settings[key]);for(const memory of this.memories)memory.profile=this.profileFor(memory.weapon);}
   this.clock=time;this.report.currentTime=time;let any=0;const perception=time+1e-9>=this.perceptionAt;if(perception){this.perceptionAt=time+.05;this.perceptionUpdates++;}
+  // The group is told the time and its own bots, never where the player is.
+  this.squad?.think(time,this.targets,this.memories);
   const epoch=this.epoch;
   for(const t of this.targets){
    if(!t.enabled)continue;let m=this.memories[t.id];if(!m)continue;if(!t.active){this.eliminated(t.id);continue;}if(m.generation!==t.generation){m=this.newMemory(t,t.id);this.memories[t.id]=m;}
@@ -550,7 +556,7 @@ export class DefenderAI {
   for(let i=0,n=index?groundCandidates.length:this.obstacles.length;i<n;i++){const o=this.obstacles[index?groundCandidates[i]:i],b=o.box;
     if((o.kind!=='cover'&&!o.ramp)||x<b.min.x-.001||x>b.max.x+.001||z<b.min.z-.001||z>b.max.z+.001)continue;
     const y=surfaceHeight(o,x,z);
-    if(y<=fromY+.31&&y>=fromY-.31&&standingSpace(this.obstacles,{x,y,z},.3))best=best===null?y:Math.max(best,y);}
+    if(y<=fromY+.31&&y>=fromY-.31&&(this.squad?roomOn(this.obstacles,o,{x,y,z},.3):standingSpace(this.obstacles,{x,y,z},.3)))best=best===null?y:Math.max(best,y);}
   return best;
  }
  private segment(a:Vec3,b:Vec3):Vec3[]|null{
@@ -635,11 +641,12 @@ export class DefenderAI {
   return Math.max(aimed,m.nextShot,m.pauseUntil,m.gun.reloadingUntil??0,m.gun.equipUntil,m.gun.boltUntil);
  }
  private walk(t:Target,m:Memory,feet:FootworkController,dt:number,time:number){
-  const gun=m.gun,run=gun.profile.movementSpeed??5.4;
-  feet.step(t,{time,dt,runSpeed:run,pace:t.pace(time)*(gun.ads?gun.profile.adsMoveModifier:1),face:m.holdingFace,aimYaw:m.motor.yaw,known:m.known,seen:m.visible>0,
+  const gun=m.gun,run=gun.profile.movementSpeed??5.4,pace=this.squad?.guide(t.id,this.targets,m,feet,time)??1;
+  feet.step(t,{time,dt,runSpeed:run,pace:pace*t.pace(time)*(gun.ads?gun.profile.adsMoveModifier:1),face:m.holdingFace,aimYaw:m.motor.yaw,known:m.known,seen:m.visible>0,
    reacted:m.aimStartedAt>=0,shotAt:this.shotAt(m),bursting:m.burst>0&&m.burstRemaining>0,reload:gun.reloadingUntil===null?0:Math.max(0,gun.reloadingUntil-time),
    hitAt:t.tag?.at??-100,tactics:m.profile.tactics,deadzone:VALORANT_REFERENCE.deadzone*run,weapon:m.weapon},
    {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
+  if(this.squad){feet.stay();this.squad.makeRoom(t.id,this.targets,dt,(x,z,y)=>this.ground(x,z,y));return;}
   if(!feet.wantsPost)return;
   // The fight is over and the player is out of sight: sometimes somewhere else is a better place to wait.
   if(m.rng.next()<this.settings.defenderReposition)this.reposition(t,m,time);

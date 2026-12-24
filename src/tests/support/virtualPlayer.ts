@@ -131,3 +131,35 @@ export function openPlaces(sim:Simulation){
   }
   return out;
 }
+
+/** A scripted player for clutch rounds. It holds the place a round starts at, or steps back out of view after a kill, and
+ * fights whoever it sees first with the same human-sized delays and errors as the duelist. */
+export class VirtualClutcher {
+  private k:number;private life=-1;private target=-1;private seenAt=-1;private lostAt=-1;private fireAt=0;private ex=0;private ey=0;
+  private listenAt=0;private hurtAt=-1;private health=150;private look={x:0,y:1.6,z:0};
+  constructor(readonly sim:Simulation,seed:number,readonly skill:Pick<PlayerSkill,'aim'|'react'>){this.k=seed*7919%2147483646+1;}
+  private u(){this.k=this.k*48271%2147483647;return this.k/2147483647;}
+  private g(){return Math.sqrt(-2*Math.log(this.u()+1e-12))*Math.cos(2*Math.PI*this.u());}
+  private aimAgain(at:number,spread=1){this.fireAt=at;this.ex=this.g()*this.skill.aim*spread;this.ey=this.g()*this.skill.aim*spread;}
+  input():InputState{
+    const {sim,skill}=this,input=emptyInput(),m=sim.movement,now=sim.time,eye={x:m.position.x,y:m.position.y+m.eyeHeight,z:m.position.z};
+    if(sim.lifeGeneration!==this.life){this.life=sim.lifeGeneration;this.target=-1;this.seenAt=-1;this.look={x:eye.x-Math.sin(sim.yaw)*8,y:eye.y,z:eye.z-Math.cos(sim.yaw)*8};}
+    const heads=sim.targets.filter(t=>t.enabled&&t.active).map(t=>({t,head:t.headPosition(new Vector3())})).filter(b=>visibleBetween(sim.obstacles,eye,b.head));
+    const current=heads.find(b=>b.t.id===this.target)??heads.sort((a,b)=>a.head.distanceTo(eye as Vector3)-b.head.distanceTo(eye as Vector3))[0];
+    if(current){
+      if(this.target!==current.t.id||this.seenAt<0){this.target=current.t.id;this.seenAt=now;this.aimAgain(now+skill.react*Math.max(.6,1+.18*this.g()),2);}
+      this.lostAt=now;if(now>=this.seenAt+skill.react*.6)this.look={x:current.head.x,y:current.head.y,z:current.head.z};
+    }else if(now-this.lostAt>.25){this.seenAt=-1;this.target=-1;
+      // Hit from somewhere else: turns to where the shot came from.
+      const {health,shots}=sim.defenders!;if(health<this.health&&this.hurtAt<0)this.hurtAt=now;this.health=health;
+      const from=shots.at(-1)?.origin;if(this.hurtAt>=0&&now>=this.hurtAt+skill.react*.6&&from){this.hurtAt=-1;this.listenAt=now+.8;this.look={x:from.x,y:from.y,z:from.z};}
+      if(now>=this.listenAt){this.listenAt=now+.3+skill.react*.5;
+        let near=18;for(const t of sim.targets){const far=t.position.distanceTo(m.position);if(t.enabled&&t.active&&far<near&&Math.hypot(t.velocity.x,t.velocity.z)>3){
+          near=far;const off=skill.aim*far*.12;
+          this.look={x:t.position.x+this.g()*off,y:t.position.y+1.6,z:t.position.z+this.g()*off};}}}}
+    const dx=this.look.x-eye.x,dy=this.look.y-eye.y,dz=this.look.z-eye.z,r=sim.weapon.recoil;
+    sim.yaw+=wrap(Math.atan2(-dx,-dz)+(this.ex-.4*r.yaw)*DEG-sim.yaw);sim.pitch=Math.atan2(dy,Math.hypot(dx,dz))+(this.ey-.4*r.pitch)*DEG;
+    if(this.seenAt>=0&&now>=this.fireAt){input.fire=true;input.firePresses=1;this.aimAgain(now+Math.max(.17,skill.react*.45*(1+.18*this.g())));}
+    return input;
+  }
+}

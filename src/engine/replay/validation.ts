@@ -2,6 +2,7 @@ import {taskSettings} from '../../training/weaponTasks/conditions';
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
 import {isDuelMap,isHoldMap} from '../../config/mapCourses';
+import {isClutchMap} from '../../training/clutch/clutchStarts';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {LISTEN_MAP} from '../../training/listen/listenTypes';
 import {isMovementAction} from '../../training/movementTools/types';
@@ -64,7 +65,8 @@ function validateHeader(r:ReplayRecording){
  if(options.exercise&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.weaponTask&&(h.initial.mode!=='free'||h.map!==taskSettings(options.weaponTask.task,initial.defenderSkill).practiceMap||h.initial.weapon!==options.weaponTask.weapon))fail();
  if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
- if(options.adaptive&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
+ if(options.clutch&&(h.initial.mode!=='free'||!isClutchMap(h.map)))fail();
+ if(options.adaptive&&!options.clutch&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
  if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
  if(options.listen?h.initial.mode!=='free'||h.map!==LISTEN_MAP:h.map===LISTEN_MAP)fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();

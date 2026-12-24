@@ -1,6 +1,6 @@
 import {Gauge,Minus,Plus} from 'lucide-react';
 import {useApp} from '../app/store';
-import {ADAPTIVE_MEASURING,canShift,firstAdaptiveState,type AdaptiveDirection,type AdaptiveLive,type AdaptiveRecord} from '../training/adaptive/adaptive';
+import {ADAPTIVE_MEASURING,canShift,firstAdaptiveState,type AdaptiveDirection,type AdaptiveLive,type AdaptiveRecord,type AdaptiveTraining} from '../training/adaptive/adaptive';
 import {useAdaptive} from '../training/adaptive/useAdaptive';
 import './adaptiveBot.css';
 
@@ -20,14 +20,14 @@ function Level({difficulty,fights}:{difficulty:number;fights:number}){
   return fights<ADAPTIVE_MEASURING?<>봇 난도 측정 중 <b>{fights} / {ADAPTIVE_MEASURING}</b></>:<>봇 난도 <b>{points(difficulty)} / 100</b></>;
 }
 
-/** Below the duel's choices: where the next bot starts. */
-export function AdaptiveSetup(){
-  const skill=useApp(x=>x.settings.defenderSkill),fighting=useApp(x=>x.settings.combatMode==='gunfight');
-  const state=useAdaptive(x=>x.trainings.duel)??firstAdaptiveState(skill),shift=useAdaptive(x=>x.shift);
+/** Below a training's choices: where the next bot starts. `always`: the training sets the combat mode itself. */
+export function AdaptiveSetup({training='duel',always=false}:{training?:AdaptiveTraining;always?:boolean}){
+  const skill=useApp(x=>x.settings.defenderSkill),fighting=useApp(x=>always||x.settings.combatMode==='gunfight');
+  const state=useAdaptive(x=>x.trainings[training])??firstAdaptiveState(skill),shift=useAdaptive(x=>x.shift);
   if(!fighting)return <p className="field-note">자동 난도는 전투 방식이 교전 훈련일 때만 움직입니다. 지금은 고른 실력으로 시작합니다.</p>;
   return <div className="adaptive-line">
     <p aria-live="polite"><Gauge size={16} aria-hidden="true"/> <span><Level difficulty={state.difficulty} fights={state.fights}/></span> <span>목표 승률 <b>{percent(state.targetWinRate)}</b></span></p>
-    <Buttons harder={canShift(state,'harder')} easier={canShift(state,'easier')} onShift={direction=>shift('duel',skill,direction)}/>
+    <Buttons harder={canShift(state,'harder')} easier={canShift(state,'easier')} onShift={direction=>shift(training,skill,direction)}/>
   </div>;
 }
 export function AdaptivePause({live,onShift}:{live:AdaptiveLive;onShift:(direction:AdaptiveDirection)=>void}){
