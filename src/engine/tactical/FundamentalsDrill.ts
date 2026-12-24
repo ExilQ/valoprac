@@ -83,15 +83,15 @@ export class FundamentalsDrill {
   private stepPeek(t:Target,time:number,dt:number){
     const a=this.level.angles[this.sector.get(t.id)!],p=this.peek[t.id];
     if(time>=p.until){p.offset=p.offset!==0?0:(this.rng.next()<.5?-1:1)*a.radius;p.until=time+(p.offset?this.rng.range(.35,.7):this.rng.range(.9,1.9));}
-    this.moveX(t,t.anchor.x+p.offset,a.radius,dt,4.2);
+    this.moveX(t,time,t.anchor.x+p.offset,a.radius,dt,4.2);
   }
   private stepStrafe(t:Target,time:number,dt:number){
     const s=this.strafe[t.id];
     if(time>=s.next||Math.abs(t.position.x-t.anchor.x)>=MICRO_SPAN&&Math.sign(t.position.x-t.anchor.x)===s.dir){s.dir*=-1;s.next=time+this.rng.range(.22,.75);s.speed=this.rng.range(1.1,2.5);}
-    this.moveX(t,t.anchor.x+s.dir*MICRO_SPAN,MICRO_SPAN,dt,s.speed);
+    this.moveX(t,time,t.anchor.x+s.dir*MICRO_SPAN,MICRO_SPAN,dt,s.speed);
   }
-  private moveX(t:Target,goal:number,limit:number,dt:number,maxSpeed:number){
-    const dx=goal-t.position.x,desired=Math.abs(dx)<.03?0:Math.sign(dx)*Math.min(maxSpeed,Math.sqrt(2*20*Math.abs(dx)));
+  private moveX(t:Target,time:number,goal:number,limit:number,dt:number,maxSpeed:number){
+    const dx=goal-t.position.x,desired=Math.abs(dx)<.03?0:Math.sign(dx)*Math.min(maxSpeed*t.pace(time),Math.sqrt(2*20*Math.abs(dx)));
     t.velocity.x=approachVelocity(t.velocity.x,desired,dt);const x=t.position.x+t.velocity.x*dt;
     if(Math.abs(x-t.anchor.x)<=limit+1e-6&&standingSpace(this.level.obstacles,{x,y:t.position.y,z:t.position.z},.4*t.scale))t.position.x=x;else t.velocity.x=0;
   }

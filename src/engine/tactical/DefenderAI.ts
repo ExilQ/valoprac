@@ -13,6 +13,7 @@ import type {Obstacle} from '../collision/environment';
 import {surfaceHeight} from '../collision/environment';
 import {traceBallisticRay,type PenetrationSegment} from '../collision/Ballistics';
 import {Weapon} from '../weapons/Weapon';
+import {GunplayRecoil} from '../weapons/GunplayRecoil';
 import {Movement} from '../movement/Movement';
 import {spreadDirection} from '../weapons/trajectory';
 import {BotAimMotor,resolveBotProfile,wrapAngle,type BotControlProfile,aimArrival} from './BotAimMotor';
@@ -23,7 +24,7 @@ import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES} from '../../config/surfaces';
 import {zoneAt} from './complex';
 import {SeededRandom} from '../simulation/random';
-import {CURRENT_SIMULATION_RULES,usesCurrentWeapons,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
+import {CURRENT_SIMULATION_RULES,usesCombatRules,usesStanceRules,usesCurrentWeapons,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
 import {staticBroadphaseFor} from '../collision/StaticBroadphase';
 import {damageAt,weaponProfilesFor} from '../../config/weapons';
 import {BotMovementController,chooseStyle,type BotMovementStyleId} from './botMovementStyles';
@@ -281,6 +282,7 @@ export class DefenderAI {
   // rules; a replayed ruleset must also restore that ruleset's firearm values.
   for(const m of this.memories){m.movement.setSimulationRules(rules);
     if(usesReferenceRules(rules))m.gun.holdBloomWhileFiring=true;else delete m.gun.holdBloomWhileFiring;
+    if(usesCombatRules(rules))m.gun.centerBias=true;else delete m.gun.centerBias;
     if(m.gun.profile!==profiles[m.weapon]){m.gun.profile=profiles[m.weapon];
     m.gun.reserve=m.gun.profile.reserve;}}}
  retry(){
@@ -307,6 +309,7 @@ export class DefenderAI {
   const sector=this.sectors[i],yaw=sector?.facingYaw??(t.position.z>7?Math.PI:0),face={x:Math.sin(yaw),y:0,z:Math.cos(yaw)},weapon=this.settings.defenderWeapon==='mixed'?(sector?.weapon??(['rifleA','operator','sheriff','rifleB'] as WeaponId[])[i%4]):this.settings.defenderWeapon;
   const rng=new SeededRandom(this.seed^Math.imul(i+1,0x45d9f3b)^Math.imul(this.epoch,0x19a1)),gun=new Weapon((weaponProfilesFor(usesCurrentWeapons(this.rules)) as Record<WeaponId,WeaponProfile>)[weapon],this.seed^Math.imul(i+1,0x1f123bb5)^Math.imul(this.epoch,0x4417));
   gun.scopeMode='hold';gun.autoRescope=true;gun.infiniteReserve=this.settings.infiniteReserve;gun.autoReload=true;if(usesReferenceRules(this.rules))gun.holdBloomWhileFiring=true;
+  if(usesCombatRules(this.rules))gun.centerBias=true;
   const footsteps=new Footsteps();
   footsteps.onStep=e=>{if(this.memories[i]?.footsteps!==footsteps||!t.enabled||!t.active)return;
     if(this.rules==='legacy-v2')this.onFootstep?.({...e,id:++this.footstepSequence,position:vec(e.position),material:this.settings.practiceMap==='complex'?zoneAt(e.position)?.material??'concrete':'concrete',bot:i,encounterGeneration:this.epoch,kind:'bot-step'});else{const surfaceId=resolveGroundSurface(this.settings.practiceMap,this.obstacles,e.position,this.rules);
@@ -610,11 +613,11 @@ export class DefenderAI {
  private move(t:Target,m:Memory,dt:number,time:number){
   const motion=this.sectors[t.id]?.motion,posture=m.posture,style=this.styleFor(t,m);
   if(m.peek){
-   m.peek.step(t,{time,dt,runSpeed:m.gun.profile.movementSpeed??5.4,seen:m.visible>0,shotAt:this.shotAt(m),composure:m.profile.tactics},
+   m.peek.step(t,{time,dt,runSpeed:(m.gun.profile.movementSpeed??5.4)*t.pace(time),seen:m.visible>0,shotAt:this.shotAt(m),composure:m.profile.tactics},
     {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
   }else if(style){
    const gun=m.gun,run=gun.profile.movementSpeed??5.4;
-   style.step(t,{time,dt,runSpeed:run,rng:m.rng,face:m.holdingFace,known:m.known,seen:m.visible>0,
+   style.step(t,{time,dt,runSpeed:run*t.pace(time),rng:m.rng,face:m.holdingFace,known:m.known,seen:m.visible>0,
     wantsShot:m.aimStartedAt>=0&&time>=m.acquisitionUntil&&time>=m.triggerAt&&time>=m.nextShot&&gun.reloadingUntil===null,deadzone:usesReferenceRules(this.rules)?VALORANT_REFERENCE.deadzone*run:.55},
     {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
   }else if(posture&&!motion){
@@ -632,7 +635,7 @@ export class DefenderAI {
     // Braking distance keeps turns at validated waypoints. Interpolating velocity
     // across a corner would cut through cover; each segment instead slows before
     // changing direction. Velocity always describes actual resolved displacement.
-    const dx=(goal.x-t.position.x)/Math.max(.001,d),dz=(goal.z-t.position.z)/Math.max(.001,d),cap=clamp(this.settings.targetSpeed,0,1)*3.2*(posture?1-t.crouch*.48:1);
+    const dx=(goal.x-t.position.x)/Math.max(.001,d),dz=(goal.z-t.position.z)/Math.max(.001,d),cap=clamp(this.settings.targetSpeed,0,1)*3.2*(posture?1-t.crouch*.48:1)*t.pace(time);
     const previous=Math.max(0,t.velocity.x*dx+t.velocity.z*dz),speed=Math.min(cap,previous+6*dt,Math.sqrt(2*8*d)),n=Math.min(d,speed*dt);
     const nx=t.position.x+dx*n,nz=t.position.z+dz*n,ny=this.ground(nx,nz,t.position.y);
     if(ny!==null){t.velocity.set((nx-t.position.x)/dt,(ny-t.position.y)/dt,(nz-t.position.z)/dt);
@@ -678,7 +681,8 @@ export class DefenderAI {
   const detail=trace.zone==='head'||trace.zone==='torso'||trace.zone==='arm'||trace.zone==='leg'?trace.zone:undefined,region:DefenderShot['hit']=detail==='head'?'head':detail==='leg'?'leg':detail?'body':'miss';
   // Exactly the player recoil profile and RNG streams affect the next ray.
   // Compensation lives in the motor and cannot erase the weapon's true recoil.
-  gun.recoil.kick(gun.shotIndex,profile,gun.recoilRng,t.crouch,time);
+  if(gun.recoil instanceof GunplayRecoil)gun.recoil.kick(gun.shotIndex,profile,gun.recoilRng,t.crouch,time,{run:0,ads:0,scaledTop:usesStanceRules(this.rules)});
+  else gun.recoil.kick(gun.shotIndex,profile,gun.recoilRng,t.crouch,time);
   m.consecutiveMisses=region==='miss'?m.consecutiveMisses+1:0;m.burst++;m.burstRemaining--;m.engagementShots++;m.engagementHits+=Number(region!=='miss');if(m.firstShotAt<0)m.firstShotAt=time;
   const interval=1/(gun.ads?profile.adsFireRate:profile.fireRate);
   m.nextShot=time+interval;

@@ -1,4 +1,16 @@
 {
+  "13.27": {
+    "title": "Slowed when hit, and spread on the move",
+    "description": "Being shot now slows you and the bots as in VALORANT, and shots fired on the move scatter the way they do there.",
+    "changes": [
+      "A bullet that hits you or a bot takes 72.5% of the speed at once. The speed comes back smoothly over half a second.",
+      "Shotguns past 10 m slow by 30% instead.",
+      "Shots fired while walking, running or jumping scatter evenly across their cone. Shots fired standing still gather near the crosshair.",
+      "The Classic's right-click burst has its own, smaller spread while moving.",
+      "The slow also applies in real-time 1:1, except for knife hits.",
+      "Older replays play as they were recorded."
+    ]
+  },
   "13.26": {
     "title": "Replays in your Google account",
     "description": "Link a Google account and every replay is saved to it when a session ends. Open the replay library on any computer and press play; there is no file to download.",

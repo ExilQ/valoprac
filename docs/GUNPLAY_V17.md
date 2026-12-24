@@ -26,8 +26,9 @@ Riot publishes no per-bullet recoil table. The curves in `src/config/gunplay.ts`
 | Ares | 0.1 0.4 0.8 1.4 2.4 | 0.4 1.5 2.8 4.7 6.9 |
 | Odin | 0.1 0.4 0.8 1.5 2.8 | 0.5 1.6 2.8 4.7 7.1 |
 
-Running, crouching and aiming scale the top of a spray as well as its kicks: a Vandal tops out at 9 deg standing, 16.2
-running, about 8.1 aimed.
+Since `stance-v19` (`valoprac-replay-simulation-19`) running, crouching and aiming scale the top of a spray as well as
+its kicks: a Vandal tops out at 9 deg standing, 16.2 running, about 8.1 aimed. Under the rules before it every stance
+ended near 9 deg, and replays recorded then still do.
 
 The sideways sway is now bounded (2 to 3 deg to either side); before, the Phantom drifted 7.8 deg and the Odin 15.6.
 
