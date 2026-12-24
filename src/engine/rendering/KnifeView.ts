@@ -84,7 +84,7 @@ export interface KnifeGripPose {mount:{p:[number,number,number];flip:boolean};
 export const KNIFE_GRIP_POSES:Record<KnifeGrip,KnifeGripPose>={
   // Blade up-left out of the index side, edge toward the target, point
   // canted toward the crosshair; forearm from the lower right.
-  forward:{mount:{p:[0,0,0],flip:false},pinky:[.5,-.6,.6],elbow:[.7,-.4,.6],roll:0,at:[.015,.01,0],fingers:'wrap',thumb:'wrap'},
+  forward:{mount:{p:[0,0,0],flip:false},pinky:[.5,-.6,.6],elbow:[.7,-.4,.6],roll:0,at:[.014,.018,0],fingers:'wrap',thumb:'wrap'},
   // Wrist extended so the blade nearly lines up with the forearm and the
   // point aims along the line of sight; thumb on the spine for control.
   saber:{mount:{p:[0,0,0],flip:false},pinky:[.6,-.45,.66],elbow:[.75,-.4,.5],roll:0,at:[.015,.01,0],fingers:'wrap',thumb:'spine'},
@@ -92,7 +92,7 @@ export const KNIFE_GRIP_POSES:Record<KnifeGrip,KnifeGripPose>={
   // out, thumb capping the pommel.
   reverse:{mount:{p:[0,0,.09],flip:true},pinky:[-.6,-.45,-.66],elbow:[.65,-.45,.6],roll:0,at:[0,.07,0],fingers:'wrap',thumb:'cap'},
   // 13.32: long blades rise on the right and lean well away, so the point stays near eye height and clear of the aim.
-  sword:{mount:{p:[0,0,0],flip:false},pinky:[.08,-.6,.72],elbow:[.7,-.4,.6],roll:0,at:[.02,-.012,0],fingers:'wrap',thumb:'wrap'},
+  sword:{mount:{p:[0,0,0],flip:false},pinky:[.08,-.6,.72],elbow:[.7,-.4,.6],roll:0,at:[.015,.005,0],fingers:'wrap',thumb:'wrap'},
   // Index finger through the ring, back of the hand toward the camera, claw
   // curving forward under the little finger.
   ring:{mount:{p:[0,0,.103],flip:true},pinky:[-.6,-.45,-.66],elbow:[.65,-.45,.6],roll:0,at:[0,.07,0],fingers:'ring',thumb:'cap'},
@@ -210,7 +210,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
    * handle went up to 7.7 mm through the curled fingers, palm and thumb. */
   const SPIN_FINGER_OPEN=.85;
   const SPIN_CLEAR:Partial<Record<KnifeGrip,{knife:T.Vector3;thumb:T.Vector3}>>={
-    ring:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.03,0,0)},reverse:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.032,0,0)}};
+    ring:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.045,.004,0)},reverse:{knife:new T.Vector3(.018,0,0),thumb:new T.Vector3(-.042,.004,0)}};
   const handBySkin=new Map<KnifeSkinId,T.Group>();
   /** Per skin: the fingers that open during a draw spin (mesh, knuckle) and the thumb with its rest position. */
   const spinHands=new Map<KnifeSkinId,{fingers:T.Mesh[];thumb:T.Mesh;thumbRest:T.Vector3}>();
@@ -314,9 +314,9 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
       while(walked<FINGER_LENGTH[f]&&KNUCKLE-a<MAX_WRAP){const t=walked/FINGER_LENGTH[f],ease=T.MathUtils.smoothstep(KNUCKLE-a,0,.9);
         // The knuckle rides above the palm; the rest of the finger lies on the grip.
         // Through the karambit ring there is no handle, so that finger curls tight.
-        const r=r0*(1-.16*t),rest=through?.0076:Math.max(.0075,...[-.3,-.2,-.1,0,.1,.2,.3].map(da=>surface(a+da,z,r0)))+r+CLEARANCE,rho=rest+.007*(1-ease);
+        const r=r0*(1-.17*t*t),rest=through?.0076:Math.max(.0075,...[-.3,-.2,-.1,0,.1,.2,.3].map(da=>surface(a+da,z,r0)))+r+CLEARANCE,rho=rest+.007*(1-ease);
         const p=new T.Vector3(Math.cos(a)*rho,Math.sin(a)*rho,z);if(previous)walked+=p.distanceTo(previous);
-        points.push(p);radii.push(r*(1+.03*Math.exp(-(((t-.5)/.1)**2))+.022*Math.exp(-(((t-.78)/.08)**2))));previous=p;a-=.09;}
+        points.push(p);radii.push(r*(1+.045*Math.exp(-(((t-.42)/.085)**2))+.032*Math.exp(-(((t-.76)/.065)**2))));previous=p;a-=.09;}
       knuckles.push(points[0]);const ringRadii=radii.map(r=>[r,r] as [number,number]),o=loft(points,ringRadii,group,true);if(!through)conform(o);o.name=`knife finger ${f}`;
       // Opening stages (a third, two thirds, all of it): blending between neighbours keeps the
       // finger off the handle, where one straight blend from closed to open cut through it.
@@ -335,14 +335,17 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
     // read as a flat paddle with a corner at the back of the hand.
     const PALM=resample([[-.2,.004,.012],[-.17,.008,.021],[-.1,.0135,.034],[0,.017,.039],[.3,.018,.041],[.6,.018,.037],[.85,.017,.03],[1.05,.0155,.025]],16);
     settle(loft(PALM.map(([t])=>knuckle.clone().addScaledVector(along,t*length)),PALM.map(([,a,b])=>[a,b] as [number,number]),group,false,across,PALM_RADIAL_SEGMENTS)).name='knife palm';
-    // Thumb: over the index finger (forward), on the spine (saber), or capping the pommel. 13.11: a tapered,
-    // bowed loft with a pad at the tip (it was a straight capsule that stood off the fist like a peg).
-    const [from,to]=pose.thumb==='wrap'?[new T.Vector3(-.012,.03,.05),new T.Vector3(-.016,-.002,.022)]:pose.thumb==='spine'?[new T.Vector3(-.006,.03,.05),new T.Vector3(0,.016,.004)]
-      :[new T.Vector3(-.012,.032,.045),new T.Vector3(-.006,.008,-.012)];
-    const mid=from.clone().lerp(to,.5),bow=new T.Vector3(mid.x,mid.y,0).normalize().multiplyScalar(.005),thumbPath:T.Vector3[]=[],thumbRadii:[number,number][]=[];
-    for(let i=0;i<=10;i++){const t=i/10,p=from.clone().multiplyScalar((1-t)**2).addScaledVector(mid.clone().add(bow),2*t*(1-t)).addScaledVector(to,t*t);
-      const r=.0118-.0028*t+.0006*Math.exp(-(((t-.62)/.1)**2));thumbPath.push(p);thumbRadii.push([r,r*.92]);}
-    const thumb=settle(loft(thumbPath,thumbRadii,group,true));thumb.name='knife thumb';
+    // Thumb: it grows out of the heel of the hand (a full thenar at the wrist, inside the palm) and closes over
+    // the index and middle fingers (hammer grips), lies along the spine (saber) or caps the pommel. Each knot is
+    // [x, y, z, radius, half width along the handle]: wide where the web joins it to the palm; the joints are a little fuller than the bones between them.
+    const base:number[][]=[[.0095,.066,.052,.0115,.013],[.004,.055,.047,.0145,.0195],[-.0015,.0445,.041,.0152,.0235]];
+    /** Clear of the handle and of a finger lying on it at angle `a`. */
+    const over=(a:number,z:number,radius:number,finger=1.72,wide=radius):number[]=>{const rho=surface(a,z,.008)+FINGER_RADIUS[0]*finger+radius;return [Math.cos(a)*rho,Math.sin(a)*rho,z,radius,wide];};
+    const knots=pose.thumb==='wrap'?[...base,over(1.98,.0335,.0128,.55,.0165),over(2.42,.0285,.0112,1.3),over(2.86,.0285,.0112),over(3.36,.0325,.0096)]
+      :pose.thumb==='spine'?[...base,[-.0125,.035,.027,.0128,.0165],[-.0095,.029,.0165,.011,.011],[-.005,.0265,.0065,.011,.011],[0,.024,-.004,.0094,.0094]]
+      :[...base,[-.016,.036,.021,.0128,.0165],[-.0165,.029,.005,.0112,.0112],[-.0115,.0205,-.0055,.0112,.0112],[-.005,.009,-.0125,.0096,.0096]];
+    const spread=resample(knots.map((k,i)=>[i,...k]),22);
+    const thumb=conform(settle(loft(spread.map(([,x,y,z])=>new T.Vector3(x,y,z)),spread.map(([,,,,radius,wide])=>[radius,wide] as [number,number]),group,true,new T.Vector3(0,0,1))));thumb.name='knife thumb';
     spinHands.set(id,{fingers:opening,thumb,thumbRest:thumb.position.clone()});
     for(const [m,side] of sides)m.side=side;
     for(const {o,p,q,parent} of held){o.position.copy(p);o.quaternion.copy(q);parent?.add(o);}

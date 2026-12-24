@@ -23,7 +23,10 @@ const v=createKnifeView(g=>g,m=>m,undefined,ids[0]),fp=q.has('hands'),cam=fp?new
 scene.add(cam);for(const l of viewmodelLights())cam.add(l);cam.add(v.root);
 const stats=[];
 ids.forEach((id,i)=>{const t0=performance.now();v.setSkin(id);const ms=performance.now()-t0;
- if(fp){poseViewmodel('knife',0,0,1,0,0,0,0,0,v.root);v.animate(n('t',0),0,q.get('atk')?{kind:q.get('atk'),phase:n('ph',.12),combo:n('combo',0)}:null,n('draw',0),q.has('inspect')?n('inspect',0):undefined);}
+ if(fp){poseViewmodel('knife',0,0,1,0,0,0,0,0,v.root);v.animate(n('t',0),0,q.get('atk')?{kind:q.get('atk'),phase:n('ph',.12),combo:n('combo',0)}:null,n('draw',0),q.has('inspect')?n('inspect',0):undefined);
+  // orbit=1: the same pose seen from az/el round the fist, dist metres away.
+  if(q.has('orbit')){v.root.updateMatrixWorld(true);const c=v.root.getObjectByName(`knife hand ${id}`).localToWorld(new T.Vector3(0,.01,n('oz',.03))),a=n('az',0)*Math.PI/180,e=n('el',0)*Math.PI/180;
+   if(v.root.parent!==scene)scene.add(v.root);cam.fov=26;cam.updateProjectionMatrix();cam.position.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)).multiplyScalar(n('dist',.5)).add(c);cam.lookAt(c);cam.updateMatrixWorld();v.root.userData.keep=true;}}
  else{scene.add(v.root);v.root.position.set(0,0,0);v.animate(0,0,null);
   const design=v.root.getObjectByName(`knife skin ${id}`);v.root.traverse(o=>{if(o.isMesh)o.visible=false;});design.traverse(o=>{o.visible=true;});
   design.removeFromParent();scene.add(design);const box=new T.Box3().setFromObject(design),c=box.getCenter(new T.Vector3()),s=box.getSize(new T.Vector3());

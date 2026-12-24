@@ -70,8 +70,12 @@ export class KnifeBuilder {
   /** Tint of the parts added while it is set, by position: fades along a blade, dark where parts meet. */
   shade:((p:Vec)=>T.Color|number)|null=null;
 
+  /** Moves every point of the parts added while it is set (a blade drawn at one size, forged at another). */
+  warp:((p:Vec)=>Vec)|null=null;
+
   /** Add a closed solid: vertices, triangles and the finish of each triangle. Turned right side out by its volume. */
   solid(vertices:readonly Vec[],triangles:readonly (readonly [number,number,number])[],mat:Material|((triangle:number)=>Material),crease=.6){
+    const warp=this.warp;if(warp)vertices=vertices.map(p=>warp(p.clone()));
     let volume=0;const c=new T.Vector3();
     for(const [i,j,k] of triangles)volume+=vertices[i].dot(c.crossVectors(vertices[j],vertices[k]));
     const faces=volume<0?triangles.map(([i,j,k])=>[i,k,j] as const):triangles;
@@ -101,7 +105,9 @@ export class KnifeBuilder {
   /** Ground blade: the same section keys swept from the root to the point, each band with its own finish. */
   blade(s:BladeSpec):BladeSurface{
     const keys=s.at.map(s.section),K=keys[0].length,on=(t:number,f:number)=>{const [a,b]=s.spine(t),[c,d]=s.edge(t);return [lerp(a,c,f),lerp(b,d,f)] as const;};
-    const rings=s.at.map((t,i)=>{const side=(k:number,x:number)=>{const [f,h]=keys[i][k],[z,y]=on(t,f);return V(x*Math.max(.00005,h+(s.rough?.(t,k,x)??0)),y,z);};
+    const rings=s.at.map((t,i)=>{const side=(k:number,x:number)=>{const [f,h]=keys[i][k],[z,y]=on(t,f);const half=h+(s.rough?.(t,k,x)??0);
+      // A cutting edge closes to a line: a face a hair wide catches the light in stray dots along the blade.
+      return V(half<.00012?0:x*half,y,z);};
       return [...Array.from({length:K},(_,k)=>side(k,1)),...Array.from({length:K},(_,k)=>side(K-1-k,-1))];});
     const last=s.at.length-1;
     this.loft(rings,(r,j)=>s.finish(j<K-1?j:j===K-1?K-1:j===2*K-1?-1:2*K-2-j,(r+.5)/last,(s.at[r]+s.at[r+1])/2),s.crease??.3);

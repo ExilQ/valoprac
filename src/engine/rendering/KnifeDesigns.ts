@@ -26,6 +26,8 @@ export interface KnifeDesign {
   build(k:KnifeBuilder,f:KnifeFinishes):void;
 }
 const {lerp}=T.MathUtils,TAU=Math.PI*2;
+/** Blade ahead of the guard forged shorter and slimmer than it was drawn. */
+const forge=(length:number,height:number)=>(p:T.Vector3)=>{if(p.z<0){p.y*=lerp(1,height,ramp(0,-.012,p.z));p.z*=length;}return p;};
 /** Outline with every point mirrored to the other side of the x axis (left half drawn from the right one). */
 const both=(right:readonly Point[]):Point[]=>[...right,...right.slice().reverse().filter(([x])=>Math.abs(x)>1e-6).map(([x,y]):Point=>[-x,y])];
 const oval=(rx:number,ry:number,n=28,wave=0,lobes=4,cy=0):Point[]=>Array.from({length:n},(_,i)=>{const a=i/n*TAU,r=1+wave*Math.cos(a*lobes);return [Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r];});
@@ -52,30 +54,33 @@ function scales(k:KnifeBuilder,o:{from:number;to:number;top:(z:number)=>number;l
 }
 
 /** Field knife: one long drop-point grind in stonewashed steel, the guard cut from the same bar, slim dark laminate scales. */
-const field:KnifeDesign={tip:[-.186,-.0005],build(k,f){
-  const wash=f.finish('stonewash',0x3b3f42,{reflect:.8}),ground=f.finish('satin',0x7d8386,{reflect:.8}),honed=f.finish('satin',0xf2f5f5,{roughness:.13}),laminate=f.finish('laminate',0x1f2021),
-    screw=f.finish('matte',0x3a3d3f,{roughness:.45}),dark=f.finish('matte',0x121314);
+const field:KnifeDesign={tip:[-.153,-.0005],build(k,f){
+  const wash=f.finish('stonewash',0x3b3f42,{reflect:.8}),ground=f.finish('satin',0x7d8386,{reflect:.8}),honed=f.finish('satin',0xf2f5f5,{roughness:.18,relief:.2}),laminate=f.finish('laminate',0x1f2021),
+    screw=f.finish('matte',0x3a3d3f,{roughness:.45}),dark=f.finish('matte',0x121314),steel=f.finish('satin',0x5b6063,{roughness:.32,reflect:.9});
   const top=along([[-.186,-.0005],[-.176,.0041],[-.155,.0091],[-.125,.0126],[-.09,.0139],[.006,.0139]],true),low=along([[-.186,-.0005],[-.178,-.0052],[-.16,-.0101],[-.135,-.0133],[-.1,-.0141],[-.03,-.0131],
     [.006,-.0131]],true);
   // The grind climbs from the plunge line, runs level, then sweeps up to the point with the belly.
-  const plunge=(z:number)=>ramp(-.024,-.033,z),grind=(z:number)=>lerp(.9,.36,plunge(z))-.1*ramp(-.11,-.186,z),full=(z:number)=>.00235*(1-.5*ramp(-.1,-.186,z))*(1-ramp(-.178,-.1862,z)*.9);
-  const notch=(z:number)=>.0036*Math.exp(-(((z+.0215)/.0032)**2));
-  k.shade=p=>1-.42*ramp(-.016,.002,p.z);
-  const blade=straight(k,{at:steps(.004,-.186,84,[-.033,-.024]),top,low:z=>low(z)+notch(z),
+  const plunge=(z:number)=>ramp(-.0135,-.0225,z),grind=(z:number)=>lerp(.9,.36,plunge(z))-.1*ramp(-.11,-.186,z),full=(z:number)=>.00235*(1-.5*ramp(-.1,-.186,z))*(1-ramp(-.178,-.1862,z)*.9);
+  const notch=(z:number)=>.0036*Math.exp(-(((z+.0115)/.0032)**2));
+  k.warp=forge(.8226,.86);k.shade=p=>1-.5*ramp(-.012,.001,p.z);
+  const blade=straight(k,{at:steps(.004,-.186,84,[-.0225,-.0135]),top,low:z=>low(z)+notch(z),
     section:z=>{const h=full(z),g=plunge(z),q=grind(z),false_=ramp(-.094,-.124,z);
       return [[0,h*lerp(.72,.3,false_)],[lerp(.05,.17,false_),h],[q-.015,h],[q,h*.985],[lerp(.93,(q+.945)/2,g),lerp(h,h*.56,g)],[.945,lerp(h,.0005,g)],[1,lerp(h*.7,.00005,g)]];},
-    finish:(n,_u,z)=>z<-.026&&(n===5||n===6||n===7)?honed:z<-.026&&n>=3?ground:n===0&&z<-.108?ground:wash,crease:.16});
-  k.inlay(blade,[[-.010,.28],[-.010,.62]],.00022,dark,{depth:.00012});k.inlay(blade,[[-.0122,.28],[-.0122,.5]],.00022,dark,{depth:.00012});
-  // Tang and guard in one profile: a short quillon below, a thumb ramp above, a tapered butt with a lanyard slot.
-  const back=along([[.002,.0139],[.009,.0158],[.018,.0134],[.04,.0126],[.07,.0134],[.098,.0122],[.112,.0098]],true),belly=along([[.002,-.0135],[.0045,-.0205],[.0085,-.0208],[.0125,-.0148],[.022,-.0118],[.036,-.0132],
-    [.052,-.0121],[.075,-.0137],[.098,-.0152],[.112,-.0168]],true);
-  k.plate([...steps(.0005,.112,44).map((z):Point=>[z,back(z)]),[.1185,.0062],[.1205,-.0035],[.1195,-.0125],[.116,-.0168],...steps(.112,.0005,44).map((z):Point=>[z,belly(z)])],.0046,wash,
+    finish:(n,_u,z)=>z<-.0155&&(n===5||n===6||n===7)?honed:z<-.0155&&n>=3?ground:n===0&&z<-.108?ground:wash,crease:.16});
+  k.inlay(blade,[[-.0062,.3],[-.0062,.62]],.00022,dark,{depth:.00012});k.inlay(blade,[[-.0082,.3],[-.0082,.5]],.00022,dark,{depth:.00012});
+  k.warp=null;k.shade=null;
+  // Guard: a machined collar wider than the blade, its lower end drawn out to stop the finger, then a dark spacer.
+  const back=along([[.002,.0128],[.018,.0126],[.04,.0122],[.07,.013],[.098,.012],[.112,.0098]],true),belly=along([[.002,-.0128],[.012,-.0126],[.022,-.0115],[.036,-.0128],[.052,-.0118],[.075,-.0133],[.098,-.0146],
+    [.112,-.016]],true);
+  const collar=both([[0,-.0212],[.0036,-.0204],[.0064,-.0166],[.0084,-.0105],[.0092,-.002],[.0089,.007],[.0072,.0126],[.0038,.0152],[0,.0157]]);
+  k.slab(collar,-.0008,.0048,steel,{bevel:.0011});
+  k.slab(collar.map(([x,y]):Point=>[x*.9,y<-.013?-.013+(y+.013)*.12:y*.86]),.0046,.0068,dark,{bevel:.0002});
+  k.plate([...steps(.0045,.112,40).map((z):Point=>[z,back(z)]),[.1185,.0062],[.1205,-.0035],[.1195,-.0118],[.116,-.016],...steps(.112,.0045,40).map((z):Point=>[z,belly(z)])],.0046,wash,
     {holes:[Array.from({length:14},(_,i):Point=>{const a=i/14*TAU;return [.1125+Math.cos(a)*.0021,-.004+Math.sin(a)*.0044];})],bevel:.0007});
-  for(let i=0;i<5;i++)k.bar([V(-.0021,back(.0065+i*.0023)+.0001,.0065+i*.0023),V(.0021,back(.0065+i*.0023)+.0001,.0065+i*.0023)],[.00055,.00045],wash,{sides:4,up:V(0,1,0)});
-  k.shade=p=>1-.3*ramp(.0165,.0135,p.z);
-  const waist=along([[.0135,.0052],[.03,.0066],[.055,.0077],[.08,.0072],[.1065,.0056]],true);
+  k.shade=p=>1-.35*ramp(.012,.0068,p.z);
+  const waist=along([[.0066,.0059],[.016,.0058],[.03,.0064],[.055,.0077],[.08,.0072],[.1065,.0056]],true);
   // Shallow flutes across the palm swell only; the rest stays plain.
-  scales(k,{from:.0135,to:.1065,top:z=>back(z)-.0009,low:z=>belly(z)+.0009,foot:.0024,swell:waist,mat:laminate,rows:96,
+  scales(k,{from:.0066,to:.1065,top:z=>back(z)-.0009,low:z=>belly(z)+.0009,foot:.0024,swell:waist,mat:laminate,rows:96,
     relief:(z,v)=>.0006*Math.max(0,Math.cos((z+v*.005)*TAU/.0062))**4*ramp(.034,.04,z)*ramp(.084,.078,z)*(1-ramp(.6,.85,Math.abs(v)))});
   k.shade=null;
   for(const z of [.0215,.0975]){const y=(back(z)+belly(z))/2,x=.0024+waist(z)-.0003;k.studs(z,y,x,.003,.0002,screw,dark);}
@@ -251,14 +256,15 @@ const RUNES:Point[][][]=[
   [[[-.6,1],[.6,0],[-.6,-1]],[[-.6,0],[0,.5]]],[[[0,-1],[0,1]],[[-.7,-.4],[.7,.4]],[[-.7,.4],[.7,-.4]]],[[[-.6,-1],[0,1],[.6,-1]],[[-.35,-.2],[.35,-.2]]],[[[0,-1],[-.7,0],[0,1],[.7,0],[0,-1]]]];
 
 /** Frost rune sword: dark folded steel freezing over toward the point, split down the middle, cold light in the gap. */
-const frost:KnifeDesign={tip:[-.345,0],build(k,f){
-  const steel=f.finish('folded',0xffffff,{roughness:.3}),honed=f.finish('satin',0xf4fbff,{roughness:.1}),iron=f.finish('forged',0x3d444b,{roughness:.42}),bright=f.finish('satin',0xa9b6bd,{roughness:.24}),
+const frost:KnifeDesign={tip:[-.2898,0],build(k,f){
+  const steel=f.finish('folded',0xffffff,{roughness:.3}),honed=f.finish('satin',0xf4fbff,{roughness:.2,relief:.15}),iron=f.finish('forged',0x3d444b,{roughness:.42}),bright=f.finish('satin',0xa9b6bd,{roughness:.24}),
     leather=f.finish('leather',0x17191d),wire=f.finish('satin',0xb7c2c8,{roughness:.2});
   const light=f.glow(0x9fdcf5,1.5,.25),dim=f.glow(0x5fa9cc,.8,.25);
   const width=along([[-.345,.0001],[-.333,.0043],[-.31,.0084],[-.27,.0112],[-.18,.0131],[-.06,.0151],[-.022,.0166],[-.008,.0142],[.004,.0128]],true),thick=(z:number)=>.0031*(1-.34*ramp(-.03,-.33,z))*ramp(-.347,-.322,z)+.00005;
   const gap=(z:number)=>.00125*ramp(-.03,-.046,z)*ramp(-.196,-.166,z);
   // Night-blue at the guard, pale as rime at the point.
   const night=new T.Color(0x39454f),rime=new T.Color(0xc6dbe4),tone=new T.Color();
+  k.warp=forge(.84,.88);
   k.shade=p=>tone.copy(night).lerp(rime,ramp(-.09,-.32,p.z)).multiplyScalar(1-.45*ramp(-.02,.002,p.z));
   let face!:BladeSurface;
   for(const s of [1,-1]){const b=straight(k,{at:steps(.004,-.345,88,[-.03,-.042,-.176,-.196,-.333]),top:z=>s*gap(z),low:z=>s*width(z),
@@ -270,18 +276,20 @@ const frost:KnifeDesign={tip:[-.345,0],build(k,f){
   const mark=(i:number,z:number)=>{const g=.0034-.00036*i;for(const stroke of RUNES[i%RUNES.length])for(const s of [1,-1])k.bar(stroke.map(([a,b])=>{const y=a*g*.62;return V(s*(face(z,Math.abs(y)/width(z),1).x+.00005),y,z-b*g);}),
     [.0003,.00014],dim,{sides:4,up:V(1,0,0)});};
   for(let i=0;i<5;i++)mark(i,-.207-i*.0135);
+  k.warp=null;
   // Guard: one forged crescent whose horns lean toward the point, thinning to nothing.
-  const arm=(s:number)=>steps(0,1,22).map(u=>V(0,s*(.002+.05*u**.92),.0035-.021*u**2.2));
+  const arm=(s:number)=>steps(0,1,22).map(u=>V(0,s*(.002+.041*u**.92),.0032-.0175*u**2.2));
   k.shade=p=>1-.35*ramp(.022,.006,Math.abs(p.y));
   for(const s of [1,-1])k.bar(arm(s),u=>[.0056*(1-u)**.62+.00025,.0062*(1-u)**.75+.00025],iron,{sides:4,up:V(1,0,0),crease:.35,turn:0});
   k.shade=null;
-  for(const s of [1,-1])k.bar(arm(s).slice(2,20).map(p=>p.setZ(p.z-.0056*(1-(Math.abs(p.y)-.002)/.05)**.62)),u=>[.0004*(1-u*.6),.0004*(1-u*.6)],bright,{sides:4,up:V(1,0,0)});
-  // A narrow langet runs a little way up the flat.
-  for(const s of [1,-1])k.plate([[.007,-.0058],[.007,.0058],[-.004,.0052],[-.0215,.0008],[-.0225,0],[-.0215,-.0008],[-.004,-.0052]],.0022,iron,{x:s*.0043,bevel:.0008});
-  const waist=along([[.007,1.02],[.03,1.04],[.06,.93],[.095,.86],[.108,.9]],true);
+  for(const s of [1,-1])k.bar(arm(s).slice(2,20).map(p=>p.setZ(p.z-.0056*(1-(Math.abs(p.y)-.002)/.041)**.62)),u=>[.0004*(1-u*.6),.0004*(1-u*.6)],bright,{sides:4,up:V(1,0,0)});
+  // The blade is seated in a faceted block; a short langet locks it on each flat, a stepped collar leads into the grip.
+  k.slab(both([[0,-.0142],[.0052,-.0122],[.0084,-.0062],[.0084,.0062],[.0052,.0122],[0,.0142]]),-.0026,.0068,iron,{bevel:.0016});
+  for(const s of [1,-1])k.plate([[.004,-.0046],[.004,.0046],[-.0035,.0042],[-.0165,.0007],[-.0172,0],[-.0165,-.0007],[-.0035,-.0042]],.0022,iron,{x:s*.0043,bevel:.0008});
+  const waist=along([[.007,1.0],[.03,1.03],[.06,.93],[.095,.86],[.108,.9]],true);
   const grip=k.grip({from:.0065,to:.1085,half:z=>[.0099*waist(z),.0124*waist(z)],mat:leather,rows:120,around:30,relief:(a,z)=>.0006*Math.abs(Math.sin(Math.PI*(z/.0098+a/TAU)))**.42});
   k.wind(grip,.0095,.1062,9.87,[.00034,.00034],wire,{phase:0,lift:.0001,perTurn:26,sides:5});
-  k.turned([[.0055,.0104],[.0062,.0112],[.0088,.0112],[.0096,.0102]],bright,{oval:[.96,1.18],sides:32});
+  k.turned([[.0062,.0106],[.0066,.0113],[.0086,.0113],[.0089,.0106],[.0112,.0104],[.0117,.0098]],bright,{oval:[.96,1.18],sides:32});
   k.turned([[.1065,.0092],[.1072,.0101],[.1092,.0101],[.11,.0088]],bright,{oval:[.96,1.18],sides:32});
   // Pommel: a long faceted drop.
   k.turned([[.1095,.0078],[.1125,.0092],[.119,.0108],[.1255,.0088],[.1315,.0042],[.1335,.0012]],iron,{oval:[.84,1.1],sides:8,turn:Math.PI/8});
@@ -471,24 +479,27 @@ const orbit:KnifeDesign={tip:KARAMBIT.tip,build(k,f){
 }};
 
 /** Volt katana: a black monoblade with one hairline of light where the edge begins. Everything else stays quiet. */
-const volt:KnifeDesign={tip:[-.352,.0263],build(k,f){
+const volt:KnifeDesign={tip:[-.2992,.0237],build(k,f){
   const black=f.finish('matte',0x2b2e32,{roughness:.4,metalness:.85}),flat=f.finish('satin',0x565c63,{roughness:.34}),honed=f.finish('satin',0x868c96,{roughness:.2,reflect:.85}),collar=f.finish('satin',0x6e747b,{roughness:.26}),
     under=f.finish('matte',0x24272b,{roughness:.6,metalness:.2}),wrap=f.finish('cord',0x17181b),line=f.glow(0x7a4dff,2.1,.12);
   const curve=(z:number)=>.0185*(z/.352)**2,yokote=-.32,top=(z:number)=>.0098+curve(z)-.002*ramp(-.33,-.352,z)**2,width=along([[-.352,.0001],[-.3505,.0036],[-.347,.0074],[-.341,.0109],[-.332,.0138],[yokote,.0158],[-.05,.0186],[.004,.0192]]);
   const thick=(z:number)=>.0029*(1-.3*ramp(-.03,-.34,z)),e=(z:number)=>z<yokote?Math.sqrt(ramp(-.3524,-.325,z)):1;
+  k.warp=forge(.85,.9);
   k.shade=p=>1-.35*ramp(-.034,-.024,p.z);
   const blade=straight(k,{at:steps(.004,-.352,92,[yokote,-.332,-.341,-.347,-.3505]),top,low:z=>top(z)-width(z),
     section:z=>{const h=thick(z)*e(z)+.00005,l=(q:number)=>h*(1-(q-.36)/.64)+.00004;return [[0,h*.3],[.07,h*.76],[.36,h],[.62,l(.62)],[.63,l(.63)-.0002*e(z)],[.7,l(.7)-.0002*e(z)],[.71,l(.71)],[.94,l(.94)],[1,.00005]];},
-    finish:(n,_u,z)=>n===4&&z<-.028?line:n>=5?honed:n===2||n===3?flat:black,crease:.13});
+    finish:(n,_u,z)=>n===4&&z<-.0225?line:n>=5?honed:n===2||n===3?flat:black,crease:.13});
   k.shade=null;
   k.inlay(blade,[[yokote,.36],[yokote,.615]],.00016,honed,{depth:.0001});
+  k.warp=forge(1,.9);
   // Collar, then a thin squared guard with softened corners, one slot through it.
   straight(k,{at:steps(.002,-.0235,8),top:z=>top(z)+.0009,low:z=>top(z)-width(z)-.0009,section:z=>{const h=.0043-.0007*ramp(0,-.0235,z);return [[0,h*.5],[.07,h*.86],[.36,h],[.94,h*.62],[1,h*.4]];},finish:()=>collar,crease:.3});
+  k.warp=null;
   const soft=(rx:number,ry:number,n=48):Point[]=>Array.from({length:n},(_,i)=>{const a=i/n*TAU,c=Math.cos(a),q=Math.sin(a),p=2/4.4;return [Math.sign(c)*Math.abs(c)**p*rx,Math.sign(q)*Math.abs(q)**p*ry];});
-  k.slab(soft(.0172,.0218),.0004,.0052,black,{bevel:.0011,holes:[oval(.0017,.0062,18).map(([x,y]):Point=>[x+.0128,y]),oval(.0017,.0062,18).map(([x,y]):Point=>[x-.0128,y])]});
-  k.slab(soft(.0104,.0148),-.0008,.0066,collar,{bevel:.0005});
+  k.slab(soft(.0158,.0198),.0004,.0046,black,{bevel:.0011,holes:[oval(.0014,.0056,18).map(([x,y]):Point=>[x+.0124,y]),oval(.0014,.0056,18).map(([x,y]):Point=>[x-.0124,y])]});
+  k.slab(soft(.0099,.0142),-.0009,.0058,collar,{bevel:.0004});
   const half=(z:number):[number,number]=>{const w=1-.07*Math.sin(Math.PI*(z-.006)/.112);return [.0096*w,.0126*w];};
-  k.grip({from:.0062,to:.0122,half:()=>[.0103,.0134],square:2.6,mat:collar,rows:4});
+  k.grip({from:.0054,to:.0122,half:z=>[lerp(.0106,.01,ramp(.0055,.012,z)),lerp(.0139,.0131,ramp(.0055,.012,z))],square:2.6,mat:collar,rows:4});
   const core=k.grip({from:.0115,to:.1195,half,square:2.6,mat:under,rows:40,around:32});
   diamondWrap(k,core,.0135,.1175,4,wrap,[.0033,.0009]);
   k.grip({from:.1175,to:.1275,half:z=>{const w=1-.12*ramp(.1235,.1276,z);return [.0103*w,.0136*w];},square:2.6,mat:black,rows:8});
