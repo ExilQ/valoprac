@@ -18,7 +18,8 @@ export function SkillTestSetup(){
   <ol className="skill-parts">{TEST_PARTS.map(part=><li key={part.skill} data-done={open?.done.includes(part.skill)||undefined}>
    <b>{part.title}</b><span>{part.how}</span><small>{open?.done.includes(part.skill)?'완료':part.skill===next?'다음':`${part.seconds}초`}</small></li>)}</ol>
   <p className="skill-kind">{official?'오늘의 공식 시험':'연습 시험 · 단계에 반영하지 않음'}</p>
-  <button type="button" className="start-button" onClick={()=>start()}><span><strong>{open?.done.length||open?.begun?'이어서 측정하기':'실력 측정 시작'}</strong></span><Play size={18} fill="currentColor" aria-hidden="true"/></button>
+  <button type="button" className="start-button" onClick={()=>start()}><span><strong>{open?.done.length||open?.begun?'이어서 측정하기':'실력 측정 시작'}</strong></span>
+   <Play size={18} fill="currentColor" aria-hidden="true"/></button>
   <p className="start-note">약 6분 걸립니다. 하루의 첫 시험만 단계에 반영하고, 그다음부터는 연습으로 남깁니다.</p>
   <p className="start-note"><a href={`${TAB_PATHS.history}#skill-test`} onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();setTab('history','skill-test');}}}>
    <span>측정 결과 보기</span><ArrowUpRight size={13} aria-hidden="true"/></a></p>

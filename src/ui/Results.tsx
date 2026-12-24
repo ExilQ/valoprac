@@ -31,5 +31,7 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
     <div className="review-lab-actions"><ReviewLabLink session={session}/></div><ChallengeShare session={session}/>
     <CoachPanel session={session} history={history}/><h2 className="results-section-label">상세 분석</h2>
     <MotionComparison session={session} history={history} onStart={scenario=>startSession({scenario})}/><ResultDetails session={session}/>
-    <section className="data-card"><h3>최근 기록과 비교<span>{scenario||drill||test?'같은 조건':'같은 모드'} · 최근 14회</span></h3>{scenario&&best!==null&&<p>개인 최고 · {best}각 클리어</p>}<Trend sessions={related}/></section><p className="result-footnote">이동·반동 곡선과 회복 계수는 조정 가능한 추정 모델입니다. 결과는 이 훈련장 안에서의 성과를 나타냅니다.</p></section>;
+    <section className="data-card"><h3>최근 기록과 비교<span>{scenario||drill||test?'같은 조건':'같은 모드'} · 최근 14회</span></h3>
+     {scenario&&best!==null&&<p>개인 최고 · {best}각 클리어</p>}<Trend sessions={related}/></section>
+    <p className="result-footnote">이동·반동 곡선과 회복 계수는 조정 가능한 추정 모델입니다. 결과는 이 훈련장 안에서의 성과를 나타냅니다.</p></section>;
 }
