@@ -1,4 +1,5 @@
 import type { WeaponSurfaceFinish } from '../../config/weaponFinishes';
+import {REVOLVER_MUZZLE,buildRevolver} from './SidearmView';
 import {createOperatorVisual} from './OperatorVisual';
 import {createArms} from './ViewmodelArms';
 import * as T from 'three';
@@ -90,51 +91,8 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
     const trigger=profile([[z+.002,y+.019],[z-.004,y+.003],[z-.001,y-.008],[z-.009,y-.005],[z-.012,y+.005],[z-.009,y+.021]],.008,dark);trigger.name='curved trigger';
   };
   if(sheriff){
-    // 13.11: large-frame double-action revolver in the proportions of a 6.5-inch .44 Magnum
-    // (overall 12 in, cylinder 1.69 in across and 1.75 in long). The cylinder was twice
-    // the real diameter; it now fills a tight frame window, with the top chamber on the
-    // bore, flutes between the chambers, a half-lug ejector shroud, a top rib and a ramp front sight.
-    profile([[-.084,.053],[.075,.053],[.091,.024],[.061,-.051],[.016,-.057],[-.026,-.035],[-.073,-.025]],.05,steel,root,0,.002,[[[-.0155,-.0185],[.0515,-.0185],[.0515,.0425],[-.0155,.0425]]]).name="receiver";
-    // Barrel shank and forcing cone in the frame's front, barrel, rib and ejector shroud.
-    tube(.0145,.222,0,.031,-.195,dark,root,16).name="barrel";
-    tube(.0155,.006,0,.031,-.303,edge,root,16);tube(.0065,.004,0,.031,-.306,dark,root,10);
-    plate(.012,.0075,.222,0,.0495,-.195,steel);
-    profile([[-.084,.0175],[-.205,.0175],[-.205,.008],[-.195,.0],[-.084,.0]],.017,steel);
-    tube(.0042,.008,0,.012,-.208,edge,root,10);
-    // Ramp front sight on the rib and an adjustable rear sight blade at the back of the top strap.
-    profile([[-.27,.053],[-.302,.053],[-.302,.066],[-.294,.067]],.0045,steel);
-    plate(.022,.0045,.024,0,.0552,.061,dark);plate(.02,.006,.007,0,.0605,.07,dark);
-    for(const x of [-.0068,.0068])plate(.0065,.0045,.007,x,.0605,.07,dark);
-    cylinder.position.set(0,.012,.018);
-    // Six flutes between the chambers (not over them), chamfered ends.
-    const vertices:number[]=[],indices:number[]=[],n=72,half=.0315,R=.0305;
-    const rings:[number,number,boolean][]=[[-half,R-.0016,false],[-half+.003,R,false],[-half+.008,R,true],[half-.016,R,true],[half-.009,R,false],[half-.003,R,false],[half,R-.0016,false]];
-    for(const [z,r0,fluted] of rings)for(let i=0;i<n;i++){const a=i/n*Math.PI*2,flute=fluted?.0042*Math.pow(Math.max(0,-Math.cos(a*6)),6):0;
-      const r=r0-flute;vertices.push(Math.sin(a)*r,Math.cos(a)*r,z);}
-    for(let ring=0;ring<rings.length-1;ring++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring*n,b=(ring+1)*n;indices.push(a+i,b+i,a+j,a+j,b+i,b+j);}
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-    g.setIndex(indices);
-    g.computeVertexNormals();g.userData.wearFrame='axisZ';
-    mesh(g,finish?mat('steel',finish.steel,.32,undefined,bare):steel,cylinder);
-    tube(R-.0016,.002,0,0,half,edge,cylinder,30);tube(R-.0016,.002,0,0,-half,edge,cylinder,30);
-    tube(.0085,.004,0,0,half+.002,dark,cylinder,12);
-    for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.sin(a)*.019,y=Math.cos(a)*.019;tube(.0072,.002,x,y,-half-.0005,dark,cylinder,12);
-      tube(.0084,.0026,x,y,half+.0013,brass,cylinder,12);tube(.0032,.0012,x,y,half+.0029,edge,cylinder,10);}
-    // 13.13: steel grip frame from the frame's rear, so the back strap runs on from the top strap with no step,
-    // and walnut stocks seated against the frame. The stocks used to start 12 mm behind the frame's rear edge.
-    profile([[.03,-.05],[.061,-.051],[.091,.024],[.099,.004],[.106,-.04],[.112,-.1],[.06,-.1],[.04,-.07]],.034,steel).name='grip frame';
-    profile([[.045,-.046],[.097,-.014],[.106,-.06],[.128,-.16],[.111,-.176],[.061,-.166],[.045,-.133],[.032,-.072]],.046,polymer);
-    for(const x of [-.024,.024])profile([[.057,-.065],[.079,-.056],[.113,-.15],[.101,-.162],[.068,-.155],[.047,-.096]],.003,rubber,root,x,.0006);
-    plate(.048,.009,.061,0,-.171,.093,steel);
-    // 13.13: the trigger guard is forged with the frame, front and back. The bent rod's front end hung 33 mm under the frame.
-    profile([[.014,-.046],[.008,-.082],[-.006,-.095],[-.052,-.097],[-.069,-.085],[-.075,-.03],[-.06,-.024],[-.026,-.032],[.002,-.044]],.012,steel,root,0,.002,
-      [[[.002,-.052],[-.002,-.08],[-.013,-.088],[-.05,-.089],[-.061,-.079],[-.064,-.034],[-.03,-.036]]]).name='trigger guard';
-    profile([[-.02,-.05],[-.026,-.066],[-.023,-.077],[-.031,-.074],[-.034,-.064],[-.031,-.048]],.008,dark).name='curved trigger';
-    profile([[.064,.055],[.083,.058],[.099,.078],[.111,.076],[.093,.05],[.073,.039]],.014,dark,hammer);
-    for(const x of [-.026,.026]){fastener(x,.028,.064);fastener(x,-.119,.078);}
-    // Cylinder release latch on the left of the frame, under the thumb.
-    plate(.004,.011,.018,-.0265,.031,.062,edge);
+    // 13.25: a large-frame double-action .44 with a 6.5 inch barrel, built in SidearmView.
+    buildRevolver({steel,cylinder:finish?mat('steel',finish.steel,.32,undefined,bare):steel,edge,dark,wood:polymer,inlay:finish?accent:gm('oxide',0xb4552f),brass},{root,cylinder,hammer},geometry);
   }else if(phantom){
     // 13.11: suppressed AR-15-pattern carbine. Flat-top upper with a continuous Picatinny
     // rail, forward assist and ejection port on the right, flared magwell lower, free-float
@@ -240,7 +198,7 @@ export function createWeaponView(id:WeaponId,geometry:(g:T.BufferGeometry)=>T.Bu
   const effectSpec:MuzzleEffectSpec=sheriff?{device:'revolver',caliber:'magnum',hotRadius:.0145,hotLength:.06,cylinderGap:.2925}
     :phantom?{device:'suppressor',caliber:'rifle',hotRadius:.0195,hotLength:.19}:{device:'slant',caliber:'rifle',hotRadius:.0115,hotLength:.06};
   const effect=createMuzzleEffect(effectSpec,geometry,material),muzzle=effect.mesh;root.add(muzzle);
-  muzzle.position.set(0,sheriff?.031:phantom?.014:.005,sheriff?-.306:phantom?-.615:-.612);
+  if(sheriff)muzzle.position.set(...REVOLVER_MUZZLE);else muzzle.position.set(0,phantom?.014:.005,phantom?-.615:-.612);
   // Batch static details within their existing articulated parent. Local-space
   // transforms keep magazines, sights, cylinder and hammer independently animated.
   // Named major forms stay inspectable; skinned arms and muzzle stay separate.

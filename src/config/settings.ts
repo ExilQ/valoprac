@@ -175,7 +175,8 @@ const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v3';
 const LOW_SCALE_MIGRATION_KEY='valoprac-graphics-low-v76';
 /** VWE 8.4: Ultra-only, like the Low scale move. */
 const ULTRA_DEPTH_MIGRATION_KEY='valoprac-graphics-ultra-v84';
-const KILL_RULE_MIGRATION_KEY='valoprac-kill-rule-v16';
+/** 13.25: until then the fundamentals maps and suggested drills left profiles on headshot-only (13.13 used '-v16'). */
+const KILL_RULE_MIGRATION_KEY='valoprac-kill-rule-v17';
 /**
  * 13.13, load-only like upgradeGraphicsPreset: free practice used to default to
  * headshot-only, so body shots never removed a bot. New profiles and profiles
@@ -199,10 +200,9 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);target.setItem(LOW_SCALE_MIGRATION_KEY,'1');}
     if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);target.setItem(ULTRA_DEPTH_MIGRATION_KEY,'1');}
     // An unsaved new profile reads DEFAULT_SETTINGS' 'head' on every load, so it moves on every load.
-    // A profile saved by 13.13 or later (it has randomSeed) holds the player's own rule and is left alone.
-    if(target.getItem(KILL_RULE_MIGRATION_KEY)!=='1'){
-      if(!saved||!raw.includes('"randomSeed"'))upgraded=upgradeEliminationRule(upgraded);
-      if(saved)target.setItem(KILL_RULE_MIGRATION_KEY,'1');}
+    // A saved profile moves once; a headshot-only choice made after that is the player's own and stays.
+    if(!saved||target.getItem(KILL_RULE_MIGRATION_KEY)!=='1')upgraded=upgradeEliminationRule(upgraded);
+    target.setItem(KILL_RULE_MIGRATION_KEY,'1');
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}

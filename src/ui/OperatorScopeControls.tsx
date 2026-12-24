@@ -30,6 +30,7 @@ export function OperatorScopeControls({compact=false}:{compact?:boolean}){
    <label className="practice-toggle"><span>볼트 회복 후 자동 재조준</span><input type="checkbox" checked={s.operatorAutoRescope} onChange={e=>update({operatorAutoRescope:e.target.checked})}/></label>
   </div>
   <p className="field-note">{s.operatorScopeMode==='toggle'?'우클릭할 때마다 2.5배 → 5배 → 해제됩니다.':'우클릭을 누르는 동안 조준하고, 놓으면 해제됩니다.'} <kbd>{bindingLabel(s.operatorZoomBinding)}</kbd>로 조준 중 배율을 바꿉니다. 자동 재조준은 사격 전 배율로 볼트 회복 후 복귀하며, 재장전·무기 교체는 취소합니다. 소총 ADS 설정은 그대로 유지됩니다.</p>
+  <p className="field-note">자동 재조준은 마샬에도 적용됩니다.</p>
   {message&&<p className="inline-notice" role="status">{message}</p>}
  </section>;
 }

@@ -65,3 +65,9 @@
 .sniper-scope .scope-status{bottom:auto;top:calc(50% + min(41vh,35vw)*.7 + 10px);padding:3px 10px;background:rgba(19,26,30,.86);color:#c3c9c8;white-space:nowrap}
 .sniper-scope .scope-reticle small{padding:2px 5px;background:rgba(19,26,30,.86);color:#e4ebe8}
 @media(max-height:740px),(max-width:860px){.sniper-scope .scope-status{top:calc(50% - min(41vh,35vw)*.5 - 23px)}}
+
+/* 13.25 Warden 2x optic: a tube around the lens, the surroundings stay visible. */
+.combat-optic{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.combat-optic svg{position:absolute;left:50%;top:50%;height:min(118vh,100vw);aspect-ratio:320/420;transform:translate(-50%,-38.1%);overflow:visible}
+.combat-optic .optic-reticle{stroke:#ffb55a;stroke-width:1.1;stroke-opacity:.92;filter:drop-shadow(0 0 1px #0008)}
+.combat-optic .optic-dot{fill:#ff5a3c;stroke:#2a0a05;stroke-width:.35}

@@ -36,7 +36,8 @@ function session(map:PracticeMap,weapon:WeaponId,physics:string,preset:string,se
   if(w.ammo<0||w.reserve<0||w.ammo>w.profile.magazine)issues.push(`t${n} ammo ${w.ammo}/${w.reserve}`);
   if(p.y<-.05)issues.push(`t${n} below the floor`);
   if(n%6===0&&!standingSpace(s.obstacles,p,s.movement.profile.radius*.9,1))issues.push(`t${n} inside geometry`);
-  for(const t of s.targets)if(!Number.isFinite(t.health)||t.health<0||!t.position.toArray().every(Number.isFinite))issues.push(`t${n} bot state`);
+  // A dead target keeps its overkill (a 160 headshot leaves -10 of 150) until it respawns; a live one must have health left.
+  for(const t of s.targets)if(!Number.isFinite(t.health)||t.active&&t.health<=0||!t.position.toArray().every(Number.isFinite))issues.push(`t${n} bot state`);
  }
  const hash=[s.movement.position.x,s.movement.position.y,s.movement.position.z,s.yaw,s.pitch,...s.targets.flatMap(t=>[t.position.x,t.position.z,t.health])].map(x=>x.toFixed(9)).join();
  return{issues,peak,shotTimes,hash,weapon:s.weapon.profile,record:recorder?.finish()??null};

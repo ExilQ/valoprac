@@ -6,6 +6,8 @@ import type {ReplayRecording} from '../engine/replay/types';
 import {EnvironmentCheck} from '../ui/EnvironmentCheck';
 import {GraphicsNotice} from '../ui/GraphicsNotice';
 import {ScopeOverlay} from './ScopeOverlay';
+import {OpticOverlay} from './OpticOverlay';
+import {hasCombatOptic} from '../config/gunplay';
 import {DeathReplay} from '../ui/PeekingFeedback';
 import {LegalNotice} from '../ui/LegalNotice';
 import {GameHUD} from '../ui/GameHUD';
@@ -95,7 +97,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
       {weapon==='operator'&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} state={telemetry.operatorState} zoomBinding={settings.operatorZoomBinding}/>}
       {weapon!=='operator'&&weapon!=='knife'&&ALL_WEAPONS[weapon].alt?.scope&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} fixed={{name:ALL_WEAPONS[weapon].name,
         zoom:ALL_WEAPONS[weapon].adsZoom}}/>}
-      {((weapon!=='operator'&&!ALL_WEAPONS[weapon].alt?.scope)||(telemetry.scopeAmount??0)<.1)&&<Crosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}
+      {weapon!=='knife'&&hasCombatOptic(weapon)&&<OpticOverlay amount={telemetry.scopeAmount??0} name={ALL_WEAPONS[weapon].name} zoom={ALL_WEAPONS[weapon].adsZoom}/>}
+      {((weapon!=='operator'&&!ALL_WEAPONS[weapon].alt?.scope&&!hasCombatOptic(weapon))||(telemetry.scopeAmount??0)<.1)&&<Crosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}
 
       {settings.showHeadshotConfirmation&&telemetry.hitAge<0.3&&<div className={`hit-confirm ${telemetry.hit==='head'?'head':''}`}>{telemetry.hit==='head'?'헤드샷':telemetry.hit==='torso'?'몸통 명중':'팔다리 명중'}</div>}
       {telemetry.early&&<div className="early-feedback">{telemetry.grounded?'제동 전 사격 · 이동 오차 발생':'공중 사격 · 오차 증가'}</div>}

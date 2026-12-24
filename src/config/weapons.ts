@@ -1,6 +1,7 @@
 import type { WeaponId, GunId, KnifeSkinId, LegacyWeaponId } from '../engine/types';
 import {ARSENAL_IDS,ARSENAL_SPECS,arsenalRecoil,arsenalReference,type AltFire,type ArsenalId,type ArsenalSpec,type WeaponCategory} from './arsenal';
 import type {ReferenceSpread} from './valorantReference';
+import {gunplayValues,type GunplayRecoil} from './gunplay';
 export interface WeaponProfile {
   id:WeaponId;
   name:string;
@@ -28,6 +29,8 @@ export interface WeaponProfile {
   spinUp?:ArsenalSpec['spinUp'];tightenShots?:number;reloadPerRound?:number;reloadByMissing?:readonly number[];
   /** Official spread table under the reference rules. */
   reference?:ReferenceSpread;
+  /** gunplay-v17 only: the sway, camera and running part of the recoil (see ./gunplay). */
+  gunplay?:GunplayRecoil;
 }
 // Calibration v2: published 11.08 PC switching values; requested base specifications.
 // Recoil curves, movement/spread recovery, equip time and animation are provisional.
@@ -97,6 +100,9 @@ function arsenalProfile(s:ArsenalSpec):WeaponProfile{
       reference:arsenalReference(s)};
 }
 export const ARSENAL_WEAPONS:Record<ArsenalId,WeaponProfile>=Object.fromEntries(ARSENAL_IDS.map(id=>[id,arsenalProfile(ARSENAL_SPECS[id])])) as Record<ArsenalId,WeaponProfile>;
+/** gunplay-v17 (13.25): all 20 guns with their new recoil. Everything else (damage, rates, spread) is the same table. */
+export const GUNPLAY_WEAPONS:Record<GunId,WeaponProfile>=Object.fromEntries([...WEAPON_ORDER.map(id=>WEAPONS[id as LegacyWeaponId]),...ARSENAL_IDS.map(id=>ARSENAL_WEAPONS[id])]
+  .map(p=>[p.id,{...p,...gunplayValues(p.id as GunId,p.fireMode==='auto')}])) as Record<GunId,WeaponProfile>;
 /** Every equippable item, original five and the 13.01 arsenal. */
 export const ALL_WEAPONS:Record<WeaponId,WeaponProfile>={...WEAPONS,...ARSENAL_WEAPONS};
 /** Official cost and category of the original four (Weapons page). */

@@ -5,7 +5,7 @@ import {MusicOptions} from './music/MusicControl';
 import {rotationCounts} from '../engine/input/zoomSensitivity';
 import {sensitivityUnits} from '../engine/input/sensitivity';
 import {useApp} from '../app/store';
-import {DEFAULT_SETTINGS} from '../config/settings';
+import {DEFAULT_SETTINGS,upgradeEliminationRule} from '../config/settings';
 import {formatPhysicsReadout,resolveMovementPhysics} from '../config/movement';
 import type {Settings} from '../engine/types';
 import {CombatControls} from './CombatControls';
@@ -88,7 +88,7 @@ export function SettingsPanel({initialTab='general'}:{initialTab?:SettingsTab}){
    </div>
   </div>
   {message&&<p className="inline-notice" role="status">{message}</p>}
-  <div className="settings-reset">{reset?<><span>테마를 제외한 훈련 설정을 기본값으로 되돌릴까요?</span><button className="settings-reset-confirm" onClick={()=>{update(DEFAULT_SETTINGS);
+  <div className="settings-reset">{reset?<><span>테마를 제외한 훈련 설정을 기본값으로 되돌릴까요?</span><button className="settings-reset-confirm" onClick={()=>{update(upgradeEliminationRule(DEFAULT_SETTINGS));
     setReset(false);}}>초기화</button><button onClick={()=>setReset(false)}>취소</button></>:<button onClick={()=>setReset(true)}><RotateCcw size={14}/> 기본 설정으로 되돌리기</button>}</div>
  </div>;
 }

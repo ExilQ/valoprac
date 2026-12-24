@@ -70,7 +70,7 @@ function DrillButton({drill}:{drill:DuelDrill}){
   const go=()=>{
     if(drill.kind==='mode'){setMode(drill.mode);update({practiceMap:'range',drill:'none'});}
     else if(drill.map==='complex'){setMode('free');update({practiceMap:'complex',peekScenario:'free',drill:'none',targetCount:11,eliminationRule:'damage',analysisWall:false,exposureEnabled:true});}
-    else{setMode('free');update({practiceMap:drill.map,drill:'none',targetCount:12,analysisWall:false,exposureEnabled:false,eliminationRule:'head'});}
+    else{setMode('free');update({practiceMap:drill.map,drill:'none',targetCount:12,analysisWall:false,exposureEnabled:false,eliminationRule:'damage'});}
     start();
   };
   return <button type="button" className="secondary-button duel-drill" onClick={go}><Dumbbell size={14} aria-hidden="true"/> {drill.label}</button>;

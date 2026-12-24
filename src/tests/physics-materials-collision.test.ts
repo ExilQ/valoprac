@@ -4,13 +4,13 @@ import {CollisionController,type HorizontalCollisionOptions} from '../engine/mov
 import {Movement} from '../engine/movement/Movement';
 import {emptyInput} from '../engine/types';
 import type {Obstacle} from '../engine/collision/environment';
-import type {SimulationRulesId} from '../engine/simulation/rules';
+import {worldRulesFor,type SimulationRulesId} from '../engine/simulation/rules';
 
 const box=(min:[number,number,number],max:[number,number,number]):Obstacle=>({kind:'wall',color:0,box:new Box3(new Vector3(...min),new Vector3(...max))});
 const options:HorizontalCollisionOptions={radius:.28,bodyHeight:1.85,grounded:true,stepHeight:.3,maxSlopeCos:Math.SQRT1_2,minLandingWidth:.1};
 const rows:Record<string,unknown>[]=[];
 afterAll(()=>console.info(JSON.stringify({benchmark:'physics-materials-collision',fixedHz:120,rows})));
-function solver(obstacles:Obstacle[],rules:SimulationRulesId){const c=new CollisionController(obstacles);c.setSimulationRules(rules);return c;}
+function solver(obstacles:Obstacle[],rules:SimulationRulesId){const c=new CollisionController(obstacles);c.setSimulationRules(worldRulesFor(rules));return c;}
 
 describe('Versioned square-footprint contact regressions',()=>{
  for(const ascending of [-1,1] as const)it(`sweeps the entire steep wedge before its far endpoint (ascending ${ascending})`,()=>{

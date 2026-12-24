@@ -139,6 +139,8 @@ export interface Settings {
   /** How a fixed aspect fills the window: black bars, or stretched to full width (CS-style "stretched"). */
   aspectFit: AspectFit;
 }
+/** 13.25: where one pellet flew, for tracers and impacts (never saved). `burst` marks an air-burst canister up to its detonation. */
+export interface PelletTrace {from:Vec3;to:Vec3;hit:ShotEvent['hit'];segments:import('./collision/Ballistics').PenetrationSegment[];stop?:string;burst?:true;}
 export interface ShotEvent {
   targetPoseSource?:'rendered-frame'|'simulation';renderedFrameTime?:number;inputTime?:number;
   penetrationSegments?:import('./collision/Ballistics').PenetrationSegment[];penetrationStop?:string;lifeGeneration?:number;

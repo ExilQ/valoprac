@@ -60,8 +60,8 @@ describe('13.14 free-range console',()=>{
   expect(s.settings.targetCount).toBe(2);expect(s.targets.filter(t=>t.enabled)).toHaveLength(2);
   press(s,'strafe');
   expect(s.settings.behavior).toBe('strafe');expect(s.targets[0].behavior).toBe('strafe');
-  press(s,'head-only');
-  expect(s.settings.eliminationRule).toBe('any');
+  press(s,'head-only'); // 13.25: off means body damage counts, not one-hit kills.
+  expect(s.settings.eliminationRule).toBe('damage');
   expect(s.stats.eliminations).toBe(0);
   const snapshot=s.rangeConsole!.snapshot(s.settings,s.time);
   expect(rangeConsoleLabel('strafe',snapshot)).toEqual(['좌우 이동','켬']);

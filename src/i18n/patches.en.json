@@ -1,4 +1,17 @@
 {
+  "13.25": {
+    "title": "Gunplay fixes, new recoil and rebuilt sidearms",
+    "description": "Aiming works while you move, targets take body damage in every timed mode, all guns have stronger, steadier spray patterns, and the six sidearms were rebuilt after real firearms.",
+    "changes": [
+      "Right-click aims reliably while moving and after a reload. E does the same as right-click for trackpads, and can be rebound.",
+      "Body shots now eliminate targets in timed modes. Headshot precision still counts only headshots.",
+      "The Shorty, Bucky and Judge show every pellet, and the Bucky's right-click shot no longer gets lost while the pump cycles.",
+      "All 20 guns have new recoil: automatic guns climb two to three times faster in the first bullets, then sway to one side at a level top.",
+      "The Marshal leaves its scope after each shot and loads one round at a time. The Warden aims through a combat optic. The Bulldog fires a three-round burst when aimed.",
+      "The Classic, Shorty, Frenzy, Ghost, Bandit and Sheriff have new, more detailed models based on real pistols, revolvers and shotguns.",
+      "Older replays keep the recoil they were recorded with."
+    ]
+  },
   "13.24": {
     "title": "Heavier, springier gunshots and a lighter simulation",
     "description": "Every gun has a new shot that hits heavily and closes fast, and matches with bots cost the processor about half as much.",

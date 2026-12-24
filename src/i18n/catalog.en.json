@@ -18270,6 +18270,61 @@
       "id": "msg_f097f3933c04",
       "source": "라운드가 시작되면 먼저 나올 수 있는 모서리를 찾아 조준선을 가까이 두세요. 양쪽이 열린 벽이나 문은 한쪽을 정해 보고, 발소리가 나는 쪽으로 옮기세요.",
       "en": "When a round starts, find the corners it can use and rest your crosshair near one. At a doorway or a wall open on both sides, pick a side and move toward the footsteps."
+    },
+    {
+      "id": "msg_b6b770a4b837",
+      "source": "우클릭 · 스코프",
+      "en": "Right mouse · scope"
+    },
+    {
+      "id": "msg_e1f2a65ac3df",
+      "source": "조준·보조 발사",
+      "en": "Aim / alternate fire"
+    },
+    {
+      "id": "msg_6d04d8128596",
+      "source": "조준·보조 발사 키",
+      "en": "Aim / alternate fire key"
+    },
+    {
+      "id": "msg_f6b3fe9304c6",
+      "source": "조준 키에는 영문 문자 키 하나를 지정하세요.",
+      "en": "Assign one letter key to aim."
+    },
+    {
+      "id": "msg_1e8e266670bf",
+      "source": "다른 조작에 이미 사용 중인 키입니다.",
+      "en": "That key is already used for another action."
+    },
+    {
+      "id": "msg_1fba11f67c7b",
+      "source": "정조준 1.15배",
+      "en": "1.15x ADS"
+    },
+    {
+      "id": "msg_47e34e141626",
+      "source": "정조준 1.5배",
+      "en": "1.5x ADS"
+    },
+    {
+      "id": "msg_c097f9bc8343",
+      "source": "정조준 2배",
+      "en": "2x ADS"
+    },
+    {
+      "id": "msg_defab3531dfb",
+      "source": "스코프 3.5배",
+      "en": "3.5x scope"
+    },
+    {
+      "id": "msg_6e35ee5bbcc8",
+      "source": "조준경",
+      "en": "optic"
+    },
+    {
+      "id": "msg_34164ffba887",
+      "source": "자동 재조준은 마샬에도 적용됩니다.",
+      "en": "Automatic rescope also applies to the Marshal."
     }
   ]
 }

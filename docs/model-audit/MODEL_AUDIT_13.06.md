@@ -997,7 +997,20 @@ hand closed at rest).
   seen in live play.
 - Test: gun-inspect-1322.
 
-## Open (after M53)
+## M54 — Sidearm models (13.25, all six)
+- Checked: close-up renders from the side and three-quarter view with the hands on; grip half width every millimetre
+  front to back at two heights; triangle counts; finger contact, trigger press and little-finger tests.
+- Found: the five arsenal pistols shared one plate-built body (970-1770 triangles). The grip was a flat slab, still 96-100 %
+  of its full width 3 mm from the front and back edge, so all five read as the same block gun.
+- Fixed: `SidearmParts.ts` (curved outlines, lofts, superelliptic grips, checkering that follows the surface) and
+  `SidearmView.ts`: a 9 mm striker pistol, a ported machine pistol, a suppressed .45, a compensated 1911, a hammer side-by-side and
+  a vented-rib revolver. Original designs from general firearm types. Raised trim is left out of the finger fit.
+- Result: 8900-15200 triangles; the grips round to under 75 % at the straps; finger joints 6-15.5 mm off the grip
+  surface as on every other gun. High-detail files re-exported (16-31 MB per gun, was 7-9). Building one with its
+  hands takes 60-90 ms in Node (135-200 before): `chunkedRaycast.ts` skips triangles a fitting ray cannot reach.
+- Test: sidearm-models-1325, chunked-raycast-1325.
+
+## Open (after M54)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

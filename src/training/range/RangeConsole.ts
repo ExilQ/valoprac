@@ -84,7 +84,7 @@ export function rangeConsolePatch(id:RangeConsoleButtonId,s:Settings):Partial<Se
   case 'distance-down':return{targetDistance:clamp(s.targetDistance-2,5,32)};
   case 'distance-up':return{targetDistance:clamp(s.targetDistance+2,5,32)};
   case 'strafe':return{behavior:strafeOn(s)?'stationary':'strafe'};
-  case 'head-only':return{eliminationRule:s.eliminationRule==='head'?'any':'head'};
+  case 'head-only':return{eliminationRule:s.eliminationRule==='head'?'damage':'head'};
   case 'infinite-magazine':return{infiniteMagazine:!s.infiniteMagazine};
   default:return null;
  }

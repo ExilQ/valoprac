@@ -1,3 +1,4 @@
+import {chunkRaycasts} from './chunkedRaycast';
 import * as T from 'three';
 import type {WeaponId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
@@ -117,7 +118,7 @@ export const GRIPS:Partial<Record<Exclude<WeaponId,'knife'>,[GripSpec,GripSpec]>
  // Two-handed revolver hold: the support hand cups the firing fingers from the
  // left, its thumb pointing forward along the frame below the cylinder.
  sheriff:[
-  {center:[0,-.1,.082],axis:[0,-.982,.19],side:[.7,.12,.7],toward:[0,0,-1],radius:.03,wrap:[58,228],wrist:[.04,-.155,.15],elbow:[.08,-.38,.42],trigger:[.009,-.062,-.026],thumb:{along:-.052,turn:[-35,
+  {center:[0,-.1,.082],axis:[0,-.982,.19],side:[.7,.12,.7],toward:[0,0,-1],radius:.03,wrap:[58,228],wrist:[.04,-.155,.15],elbow:[.08,-.38,.42],trigger:[.009,-.06,.0062],thumb:{along:-.052,turn:[-35,
     -150]}},
   {center:[0,-.118,.074],axis:[0,-.982,.19],side:[-.82,0,-.4],toward:[.3,0,-1],radius:.05,wrap:[40,175],wrist:[-.05,-.168,.112],elbow:[-.24,-.36,.4],thumb:{along:-.058,turn:[-60,-118]}},
  ],
@@ -183,7 +184,10 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
  // Fingers rest on surfaces found by casting rays (see `surface`). Some extruded
  // profiles face inward, so both faces count while the hands are built.
  const handSpheres:{center:T.Vector3;radius:number}[]=[],castMaterials=new Set<T.Material>();
- parent.updateMatrixWorld(true);parent.traverse(o=>{if((o as T.Mesh).isMesh)for(const m of ([] as T.Material[]).concat((o as T.Mesh).material))castMaterials.add(m);});
+ const parts:T.Mesh[]=[];
+ parent.updateMatrixWorld(true);parent.traverse(o=>{const mesh=o as T.Mesh;if(!mesh.isMesh)return;if(!(o instanceof T.SkinnedMesh))parts.push(mesh);
+  for(const m of ([] as T.Material[]).concat(mesh.material))castMaterials.add(m);});
+ const plainRaycasts=chunkRaycasts(parts);
  const castSides=[...castMaterials].map(m=>[m,m.side] as const);for(const m of castMaterials)m.side=T.DoubleSide;
  (grips??GRIPS[kind]??GRIPS.rifleA!).forEach((spec,hand)=>{
   const support=hand===1;
@@ -200,7 +204,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   // hand cupped by a two-handed pistol hold.
   const grip=parent.localToWorld(center.clone()),reachFrom=spec.radius*2.6,reachRay=new T.Raycaster(),bound=new T.Sphere();
   // Only parts near this hand can stop a finger (bounding-sphere filter keeps the cast cheap).
-  const blockers:T.Mesh[]=[];parent.traverseVisible(o=>{const m=o as T.Mesh;if(!m.isMesh||o instanceof T.SkinnedMesh)return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
+  const blockers:T.Mesh[]=[];parent.traverseVisible(o=>{const m=o as T.Mesh;if(!m.isMesh||o instanceof T.SkinnedMesh||o.userData.trim)return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
    bound.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);if(bound.center.distanceTo(grip)<bound.radius+reachFrom+.03)blockers.push(m);});
   // Each sample keeps the surface's distance from the axis and how slanted the
   // surface is to the ray (1 / cos of the angle to its normal).
@@ -485,7 +489,7 @@ export function createArms(parent:T.Group,kind:Exclude<WeaponId,'knife'>,geometr
   body.bind(skeleton);
   rigs.push({root,wrist,finger:fingers,rest:root.position.clone(),wristRest:wrist.position.clone(),grip:center.clone().addScaledVector(side,palmLift-spec.radius-.014),curl:side.clone().cross(toward).normalize()});
  });
- for(const [m,s] of castSides)m.side=s;
+ for(const [m,s] of castSides)m.side=s;plainRaycasts();
  const smooth=(a:number,b:number,p:number)=>{const t=T.MathUtils.clamp((p-a)/(b-a),0,1);return t*t*(3-2*t);};
  const forearmDirection=new T.Vector3(),forearmTarget=new T.Vector3(),forearmPivot=new T.Vector3(),forearmTurn=new T.Quaternion();
  return {dispose(){for(const skeleton of skeletons)skeleton.dispose();},animateBolt(phase:number){boltPhase=T.MathUtils.clamp(phase,0,1);},animate(time:number,speed:number,reload:number,kick:number,
