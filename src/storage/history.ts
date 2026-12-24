@@ -64,7 +64,7 @@ export async function clearHistory(){const db=await open();return new Promise<vo
   const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').clear();tx.oncomplete=()=>resolve();tx.onerror=()=>reject(aborted(tx));tx.onabort=()=>reject(aborted(tx));
 });}
 
-/* 13.33 account sync: which sessions the account holds, and taking in those another browser saved there. */
+/* 13.32 account sync: which sessions the account holds, and taking in those another browser saved there. */
 export async function sessionsToUpload():Promise<SessionData[]>{return(await readAll()).filter(s=>!s.account);}
 /** Adds what this browser lacks and marks what it has; returns how many were new. A stored session is never replaced. */
 export async function mergeAccountSessions(sessions:readonly SessionData[],keep:Retention=RETENTION){

@@ -1,4 +1,15 @@
 {
+  "13.32": {
+    "title": "History that lasts and follows you",
+    "description": "Up to 3,000 results are kept, and with a linked Google account your history and settings carry on at any computer.",
+    "changes": [
+      "The latest 3,000 results are kept instead of 40, and shot-by-shot detail with replays for the latest 20 instead of 10.",
+      "With a linked Google account, training history, sensitivity, crosshair, keys, sound settings, saved layouts and personal bests stay the same on all your computers.",
+      "Graphics quality and aspect ratio stay separate for each computer. If two computers have different settings, you choose which to keep.",
+      "Settings → General · diagnostics can save your settings to a file and load them again.",
+      "Account linking is at the top of the training history page. Clearing history while linked also clears it in the account and on your other computers."
+    ]
+  },
   "13.31": {
     "title": "Bug fixes: typed numbers, settings and 1v1",
     "description": "Five bugs found by going through the whole app are fixed. Shooting, movement and bots are unchanged.",

@@ -10,7 +10,7 @@ import type {KnifeSkinId,Settings} from '../../engine/types';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
 
 /**
- * 13.33: the player's preferences as a flat list of named values, for the account and for the settings file.
+ * 13.32: the player's preferences as a flat list of named values, for the account and for the settings file.
  * `settings/<field>` is one field of the settings profile; `store/<key>` is a preference with a storage key of its own.
  * Each value merges by itself, so a sensitivity changed here and a crosshair changed elsewhere both survive.
  */

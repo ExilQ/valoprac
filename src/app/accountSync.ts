@@ -8,7 +8,7 @@ import {applyEntries,baseOf,mergeEntries,openChoices,parseSettingsDocument,readE
 import {historyFile,periodOf,readSessions,writeSessions} from './sync/sessions';
 
 /**
- * 13.33: keeps training results and preferences the same in every browser linked to one Google account. The files lie
+ * 13.32: keeps training results and preferences the same in every browser linked to one Google account. The files lie
  * in the hidden app folder the replays already use; worker/account.js passes them through and stores nothing.
  *
  * Results only ever add up: each browser writes files of its own and reads everyone's. Preferences are one file,
