@@ -1,10 +1,11 @@
 import {useState} from 'react';
 import {ARENA_TONES,loadArenaTone,storeArenaTone,type ArenaTone} from '../config/arenaTone';
 import {ARENA_PATTERNS,loadArenaPatterns,storeArenaPatterns,type ArenaPattern,type ArenaPatternPreferences} from '../config/arenaPatterns';
+import {useStored} from './useStored';
 
 export function ArenaPatternSettings(){
- const [patterns,setPatterns]=useState(loadArenaPatterns);
- const [tone,setTone]=useState(loadArenaTone);
+ const [patterns,setPatterns]=useStored(loadArenaPatterns);
+ const [tone,setTone]=useStored(loadArenaTone);
  const [message,setMessage]=useState('');
  function updateTone(next:ArenaTone){
   setTone(next);

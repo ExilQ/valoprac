@@ -1,4 +1,71 @@
 {
+  "13.38": {
+    "title": "Locate enemies by sound",
+    "description": "A new 20-question drill: hear a sound through the wall and work out its direction, distance and floor.",
+    "changes": [
+      "Start it from Training, under Angles and fights. Shoot toward the sound, then choose the distance and floor with the number keys.",
+      "After you answer, the real position shows through the wall. The reload key plays the sound again, up to twice per question.",
+      "Five stages: direction, distance, floors above and below, two people, and gunfire in the mix. You can also practise a single stage.",
+      "A left and right sound check comes first. It tells you when your earphones are swapped or you are using speakers.",
+      "The result shows angle error, distance and floor accuracy, and answer time. Front/back mix-ups do not count toward the score.",
+      "On a computer that passed the sound check, today's training includes the drill too."
+    ]
+  },
+  "13.37": {
+    "title": "Tell the AI coach what goes wrong",
+    "description": "Describe a problem in your own words and get likely causes, fixes, a routine and a test.",
+    "changes": [
+      "In Korean, open the new AI coach tab under Training and type what goes wrong, or pick one of the examples.",
+      "The coach lists likely causes. When your records cannot tell them apart, you pick the one that feels closest.",
+      "You get what to fix and a routine of 10, 15 or 25 minutes. Each training starts under its own conditions, and your settings return afterwards.",
+      "A test measures you before and after, and says you improved only when the difference is unlikely to be chance.",
+      "It answers within 20 prepared problems and does not understand everything you write. For now it is available in Korean only."
+    ]
+  },
+  "13.36": {
+    "title": "Angle holding, rebuilt",
+    "description": "Angle holding practice gains five programs, a new map, and one thing to fix after every round.",
+    "changes": [
+      "Pick a program: learn the spot, realistic hold, fast reps, weak spots, or two bots in a row.",
+      "On the new mixed angles map, distance (8 to 20 m) and head height change every round.",
+      "After each round the screen marks where your crosshair was and where it belongs, with one line on what to fix.",
+      "The bot moves through seven levels as you win and lose, and a set is 20 rounds. Both can be changed in the setup.",
+      "The result compares the set with earlier ones and starts the recommended next set with one press."
+    ]
+  },
+  "13.35": {
+    "title": "Today's training, and coach drills ready to start",
+    "description": "One button runs today's drills in order, and the coach's recommendation starts under the conditions it names.",
+    "changes": [
+      "Press Start today's training at the top of the training page for a warm-up, your weakest skill and a fight against bots, in 10, 20 or 30 minutes.",
+      "Each finished step opens the next. Completing the routine adds a day to your streak, and you can resume one you stopped.",
+      "The coach's recommendation starts with exactly the gun, targets, distance and time it names. It used to open only the training mode.",
+      "After a coach drill you are told whether you reached its goal, compared with your level before it.",
+      "Settings and guns changed for the drill return afterwards. A setting you change yourself during the drill stays."
+    ]
+  },
+  "13.34": {
+    "title": "Bots that move like players",
+    "description": "Bots used to stand still for most of a fight. Now they strafe, brake to shoot and mix their patterns.",
+    "changes": [
+      "Bots brake just in time for their shot: they press the opposite key and fire when they are accurate. Lower skill levels do it less precisely.",
+      "They mix short and long strafes, wide swings and quick reversals to fit the distance, the room around them, the gun and their style.",
+      "Acceleration, slowing down and crouching are now the same as yours. Range targets and the bots of the hearing, angle and fundamentals courses speed up and brake like a player too.",
+      "Outside a fight, bots hold an angle, swing from cover or change position. In duels they look for a player they cannot find.",
+      "Range targets are slightly slower on average, so tracking scores do not compare directly with earlier ones. Older replays play back as before."
+    ]
+  },
+  "13.33": {
+    "title": "A clear training screen",
+    "description": "The map, footsteps, speed and stats used to show all at once. Now you see only what the training needs.",
+    "changes": [
+      "Settings → On-screen info changes the whole screen with one choice: Focus, Basic, Analysis or Custom. It also works from the settings in the pause menu.",
+      "Focus shows only time, score, ammo and health.",
+      "Basic, the new default, follows the training: movement speed in braking drills, footsteps and the map where bots can hear you.",
+      "Analysis shows everything, including shooting stats, braking timing and recoil.",
+      "If you had changed these switches before, you start in Custom and your screen stays as it was."
+    ]
+  },
   "13.32": {
     "title": "History that lasts and follows you",
     "description": "Up to 3,000 results are kept, and with a linked Google account your history and settings carry on at any computer.",

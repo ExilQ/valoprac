@@ -1,11 +1,11 @@
-import {useState} from 'react';
 import {useApp} from '../app/store';
 import {aimKeyProblem,loadAimKey,resolveAimKey,storeAimKey} from '../config/aimKey';
 import {bindingLabel} from './OperatorScopeControls';
+import {useStored} from './useStored';
 
 /** 13.25: the keyboard twin of right-click, saved apart from Settings like the inspect key. */
 export function AimKeyField({onProblem}:{onProblem:(message:string)=>void}){
- const s=useApp(x=>x.settings),[choice,setChoice]=useState(loadAimKey);
+ const s=useApp(x=>x.settings),[choice,setChoice]=useStored(loadAimKey);
  const key=resolveAimKey(choice,s);
  const assign=(code:string)=>{const problem=aimKeyProblem(code,s);if(problem){onProblem(problem);return;}
   storeAimKey(code);setChoice(code);onProblem('');};

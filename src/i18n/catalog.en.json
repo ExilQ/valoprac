@@ -11772,9 +11772,9 @@
       "en": "Inputs and hit registration use the common engine and replay system. Graphics preparation is required on first entry; restarting after completion reuses the renderer. This task does not reproduce a native game's ability effect or clinical reaction-time test."
     },
     {
-      "id": "msg_e3af73d1104b",
-      "source": "이 브라우저의 1분 과제 최고 기록을 지웠습니다.",
-      "en": "One-minute task personal records were deleted from this browser."
+      "id": "msg_96d18542e56a",
+      "source": "1분 과제 최고 기록을 지웠습니다.",
+      "en": "One-minute task personal records were deleted."
     },
     {
       "id": "msg_1adbf094fef4",
@@ -18802,6 +18802,206 @@
       "en": "Targets · ammo"
     },
     {
+      "id": "msg_64ccb1b38995",
+      "source": "화면 구성",
+      "en": "Screen view"
+    },
+    {
+      "id": "msg_636b022e8b33",
+      "source": "직접 선택",
+      "en": "Custom"
+    },
+    {
+      "id": "msg_e92185d109ae",
+      "source": "시간, 점수, 탄약, 체력만 보입니다.",
+      "en": "Shows only time, score, ammo and health."
+    },
+    {
+      "id": "msg_d67bce6499f6",
+      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
+      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
+    },
+    {
+      "id": "msg_cafcf2bdfada",
+      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
+      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
+    },
+    {
+      "id": "msg_eeb059fdca02",
+      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
+      "en": "Shows only what you turn on under Custom view readouts."
+    },
+    {
+      "id": "msg_e0777d76038c",
+      "source": "직접 선택할 정보",
+      "en": "Custom view readouts"
+    },
+    {
+      "id": "msg_b6ffa3c85100",
+      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
+      "en": "Choose Custom under Screen view to change these."
+    },
+    {
+      "id": "msg_5d6b164cecc9",
+      "source": "집중 보기",
+      "en": "Focus view"
+    },
+    {
+      "id": "msg_e407661ce8c7",
+      "source": "기본 보기",
+      "en": "Basic view"
+    },
+    {
+      "id": "msg_bde16b30e5c5",
+      "source": "분석 보기",
+      "en": "Analysis view"
+    },
+    {
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
+    },
+    {
+      "id": "msg_e1af175a42b7",
+      "source": "회의 결과와 최근",
+      "en": "results and the detailed shooting data of the latest"
+    },
+    {
+      "id": "msg_7f09c277397a",
+      "source": "회의 상세 사격 데이터를 보관합니다.",
+      "en": "sessions are kept."
+    },
+    {
+      "id": "msg_c5c50d2e51a0",
+      "source": "저장할 수 있는 크기를 넘습니다.",
+      "en": "It is larger than what can be saved."
+    },
+    {
+      "id": "msg_db3a8d4d34fb",
+      "source": "계정에서 파일을 찾지 못했습니다.",
+      "en": "The file was not found in your account."
+    },
+    {
+      "id": "msg_4af1f7378a5e",
+      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
+      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
+    },
+    {
+      "id": "msg_2725999f7225",
+      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
+      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
+    },
+    {
+      "id": "msg_697f6317ee02",
+      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
+      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
+    },
+    {
+      "id": "msg_eda5f56c3f54",
+      "source": "구글 계정 동기화",
+      "en": "Google account sync"
+    },
+    {
+      "id": "msg_fc1d3b8f96f3",
+      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
+      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
+    },
+    {
+      "id": "msg_fb14209530e1",
+      "source": "동기화 중…",
+      "en": "Syncing…"
+    },
+    {
+      "id": "msg_09526db8df8e",
+      "source": "동기화하지 못했습니다",
+      "en": "Sync failed"
+    },
+    {
+      "id": "msg_18881e245dff",
+      "source": "마지막 동기화",
+      "en": "Last sync"
+    },
+    {
+      "id": "msg_8e2f0cbc8282",
+      "source": "지금 동기화",
+      "en": "Sync now"
+    },
+    {
+      "id": "msg_e6c785617d39",
+      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
+      "en": "The settings saved in your account differ from those in this browser."
+    },
+    {
+      "id": "msg_ba5af39ebb2d",
+      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
+      "en": "Which should be used? Your training records are already combined."
+    },
+    {
+      "id": "msg_77e5d1bd2e11",
+      "source": "계정 설정 가져오기",
+      "en": "Use account settings"
+    },
+    {
+      "id": "msg_6f81a9dd4e96",
+      "source": "이 브라우저 설정 유지",
+      "en": "Keep this browser's settings"
+    },
+    {
+      "id": "msg_2927f9658778",
+      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
+      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
+    },
+    {
+      "id": "msg_7961c2d8e041",
+      "source": "이전 기록 더 보기",
+      "en": "Show earlier records"
+    },
+    {
+      "id": "msg_04ac16c97549",
+      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
+      "en": "Your settings and training records are saved in this browser."
+    },
+    {
+      "id": "msg_47c2f46b6bbc",
+      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
+      "en": ": link a Google account there to keep them the same on your other computers."
+    },
+    {
+      "id": "msg_9912cfaad5ba",
+      "source": "설정 파일 저장",
+      "en": "Save settings file"
+    },
+    {
+      "id": "msg_1504bd37a27c",
+      "source": "설정 파일 불러오기",
+      "en": "Load settings file"
+    },
+    {
+      "id": "msg_7ff2be6293bd",
+      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
+      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
+    },
+    {
+      "id": "msg_ce89cc5228ec",
+      "source": "설정 파일을 적용했습니다.",
+      "en": "Settings file applied."
+    },
+    {
+      "id": "msg_f19603481c28",
+      "source": "VALOPRAC 설정 파일이 아닙니다.",
+      "en": "This is not a VALOPRAC settings file."
+    },
+    {
+      "id": "msg_91e44cb4c763",
+      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "en": "These settings come from a newer version. Reload the page and try again."
+    },
+    {
       "id": "msg_dde0bf12acac",
       "source": "헤드샷 기준 측정",
       "en": "Headshot baseline"
@@ -19207,231 +19407,6 @@
       "en": "6 targets"
     },
     {
-      "id": "msg_e76871cebcb4",
-      "source": "AI 코치에게 묻기",
-      "en": "Ask the AI coach"
-    },
-    {
-      "id": "msg_9e4bdcd2d280",
-      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
-      "en": "The AI coach can only talk in Korean for now."
-    },
-    {
-      "id": "msg_167dced1ed79",
-      "source": "AI 코치 훈련",
-      "en": "AI coach training"
-    },
-    {
-      "id": "msg_9eb902583f3b",
-      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
-      "en": "Your result is saved. See the next step with the coach."
-    },
-    {
-      "id": "msg_5745b65b2791",
-      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
-      "en": "Not counted, because it was ended early."
-    },
-    {
-      "id": "msg_00f559f25ecd",
-      "source": "연결이 끊겼습니다. Esc로 끝내세요",
-      "en": "Connection lost. Press Esc to finish"
-    },
-    {
-      "id": "msg_a18f56d3b249",
-      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
-      "en": "Lost the connection to the match server. Search again or create a new room."
-    },
-    {
-      "id": "msg_e1af175a42b7",
-      "source": "회의 결과와 최근",
-      "en": "results and the detailed shooting data of the latest"
-    },
-    {
-      "id": "msg_7f09c277397a",
-      "source": "회의 상세 사격 데이터를 보관합니다.",
-      "en": "sessions are kept."
-    },
-    {
-      "id": "msg_c5c50d2e51a0",
-      "source": "저장할 수 있는 크기를 넘습니다.",
-      "en": "It is larger than what can be saved."
-    },
-    {
-      "id": "msg_db3a8d4d34fb",
-      "source": "계정에서 파일을 찾지 못했습니다.",
-      "en": "The file was not found in your account."
-    },
-    {
-      "id": "msg_4af1f7378a5e",
-      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
-      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
-    },
-    {
-      "id": "msg_2725999f7225",
-      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
-      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
-    },
-    {
-      "id": "msg_697f6317ee02",
-      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
-      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
-    },
-    {
-      "id": "msg_eda5f56c3f54",
-      "source": "구글 계정 동기화",
-      "en": "Google account sync"
-    },
-    {
-      "id": "msg_fc1d3b8f96f3",
-      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
-      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
-    },
-    {
-      "id": "msg_fb14209530e1",
-      "source": "동기화 중…",
-      "en": "Syncing…"
-    },
-    {
-      "id": "msg_09526db8df8e",
-      "source": "동기화하지 못했습니다",
-      "en": "Sync failed"
-    },
-    {
-      "id": "msg_18881e245dff",
-      "source": "마지막 동기화",
-      "en": "Last sync"
-    },
-    {
-      "id": "msg_8e2f0cbc8282",
-      "source": "지금 동기화",
-      "en": "Sync now"
-    },
-    {
-      "id": "msg_e6c785617d39",
-      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
-      "en": "The settings saved in your account differ from those in this browser."
-    },
-    {
-      "id": "msg_ba5af39ebb2d",
-      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
-      "en": "Which should be used? Your training records are already combined."
-    },
-    {
-      "id": "msg_77e5d1bd2e11",
-      "source": "계정 설정 가져오기",
-      "en": "Use account settings"
-    },
-    {
-      "id": "msg_6f81a9dd4e96",
-      "source": "이 브라우저 설정 유지",
-      "en": "Keep this browser's settings"
-    },
-    {
-      "id": "msg_2927f9658778",
-      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
-      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
-    },
-    {
-      "id": "msg_7961c2d8e041",
-      "source": "이전 기록 더 보기",
-      "en": "Show earlier records"
-    },
-    {
-      "id": "msg_04ac16c97549",
-      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
-      "en": "Your settings and training records are saved in this browser."
-    },
-    {
-      "id": "msg_47c2f46b6bbc",
-      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
-      "en": ": link a Google account there to keep them the same on your other computers."
-    },
-    {
-      "id": "msg_9912cfaad5ba",
-      "source": "설정 파일 저장",
-      "en": "Save settings file"
-    },
-    {
-      "id": "msg_1504bd37a27c",
-      "source": "설정 파일 불러오기",
-      "en": "Load settings file"
-    },
-    {
-      "id": "msg_7ff2be6293bd",
-      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
-      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
-    },
-    {
-      "id": "msg_ce89cc5228ec",
-      "source": "설정 파일을 적용했습니다.",
-      "en": "Settings file applied."
-    },
-    {
-      "id": "msg_f19603481c28",
-      "source": "VALOPRAC 설정 파일이 아닙니다.",
-      "en": "This is not a VALOPRAC settings file."
-    },
-    {
-      "id": "msg_91e44cb4c763",
-      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
-      "en": "These settings come from a newer version. Reload the page and try again."
-    },
-    {
-      "id": "msg_64ccb1b38995",
-      "source": "화면 구성",
-      "en": "Screen view"
-    },
-    {
-      "id": "msg_636b022e8b33",
-      "source": "직접 선택",
-      "en": "Custom"
-    },
-    {
-      "id": "msg_e92185d109ae",
-      "source": "시간, 점수, 탄약, 체력만 보입니다.",
-      "en": "Shows only time, score, ammo and health."
-    },
-    {
-      "id": "msg_d67bce6499f6",
-      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
-      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
-    },
-    {
-      "id": "msg_cafcf2bdfada",
-      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
-      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
-    },
-    {
-      "id": "msg_eeb059fdca02",
-      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
-      "en": "Shows only what you turn on under Custom view readouts."
-    },
-    {
-      "id": "msg_e0777d76038c",
-      "source": "직접 선택할 정보",
-      "en": "Custom view readouts"
-    },
-    {
-      "id": "msg_b6ffa3c85100",
-      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
-      "en": "Choose Custom under Screen view to change these."
-    },
-    {
-      "id": "msg_5d6b164cecc9",
-      "source": "집중 보기",
-      "en": "Focus view"
-    },
-    {
-      "id": "msg_e407661ce8c7",
-      "source": "기본 보기",
-      "en": "Basic view"
-    },
-    {
-      "id": "msg_bde16b30e5c5",
-      "source": "분석 보기",
-      "en": "Analysis view"
-    },
-    {
       "id": "msg_34a13beea756",
       "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀌지만 봇이 나오는 방향은 같습니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. 정한 라운드를 마치거나 Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
       "en": "The angle changes every round between a wall corner, a wall open on both sides and a doorway, but the bot always comes out the same way. After 8 rounds you are told where to hold your crosshair. Finish the chosen rounds or press Esc to see the analysis in the results."
@@ -19785,6 +19760,31 @@
       "id": "msg_357f06ae369e",
       "source": " / 60라운드",
       "en": " / 60 rounds"
+    },
+    {
+      "id": "msg_e76871cebcb4",
+      "source": "AI 코치에게 묻기",
+      "en": "Ask the AI coach"
+    },
+    {
+      "id": "msg_9e4bdcd2d280",
+      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
+      "en": "The AI coach can only talk in Korean for now."
+    },
+    {
+      "id": "msg_167dced1ed79",
+      "source": "AI 코치 훈련",
+      "en": "AI coach training"
+    },
+    {
+      "id": "msg_9eb902583f3b",
+      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
+      "en": "Your result is saved. See the next step with the coach."
+    },
+    {
+      "id": "msg_5745b65b2791",
+      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
+      "en": "Not counted, because it was ended early."
     },
     {
       "id": "msg_456a37b9f3a3",
