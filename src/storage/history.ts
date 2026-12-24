@@ -1,4 +1,5 @@
 import type { SessionData } from '../engine/types';
+import {clearMatches} from '../versus/replay/storage';
 /** Results kept in this browser. Up to 13.29 it was 40. */
 export const MAX_SESSIONS=3000;
 /** The newest sessions that keep every shot and their replay (about 0.6 MB a minute, against some 10 KB for a result). */
@@ -60,7 +61,8 @@ export async function loadHistory():Promise<SessionData[]>{return(await readAll(
 export function saveSession(session:SessionData,keep:Retention=RETENTION){
   return rewrite(store=>{store.put(session);prune(store,keep);});
 }
-export async function clearHistory(){const db=await open();return new Promise<void>((resolve,reject)=>{
+/** Also the recorded 1:1 matches, which belong to these results. */
+export async function clearHistory(){await clearMatches();const db=await open();return new Promise<void>((resolve,reject)=>{
   const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').clear();tx.oncomplete=()=>resolve();tx.onerror=()=>reject(aborted(tx));tx.onabort=()=>reject(aborted(tx));
 });}
 
@@ -96,6 +98,6 @@ function forEachStored(change:(session:StoredSession)=>StoredSession|null|undefi
 export function forgetAccountMarks(){return forEachStored(({account,...session})=>account?session:undefined);}
 /** The history was cleared in another browser at `time`. Returns whether anything was removed here. */
 export async function dropSessionsUntil(time:number){
-  let dropped=0;await forEachStored(s=>{if(s.createdAt>time)return undefined;dropped++;return null;});
+  let dropped=0;await clearMatches(time);await forEachStored(s=>{if(s.createdAt>time)return undefined;dropped++;return null;});
   return dropped>0;
 }

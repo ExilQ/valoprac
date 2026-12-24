@@ -664,8 +664,9 @@ export class RangeRenderer {
     for(const [id,batch] of this.defenderWeapons){
       let equipped=0;
       // 13.10: in a 1:1 match target 0 is the other player, holding the gun it has out.
-      const shown=versus?.held,other=this.simulation.targets[0];
-      if(versus){if(shown&&other&&shown.weapon===id&&other.enabled&&other.active)this.placeHeldWeapon(batch,id,equipped++,other,shown.pose,shown.pitch,0,alpha);}
+      // Target 1 is this player's own body, in a match replay only.
+      if(versus)for(let i=0;i<2;i++){const shown=i?versus.self:versus.held,t=this.simulation.targets[i];
+        if(shown&&t&&shown.weapon===id&&t.enabled&&t.active)this.placeHeldWeapon(batch,id,equipped++,t,shown.pose,shown.pitch,0,alpha);}
       else for(const t of this.simulation.targets){const memory=ai!.memories[t.id];
         if(!memory||memory.weapon!==id||!t.enabled||!t.active)continue;
         const [pitch,yaw]=defenderAim(memory);
