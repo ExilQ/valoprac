@@ -122,6 +122,17 @@ describe('13.32 training results in every linked browser',()=>{
   vi.stubGlobal('fetch',(path:string,init?:RequestInit)=>init?.method==='PUT'?Promise.reject(new TypeError('Failed to fetch')):go(path,init));
   await b.syncNow();expect(b.view().phase).toBe('error');expect(b.shown()).toEqual(['session-a','session-b']);
  });
+ it('shows the delete at once and finishes it later when a file could not be removed',async()=>{
+  const a=await browser().open(),go=globalThis.fetch,files=()=>[...google.files.values()].filter(f=>f.name.startsWith('history-'));
+  await a.link();await a.history.saveSession(session('a',NOW));await a.history.saveSession(session('b',NOW-40*DAY));await a.syncNow();
+  await a.app.getState().refreshHistory();expect(a.shown()).toHaveLength(2);expect(files()).toHaveLength(2);
+  vi.stubGlobal('fetch',(path:string,init?:RequestInit)=>init?.method==='DELETE'?Promise.reject(new TypeError('Failed to fetch')):go(path,init));
+  await expect(a.sync.clearAccountHistory()).rejects.toThrow('인터넷');expect(a.shown()).toEqual([]);expect(files()).toHaveLength(2);
+  // Dated into the period of the file left behind.
+  const later=session('later',Date.now()+1000);await a.history.saveSession(later);
+  vi.stubGlobal('fetch',go);await a.syncNow();expect(a.view().phase).toBe('idle');expect(await a.ids()).toEqual([later.id]);
+  expect(files().map(f=>f.name.slice(-7))).toEqual([(await import('../app/sync/sessions')).periodOf(later.createdAt)]);
+ });
  it('skips results it cannot read instead of failing',async()=>{
   const {readSessions,writeSessions}=await import('../app/sync/sessions'),good=session('good',NOW);
   const text=writeSessions([good,{...good,id:'<b>'},{...good,mode:'future'} as never,{...good,summary:{}} as never]);

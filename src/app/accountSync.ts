@@ -64,13 +64,16 @@ async function syncHistory(state:SyncState,files:RemoteFile[],changed:()=>void){
  // Read before anything comes in: newer results may push these out of this browser, but not out of the account.
  const pending=await sessionsToUpload();
  const own=new Map<string,SessionData[]>(),mine=`history-${state.device}-`;
- const read=async(file:RemoteFile)=>{const sessions=readSessions(await download(file)).filter(s=>s.createdAt>state.cleared);
-  if(file.name.startsWith(mine))own.set(file.name,[...own.get(file.name)??[],...sessions]);return sessions;};
+ const read=async(file:RemoteFile)=>{const all=readSessions(await download(file)),sessions=all.filter(s=>s.createdAt>state.cleared);
+  if(file.name.startsWith(mine))own.set(file.name,[...own.get(file.name)??[],...sessions]);
+  // Everything in it was deleted: an earlier delete did not get as far as this file.
+  if(all.length&&!sessions.length){await api('/api/sync/'+file.id,{method:'DELETE'});return null;}
+  return sessions;};
  // Newest period first, stored together: what arrived before a connection broke off is kept.
  const news:SessionData[]=[],versions:Record<string,string>={};
  try{for(const file of history.sort((a,b)=>a.name.slice(-7)<b.name.slice(-7)?1:-1)){
   if(state.seen[file.id]===file.version)continue;
-  news.push(...await read(file));versions[file.id]=file.version;
+  const sessions=await read(file);if(sessions){news.push(...sessions);versions[file.id]=file.version;}
  }}finally{if(Object.keys(versions).length){
   if(await mergeAccountSessions(news))changed();
   Object.assign(state.seen,versions);writeState(state);
@@ -163,6 +166,8 @@ export async function clearAccountHistory(){
   const cleared=Math.max(Date.now(),state.cleared+1);
   await upload('cleared-'+cleared,'{}');
   await clearHistory();state.cleared=cleared;state.seen={};writeState(state);
+  // The results are gone here whatever becomes of the files; what stays behind goes at the next sync.
+  await useApp.getState().refreshHistory();
   for(const file of files)if(file.name.startsWith('history-')||CLEARED.test(file.name))await api('/api/sync/'+file.id,{method:'DELETE'});
  });
 }
