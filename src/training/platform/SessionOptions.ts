@@ -2,6 +2,7 @@ import {validateExerciseOptions,type ExerciseOptions} from '../exercises/types';
 import type {ScenarioDefinition} from '../scenarios/types';
 import {validateScenario} from '../scenarios/validation';
 import {HOLD_CELLS,HOLD_LEVELS,HOLD_RECENT,isHoldDrill,type HoldOptions} from '../hold/holdTypes';
+import {isListenStage,type ListenOptions} from '../listen/listenTypes';
 import {isDrillId,type DrillOptions} from '../coach/drillConditions';
 import {isTestSkill,TEST_CONDITIONS,type SkillTestOptions} from '../skillTest/conditions';
 
@@ -18,8 +19,11 @@ export interface SimulationOptions {
  readonly coach?:DrillOptions;
  /** 13.40 skill test: which part this is, under which numbered conditions. Its targets come from the settings, as in a coach drill. */
  readonly skillTest?:SkillTestOptions;
+ /** 13.38 hearing drill: 20 questions about where a sound came from, of one stage or of all five in order. */
+ readonly listen?:ListenOptions;
 }
 
+const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest'];
 const HOLD_KEYS=['version','recent','side','program','level','rounds','cells'];
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 function object(value:unknown):value is Record<string,unknown>{
@@ -36,7 +40,7 @@ function freeze<T>(value:T):T {
 /** Validators return fresh bounded canonical data. Freezing prevents a live UI
  * object from changing already recorded conditions between simulation ticks. */
 export function validateSessionOptions(raw:unknown={}):SimulationOptions {
- if(!object(raw)||Object.keys(raw).some(key=>key!=='exercise'&&key!=='scenario'&&key!=='rangeConsole'&&key!=='hold'&&key!=='coach'&&key!=='skillTest'))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+ if(!object(raw)||Object.keys(raw).some(key=>!OPTION_KEYS.includes(key)))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
  if(Object.hasOwn(raw,'rangeConsole')){
   if(raw.rangeConsole!==1||Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({rangeConsole:1});
@@ -62,6 +66,12 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
   if(!object(test)||Object.keys(raw).length!==1||Object.keys(test).some(key=>key!=='version'&&key!=='part')||
    !whole(test.version,1,TEST_CONDITIONS)||!isTestSkill(test.part))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({skillTest:{version:test.version as SkillTestOptions['version'],part:test.part}});
+ }
+ if(Object.hasOwn(raw,'listen')){
+  const listen=raw.listen;
+  if(!object(listen)||Object.keys(raw).length!==1||Object.keys(listen).some(key=>key!=='version'&&key!=='stage')||listen.version!==1||
+   Object.hasOwn(listen,'stage')&&!isListenStage(listen.stage))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({listen:{version:1,...(isListenStage(listen.stage)?{stage:listen.stage}:{})}});
  }
  if(Object.hasOwn(raw,'exercise')&&Object.hasOwn(raw,'scenario'))throw new Error('워밍업·반응 과제와 사용자 시나리오를 동시에 실행할 수 없습니다.');
  const options:SimulationOptions={};
