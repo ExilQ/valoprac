@@ -141,9 +141,12 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
   }catch{return redirect(...back('failed'));}
  }
  const withCookie=(response,cookie)=>{response.headers.append('Set-Cookie',cookie);return response;};
+ /** The file that stands for a session: the oldest, so every request picks the same one. */
  async function find(env,refresh,now,session){
-  const query=new URLSearchParams({spaces:'appDataFolder',pageSize:'1',fields:'files(id)',q:`appProperties has { key='session' and value='${session}' } and trashed=false`});
-  return (await (await drive(env,refresh,now,google.files+'?'+query)).json()).files?.[0]?.id??null;
+  const query=new URLSearchParams({spaces:'appDataFolder',pageSize:'100',fields:'files(id,createdTime)',q:`appProperties has { key='session' and value='${session}' } and trashed=false`});
+  const files=(await (await drive(env,refresh,now,google.files+'?'+query)).json()).files??[];
+  const order=file=>String(file.createdTime??'')+' '+file.id;
+  return files.reduce((first,file)=>!first||order(file)<order(first)?file:first,null)?.id??null;
  }
  /** Metadata and content in one request, into the app folder. */
  async function create(env,refresh,now,info,bytes,fields){
@@ -205,7 +208,11 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
    const existing=await find(env,refresh,now,session);if(existing)return admissionReply(200,{id:existing,session,bytes:bytes.length,...meta});
    const info={name:session+'.vpr',mimeType:REPLAY_TYPE,description:JSON.stringify(meta),appProperties:{session}};
    const saved=await create(env,refresh,now,info,bytes,'id');
-   return admissionReply(201,{id:saved.id,session,bytes:bytes.length,...meta});
+   // Drive has no "create only if new". Two tabs may both have found nothing above: whoever did not come first takes
+   // its own copy back, so one file stays. A request never deletes another's file.
+   let kept=saved.id;try{kept=await find(env,refresh,now,session)??saved.id;
+    if(kept!==saved.id)await drive(env,refresh,now,google.files+'/'+saved.id,{method:'DELETE'});}catch{/* saved all the same */}
+   return admissionReply(kept===saved.id?201:200,{id:kept,session,bytes:bytes.length,...meta});
   }
   if(!FILE_ID.test(id))return admissionReply(id?404:405,{code:'missing'});
   if(request.method==='GET'){

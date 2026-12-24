@@ -29,7 +29,8 @@ export function fakeGoogle({clientId,clientSecret}){
   const parts=[];for(let at=body.indexOf(mark);;){const next=body.indexOf(mark,at+mark.length);if(next<0)break;
    const part=body.subarray(at+mark.length+2,next-2);parts.push(part.subarray(part.indexOf(head)+4));at=next;}
   const info=JSON.parse(parts[0].toString('utf8')),id='file_'+String(++google.count).padStart(12,'0');
-  google.files.set(id,{id,owner,...info,size:String(parts[1].length),bytes:Uint8Array.from(parts[1]),order:google.count});
+  google.files.set(id,{id,owner,...info,size:String(parts[1].length),bytes:Uint8Array.from(parts[1]),order:google.count,
+   createdTime:new Date(1_800_000_000_000+google.count).toISOString()});
   return json(200,{id,name:info.name,md5Checksum:md5(parts[1])});
  }
  google.fetch=async(address,init={})=>{
@@ -49,7 +50,7 @@ export function fakeGoogle({clientId,clientSecret}){
    const q=url.searchParams.get('q')??'',ask=pattern=>q.match(pattern)?.[1];
    const session=ask(/value='([^']+)'/),type=ask(/mimeType='([^']+)'/),name=ask(/name='([^']+)'/),size=Number(url.searchParams.get('pageSize')),from=Number(url.searchParams.get('pageToken')??0);
    const all=[...google.files.values()].filter(f=>f.owner===owner&&(!session||f.appProperties?.session===session)&&(!type||f.mimeType===type)&&(!name||f.name===name)).sort((a,b)=>b.order-a.order);
-   return json(200,{files:all.slice(from,from+size).map(f=>({id:f.id,name:f.name,size:f.size,md5Checksum:md5(f.bytes),description:f.description,appProperties:f.appProperties})),...(from+size<all.length?{nextPageToken:String(from+size)}:{})});
+   return json(200,{files:all.slice(from,from+size).map(f=>({id:f.id,name:f.name,size:f.size,md5Checksum:md5(f.bytes),description:f.description,appProperties:f.appProperties,createdTime:f.createdTime})),...(from+size<all.length?{nextPageToken:String(from+size)}:{})});
   }
   const file=google.files.get(url.pathname.split('/').at(-1));if(!file||file.owner!==owner)return fault(404,'notFound');
   if(method==='DELETE'){google.files.delete(file.id);return new Response(null,{status:204});}

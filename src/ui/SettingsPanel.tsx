@@ -1,3 +1,4 @@
+import {NumberInput} from '../components/utility/NumberInput';
 import {GraphicsBenchmark,GraphicsDiagnostics,GraphicsQuality} from './GraphicsQuality';
 import {SettingsFile} from './SettingsFile';
 import {useEffect,useId,useRef,useState,useSyncExternalStore} from 'react';
@@ -85,7 +86,7 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
  const changeNumber=(key:NumericKeys,value:number)=>{if(Number.isFinite(value))update({[key]:value,...(key==='renderScale'?{autoGraphics:false}:{})});};
  const number=(key:NumericKeys,label:string,min:number,max:number,step:number,suffix='')=><div className="range-field settings-number-field">
   <div className="settings-field-heading"><label htmlFor={`${id}-${key}`}>{label}</label><output htmlFor={`${id}-${key}`}>{Number(s[key].toFixed(3))}{suffix&&<small>{suffix}</small>}</output></div>
-  <div className="settings-control-pair"><input id={`${id}-${key}`} aria-label={label} type="range" min={min} max={max} step={step} value={s[key]} onChange={e=>changeNumber(key,+e.target.value)}/><input className="settings-value-input" aria-label={`${label} 값`} type="number" min={min} max={max} step={step} value={s[key]} onChange={e=>{if(e.target.value!=='')changeNumber(key,e.target.valueAsNumber);}}/></div>
+  <div className="settings-control-pair"><input id={`${id}-${key}`} aria-label={label} type="range" min={min} max={max} step={step} value={s[key]} onChange={e=>changeNumber(key,+e.target.value)}/><NumberInput className="settings-value-input" label={`${label} 값`} min={min} max={max} step={step} value={s[key]} onValue={n=>changeNumber(key,n)}/></div>
  </div>;
  const toggle=(key:BooleanKeys,label:string)=><label className="toggle-field"><span>{label}</span><input type="checkbox" checked={s[key]} onChange={e=>update({[key]:e.target.checked})}/><i aria-hidden="true"/></label>;
  const compact=useSyncExternalStore(subscribeToCompactSettings,isCompactSettings,desktopSettings);
@@ -142,7 +143,7 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
      <section className="settings-card"><h3><Music size={18}/> 메뉴 음악</h3><MusicOptions/></section></div>
      <details className="settings-advanced"><summary>무기별 음량과 사용자 음원</summary><AdvancedSettings section="audio"/></details></>}
     {tab==='rules'&&<><div className="settings-grid"><MovementPhysicsSettings/>
-     <section className="settings-card"><h3>재현 가능한 훈련</h3>{toggle('randomSeed','훈련마다 새 시드 사용')}<label className="number-field">훈련 난수 시드<input aria-label="훈련 난수 시드" type="number" min="1" disabled={s.randomSeed} value={s.seed} onChange={e=>{if(e.target.value!=='')update({seed:e.target.valueAsNumber});}}/></label><p className="field-note">켜 두면 훈련마다 봇 움직임과 산포가 달라집니다. 끄면 같은 시드와 동일한 입력이 같은 산포와 배치를 만듭니다. 도전 링크와 연습 과제는 정해진 시드를 씁니다.</p></section></div>
+     <section className="settings-card"><h3>재현 가능한 훈련</h3>{toggle('randomSeed','훈련마다 새 시드 사용')}<label className="number-field">훈련 난수 시드<NumberInput label="훈련 난수 시드" min={1} max={2147483647} disabled={s.randomSeed} value={s.seed} onValue={seed=>update({seed})}/></label><p className="field-note">켜 두면 훈련마다 봇 움직임과 산포가 달라집니다. 끄면 같은 시드와 동일한 입력이 같은 산포와 배치를 만듭니다. 도전 링크와 연습 과제는 정해진 시드를 씁니다.</p></section></div>
      <FootstepSettings/>
      <details className="settings-disclosure"><summary>현재 이동 모델의 보정 수치</summary><div className="setting-readout"><span>현재 이동 물리엔진</span><strong>{movementPhysicsLabel(s)}</strong></div><div className="mechanics-values"><span>기본 지상 속도 <b>{formatPhysicsReadout(physics.maxSpeed)} 미터/초</b></span><span>{s.movementPhysics==='counterStrike'?'지상 가속 계수':'지상 가속도'} <b>{formatPhysicsReadout(physics.groundAcceleration)}{s.movementPhysics==='counterStrike'?'':' 미터/초²'}</b></span><span>마찰 계수 <b>{formatPhysicsReadout(physics.friction)} /초</b></span><span>공중 가속 {s.movementPhysics==='counterStrike'?'계수':''} <b>{formatPhysicsReadout(physics.airAcceleration)}{s.movementPhysics==='counterStrike'?'':' 미터/초²'}</b></span><span>중력 <b>{formatPhysicsReadout(physics.gravity)} 미터/초²</b></span><span>점프 충격 속도 <b>{formatPhysicsReadout(physics.jumpImpulse)} 미터/초</b></span><span>실제 점프 입력 창 <b>{Math.round((physics.jumpBufferSeconds??0)*1000)}밀리초</b></span><span>정확도 속도 기준 <b>{formatPhysicsReadout(physics.accuracyVelocityThreshold)} 미터/초</b></span></div><p className="field-note">독립 보정 모델이며 실제 게임의 비공개 상수와 동일함을 뜻하지 않습니다. 무기·걷기·앉기 조건은 최종 속도에, 연사·착지 오차는 사격에 별도로 적용됩니다.</p></details></>}
     {tab==='general'&&<div className="settings-grid"><section className="settings-card settings-theme-card"><h3>화면 테마</h3><ThemeSelector/></section>

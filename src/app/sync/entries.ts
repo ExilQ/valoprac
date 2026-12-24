@@ -50,6 +50,15 @@ const coachMerge:Merge=(mine,theirs)=>{
  const seen=(raw:string)=>{const value=parsed(raw) as {sessions?:unknown}|null;return Array.isArray(value?.sessions)?value.sessions.length:0;};
  return seen(theirs)>seen(mine)?theirs:mine;
 };
+/** Today's training: every finished day counts, and of two routines for one day the one further along goes on. */
+const dailyMerge:Merge=(mine,theirs)=>{
+ type Daily={days?:unknown;run?:{day?:unknown;steps?:unknown}|null};
+ const a=parsed(mine) as Daily|null,b=parsed(theirs) as Daily|null;if(!a||!b)return a?mine:theirs;
+ const days=[a.days,b.days].flatMap(d=>Array.isArray(d)?d:[]).filter(d=>typeof d==='string');
+ const done=(d:Daily)=>rows(d.run?.steps).filter(step=>step.done===true).length,dayOf=(d:Daily)=>String(d.run?.day??'');
+ const run=dayOf(a)===dayOf(b)?done(b)>done(a)?b.run:a.run:dayOf(b)>dayOf(a)?b.run:a.run;
+ return JSON.stringify({...a,run:run??null,days:[...new Set(days)].sort()});
+};
 export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-aim-key-v1',limit:16,apply:storeAimKey},
  {key:'valoprac-inspect-key-v1',limit:16,apply:storeInspectKey},
@@ -64,10 +73,8 @@ export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-saved-drills-v1',limit:1_400_000,merge:listMerge('code',40)},
  {key:'valoprac-exercise-records-v1',limit:64_000,merge:bestScores},
  {key:'valoprac-ai-coach-v1',limit:2_000_000,merge:coachMerge},
- {key:'valoprac-daily-v1',limit:64_000},
+ {key:'valoprac-daily-v1',limit:64_000,merge:dailyMerge},
 ];
-/** What the player did rather than what they chose: always follows, never a reason to ask which settings to keep. */
-const RECORDS=new Set(['valoprac-exercise-records-v1','valoprac-ai-coach-v1','valoprac-daily-v1']);
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));
 const fieldOf=(name:string)=>{const field=name.startsWith('settings/')?name.slice(9) as keyof Settings:null;return field&&SYNCED_FIELDS.includes(field)?field:null;};
 
@@ -146,6 +153,6 @@ export function openChoices(mine:Entries,theirs:Entries):string[]{
   if(!Object.hasOwn(mine,name)||fingerprint(mine[name])===fingerprint(theirs[name]))return false;
   const field=fieldOf(name),preference=byEntry.get(name);
   if(field)return fingerprint(mine[name])!==fingerprint(standard[field]);
-  return!!preference&&!preference.merge&&!RECORDS.has(preference.key);
+  return!!preference&&!preference.merge;
  });
 }

@@ -50,6 +50,10 @@ test('the same session is saved once, and a long list comes in pages',async()=>{
  site.now+=60000;const page=await (await site.go('/api/replays')).json();assert.equal(page.replays.length,50);
  const rest=await (await site.go('/api/replays?page='+page.next)).json();assert.equal(rest.replays.length,3);assert.equal(rest.next,null);
 });
+test('two tabs saving the same session at once leave one file, and both get it',async()=>{
+ const site=setup();await site.link();const replies=await Promise.all([1,2,3].map(()=>site.save('session-0001'))),ids=await Promise.all(replies.map(async r=>(await r.json()).id));
+ assert.equal(site.google.files.size,1);assert.deepEqual(new Set(ids),new Set(site.google.files.keys()));assert.ok(replies.every(r=>r.ok));
+});
 test('accounts see only their own replays',async()=>{
  const site=setup();await site.link('one@example.test');const {id}=await (await site.save('session-0001')).json();
  site.jar.clear();await site.link('two@example.test');assert.deepEqual((await (await site.go('/api/replays')).json()).replays,[]);assert.equal((await site.go('/api/replays/'+id)).status,404);

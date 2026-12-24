@@ -18467,9 +18467,9 @@
       "en": "Replays saved to your Google account are kept."
     },
     {
-      "id": "msg_8525a070c9c2",
-      "source": "구글 계정을 연동하면 리플레이를 그 계정에도 저장합니다.",
-      "en": "If you link a Google account, replays are saved there too."
+      "id": "msg_b3ba5f19585c",
+      "source": "구글 계정을 연동하면 기록과 설정, 리플레이를 그 계정에도 저장합니다.",
+      "en": "If you link a Google account, records, settings and replays are saved there too."
     },
     {
       "id": "msg_b98878ac74e2",
@@ -18800,6 +18800,16 @@
       "id": "msg_2266c83e73c3",
       "source": "표적 · 탄약",
       "en": "Targets · ammo"
+    },
+    {
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
     },
     {
       "id": "msg_e1af175a42b7",
