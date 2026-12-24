@@ -133,7 +133,7 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
 }
 
 /**
- * 13.30: did a finished coach drill reach its goal? On its own a drill is judged by this one session
+ * 13.35: did a finished coach drill reach its goal? On its own a drill is judged by this one session
  * against the player's level before it; in today's training all of the day's sessions of the drill count.
  */
 export function judgeDrill(session:SessionData,history:readonly SessionData[],context?:JudgeContext):DrillVerdict|null{
@@ -146,7 +146,7 @@ export function judgeDrill(session:SessionData,history:readonly SessionData[],co
   return {drill:drill.id,warmup:context?.kind==='warmup',goals:progress.blocks[0]?.goals??[]};
 }
 
-/** 13.30: today's training for this player: the coach's plan, fitted to the chosen minutes. */
+/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. */
 export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now()):DailyRun{
   const ai=taughtCoach(history),plan=ai.plan();
   return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now);

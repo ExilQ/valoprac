@@ -82,6 +82,11 @@ describe('13.26 replays in the Google account',()=>{
  it('falls back to files where the site has no account server',async()=>{
   vi.stubGlobal('fetch',async()=>new Response('<!doctype html>',{status:200}));await loadAccount();expect(useReplayAccount.getState().status).toBe('unavailable');
  });
+ it('asks again after a failed request, but not after an answer',async()=>{
+  online=false;await loadAccount();expect(useReplayAccount.getState().status).toBe('unavailable');
+  online=true;await loadAccount();expect(useReplayAccount.getState().status).toBe('unlinked');
+  await loadAccount();expect(requests).toEqual(['GET /api/account']);
+ });
  it('gives a file opened by hand one steady key',async()=>{
   const {replay}=finished(),key=await replayKey(replay!);expect(key).toMatch(/^file-[0-9a-f]{32}$/);expect(await replayKey(structuredClone(replay!))).toBe(key);
  });

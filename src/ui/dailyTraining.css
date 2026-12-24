@@ -1,4 +1,4 @@
-/* 13.30 today's training and coach drill goals */
+/* 13.35 today's training and coach drill goals */
 .daily-card{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-panel);background:var(--surface);padding:20px 24px;margin-bottom:24px;color:var(--ink)}
 .daily-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .daily-card h2{font-size:20px;line-height:1.4;font-weight:750;letter-spacing:-.4px;color:var(--ink);margin:0}

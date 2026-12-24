@@ -1,4 +1,4 @@
-// 13.30 today's training: a warm-up, the weakest skill, then that skill in a fight. This module is
+// 13.35 today's training: a warm-up, the weakest skill, then that skill in a fight. This module is
 // the routine itself (composing, stepping, streak, saving); it knows nothing about the screen.
 import {drillConditions,isDrillId} from '../coach/drillConditions';
 import {duelsOf,type Baseline,type Duels,type JudgeContext,type StepKind} from '../coach/drillGoal';

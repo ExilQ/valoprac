@@ -18,7 +18,7 @@ export function coachAfterSave(session:SessionData,history:readonly SessionData[
   return result;
 }
 
-/** 13.30: whether a finished coach drill reached its goal. Call it before coachAfterSave learns the session. */
+/** 13.35: whether a finished coach drill reached its goal. Call it before coachAfterSave learns the session. */
 export function judgeAfterSave(session:SessionData,history:readonly SessionData[],context?:JudgeContext):Promise<DrillVerdict|null>{
   const result=import('./aiCoach').then(m=>m.judgeDrill(session,history,context)).catch(()=>null);
   verdicts.set(session.id,result);trim(verdicts);

@@ -13,7 +13,7 @@ export interface SimulationOptions {
  readonly rangeConsole?:1;
  /** 13.23 hold practice: how the last rounds went, which the bot's choice of peek starts from. */
  readonly hold?:HoldOptions;
- /** 13.30 coach drill: timed modes take their targets (count, distance, behaviour, speed) from the settings. */
+ /** 13.35 coach drill: timed modes take their targets (count, distance, behaviour, speed) from the settings. */
  readonly coach?:DrillOptions;
 }
 

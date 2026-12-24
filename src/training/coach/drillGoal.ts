@@ -1,4 +1,4 @@
-// 13.30: types and plain helpers around a coach drill's goal. Kept apart from aiCoach.ts so the
+// 13.35: types and plain helpers around a coach drill's goal. Kept apart from aiCoach.ts so the
 // store and the training stage can use them without loading the coach.
 import type {GoalResult} from '../../../packages/valoprac-ai/src/integrated/progress';
 import type {PlanBlock} from '../../../packages/valoprac-ai/src/integrated/planner';

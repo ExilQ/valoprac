@@ -80,16 +80,18 @@ describe('a drill borrows settings and gives them back',()=>{
  const mine={practiceMap:'site',targetCount:9,targetDistance:11,duration:300,sensitivity:.42} as const;
  it('never saves the drill values and restores everything on the way out',async()=>{
   const {useApp,ownSettings}=await load(),app=()=>useApp.getState();
+  // What the player changes during the drill is theirs, and stays.
+  const changed={...mine,sensitivity:.5,targetDistance:14};
   app().updateSettings(mine);app().setWeapon('operator');app().setMode('free');
   for(const leave of [()=>app().menu(),()=>app().setTab('history'),()=>useApp.setState({screen:'menu'}),()=>app().setMode('free')]){
    app().startDrill('hs-adv');
    expect(app()).toMatchObject({screen:'training',mode:'precision',weapon:'sheriff',sessionOptions:{coach:{version:1,drill:'hs-adv'}}});
    expect(app().settings).toMatchObject({practiceMap:'range',targetCount:4,targetDistance:25,behavior:'crouch',duration:90,sensitivity:.42});
-   app().updateSettings({sensitivity:.5,targetCount:2});
-   expect(JSON.parse(store.get(SETTINGS_KEY)!)).toMatchObject({...mine,sensitivity:.5});expect(ownSettings(app())).toMatchObject({...mine,sensitivity:.5});
+   app().updateSettings({sensitivity:.5,targetDistance:14});
+   expect(JSON.parse(store.get(SETTINGS_KEY)!)).toMatchObject(changed);expect(ownSettings(app().settings,app().borrowed)).toMatchObject(changed);
    leave();
    expect(app()).toMatchObject({drill:null,mode:'free',weapon:'operator',primaryWeapon:'operator',secondaryWeapon:'classic'});
-   expect(app().settings).toMatchObject({...mine,sensitivity:.5});
+   expect(app().settings).toMatchObject(changed);expect(app().borrowed).toEqual({});
    app().updateSettings(mine);
   }
  });
