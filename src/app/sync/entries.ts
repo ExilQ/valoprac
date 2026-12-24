@@ -11,6 +11,7 @@ import {DAILY_STORAGE_KEY} from '../../training/daily/daily';
 import {joinSkillTests,parseSkillTest,SKILL_TEST_STORAGE_KEY} from '../../training/skillTest/skillTest';
 import {useSkillTest} from '../../training/skillTest/useSkillTest';
 import {WEEKLY_SEEN_KEY} from '../../training/weekly/week';
+import {mergeProblems,PROBLEMS_STORAGE_KEY,useProblems} from '../../training/coach/problems/useProblems';
 import {useDaily} from '../../training/daily/useDaily';
 import {isThemePreference,setThemePreference} from '../../ui/theme/theme';
 
@@ -64,6 +65,7 @@ const dailyMerge:Merge=(mine,theirs)=>{
  const run=dayOf(a)===dayOf(b)?done(b)>done(a)?b.run:a.run:dayOf(b)>dayOf(a)?b.run:a.run;
  return JSON.stringify({...a,run:run??null,days:[...new Set(days)].sort()});
 };
+const problemMerge:Merge=(mine,theirs)=>JSON.stringify(mergeProblems(parsed(mine),parsed(theirs)));
 export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-aim-key-v1',limit:16,apply:storeAimKey},
  {key:'valoprac-inspect-key-v1',limit:16,apply:storeInspectKey},
@@ -82,6 +84,7 @@ export const PREFERENCES:readonly Preference[]=[
  {key:SKILL_TEST_STORAGE_KEY,limit:200_000,apply:raw=>useSkillTest.getState().adopt(raw),
   merge:(mine,theirs)=>JSON.stringify({version:1,...joinSkillTests(parseSkillTest(mine),parseSkillTest(theirs))})},
  {key:WEEKLY_SEEN_KEY,limit:16,merge:(mine,theirs)=>mine>theirs?mine:theirs},
+ {key:PROBLEMS_STORAGE_KEY,limit:200_000,apply:raw=>useProblems.getState().adopt(raw),merge:problemMerge},
 ];
 const byEntry=new Map(PREFERENCES.map(p=>['store/'+p.key,p]));
 const fieldOf=(name:string)=>{const field=name.startsWith('settings/')?name.slice(9) as keyof Settings:null;return field&&SYNCED_FIELDS.includes(field)?field:null;};
