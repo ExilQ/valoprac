@@ -1,4 +1,15 @@
 {
+  "13.33": {
+    "title": "A clear training screen",
+    "description": "The map, footsteps, speed and stats used to show all at once. Now you see only what the training needs.",
+    "changes": [
+      "Settings → On-screen info changes the whole screen with one choice: Focus, Basic, Analysis or Custom. It also works from the settings in the pause menu.",
+      "Focus shows only time, score, ammo and health.",
+      "Basic, the new default, follows the training: movement speed in braking drills, footsteps and the map where bots can hear you.",
+      "Analysis shows everything, including shooting stats, braking timing and recoil.",
+      "If you had changed these switches before, you start in Custom and your screen stays as it was."
+    ]
+  },
   "13.32": {
     "title": "History that lasts and follows you",
     "description": "Up to 3,000 results are kept, and with a linked Google account your history and settings carry on at any computer.",

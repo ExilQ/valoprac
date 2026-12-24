@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "release": "13.0.31",
-  "patchLabel": "13.31",
-  "generatedAt": "2026-12-24T11:18:47.328Z",
+  "release": "13.0.33",
+  "patchLabel": "13.33",
+  "generatedAt": "2026-12-24T11:34:59.624Z",
   "tests": {
-    "application": 2853,
-    "hosting": 61,
+    "application": 2864,
+    "hosting": 63,
     "passed": true,
     "renderSchedules": [
       60,
@@ -17285,12 +17285,12 @@
       "lookEvents": 60000,
       "renderedFrames": 3600,
       "commands": 70801,
-      "rawBytes": 907608,
-      "gzipBytes": 134662,
+      "rawBytes": 907624,
+      "gzipBytes": 134682,
       "verification": {
         "passed": true,
         "mismatches": [],
-        "checksum": "aae3040e7d552c04",
+        "checksum": "66a433ad622d9c33",
         "score": 0,
         "shots": 172,
         "hits": 3,
@@ -17324,13 +17324,13 @@
       "replay": {
         "passed": true,
         "mismatches": [],
-        "checksum": "44e2496413e10d86",
+        "checksum": "2e3d092bd87f50f1",
         "score": 103,
         "shots": 103,
         "hits": 103,
         "deaths": 0
       },
-      "gzipBytes": 8016,
+      "gzipBytes": 8023,
       "method": "Deterministic scripted test input aims at the real target; product contains no automatic aiming or movement."
     },
     "flash": {
@@ -18175,7 +18175,7 @@
       "replay": {
         "passed": true,
         "mismatches": [],
-        "checksum": "7218bdc58c5a03c3",
+        "checksum": "7a52ffc0eb7b5b14",
         "score": 43,
         "shots": 0,
         "hits": 0,
@@ -18207,12 +18207,12 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "63f65a5827248e72",
+        "checksum": "b9632ce1da0456b7",
         "passed": true,
         "routeSamples": 141,
         "maxThreats": 1,
         "codeBytes": 753,
-        "replayGzipBytes": 3646
+        "replayGzipBytes": 3661
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18223,95 +18223,95 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "4cdd31971e573e37",
+        "checksum": "ad4e904aee8f1264",
         "passed": true,
         "routeSamples": 141,
         "maxThreats": 1,
         "codeBytes": 752,
-        "replayGzipBytes": 3646
-      },
-      {
-        "benchmark": "scenario-common-replay",
-        "route": "close-corner",
-        "random": false,
-        "seed": 1947,
-        "ticks": 411,
-        "bots": 1,
-        "score": 1,
-        "hits": 1,
-        "checksum": "ea70698f7c2f3161",
-        "passed": true,
-        "routeSamples": 101,
-        "maxThreats": 1,
-        "codeBytes": 792,
-        "replayGzipBytes": 3337
-      },
-      {
-        "benchmark": "scenario-common-replay",
-        "route": "close-corner",
-        "random": true,
-        "seed": 7319,
-        "ticks": 411,
-        "bots": 1,
-        "score": 1,
-        "hits": 1,
-        "checksum": "7940382b4d44f933",
-        "passed": true,
-        "routeSamples": 101,
-        "maxThreats": 1,
-        "codeBytes": 790,
-        "replayGzipBytes": 3338
-      },
-      {
-        "benchmark": "scenario-common-replay",
-        "route": "off-angle",
-        "random": false,
-        "seed": 1947,
-        "ticks": 444,
-        "bots": 1,
-        "score": 1,
-        "hits": 1,
-        "checksum": "b928dac8f06f228a",
-        "passed": true,
-        "routeSamples": 116,
-        "maxThreats": 1,
-        "codeBytes": 742,
-        "replayGzipBytes": 3262
-      },
-      {
-        "benchmark": "scenario-common-replay",
-        "route": "off-angle",
-        "random": true,
-        "seed": 7319,
-        "ticks": 444,
-        "bots": 1,
-        "score": 1,
-        "hits": 1,
-        "checksum": "49fc47276eb4d961",
-        "passed": true,
-        "routeSamples": 116,
-        "maxThreats": 1,
-        "codeBytes": 741,
-        "replayGzipBytes": 3262
-      },
-      {
-        "benchmark": "scenario-common-replay",
-        "route": "vertical",
-        "random": false,
-        "seed": 1947,
-        "ticks": 568,
-        "bots": 1,
-        "score": 1,
-        "hits": 1,
-        "checksum": "93b05de80605565e",
-        "passed": true,
-        "routeSamples": 171,
-        "maxThreats": 1,
-        "codeBytes": 769,
         "replayGzipBytes": 3661
       },
       {
         "benchmark": "scenario-common-replay",
+        "route": "close-corner",
+        "random": false,
+        "seed": 1947,
+        "ticks": 411,
+        "bots": 1,
+        "score": 1,
+        "hits": 1,
+        "checksum": "a88d0bfe95a654ee",
+        "passed": true,
+        "routeSamples": 101,
+        "maxThreats": 1,
+        "codeBytes": 792,
+        "replayGzipBytes": 3351
+      },
+      {
+        "benchmark": "scenario-common-replay",
+        "route": "close-corner",
+        "random": true,
+        "seed": 7319,
+        "ticks": 411,
+        "bots": 1,
+        "score": 1,
+        "hits": 1,
+        "checksum": "167926fa47db261a",
+        "passed": true,
+        "routeSamples": 101,
+        "maxThreats": 1,
+        "codeBytes": 790,
+        "replayGzipBytes": 3349
+      },
+      {
+        "benchmark": "scenario-common-replay",
+        "route": "off-angle",
+        "random": false,
+        "seed": 1947,
+        "ticks": 444,
+        "bots": 1,
+        "score": 1,
+        "hits": 1,
+        "checksum": "3eb7bad1297b2f8d",
+        "passed": true,
+        "routeSamples": 116,
+        "maxThreats": 1,
+        "codeBytes": 742,
+        "replayGzipBytes": 3275
+      },
+      {
+        "benchmark": "scenario-common-replay",
+        "route": "off-angle",
+        "random": true,
+        "seed": 7319,
+        "ticks": 444,
+        "bots": 1,
+        "score": 1,
+        "hits": 1,
+        "checksum": "23cc7a51c56d6899",
+        "passed": true,
+        "routeSamples": 116,
+        "maxThreats": 1,
+        "codeBytes": 741,
+        "replayGzipBytes": 3271
+      },
+      {
+        "benchmark": "scenario-common-replay",
+        "route": "vertical",
+        "random": false,
+        "seed": 1947,
+        "ticks": 568,
+        "bots": 1,
+        "score": 1,
+        "hits": 1,
+        "checksum": "8fec63c60d9a4d0e",
+        "passed": true,
+        "routeSamples": 171,
+        "maxThreats": 1,
+        "codeBytes": 769,
+        "replayGzipBytes": 3676
+      },
+      {
+        "benchmark": "scenario-common-replay",
         "route": "vertical",
         "random": true,
         "seed": 7319,
@@ -18319,12 +18319,12 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "65c737968576ecf2",
+        "checksum": "6939c081880c6cb3",
         "passed": true,
         "routeSamples": 171,
         "maxThreats": 1,
         "codeBytes": 768,
-        "replayGzipBytes": 3663
+        "replayGzipBytes": 3681
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18335,12 +18335,12 @@
         "bots": 3,
         "score": 1,
         "hits": 1,
-        "checksum": "de905538dbf9686c",
+        "checksum": "5339adf97f152e8d",
         "passed": true,
         "routeSamples": 282,
         "maxThreats": 1,
         "codeBytes": 1436,
-        "replayGzipBytes": 5207
+        "replayGzipBytes": 5217
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18351,12 +18351,12 @@
         "bots": 3,
         "score": 1,
         "hits": 1,
-        "checksum": "f0526b0114bbd68d",
+        "checksum": "c564084b75366fa5",
         "passed": true,
         "routeSamples": 282,
         "maxThreats": 1,
         "codeBytes": 1434,
-        "replayGzipBytes": 5210
+        "replayGzipBytes": 5219
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18367,12 +18367,12 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "96e7da61f2b1bd9f",
+        "checksum": "ce6baa584cd56a3c",
         "passed": true,
         "routeSamples": 291,
         "maxThreats": 1,
         "codeBytes": 836,
-        "replayGzipBytes": 6193
+        "replayGzipBytes": 6210
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18383,12 +18383,12 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "92f5e56075a67494",
+        "checksum": "18a37576c500ff8a",
         "passed": true,
         "routeSamples": 291,
         "maxThreats": 1,
         "codeBytes": 834,
-        "replayGzipBytes": 6191
+        "replayGzipBytes": 6205
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18399,12 +18399,12 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "a7af7670e1591bf8",
+        "checksum": "6fdcaed3ee8c37c3",
         "passed": true,
         "routeSamples": 421,
         "maxThreats": 1,
         "codeBytes": 868,
-        "replayGzipBytes": 6506
+        "replayGzipBytes": 6525
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18415,12 +18415,12 @@
         "bots": 1,
         "score": 1,
         "hits": 1,
-        "checksum": "0dab4f4914957ce5",
+        "checksum": "d6f3c27e729b3c28",
         "passed": true,
         "routeSamples": 421,
         "maxThreats": 1,
         "codeBytes": 866,
-        "replayGzipBytes": 6506
+        "replayGzipBytes": 6520
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18431,12 +18431,12 @@
         "bots": 2,
         "score": 1,
         "hits": 1,
-        "checksum": "5455254abba049e6",
+        "checksum": "d515205963b2bbb3",
         "passed": true,
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 1000,
-        "replayGzipBytes": 7285
+        "replayGzipBytes": 7311
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18447,12 +18447,12 @@
         "bots": 2,
         "score": 1,
         "hits": 1,
-        "checksum": "067eaf618ffc718d",
+        "checksum": "56696cfcf2d856f8",
         "passed": true,
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 998,
-        "replayGzipBytes": 7294
+        "replayGzipBytes": 7306
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18463,12 +18463,12 @@
         "bots": 2,
         "score": 1,
         "hits": 1,
-        "checksum": "eb14c34987db6fc9",
+        "checksum": "b97fb4ca7c5a6b46",
         "passed": true,
         "routeSamples": 566,
         "maxThreats": 1,
         "codeBytes": 1008,
-        "replayGzipBytes": 7677
+        "replayGzipBytes": 7694
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18479,12 +18479,12 @@
         "bots": 2,
         "score": 1,
         "hits": 1,
-        "checksum": "5e4dadcb4a1af59d",
+        "checksum": "cdff33a23fc62136",
         "passed": true,
         "routeSamples": 566,
         "maxThreats": 1,
         "codeBytes": 1006,
-        "replayGzipBytes": 7680
+        "replayGzipBytes": 7694
       }
     ],
     "browser": {

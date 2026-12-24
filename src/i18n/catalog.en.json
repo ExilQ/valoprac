@@ -3212,9 +3212,9 @@
       "en": "Independent session retests and retention after 24 hours separate day-to-day variation."
     },
     {
-      "id": "msg_0c1cccbb1ec5",
+      "id": "msg_daeb426baa14",
       "source": "기준 측정",
-      "en": "Baseline measurement"
+      "en": "Baseline check"
     },
     {
       "id": "msg_b8bae0b6b3e7",
@@ -20220,11 +20220,6 @@
       "id": "msg_54ff872cc1ec",
       "source": "오차 ±9단계",
       "en": "Margin ±9 levels"
-    },
-    {
-      "id": "msg_daeb426baa14",
-      "source": "기준 측정",
-      "en": "Baseline check"
     }
   ]
 }
