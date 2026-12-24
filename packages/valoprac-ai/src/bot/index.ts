@@ -5,7 +5,7 @@ export * from './motor.ts';
 export * from './perception.ts';
 export * from './aim.ts';
 export * from './brain.ts';
-export * from './director.ts';
+export * from './matchmaker.ts';
 export * from './squad.ts';
 export * from './habits.ts';
 export * from './belief.ts';

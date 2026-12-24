@@ -63,7 +63,7 @@ function setup(drill: Drill, difficulty: number): BotSetup {
 
 /**
  * One session: warm up on a strength, work the top weakness at reduced bot
- * load, then transfer it into bot fights at the Director's current level.
+ * load, then transfer it into bot fights at the matchmaker's current level.
  * Unmeasured skills get a short measurement block instead of guesses.
  */
 export function buildPlan(diagnosis: Diagnosis, difficulty: number, options: { focus?: SkillId | null; now?: number } = {}): TrainingPlan {

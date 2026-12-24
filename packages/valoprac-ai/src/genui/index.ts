@@ -9,4 +9,3 @@ export * from './emit.ts';
 export * from './guard.ts';
 export * from './prompt.ts';
 export * from './html.ts';
-export * from './remote.ts';
