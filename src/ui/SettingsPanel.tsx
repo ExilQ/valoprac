@@ -9,7 +9,8 @@ import {sensitivityUnits} from '../engine/input/sensitivity';
 import {useApp} from '../app/store';
 import {DEFAULT_SETTINGS,upgradeEliminationRule} from '../config/settings';
 import {formatPhysicsReadout,resolveMovementPhysics} from '../config/movement';
-import type {Settings} from '../engine/types';
+import type {HudView,Settings} from '../engine/types';
+import {HUD_VIEWS} from './hudView';
 import {FootstepSettings} from './FootstepSettings';
 import {ArenaPatternSettings} from './ArenaPatternSettings';
 import {SensitivityConversion} from './SensitivityConversion';
@@ -132,10 +133,16 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
       setEnemyHighlight(next);
       storeEnemyHighlight(next);}}><option value="red">빨강</option><option value="yellow">노랑 (색각 보조)</option><option value="purple">보라 (색각 보조)</option><option value="off">끄기</option></select></label><p className="field-note">표적 가장자리에 옅은 윤곽 빛을 더해 밝은 벽 앞에서도 잘 보이게 합니다. 판정과 표적 크기는 바뀌지 않습니다.</p></section><ArenaPatternSettings/>
      <div className="settings-subsection-label"><h3>성능 확인</h3></div><div className="settings-grid"><GraphicsDiagnostics/><GraphicsBenchmark/></div></>}
-    {tab==='hud'&&<div className="settings-grid"><section className="settings-card"><h3><SlidersHorizontal size={18}/> 기본 정보</h3>
-     {number('hudScale','훈련 정보 크기',.75,1.25,.05,'배')}{toggle('showHeadshotConfirmation','명중·헤드샷 확인 표시')}{toggle('showControlHints','하단 조작 도움말 표시')}{toggle('showPerformance','프레임 성능 표시')}</section>
-     <section className="settings-card"><h3>사격과 이동 피드백</h3>{toggle('practiceHud','자유 훈련 사격 통계 표시')}{toggle('brakingHud','속도와 제동 피드백 표시')}
+    {tab==='hud'&&<div className="settings-grid"><section className="settings-card"><h3><SlidersHorizontal size={18}/> 화면 구성</h3>
+     <div className="hud-view-options" role="radiogroup" aria-label="화면 구성">{(Object.keys(HUD_VIEWS) as HudView[]).map(view=><label key={view}>
+      <input type="radio" name={`${id}-hud-view`} checked={s.hudView===view} onChange={()=>update({hudView:view})}/>
+      <span><b>{HUD_VIEWS[view].label}</b><small>{HUD_VIEWS[view].note}</small></span></label>)}</div>
+     {number('hudScale','훈련 정보 크기',.75,1.25,.05,'배')}{toggle('showHeadshotConfirmation','명중·헤드샷 확인 표시')}</section>
+     <section className="settings-card"><h3>직접 선택할 정보</h3>{s.hudView!=='custom'&&<p className="field-note">화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.</p>}
+     <fieldset className="hud-switches" disabled={s.hudView!=='custom'} aria-label="직접 선택할 정보">
+     {toggle('practiceHud','자유 훈련 사격 통계 표시')}{toggle('brakingHud','속도와 제동 피드백 표시')}
      {toggle('footstepHud','발소리 누적 게이지 표시')}{toggle('soundMinimap','실제 소리 청취 반경 지도 표시')}
+     {toggle('showControlHints','하단 조작 도움말 표시')}{toggle('showPerformance','프레임 성능 표시')}</fieldset>
      <p className="field-note">게이지와 지도는 봇의 청각 판정을 바꾸지 않습니다.</p></section></div>}
     {tab==='audio'&&<><div className="settings-grid"><section className="settings-card"><h3><Volume2 size={18}/> 사운드 균형</h3>
      {number('volume','전체 음량',0,1,.05)}{number('interfaceVolume','인터페이스 음량',0,1,.05)}{number('footstepVolume','발소리 음량',0,1,.05)}
