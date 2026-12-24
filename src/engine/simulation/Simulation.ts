@@ -27,7 +27,7 @@ import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
 import {COMBAT_REFERENCE,tagBody,tagPace,tagSlow,type Tag} from '../../config/combat';
-import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,STANCE_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,usesStanceRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
+import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,STANCE_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,usesStanceRules,usesFootworkRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
   LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesGunplayRules,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
@@ -413,8 +413,9 @@ class SimulationCore {
   }
   /** Exercises, drills, facing and every bot's own step. */
   private stepTargets(dt:number){
+    const asPlayer=usesFootworkRules(this.rules);
     this.exercise?.beforeTargets(this,dt);
-    if(this.drill){this.origin.copy(this.movement.position);this.origin.y+=this.movement.eyeHeight;this.drill.step({time:this.time,eye:this.origin,direction:this.viewDirection(this.direction)},dt);}
+    if(this.drill){this.origin.copy(this.movement.position);this.origin.y+=this.movement.eyeHeight;this.drill.step({time:this.time,eye:this.origin,direction:this.viewDirection(this.direction)},dt,asPlayer);}
     // 12.59 (field-agent-5): bots turn to face the player; defenders face their aim instead (DefenderAI).
     if(this.versus){this.versus.stepTarget(this.targets,this.time);return;}
     if(usesBodyFacing(this.characterGeometry))for(const t of this.targets)t.lookYaw=Math.atan2(this.movement.position.x-t.position.x,this.movement.position.z-t.position.z);
@@ -425,7 +426,7 @@ class SimulationCore {
       const respawnDelay=this.rangeConsole?.flick?this.rangeConsole.respawnDelay:this.mode==='free'?this.settings.spawnInterval:0.55;
       if(!this.exercise&&!this.defenders&&!this.angles&&!t.active&&this.time-t.deadAt>respawnDelay)this.spawn(t);
       if(this.defenders)continue;
-      if(this.angles)this.angles.step(t,this.time,dt);else if(this.hearing)this.hearing.step(t,this.time,dt);else {t.step(this.time,dt);
+      if(this.angles)this.angles.step(t,this.time,dt,asPlayer);else if(this.hearing)this.hearing.step(t,this.time,dt,asPlayer);else {t.step(this.time,dt,asPlayer);
         if(!standingSpace(this.obstacles,t.position,.4*t.scale)){t.position.copy(t.previous);
         t.velocity.set(0,0,0);
         t.direction*=-1;
