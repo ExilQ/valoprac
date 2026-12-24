@@ -1,5 +1,5 @@
 import type { TipState } from '../assist/tips.ts';
-import type { DirectorState } from '../bot/director.ts';
+import { Matchmaker, type MatchmakerState } from '../bot/matchmaker.ts';
 import type { HabitSnapshot } from '../bot/habits.ts';
 import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
 import { cleanDuelDetail, type DuelRecord } from '../coach/duels.ts';
@@ -7,19 +7,18 @@ import { MILESTONE_STEPS, type Achievement, type MilestoneState } from '../coach
 import { SKILL_ORDER } from '../coach/skills.ts';
 import { SHOT_PATTERN_IDS, type ShotPatternId } from '../coach/shots.ts';
 import type { CoachSession, SkillId, SummaryLike } from '../coach/types.ts';
-import type { PlayerModelState } from './playerModel.ts';
 import type { ActivePlanState } from './progress.ts';
 
 /**
  * Saved AI state comes back from browser storage, which can be truncated,
  * hand-edited or written by an older build. Each section is checked on its
  * own; a broken section is dropped (and reported) instead of failing the
- * whole restore or letting NaN leak into the Director.
+ * whole restore or letting NaN leak into the bots.
  */
 export interface SanitizeResult {
-  /** The cleaned state, still at its saved version (migration runs after). */
+  /** The cleaned state, brought to the current version. */
   state: Record<string, unknown> & { version: number };
-  /** Paths that were dropped or reset, e.g. "director", "sessions[3]". */
+  /** Paths that were dropped or reset, e.g. "match", "sessions[3]". */
   dropped: string[];
 }
 
@@ -68,18 +67,14 @@ function cleanSession(v: unknown): CoachSession | null {
   return s;
 }
 
-function cleanDirector(v: unknown): DirectorState | null {
-  if (!isObj(v) || !inRange(v.difficulty, 0, 1) || !inRange(v.targetWinRate, 0.05, 0.95) || !inRange(v.smoothedWinRate, 0, 1) || !fin(v.engagements) || v.engagements < 0) return null;
-  return { difficulty: v.difficulty, targetWinRate: v.targetWinRate, smoothedWinRate: v.smoothedWinRate, engagements: Math.floor(v.engagements) };
-}
+/** v1 difficulty spanned novice..pro; v2 added an elite tier, so pro sits at 0.75. */
+const V1_DIFFICULTY_SCALE = 0.75;
 
-function cleanPlayer(v: unknown, dropped: string[]): PlayerModelState | null {
-  if (!isObj(v) || !inRange(v.duelRating, 0, 4000) || !fin(v.duels) || v.duels < 0) return null;
-  const skillScores: PlayerModelState['skillScores'] = {};
-  if (isObj(v.skillScores)) {
-    for (const [k, s] of Object.entries(v.skillScores)) if (isSkill(k) && inRange(s, 0, 100)) skillScores[k] = s;
-  } else if (v.skillScores !== undefined) dropped.push('player.skillScores');
-  return { duelRating: v.duelRating, duels: Math.floor(v.duels), skillScores };
+/** The player's strength: `match` since version 3, before that the Director's level (`player` said the same thing less well). */
+function cleanMatch(raw: Obj): MatchmakerState | null {
+  if (raw.version === 3) return Matchmaker.read(raw.match);
+  const d = raw.director;
+  return Matchmaker.read(raw.version === 1 && isObj(d) && fin(d.difficulty) ? { ...d, difficulty: d.difficulty * V1_DIFFICULTY_SCALE } : d);
 }
 
 const KINDS = new Set(['warmup', 'focus', 'transfer', 'measure']);
@@ -152,9 +147,9 @@ function cleanDuels(v: unknown): DuelRecord[] | null {
 /** Throws only when the input is not a saved state at all or comes from an unknown version. */
 export function sanitizeSnapshot(raw: unknown): SanitizeResult {
   if (!isObj(raw)) throw new Error('Saved AI state is not an object');
-  if (raw.version !== 1 && raw.version !== 2) throw new Error(`Unsupported AI state version ${String(raw.version)}`);
+  if (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) throw new Error(`Unsupported AI state version ${String(raw.version)}`);
   const dropped: string[] = [];
-  const state: SanitizeResult['state'] = { version: raw.version };
+  const state: SanitizeResult['state'] = { version: 3 };
 
   state.seed = fin(raw.seed) ? raw.seed : (dropped.push('seed'), 1);
   const sessions: CoachSession[] = [];
@@ -168,10 +163,8 @@ export function sanitizeSnapshot(raw: unknown): SanitizeResult {
   } else dropped.push('sessions');
   state.sessions = sessions.sort((a, b) => a.createdAt - b.createdAt);
 
-  const player = cleanPlayer(raw.player, dropped);
-  if (player) state.player = player; else dropped.push('player');
-  const director = cleanDirector(raw.director);
-  if (director) state.director = director; else dropped.push('director');
+  const match = cleanMatch(raw);
+  if (match) state.match = match; else dropped.push('match');
 
   const optional: [string, (v: unknown) => unknown][] = [
     ['activePlan', cleanPlan], ['assist', (v) => cleanAssist(v, dropped)], ['habits', cleanHabits], ['peeks', cleanPeeks], ['milestones', cleanMilestones], ['duels', cleanDuels],

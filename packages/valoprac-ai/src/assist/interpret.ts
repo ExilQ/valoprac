@@ -45,7 +45,7 @@ const GO = /(시작|하자|할래|해\s*줘|실행|열어|열기|보여|가자|�
 const FILLER = /(시작\s*(해\s*줘|하자|해|할게)?|해\s*줘|해\s*주세요|하자|할래|실행\s*(해\s*줘)?|열어\s*(줘)?|열기|보여\s*(줘)?|가자|이동\s*(해\s*줘)?|들어가\s*(줘)?|켜\s*(줘)?|켜기|꺼\s*(줘)?|끄기|올려\s*(줘)?|내려\s*(줘)?|높여\s*(줘)?|낮춰\s*(줘)?|늘려\s*(줘)?|줄여\s*(줘)?|키워\s*(줘)?|넓혀\s*(줘)?|좁혀\s*(줘)?|최대로?|최고로?|최소로?|최저로?|끝까지|두\s*배로?|2\s*배로?|반으로|절반으로?|조금|살짝|약간|많이|훨씬|바꿔\s*(줘)?|설정\s*해\s*(줘)?|맞춰\s*(줘)?|변경\s*(해\s*줘)?|으로\s*해|로\s*해|좀|주세요|줘|please|\bstart\b|\bplay\b|\bopen\b|\bshow\b|\bgo\b|\bon\b|\boff\b)/gi;
 const NUMBER = /(-?\d+(?:\.\d+)?)\s*(분|초|개|명|미터|m\b|%|dpi)?/gi;
 /** Generic words dropped when something more specific remains ("헤드샷 연습" → "헤드샷"). */
-const GENERIC = new Set(['연습', '훈련', '모드', '드릴', '연습하기', '훈련하기']);
+const GENERIC = new Set(['연습', '훈련', '모드', '드릴', '연습하기', '훈련하기', '페이지', '화면', '메뉴']);
 
 /** True for requests to do something (not questions about how to). */
 export function isImperative(text: string): boolean {
@@ -218,7 +218,8 @@ function interpretOnce(text: string, index: CommandIndex, ctx: InterpretContext)
   // Help articles are not an alternative to doing something.
   const alternatives = hits.slice(1).filter((h) => h.score >= top.score - 0.06 && h.command.id !== command.id && (h.command.kind !== 'help' || command.kind === 'help')).slice(0, 2).map((h) => h.command);
   const ambiguous = alternatives.length > 0 && top.score < 0.9;
-  const needsConfirm = ambiguous || bigChange || notes.some((n) => n.includes('범위'));
+  // A guess at a misspelt name is worth offering, not worth doing unasked.
+  const needsConfirm = ambiguous || bigChange || top.score < 0.6 || notes.some((n) => n.includes('범위'));
   let shown = needsConfirm ? asQuestion(line) : line;
   if (ambiguous) shown += ` 아니면 ${alternatives.map((a) => `「${a.title}」`).join(', ')}인가요?`;
   const result: Interpretation = { command, action, confidence: top.score, text: shown, needsConfirm, notes, alternatives };

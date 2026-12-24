@@ -7,9 +7,9 @@ import { SeededRandom } from '../shared/rng.ts';
 /**
  * Headless 1v1 on a small map with real walls: both fighters see, shoot and
  * walk under the same geometry, may crouch, and may break line of sight and
- * come back. runDuel (duel.ts) measures one corner peek; this measures whole
+ * come back. runDuel (duel.ts) is one corner peek in it; runArena is whole
  * fights, so two brains with identical hands can be compared on decisions.
- * Rules match duel.ts (rifle-like damage, stance-dependent spread, no recoil).
+ * Rules: rifle-like damage, stance-dependent spread, no recoil.
  */
 export interface Wall { x0: number; z0: number; x1: number; z1: number; /** m; default 3.6 (nothing sees over it). */ height?: number }
 
@@ -54,30 +54,37 @@ export interface FighterState {
 
 export interface ArenaResult { winner: 'a' | 'b' | 'draw'; time: number; a: FighterState; b: FighterState }
 
-const DT = 1 / 120;
+export const DT = 1 / 120;
 const BODY_RADIUS = 0.28;
 const DAMAGE = { head: 160, body: 40, leg: 34 } as const;
-const HEAD_ABOVE_EYE = 0.04;
+export const HEAD_ABOVE_EYE = 0.04;
 
 export const eyeHeightAt = (crouch: number) => EYE_HEIGHT_STANDING + (EYE_HEIGHT_CROUCHED - EYE_HEIGHT_STANDING) * crouch;
 
 /** True when the straight segment a→b meets no wall. */
 export function segmentClear(map: ArenaMap, a: Vec3, b: Vec3): boolean {
-  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-  for (const w of map.walls) {
-    let t0 = 0, t1 = 1;
-    const slab = (o: number, d: number, lo: number, hi: number) => {
-      if (Math.abs(d) < 1e-9) { if (o <= lo || o >= hi) t1 = -1; return; }
-      const p = (lo - o) / d, q = (hi - o) / d;
-      t0 = Math.max(t0, Math.min(p, q));
-      t1 = Math.min(t1, Math.max(p, q));
-    };
-    slab(a.x, dx, w.x0, w.x1);
-    if (t1 > t0) slab(a.z, dz, w.z0, w.z1);
-    if (t1 > t0) slab(a.y, dy, 0, w.height ?? 3.6);
-    if (t1 > t0) return false;
-  }
+  for (const w of map.walls) if (crosses(w, a, b)) return false;
   return true;
+}
+
+/** Slab test, written out per axis: this is the simulator's hottest call. */
+function crosses(w: Wall, a: Vec3, b: Vec3): boolean {
+  if ((a.x <= w.x0 && b.x <= w.x0) || (a.x >= w.x1 && b.x >= w.x1) || (a.z <= w.z0 && b.z <= w.z0) || (a.z >= w.z1 && b.z >= w.z1)) return false;
+  const top = w.height ?? 3.6, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  let t0 = 0, t1 = 1;
+  if (Math.abs(dx) >= 1e-9) {
+    const p = (w.x0 - a.x) / dx, q = (w.x1 - a.x) / dx;
+    t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+  } else if (a.x <= w.x0 || a.x >= w.x1) return false;
+  if (Math.abs(dz) >= 1e-9) {
+    const p = (w.z0 - a.z) / dz, q = (w.z1 - a.z) / dz;
+    t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+  } else if (a.z <= w.z0 || a.z >= w.z1) return false;
+  if (Math.abs(dy) >= 1e-9) {
+    const p = -a.y / dy, q = (top - a.y) / dy;
+    t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+  } else if (a.y <= 0 || a.y >= top) return false;
+  return t1 > t0;
 }
 
 export function arenaWorld(map: ArenaMap): BotWorld {
@@ -134,7 +141,17 @@ export class ArenaFight {
   /** What each side sees and hears now. Both read the same state before either acts: no first-mover advantage. */
   observe(): { a: BotPerceptionInput; b: BotPerceptionInput } {
     const { a, b } = this;
-    return { a: this.view(a, b, this.footsteps(b, a, 'b')), b: this.view(b, a, this.footsteps(a, b, 'a')) };
+    return { a: { ...this.view('a'), sounds: this.footsteps(b, a, 'b') }, b: { ...this.view('b'), sounds: this.footsteps(a, b, 'a') } };
+  }
+
+  /** What one side sees now, without sounds; reading it changes nothing. */
+  view(seat: 'a' | 'b'): Omit<BotPerceptionInput, 'sounds'> {
+    const [self, other] = seat === 'a' ? [this.a, this.b] : [this.b, this.a];
+    return {
+      time: this.time,
+      self: { position: self.position, velocity: self.velocity, health: self.health, crouch: self.crouch },
+      player: this.sight(self, other),
+    };
   }
 
   act(ca: FighterCommand, cb: FighterCommand): void {
@@ -153,15 +170,6 @@ export class ArenaFight {
     this.nextStep[key] = this.time + 0.33;
     const up = (p: Vec3) => ({ x: p.x, y: 1, z: p.z });
     return [{ position: { ...source.position }, radius: this.stepRadius, occluded: !segmentClear(this.map, up(source.position), up(listener.position)) }];
-  }
-
-  private view(self: FighterState, other: FighterState, sounds: SoundCue[]): BotPerceptionInput {
-    return {
-      time: this.time,
-      self: { position: self.position, velocity: self.velocity, health: self.health, crouch: self.crouch },
-      player: this.sight(self, other),
-      sounds,
-    };
   }
 
   private sight(self: FighterState, other: FighterState): PlayerObservation | null {
