@@ -2,6 +2,7 @@ import {storeAimKey} from '../../config/aimKey';
 import {storeArenaTone,type ArenaTone} from '../../config/arenaTone';
 import {CROSSHAIR_PROFILE_KEY,MAX_CROSSHAIR_PROFILES} from '../../config/crosshairCodes';
 import {storeEnemyHighlight,type EnemyHighlight} from '../../config/enemyHighlight';
+import {FLASH_VIEW_KEY,isFlashView,storeFlashView} from '../../config/flashView';
 import {storeInspectKey} from '../../config/inspectKey';
 import {storeUseKey} from '../../config/useKey';
 import {CURRENT_SETTINGS_REVISION,DEFAULT_SETTINGS,loadSettings,sanitizeSettings,SETTINGS_KEY,upgradeEliminationRule} from '../../config/settings';
@@ -78,6 +79,7 @@ export const PREFERENCES:readonly Preference[]=[
  {key:'valoprac-arena-patterns-v1',limit:500},
  {key:'valoprac-weapon-finishes-v1',limit:512},
  {key:'valoprac-knife-skin-v1',limit:32,apply:raw=>{equipKnifeSkin(raw as KnifeSkinId);}},
+ {key:FLASH_VIEW_KEY,limit:16,apply:raw=>{if(isFlashView(raw))storeFlashView(raw);}},
  {key:'valoprac-interface-theme-v1',limit:16,apply:raw=>{if(isThemePreference(raw))setThemePreference(raw);}},
  {key:CROSSHAIR_PROFILE_KEY,limit:64_000,merge:listMerge('id',MAX_CROSSHAIR_PROFILES)},
  {key:CALIBRATION_PROFILES_KEY,limit:200_000,merge:calibrationMerge},

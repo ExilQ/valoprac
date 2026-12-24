@@ -27,7 +27,9 @@ export class ReplayPlayer {
  /** `math` overrides the recorded math mode (used to emulate Chromium for pre-12.61 files). */
  constructor(readonly recording:ReplayRecording,private readonly math?:MathMode){validateReplay(recording);this.rules=replayRulesFor(recording.header);this.simulation=this.create();}
  private create(){const i=this.recording.header.initial,s=new Simulation(i.mode,i.weapon,structuredClone(i.settings),structuredClone(i.options),this.rules,replayCharacterGeometry(this.recording.header),this.math??replayMath(this.recording.header),replayMapGeometry(this.recording.header));
-   if(i.attached)s.renderedTargets.attach();
+   if(i.attached){s.renderedTargets.attach();
+    // A game with a picture also plays the bots' steps, and they are numbered (and hashed) only while someone listens.
+    if(s.defenders)s.defenders.onFootstep=()=>{};}
    return s;}
  get time(){return this.simulation.time;}
  get ended(){return this.cursor>=this.recording.commands.length;}

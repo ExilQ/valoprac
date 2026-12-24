@@ -21332,9 +21332,9 @@
       "en": "Nothing stood out in where and in which order you fought. Try one more bot or a harder skill."
     },
     {
-      "id": "msg_1e1eaacc898c",
-      "source": "자동은 교전 훈련의 1:1 봇 결투, 클러치 훈련과 거점 훈련에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
-      "en": "Automatic sets the difficulty after every round of the 1:1 bot duel, clutch rounds and site rounds in Gunfight, and does not use the aim and reaction values below. Turned on during training, it takes effect in the next one."
+      "id": "msg_0fcfc48cd380",
+      "source": "자동은 교전 훈련의 1:1 봇 결투, 클러치 훈련, 거점 훈련, 연막과 섬광 훈련에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
+      "en": "Automatic sets the difficulty after every round of the 1:1 bot duel, clutch rounds, site rounds and smoke and flash in Gunfight, and does not use the aim and reaction values below. Turned on during training, it takes effect in the next one."
     },
     {
       "id": "msg_a2eed9961e04",
@@ -21645,6 +21645,296 @@
       "id": "msg_2820457d1035",
       "source": "이 맵에서는 거점 훈련을 할 수 없습니다.",
       "en": "Site rounds are not available on this map."
+    },
+    {
+      "id": "msg_bf2cbb2973da",
+      "source": "연막과 섬광 훈련",
+      "en": "Smoke and flash"
+    },
+    {
+      "id": "msg_a1515f63b0bc",
+      "source": "연막 가장자리와 섬광 뒤의 교전",
+      "en": "Fights at the edge of a smoke and after a flash"
+    },
+    {
+      "id": "msg_6c3a8ae832d1",
+      "source": "연막 가장자리 각 잡기",
+      "en": "Hold a smoke edge"
+    },
+    {
+      "id": "msg_499964b7c6ba",
+      "source": "연막에서 나오는 적 쏘기",
+      "en": "Shoot out of the smoke"
+    },
+    {
+      "id": "msg_c92bdf71fcae",
+      "source": "섬광 피하고 교전",
+      "en": "Dodge a flash and fight"
+    },
+    {
+      "id": "msg_9aa439fb0e02",
+      "source": "모서리에서 섬광이 날아옵니다. 시선을 돌려 피하고, 바로 뒤따라 나오는 봇과 싸우세요.",
+      "en": "A flash comes round a corner. Turn away from it, then fight the bots that follow right behind."
+    },
+    {
+      "id": "msg_c450d06cd541",
+      "source": "봇이 연막 옆으로 돌아 나옵니다. 연막 가장자리에 조준선을 두고 기다리세요.",
+      "en": "The bots come round the side of a smoke. Keep your crosshair at its edge and wait."
+    },
+    {
+      "id": "msg_6261ade43ebe",
+      "source": "봇이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요.",
+      "en": "The bots push through a smoke. Shoot the moment you see one."
+    },
+    {
+      "id": "msg_f0f198b26907",
+      "source": "연막과 섬광 맵",
+      "en": "Smoke and flash map"
+    },
+    {
+      "id": "msg_271a17b9beb2",
+      "source": "의 시작 자리와 연막",
+      "en": ": starting places and smokes"
+    },
+    {
+      "id": "msg_5e043d1b1110",
+      "source": "삼각형이 시작 자리와 처음 보는 방향입니다.",
+      "en": "The triangles are the starting places, pointing the way you look first."
+    },
+    {
+      "id": "msg_ff0444ab8c69",
+      "source": "삼각형이 시작 자리, 동그라미가 연막입니다. 한 라운드에 하나만 나옵니다.",
+      "en": "The triangles are the starting places, the circles the smokes. A round has only one of them."
+    },
+    {
+      "id": "msg_6af97014d415",
+      "source": "초입니다. 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다.",
+      "en": " s. Take out every bot to win it; you lose it when you fall or the time runs out."
+    },
+    {
+      "id": "msg_218e165a99f8",
+      "source": "시선이 섬광에서 100도 넘게 벗어나거나 벽 뒤에 있으면 눈부시지 않습니다.",
+      "en": "A flash does nothing when you look more than 100 degrees away from it or stand behind a wall."
+    },
+    {
+      "id": "msg_ea7bccba39d5",
+      "source": "어느 쪽 가장자리로 나올지는 라운드마다 다릅니다.",
+      "en": "Which edge they come round changes from round to round."
+    },
+    {
+      "id": "msg_6efb6ec81428",
+      "source": "총알은 연막을 지나갑니다. 보지 않고 쏘면 헛되이 쏜 총알로 기록됩니다.",
+      "en": "Bullets pass through smoke. Shots that hit nobody are counted as wasted."
+    },
+    {
+      "id": "msg_d5d9fff9504c",
+      "source": "눈이 부시면 화면이 어두워지는 방식으로 바꿀 수 있습니다. 설정의 그래픽 탭에서 섬광 표시를 고르세요.",
+      "en": "If flashes are hard on your eyes, the screen can go dark instead of bright: see Flash display on the Graphics tab of Settings."
+    },
+    {
+      "id": "msg_42aad9edb01c",
+      "source": "봇도 연막 너머를 보지 못합니다. 소리는 연막을 지나갑니다.",
+      "en": "The bots cannot see through the smoke either. Sound passes through it."
+    },
+    {
+      "id": "msg_783cf5d6e924",
+      "source": "초 안에 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다.",
+      "en": " s to take out every bot; you lose the round when you fall or the time runs out."
+    },
+    {
+      "id": "msg_04a31bdeb175",
+      "source": "연막과 섬광 점수",
+      "en": "Smoke and flash score"
+    },
+    {
+      "id": "msg_661f2dc0d72c",
+      "source": "발견 뒤 ",
+      "en": "First shot "
+    },
+    {
+      "id": "msg_b33f04fcfc25",
+      "source": "초에 첫 발",
+      "en": " s after seeing the bot"
+    },
+    {
+      "id": "msg_7d6a7cca7a8d",
+      "source": "헛되이 쏜 총알",
+      "en": "Wasted shots"
+    },
+    {
+      "id": "msg_c3c2de9b5649",
+      "source": "헛되이 쏜 총알 ",
+      "en": "Wasted shots: "
+    },
+    {
+      "id": "msg_c423f5c76ed5",
+      "source": "지난 라운드",
+      "en": "Last round"
+    },
+    {
+      "id": "msg_8f8f46af7f59",
+      "source": "봇이 보였지만 쏘지 못함",
+      "en": "Saw the bot but did not shoot"
+    },
+    {
+      "id": "msg_a62a3e43d6a3",
+      "source": "섬광 노출 ",
+      "en": "Flash taken: "
+    },
+    {
+      "id": "msg_0e8c0c1f3ba8",
+      "source": "섬광이 터지고 ",
+      "en": "First shot at a bot "
+    },
+    {
+      "id": "msg_fe391c43a5ac",
+      "source": "초 뒤 첫 발",
+      "en": " s after the flash"
+    },
+    {
+      "id": "msg_21712bc14b6b",
+      "source": "연막과 섬광 분석",
+      "en": "Smoke and flash analysis"
+    },
+    {
+      "id": "msg_48d47376ed17",
+      "source": "봇이 보인 뒤 쏘기까지 걸린 시간",
+      "en": "Time from seeing a bot to the shot"
+    },
+    {
+      "id": "msg_9bc6b6278b51",
+      "source": "봇이 보였지만 쏘지 못한 라운드",
+      "en": "Rounds with a bot in view and no shot"
+    },
+    {
+      "id": "msg_707a56760ec6",
+      "source": "보지 않고 쏜 총알",
+      "en": "Shots fired with no bot in view"
+    },
+    {
+      "id": "msg_ca6666d16938",
+      "source": "피한 섬광",
+      "en": "Flashes dodged"
+    },
+    {
+      "id": "msg_94a83a0f7bd3",
+      "source": "섬광에 노출된 정도 (평균)",
+      "en": "Flash taken (average)"
+    },
+    {
+      "id": "msg_56eb1f83547d",
+      "source": "섬광 뒤 첫 발까지 걸린 시간",
+      "en": "Time from the flash to the first shot at a bot"
+    },
+    {
+      "id": "msg_5e24d277a454",
+      "source": "봇이 보인 뒤 늦게 쏜 라운드가 많았습니다",
+      "en": "You often shot late after a bot came into view"
+    },
+    {
+      "id": "msg_986746a73a30",
+      "source": "봇이 나올 가장자리의 머리 높이에 조준선을 미리 두세요. 가장자리에서 조금 떨어뜨려 두면 나오는 순간에 맞춰 쏘기 쉽습니다.",
+      "en": "Put your crosshair at head height at the edge the bot will come out of. A little space between the two makes it easier to shoot the moment it appears."
+    },
+    {
+      "id": "msg_ce1c45486d7b",
+      "source": "보지 않고 쏜 총알이 많았습니다",
+      "en": "You fired many shots with no bot in view"
+    },
+    {
+      "id": "msg_8814a610a8dd",
+      "source": "연막에 대고 쏘면 위치만 알려집니다. 발소리가 연막 바로 뒤에서 날 때만 짧게 쏘고, 나머지는 보일 때까지 아끼세요.",
+      "en": "Firing into the smoke mostly tells them where you are. Fire a short burst only when the footsteps are right behind it, and save the rest until you see someone."
+    },
+    {
+      "id": "msg_ce3fddcb8924",
+      "source": "봇이 보일 때 빗나간 총알이 많았습니다",
+      "en": "Many shots missed with a bot in view"
+    },
+    {
+      "id": "msg_20529d358c56",
+      "source": "멈춘 뒤에 짧게 끊어 쏘세요. 첫 발이 빗나가면 계속 누르지 말고 다시 겨누세요.",
+      "en": "Stop first, then fire short bursts. When the first shot misses, aim again instead of holding the trigger."
+    },
+    {
+      "id": "msg_3cd5805cb8b6",
+      "source": "섬광을 자주 그대로 보았습니다",
+      "en": "You often looked straight into the flash"
+    },
+    {
+      "id": "msg_44a946de2d03",
+      "source": "섬광이 날아오는 소리가 나면 바로 등을 돌리세요. 100도 넘게 돌리면 눈부시지 않습니다. 벽 뒤로 들어가도 됩니다.",
+      "en": "Turn your back as soon as you hear the flash fly. More than 100 degrees away it does nothing. Stepping behind a wall works too."
+    },
+    {
+      "id": "msg_16efeb2c4b27",
+      "source": "섬광을 피한 뒤 첫 발이 늦었습니다",
+      "en": "The first shot after the flash came late"
+    },
+    {
+      "id": "msg_44eedf3aeac8",
+      "source": "터지는 소리가 나면 바로 원래 보던 곳으로 돌아오세요. 돌기 전에 어느 모서리를 보고 있었는지 기억해 두면 빨라집니다.",
+      "en": "Turn back as soon as you hear it go off. It is quicker when you remember which corner you were watching."
+    },
+    {
+      "id": "msg_f0271166ee1e",
+      "source": "이 맵에서는 연막과 섬광 훈련을 할 수 없습니다.",
+      "en": "Smoke and flash is not available on this map."
+    },
+    {
+      "id": "msg_f286bd9212b5",
+      "source": "눈 보호",
+      "en": "Eye protection"
+    },
+    {
+      "id": "msg_cf21e0cb0b63",
+      "source": "섬광 표시",
+      "en": "Flash display"
+    },
+    {
+      "id": "msg_eafc4a2a5f72",
+      "source": "밝게",
+      "en": "Bright"
+    },
+    {
+      "id": "msg_caabf7e702fc",
+      "source": "어둡게 (눈 보호)",
+      "en": "Dark (easier on the eyes)"
+    },
+    {
+      "id": "msg_e74e25014c79",
+      "source": "연막과 섬광 훈련에서 눈이 부실 때 화면이 밝아질지 어두워질지 고릅니다. 가려지는 정도와 시간은 같습니다. 섬광은 한 라운드에 한 번만 터집니다.",
+      "en": "Whether the screen turns bright or dark when a flash blinds you in Smoke and flash. It covers as much for as long either way. A round has only one flash."
+    },
+    {
+      "id": "msg_912a2a69654e",
+      "source": "봇 1명이 연막 옆으로 돌아 나옵니다. 가장자리에 조준선을 두고 기다리세요. ",
+      "en": "One bot comes round the side of a smoke. Keep your crosshair at its edge and wait. You have "
+    },
+    {
+      "id": "msg_686abe8c6c3d",
+      "source": "봇 1명이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요. ",
+      "en": "One bot pushes through a smoke. Shoot the moment you see one. You have "
+    },
+    {
+      "id": "msg_52d7fc2fceff",
+      "source": "모서리에서 섬광이 날아온 뒤 봇 1명이 뒤따라 나옵니다. 시선을 돌려 피하고 바로 싸우세요. ",
+      "en": "A flash comes round a corner, and one bot follows right behind it. Turn away from the flash, then fight. You have "
+    },
+    {
+      "id": "msg_f12909a4c99c",
+      "source": "봇 2명이 연막 옆으로 돌아 나옵니다. 가장자리에 조준선을 두고 기다리세요. ",
+      "en": "Two bots come round the side of a smoke. Keep your crosshair at its edge and wait. You have "
+    },
+    {
+      "id": "msg_56ee8492d33c",
+      "source": "봇 2명이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요. ",
+      "en": "Two bots push through a smoke. Shoot the moment you see one. You have "
+    },
+    {
+      "id": "msg_14c47376f768",
+      "source": "모서리에서 섬광이 날아온 뒤 봇 2명이 뒤따라 나옵니다. 시선을 돌려 피하고 바로 싸우세요. ",
+      "en": "A flash comes round a corner, and two bots follow right behind it. Turn away from the flash, then fight. You have "
     }
   ]
 }

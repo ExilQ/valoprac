@@ -207,6 +207,8 @@ export interface SessionData {
   clutch?:import('../training/clutch/clutchTypes').ClutchRecord;
   /** 13.46 site rounds. */
   site?:import('../training/site/siteTypes').SiteRecord;
+  /** 13.47 rounds with smoke or flashes. */
+  smoke?:import('../training/smoke/smokeTypes').SmokeRecord;
   /** 13.38 hearing drill answers. */
   listen?:import('../training/listen/listenTypes').ListenRecord;
   /** 13.42 adaptive bot: how its difficulty moved, and where the next session starts. */

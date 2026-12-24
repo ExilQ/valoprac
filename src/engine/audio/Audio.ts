@@ -7,6 +7,7 @@ import { AUDIO_PROFILES, AUDIO_ACTIONS, type AudioAction } from '../../config/au
 import { readAudioAssets } from '../../storage/audioAssets';
 import { ALL_WEAPONS, WEAPON_ORDER } from '../../config/weapons';
 import {FIRE_VARIANTS} from './synthesis';
+import type {FlashSound} from '../../training/smoke/smokeTypes';
 import type {SiteSound} from '../../training/site/siteTypes';
 import {KILL_STEPS,STEP_VARIANTS,THIRD_PERSON_VARIANTS,gunSoundKeys,prefetchOrder,renderSound,type AcousticSpace} from './soundBank';
 import type {Pcm} from './dsp';
@@ -316,6 +317,8 @@ export class TrainingAudio {
   trainingCue(source:Vec3,time:number){if(!Number.isFinite(time))return;this.playKey('training:cue','feedback',time,.55,source);}
   /** 13.46 site rounds: the beacon, heard from where it stands. */
   beacon({kind,position,time}:SiteSound){this.playKey(`beacon:${kind}`,'feedback',time,kind==='signal'?.5:.8,position);}
+  /** 13.47 smoke and flash: thrown round its corner, and going off. */
+  flash({kind,position,time}:FlashSound){this.playKey(`flash:${kind}`,'feedback',time,.8,position);}
   private playKey(key:string,channel:Channel,time?:number,scale=1,position?:Vec3,emitter?:string){
     const b=this.buffer(key);if(b)this.playBuffer(b,channel,time,scale,position,emitter);
   }

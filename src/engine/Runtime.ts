@@ -25,6 +25,7 @@ import {MovementReview} from './rendering/MovementReview';
 import {HoldMarks} from './rendering/HoldMarks';
 import {ListenMarks} from './rendering/ListenMarks';
 import {SiteMarks} from './rendering/SiteMarks';
+import {SmokeMarks} from './rendering/SmokeMarks';
 import type {ListenSound} from '../training/listen/listenTypes';
 import {buildMovementGhost,sampleMovementGhost,type MovementGhost} from '../training/movementTools/GhostFromReplay';
 import type {SimulationOptions} from '../training/platform/SessionOptions';
@@ -37,7 +38,8 @@ import {hasCombatOptic} from '../config/gunplay';
 import {RANGE_CONSOLE_VERSION} from '../training/range/RangeConsole';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   /** 13.23 hold practice. */hold?:import('../training/hold/holdTypes').HoldLive;
-  /** 13.45 clutch and 13.46 site rounds. */squad?:import('../training/squad/SquadRounds').SquadLive;/** 13.46: the beacon. */site?:import('../training/site/siteTypes').SiteLive;
+  /** 13.45 clutch and 13.46 site rounds. */squad?:import('../training/squad/SquadRounds').SquadLive;
+  /** 13.47: smoke and flash. */smoke?:import('../training/smoke/smokeTypes').SmokeLive;/** 13.46: the beacon. */site?:import('../training/site/siteTypes').SiteLive;
   /** 13.38 hearing drill. */listen?:import('../training/listen/listenTypes').ListenLive;
   /** 13.14 free-range console: current values, flick run and last result. */
   rangeConsole?:import('../training/range/RangeConsole').RangeConsoleSnapshot;
@@ -104,6 +106,8 @@ export class Runtime {
   private listenMarks:ListenMarks|null=null;
   /** Site rounds: the beacon and the edge of the site. */
   private siteMarks:SiteMarks|null=null;
+  /** Smoke and flash: both of them. */
+  private smokeMarks:SmokeMarks|null=null;
   private movementReview:MovementReview|null=null;private movementVisual:MovementPracticeSnapshot|null=null;
   private movementGhost:MovementGhost|null=null;
   private ghostState:'idle'|'preparing'|'ready'|'failed'='idle';
@@ -159,6 +163,7 @@ export class Runtime {
     if(!preview&&this.simulation.hold){this.holdMarks=new HoldMarks(this.simulation.practiceMap);this.renderer.scene.add(this.holdMarks.root);}
     if(!preview&&this.simulation.listen){this.listenMarks=new ListenMarks();this.renderer.scene.add(this.listenMarks.root);}
     if(!preview&&this.simulation.site){this.siteMarks=new SiteMarks(this.simulation.site.site);this.renderer.scene.add(this.siteMarks.root);}
+    if(!preview&&this.simulation.smoke){this.smokeMarks=new SmokeMarks();this.renderer.scene.add(this.smokeMarks.root);this.renderer.veiled=this.smokeMarks.veiled;}
     this.bindSimulation();
     this.renderer.canvas.addEventListener('webglcontextlost',this.contextLost);
     this.renderer.canvas.addEventListener('mousemove',this.probeMouse,{passive:true});this.renderer.canvas.addEventListener('mousedown',this.probeClick,{passive:true});
@@ -207,6 +212,7 @@ export class Runtime {
     this.simulation.onJump=e=>this.audio.jump(e);
     this.simulation.onListenSound=this.playListenSound;
     this.simulation.onSiteSound=sound=>this.audio.beacon(sound);
+    this.simulation.onFlashSound=sound=>this.audio.flash(sound);
     this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;
       // The Marshal leaves its scope with the shot: the next press aims again.
       const gun=this.simulation.weapon;if(gun.profile.gunplay?.dropScope&&this.simulation.ads&&!this.simulation.settings.operatorAutoRescope)this.aimEnds=true;
@@ -236,7 +242,7 @@ export class Runtime {
     s.onFootstep=null;
     s.onLanding=null;
     s.onListenSound=null;
-    delete s.onSiteSound;
+    delete s.onSiteSound;delete s.onFlashSound;
     s.landings.onLanding=null;
     s.footsteps.onStep=null;
     s.onShot=null;
@@ -409,7 +415,7 @@ export class Runtime {
       const tools=this.simulation.settings.movementTools;
       if(this.movementReview&&tools){const start=this.movementVisual?.current?.startTime??this.ghostStartTime;
         this.movementReview.update(tools,this.movementVisual,this.movementGhost,this.movementGhost?sampleMovementGhost(this.movementGhost,this.simulation.time-start):null);}
-      this.holdMarks?.update(this.simulation);this.listenMarks?.update(this.simulation);this.siteMarks?.update(this.simulation);
+      this.holdMarks?.update(this.simulation);this.listenMarks?.update(this.simulation);this.siteMarks?.update(this.simulation);this.smokeMarks?.update(this.simulation);
       this.renderer.render(alpha,drawElapsed,this.preview,this.simulation.ads);pacer?.submitted();
       if(profiler.enabled){if(still)profiler.discardFrame();else profiler.endFrame(this.renderer.frameStats(this.pacer?.skipped??0));}
       if(!this.graphicsReady){this.graphicsReady=true;
@@ -468,7 +474,8 @@ export class Runtime {
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
         scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope||hasCombatOptic(s.weaponId)?s.adsAmount:0,
           operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
-          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),squad:s.squadLive(),site:s.site?.siteLive(),adaptive:s.adaptive?.live(),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
+          duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),listen:s.listen?.live(s.time),squad:s.squadLive(),site:s.site?.siteLive(),smoke:s.smoke?.smokeLive(),
+          adaptive:s.adaptive?.live(),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
             reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
               accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,
                 release:b.releaseTime===null?null:s.time-b.releaseTime,ready,thresholdDelta:last?.thresholdDelta??null,early:s.time-s.lastEarlyAt<0.3,hit:s.lastHit,hitAge:s.time-s.lastHitAt,
@@ -510,6 +517,7 @@ export class Runtime {
     this.holdMarks?.dispose();this.holdMarks=null;
     this.listenMarks?.dispose();this.listenMarks=null;
     this.siteMarks?.dispose();this.siteMarks=null;
+    this.smokeMarks?.dispose();this.smokeMarks=null;this.renderer.veiled=null;
     this.movementReview?.dispose();
     this.movementReview=null;
     cancelAnimationFrame(this.frame);

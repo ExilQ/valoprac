@@ -164,6 +164,8 @@ export class RangeRenderer {
   /** Weapons with a built viewmodel: the original four at start, arsenal guns on first equip. */
   private get builtWeapons(){return Object.keys(this.visuals) as WeaponId[];}private sun!:THREE.DirectionalLight;private readonly enemyRim=createEnemyRim(loadEnemyHighlight());
     private readonly onEnemyHighlight=(event:Event)=>{setEnemyRim(this.enemyRim,(event as CustomEvent<EnemyHighlight>).detail);this.needsDraw=true;};private composer:EffectComposer|null=null;
+      /** Tells whether smoke covers the whole picture: no ambient occlusion then (SmokeMarks). */
+      veiled:((camera:THREE.Camera)=>boolean)|null=null;
       private bloom:UnrealBloomPass|null=null;private ao:GTAOPass|null=null;private adsBlend=0;private settingsKey='';
   private materialLibrary!:SurfaceMaterialLibrary;
   private readonly patterns=loadArenaPatterns();private environmentSize=0;
@@ -1488,6 +1490,7 @@ export class RangeRenderer {
     const submitStart=profiler?.now()??0;
     if(profiler)profiler.add('prepare',submitStart-prepareStart);
     const gpuTimer=this.frameGpuTimer(!!profiler||this.gpuResolution);gpuTimer?.begin();
+    if(this.ao&&this.veiled){this.camera.updateMatrixWorld();this.ao.enabled=!this.veiled(this.camera);}
     if(this.composer)this.composer.render();else this.renderer.render(this.scene,this.camera);
     if(!preview&&!this.composer&&!inspection){this.renderer.autoClear=false;this.renderer.clearDepth();this.renderer.render(this.weaponScene,this.weaponCamera);this.renderer.autoClear=true;}
     if(gpuTimer){gpuTimer.end();this.gpuFrameRunning=s.running&&!preview;gpuTimer.poll(this.onGpuTime);}

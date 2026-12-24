@@ -20,6 +20,7 @@ import {MovementPhysicsSettings,movementPhysicsLabel} from './MovementPhysicsSet
 import {AdvancedSettings} from './AdvancedSettings';
 import {Tabs} from '../components/utility/Controls';
 import {ThemeSelector} from './theme/ThemeSelector';
+import {FLASH_VIEWS,loadFlashView,storeFlashView,type FlashView} from '../config/flashView';
 import {loadEnemyHighlight,storeEnemyHighlight,type EnemyHighlight} from '../config/enemyHighlight';
 import {translateText} from '../i18n/locale';
 import {navigate,shouldNavigateLocally,TAB_PATHS} from '../app/navigation';
@@ -79,6 +80,7 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
  const [tab,setTab]=useState<SettingsTab>(()=>routed?tabFromLocation()??initialTab:initialTab),[reset,setReset]=useState(false),[message,setMessage]=useState('');
  const [query,setQuery]=useState(''),[target,setTarget]=useState<SettingsEntry|null>(null),panel=useRef<HTMLDivElement>(null);
  const results=searchSettings(query,translateText);
+ const [flashView,setFlashView]=useStored<FlashView>(loadFlashView);
  const [enemyHighlight,setEnemyHighlight]=useStored<EnemyHighlight>(loadEnemyHighlight);
  const id=useId(),physics=resolveMovementPhysics(s),units=sensitivityUnits(s.sensitivity,s.dpi,s.degreesPerCount);
  const select=(next:SettingsTab)=>{setTab(next);if(routed)navigate(TAB_PATHS.settings+'#'+next,true);};
@@ -133,6 +135,10 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
      <div className="settings-subsection-label"><h3>적과 배경</h3></div><section className="settings-card"><h3>적 강조 색</h3><label className="practice-select">적 윤곽 강조<select aria-label="적 윤곽 강조 색" value={enemyHighlight} onChange={e=>{const next=e.target.value as EnemyHighlight;
       setEnemyHighlight(next);
       storeEnemyHighlight(next);}}><option value="red">빨강</option><option value="yellow">노랑 (색각 보조)</option><option value="purple">보라 (색각 보조)</option><option value="off">끄기</option></select></label><p className="field-note">표적 가장자리에 옅은 윤곽 빛을 더해 밝은 벽 앞에서도 잘 보이게 합니다. 판정과 표적 크기는 바뀌지 않습니다.</p></section><ArenaPatternSettings/>
+     <section className="settings-card"><h3>눈 보호</h3><label className="practice-select">섬광 표시<select aria-label="섬광 표시" value={flashView} onChange={e=>{const next=e.target.value as FlashView;
+      setFlashView(next);
+      storeFlashView(next);}}>{(Object.keys(FLASH_VIEWS) as FlashView[]).map(view=><option key={view} value={view}>{FLASH_VIEWS[view]}</option>)}</select></label>
+      <p className="field-note">연막과 섬광 훈련에서 눈이 부실 때 화면이 밝아질지 어두워질지 고릅니다. 가려지는 정도와 시간은 같습니다. 섬광은 한 라운드에 한 번만 터집니다.</p></section>
      <div className="settings-subsection-label"><h3>성능 확인</h3></div><div className="settings-grid"><GraphicsDiagnostics/><GraphicsBenchmark/></div></>}
     {tab==='hud'&&<div className="settings-grid"><section className="settings-card"><h3><SlidersHorizontal size={18}/> 화면 구성</h3>
      <div className="hud-view-options" role="radiogroup" aria-label="화면 구성">{(Object.keys(HUD_VIEWS) as HudView[]).map(view=><label key={view}>

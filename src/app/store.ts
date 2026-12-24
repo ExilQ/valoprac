@@ -3,6 +3,7 @@ import { navigate,TAB_PATHS } from './navigation';
 import {isDuelMap,isHoldMap} from '../config/mapCourses';
 import {useAdaptive} from '../training/adaptive/useAdaptive';
 import {activeVersusLink} from '../versus/active';
+import {smokeSettings,smokeTraining,type SmokeBots,type SmokeTask} from '../training/smoke/smokeTypes';
 import {siteSettings,siteTraining,type SiteTask} from '../training/site/siteTypes';
 import {clutchSettings,clutchTraining,type ClutchBots} from '../training/clutch/clutchTypes';
 import {holdOptions} from '../training/hold/holdTypes';
@@ -74,6 +75,8 @@ interface AppState {
   startClutch:(map:Settings['practiceMap'],bots:ClutchBots)=>void;
   /** 13.46 site defence or retake on a map against so many bots, at the skill chosen in the settings. */
   startSite:(map:Settings['practiceMap'],task:SiteTask,bots:number)=>void;
+  /** 13.47 smoke and flash: one of the three trainings on a map against so many bots, at the skill chosen in the settings. */
+  startSmoke:(map:Settings['practiceMap'],task:SmokeTask,bots:SmokeBots)=>void;
   finish:(session:SessionData,keepTraining?:boolean)=>Promise<void>;
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
@@ -144,6 +147,10 @@ export const useApp=create<AppState>((set,get)=>({
     set(released(get()));get().borrowSettings(siteSettings(map));
     const {defenderAuto,defenderSkill}=get().settings;
     get().startSession({site:{version:1,task,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(siteTraining(task,bots),defenderSkill)}:{})});},
+  startSmoke:(map,task,bots)=>{
+    set(released(get()));get().borrowSettings(smokeSettings(map));
+    const {defenderAuto,defenderSkill}=get().settings;
+    get().startSession({smoke:{version:1,task,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(smokeTraining(task,bots),defenderSkill)}:{})});},
   finish:async(session,keepTraining=false)=>{
     const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.

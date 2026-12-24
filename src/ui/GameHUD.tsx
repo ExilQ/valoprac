@@ -3,6 +3,7 @@ import {DuelHud} from './DuelReport';
 import {HoldHud} from './HoldSetup';
 import {ClutchHud} from './ClutchTraining';
 import {SiteHud} from './SiteTraining';
+import {SmokeHud} from './SmokeTraining';
 import {ListenHud} from './ListenHud';
 import {EngineProfileHud} from './EngineProfileHud';
 /** Seconds of play after which the control-hint strip fades out. */
@@ -142,6 +143,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    {telemetry.duel&&<DuelHud live={telemetry.duel} versus={telemetry.versus} adaptive={show.coaching?telemetry.adaptive:undefined}/>}
    {telemetry.hold&&<HoldHud live={telemetry.hold}/>}
    {telemetry.squad&&(telemetry.site?<SiteHud live={telemetry.squad} site={telemetry.site} settings={settings} adaptive={show.coaching?telemetry.adaptive:undefined}/>
+    :telemetry.smoke?<SmokeHud live={telemetry.squad} smoke={telemetry.smoke} adaptive={show.coaching?telemetry.adaptive:undefined}/>
     :<ClutchHud live={telemetry.squad} adaptive={show.coaching?telemetry.adaptive:undefined}/>)}
    {show.physics&&<MovementProfileStatus settings={settings} movement={movement}/>}
    <GameplayDiagnostics runtime={runtime} placement="training" statusOnly={!show.coaching}/>

@@ -13,6 +13,7 @@ import {DeathReplay} from '../ui/PeekingFeedback';
 import {LegalNotice} from '../ui/LegalNotice';
 import {GameHUD} from '../ui/GameHUD';
 import {DamageOverlay} from './DamageOverlay';
+import {FlashOverlay} from './FlashOverlay';
 import {aspectValue} from '../config/aspect';
 import {PatchNotes} from '../ui/PatchNotes';
 import {useEffectiveHudScale} from '../ui/hudScale';
@@ -97,6 +98,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
     {preview?<><div className="range-shade"/><div className="range-caption"><span className="status-dot"/> 3D 훈련장 미리보기</div><div className="range-target-label"><CrosshairIcon size={14}/> 정밀 판정 · 고정 시간 간격</div>{error&&<p className="preview-error">{error}</p>}</>:<>
 
       <PatchNotes/><ExerciseHUD report={telemetry.exercise}/>
+      <FlashOverlay runtime={runtime.current}/>
       <DamageOverlay runtime={runtime.current} health={telemetry.health}/>
       <GameHUD runtime={runtime.current} settings={settings} telemetry={telemetry} mode={mode} weapon={weapon}/>
       <QuickMatchBadge/>
@@ -128,13 +130,13 @@ export function GameStage({preview=false}:{preview?:boolean}){
         overview={<div className="pause-view-panel">
           {telemetry.adaptive&&<AdaptivePause live={telemetry.adaptive} onShift={direction=>runtime.current?.shiftDifficulty(direction)}/>}
           <GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
-          {!options.clutch&&!options.site&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
+          {!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
             onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>}
           {review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person"
             onClose={()=>setReview(null)}/></Suspense>}
-          {!fixed&&!options.listen&&!options.clutch&&!options.site&&<details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary>
+          {!fixed&&!options.listen&&!options.clutch&&!options.site&&!options.smoke&&<details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary>
             <PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
             onResetStats={()=>runtime.current?.resetStatistics()}/></details>}</div>}/>}
       {!locked&&!inspectHud&&!shop&&!(started&&!death&&!exerciseResult)&&<div className="pause-overlay">{exerciseResult?<div className="pause-card"><ExerciseResults session={exerciseResult}
@@ -171,13 +173,13 @@ export function GameStage({preview=false}:{preview?:boolean}){
                 disabled={telemetry.graphicsReady===false} onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume();}}><Play size={17}
                   fill="currentColor"/>{telemetry.graphicsReady===false?'훈련 그래픽 준비 중…':death?'같은 맵에서 즉시 재시도':started?'훈련 계속하기':'클릭하여 훈련 시작'}</button>{error&&telemetry.graphicsReady===false&&<button className="secondary-button"
                     onClick={()=>{setError('');
-                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div>{!options.clutch&&!options.site&&<MovementPracticePanel settings={settings}
+                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div>{!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings}
                         snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
                           onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
                             ghostError={telemetry.ghostError}
                               ghost={runtime.current?.getMovementGhost()??null}/>}{review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review}
                                 initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person" onClose={()=>setReview(null)}/></Suspense>}
-                                {!fixed&&!options.listen&&!options.clutch&&!options.site&&<details className="pause-settings"
+                                {!fixed&&!options.listen&&!options.clutch&&!options.site&&!options.smoke&&<details className="pause-settings"
                                   open={mode==='free'}><summary>무기 선택 · 표적 설정</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
                                     onResetStats={()=>runtime.current?.resetStatistics()}/></details>}<details className="pause-settings"><summary>환경 설정 · 조작·감도·화면·사운드</summary><SettingsPanel/></details><button className="secondary-button"
                                       onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();

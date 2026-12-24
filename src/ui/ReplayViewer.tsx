@@ -15,6 +15,7 @@ import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import {validateReplay} from '../engine/replay/validation';
 import {replayRulesFor} from '../engine/replay/integrity';
 import {ListenMarks} from '../engine/rendering/ListenMarks';
+import {SmokeMarks} from '../engine/rendering/SmokeMarks';
 import {SiteMarks} from '../engine/rendering/SiteMarks';
 import type {ListenLive} from '../training/listen/listenTypes';
 import {ListenHud} from './ListenHud';
@@ -161,7 +162,8 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     bodyMaterial.dispose();
     return()=>{disposed=true;};}
   const localRenderer=r,localTransport=t,listenMarks=recording.header.initial.options.listen?new ListenMarks():null;if(listenMarks)r.scene.add(listenMarks.root);
-  const {site}=(localTransport.player as ReplayPlayer).simulation,siteMarks=site?new SiteMarks(site.site):null;if(siteMarks)r.scene.add(siteMarks.root);let bound:Simulation|null=null;
+  const {site,smoke}=(localTransport.player as ReplayPlayer).simulation,smokeMarks=smoke?new SmokeMarks():null;if(smokeMarks){r.scene.add(smokeMarks.root);r.veiled=smokeMarks.veiled;}
+  const siteMarks=site?new SiteMarks(site.site):null;if(siteMarks)r.scene.add(siteMarks.root);let bound:Simulation|null=null;
   const bindSimulation=(simulation:Simulation)=>{if(bound===simulation)return;
     if(bound)bound.onShot=null;
     bound=simulation;
@@ -202,7 +204,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
      marker.position.copy(s.movement.position);
      marker.position.y+=.035;
      marker.rotation.y=s.viewYaw;
-     listenMarks?.update(s);siteMarks?.update(s);
+     listenMarks?.update(s);siteMarks?.update(s);smokeMarks?.update(s);
      localRenderer.render(localTransport.alpha,elapsed,false,s.ads);
     }
     if(now-lastPublish>=100){lastPublish=now;update();}
@@ -226,7 +228,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     transport.current=null;
     renderer.current=null;
     marker.removeFromParent();
-    listenMarks?.dispose();siteMarks?.dispose();
+    listenMarks?.dispose();siteMarks?.dispose();smokeMarks?.dispose();r.veiled=null;
     geometry.dispose();
     material.dispose();
     bodyGeometry.dispose();

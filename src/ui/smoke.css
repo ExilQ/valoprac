@@ -1,0 +1,8 @@
+/* 13.47 smoke and flash: the plan, and the line about the last round. The rest is shared with clutch rounds. */
+.smoke-ball{fill:var(--muted);fill-opacity:.35;stroke:var(--muted);stroke-width:.25}
+.smoke-start{fill:var(--accent);stroke:var(--surface);stroke-width:.2}
+.smoke-last{position:absolute;left:50%;top:68%;transform:translateX(-50%);
+ display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:10px 16px;border-radius:8px;background:#0b0f14b8;color:#f3f6f8;
+ font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+/* The names of the trainings differ in length: each button as wide as its own. */
+.clutch-choices [aria-labelledby=smoke-task] button{flex:1 0 auto}

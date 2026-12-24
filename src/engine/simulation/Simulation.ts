@@ -16,6 +16,11 @@ import {isClutchMap} from '../../training/clutch/clutchStarts';
 import type {SquadResult} from '../../training/squad/SquadRounds';
 import {SiteSession,spotsInside,type SiteStart} from '../../training/site/SiteSession';
 import {SiteMind} from '../../training/site/SiteMind';
+import {SmokeSession,type SmokeStart} from '../../training/smoke/SmokeSession';
+import {SmokeMind} from '../../training/smoke/SmokeMind';
+import {isSmokeMap} from '../../training/smoke/smokeLanes';
+import type {FlashSound} from '../../training/smoke/smokeTypes';
+import {smokeBetween} from '../tactical/smoke';
 import {isSiteMap} from '../../training/site/siteLayouts';
 import type {SiteEnd,SiteSound} from '../../training/site/siteTypes';
 import {SquadMind,squadSpots,type SquadWorld} from '../../training/squad/SquadMind';
@@ -72,10 +77,12 @@ import { PRECISION_LAYOUT_DISTANCE } from '../../training/coach/drillConditions'
 import { castWeaponShot,castShot, type HitResult } from '../collision/shoot';
 import { summarize } from '../../training/analytics/statistics';
 import { LifetimeStats } from '../../training/analytics/LifetimeStats';
-import {emptyInput} from '../types';
+import {emptyInput,type Vec3} from '../types';
 export const DETAIL_LIMIT=2048;
 /** What the bots of a group carry when the player asked for mixed weapons. */
 const SQUAD_WEAPONS:readonly WeaponId[]=['rifleA','rifleB','rifleA','sheriff'];
+/** From a bot's head down to its chest (m). */
+const SMOKE_CHEST=.48;
 /** Bots that came into a site look this far (m) round it. */
 const SEARCH_MARGIN=4;
 const DEG=Math.PI/180;
@@ -98,8 +105,12 @@ class SimulationCore {
   site:SiteSession|null=null;
   /** The beacon of a site round makes a sound (the runtime plays it). */
   onSiteSound?:(sound:SiteSound)=>void;
+  /** 13.47 rounds with smoke or flashes. Only with the session option. */
+  smoke:SmokeSession|null=null;
+  /** A flash makes a sound (the runtime plays it). */
+  onFlashSound?:(sound:FlashSound)=>void;
   /** The rounds against a group, whichever training they belong to. */
-  get squadRounds():ClutchSession|SiteSession|null{return this.clutch??this.site;}
+  get squadRounds():ClutchSession|SiteSession|SmokeSession|null{return this.clutch??this.site??this.smoke;}
   /** 13.42 adaptive bot of a duel or of rounds against a group: its difficulty follows the player's results. Only with the session option. */
   adaptive:AdaptiveBot|null=null;
   private duelResetAt:number|null=null;
@@ -242,6 +253,11 @@ class SimulationCore {
     if(this.options.site){
       if(!this.defenders||!isSiteMap(this.practiceMap))throw new Error('이 맵에서는 거점 훈련을 할 수 없습니다.');
       this.angles=null;this.site=new SiteSession(this.practiceMap,this.options.site,settings.seed^0x517E);
+      if(this.options.adaptive)this.adaptive=new AdaptiveBot(this.options.adaptive);
+      this.resetEncounter();}
+    if(this.options.smoke){
+      if(!this.defenders||!isSmokeMap(this.practiceMap))throw new Error('이 맵에서는 연막과 섬광 훈련을 할 수 없습니다.');
+      this.angles=null;this.smoke=new SmokeSession(this.practiceMap,this.options.smoke,settings.seed^0x50CE);
       if(this.options.adaptive)this.adaptive=new AdaptiveBot(this.options.adaptive);
       this.resetEncounter();}
     if(this.defenders&&isHoldMap(this.practiceMap)){this.hold=new HoldSession(courseFor(this.practiceMap)!,settings.seed^0xB01D,this.weaponId,this.options.hold);this.resetEncounter();}
@@ -528,7 +544,8 @@ class SimulationCore {
       this.exposure.values[i]=value;
       this.exposure.max=Math.max(this.exposure.max,value);}
       if(this.duel)this.sampleDuel();else if(this.hold)this.sampleHold(dt);else if(this.clutch)this.sampleClutch(this.clutch,dt);else if(this.site)this.sampleSite(this.site,dt);
-      if(this.defenders.death&&this.clutch)this.endClutch('loss');
+      else if(this.smoke)this.sampleSmoke(this.smoke,dt);
+      if(this.defenders.death&&(this.clutch??this.smoke))this.endSquad('loss');
       else if(this.defenders.death&&this.site)this.endSite('fell');
       else if(this.defenders.death&&this.hold){if(this.duelResetAt===null){this.hold.playerKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
       else if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);this.adaptive?.finish('loss');
@@ -638,7 +655,7 @@ class SimulationCore {
     this.tap.shot(s,b.initialVX);
     this.stats.shot(s);
     this.shots.push(s);
-    this.duel?.shot(s);this.hold?.shot(s);
+    this.duel?.shot(s);this.hold?.shot(s);this.smoke?.shot(this.time,s.targetId!==null);
     if(this.shots.length>DETAIL_LIMIT)this.shots.splice(0,512);
     this.lastShotAt=this.time;
     if(!m.accurate)this.lastEarlyAt=this.time;
@@ -730,7 +747,10 @@ class SimulationCore {
       else{this.hold.botKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
     if(this.clutch){
       this.clutch.down(this.time,this.squadWatchers());
-      if(!this.targets.some(other=>other.enabled&&other.active))this.endClutch('win');}
+      if(!this.targets.some(other=>other.enabled&&other.active))this.endSquad('win');}
+    if(this.smoke){
+      this.smoke.down(this.time,this.squadWatchers());
+      if(!this.targets.some(other=>other.enabled&&other.active))this.endSquad('win');}
     if(this.site){
       this.site.down(this.time,this.squadWatchers());
       if(!this.targets.some(other=>other.enabled&&other.active)){if(this.site.defending)this.endSite('clear');else this.site.cleared(this.time);}}
@@ -763,7 +783,7 @@ class SimulationCore {
         if(this.hit.zone==='wall'&&this.hit.distance<d)continue;
         // weapons-v6: the blade must reach the candidate itself, not just miss
         // the wall under the crosshair (a target behind a wall edge stays safe).
-        if(usesCurrentWeapons(this.rules)&&!visibleBetween(this.obstacles,this.origin,this.targetPoint,this.rules))continue;
+        if(usesCurrentWeapons(this.rules)&&!this.sight(this.origin,this.targetPoint))continue;
         target=candidate;zone='torso';distance=d;}
     }
     let killed=false;
@@ -891,7 +911,8 @@ class SimulationCore {
     if(this.squadRounds){if(this.adaptive){this.adaptive.begin();this.followAdaptive();}
       const {defenderSkill}=this.settings,difficulty=this.adaptive?.difficulty;
       if(this.clutch)this.squadStart=this.clutch.next(defenderSkill,difficulty);
-      else if(this.site)this.squadStart=this.siteStart=this.site.next(defenderSkill,difficulty,spotsInside(squadSpots(navGridFor(this.level)),this.practiceMap));}
+      else if(this.site)this.squadStart=this.siteStart=this.site.next(defenderSkill,difficulty,spotsInside(squadSpots(navGridFor(this.level)),this.practiceMap));
+      else if(this.smoke)this.squadStart=this.smokeStart=this.smoke.next(defenderSkill,difficulty);}
     this.movement.reset(hold?.player??this.squadStart?.player??this.versus?.spawn??this.scenario?.spawn??zone?.entry??this.level.spawn,this.time,true);
     this.yaw=hold?.yaw??this.squadStart?.yaw??this.versus?.yaw??this.scenario?.yaw??this.level.entryYaw??(zone&&zone.center.z>0?Math.PI:0);this.pitch=hold?.pitch??this.scenario?.pitch??0;
     this.versus?.respawn();
@@ -904,16 +925,18 @@ class SimulationCore {
     this.resetTargets();
   }
   /** Rounds against a group: this round's start. Absent in every other mode. */
-  private squadStart?:ClutchStart|SiteStart;private siteStart?:SiteStart;
+  private squadStart?:ClutchStart|SiteStart|SmokeStart;private siteStart?:SiteStart;private smokeStart?:SmokeStart;
   /** The bots of a round at their starts, and the round's clock. */
-  private placeSquad(rounds:ClutchSession|SiteSession){
-    const {bots,plan}=this.squadStart!,site=this.siteStart,grid=navGridFor(this.level!),spots=squadSpots(grid);
+  private placeSquad(rounds:ClutchSession|SiteSession|SmokeSession){
+    const {bots,plan}=this.squadStart!,site=this.siteStart,smoke=this.smokeStart,watch=(site??smoke)?.watch,grid=navGridFor(this.level!),spots=squadSpots(grid);
     for(const t of this.targets){const at=bots[t.id];t.enabled=!!at;if(!at){t.active=false;continue;}
       t.behavior='stationary';t.scale=1;t.speedMultiplier=1;t.spawn(at.x,at.z,this.time,at.y);t.updatePose(this.time);}
     const middle={x:(this.level!.bounds[0]+this.level!.bounds[2]/2),z:(this.level!.bounds[1]+this.level!.bounds[3]/2)};
-    this.defenders!.setSectors(bots.map((at,i)=>({facingYaw:Math.atan2((site?.watch[i]??middle).x-at.x,(site?.watch[i]??middle).z-at.z),weapon:SQUAD_WEAPONS[i%SQUAD_WEAPONS.length]})));
-    const clear=(...[a,b]:Parameters<SquadWorld['clear']>)=>visibleBetween(this.obstacles,a,b,this.rules);
+    this.defenders!.setSectors(bots.map((at,i)=>({facingYaw:Math.atan2((watch?.[i]??middle).x-at.x,(watch?.[i]??middle).z-at.z),weapon:SQUAD_WEAPONS[i%SQUAD_WEAPONS.length]})));
+    const clear=(...[a,b]:Parameters<SquadWorld['clear']>)=>this.sight(a,b);
+    if(this.smoke)this.defenders!.setSmoke(this.smoke.smoke);
     this.defenders!.squad=site?new SiteMind(bots.length,site.plan,{grid,spots:spotsInside(spots,this.practiceMap,SEARCH_MARGIN),clear},this.time)
+      :smoke?new SmokeMind(bots.length,smoke.plan,{grid,spots,clear},this.time)
       :new SquadMind(bots.length,plan,{grid,spots,clear},this.time);
     this.defenders!.retry();
     if(!rounds.done)rounds.begin(this.time);
@@ -922,7 +945,20 @@ class SimulationCore {
   private squadWatchers(){let n=0;for(const t of this.targets)if(t.enabled&&t.active&&(this.defenders?.memories[t.id]?.visible??0)>0)n++;return n;}
   private sampleClutch(clutch:ClutchSession,dt:number){
     const {x,z}=this.movement.position;clutch.sample({time:this.time,dt,x,z,watching:this.squadWatchers()});
-    if(clutch.timedOut(this.time))this.endClutch('timeout');
+    if(clutch.timedOut(this.time))this.endSquad('timeout');
+  }
+  /** Neither a wall nor the smoke of this round stands between two points. */
+  private sight(a:Vec3,b:Vec3){const smoke=this.smoke?.smoke;return !(smoke&&smokeBetween(smoke,a,b))&&visibleBetween(this.obstacles,a,b,this.rules);}
+  /** Head or chest of a bot can be seen from the player's eye. For marks on the screen and for the results: the bots have their own test. */
+  playerSees(t:Target){
+    const {position:p,eyeHeight}=this.movement,eye={x:p.x,y:p.y+eyeHeight,z:p.z};t.headPosition(this.duelHead);const {x,y,z}=this.duelHead;
+    return t.enabled&&t.active&&(this.sight(eye,{x,y,z})||this.sight(eye,{x,y:y-SMOKE_CHEST,z}));
+  }
+  private sampleSmoke(smoke:SmokeSession,dt:number){
+    const {position:{x,y,z},eyeHeight}=this.movement;let inView=0;for(const t of this.targets)if(this.playerSees(t))inView++;
+    const gaze={eye:{x,y:y+eyeHeight,z},yaw:this.viewYaw,pitch:this.viewPitch};
+    smoke.observe({time:this.time,dt,x,z,watching:this.squadWatchers(),inView,gaze},(a,b)=>this.sight(a,b),sound=>this.onFlashSound?.(sound));
+    if(smoke.timedOut(this.time))this.endSquad('timeout');
   }
   private sampleSite(site:SiteSession,dt:number){
     const {x,z}=this.movement.position,mind=this.defenders?.squad instanceof SiteMind?this.defenders.squad:null;
@@ -935,9 +971,10 @@ class SimulationCore {
     const site=this.site!;site.close(end,this.time);
     this.adaptive?.finish(site.rounds.at(-1)!.result==='win'?'win':'loss');this.duelResetAt=this.time+site.rules.pause;
   }
-  private endClutch(result:SquadResult){
-    if(this.duelResetAt!==null)return;
-    this.clutch!.finish(result,this.time);this.adaptive?.finish(result==='win'?'win':'loss');this.duelResetAt=this.time+this.clutch!.rules.pause;
+  /** A clutch or smoke round is over: who is left standing decides it. */
+  private endSquad(result:SquadResult){
+    const rounds=this.clutch??this.smoke;if(this.duelResetAt!==null||!rounds)return;
+    rounds.finish(result,this.time);this.adaptive?.finish(result==='win'?'win':'loss');this.duelResetAt=this.time+rounds.rules.pause;
   }
   /** 13.23: the one bot of this round waits behind its wall, facing the player. */
   private placeHoldBot(hold:HoldSession){
@@ -1018,7 +1055,7 @@ class SimulationCore {
   summary(){return this.stats.apply(summarize(this.shots,this.kills,this.reactions,this.tracking),this.pendingBrakeShot);}
   /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
   private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
-  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.site?{site:this.site.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
+  snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.site?{site:this.site.record()}:{}),...(this.smoke?{smoke:this.smoke.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
         transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),
