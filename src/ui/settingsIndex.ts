@@ -34,3 +34,10 @@ export function searchSettings(query:string,translate:(text:string)=>string=text
   return words.every(word=>text.includes(word));
  });
 }
+
+/** 13.31: another part of the site asks the settings page to show one control. */
+let wanted:SettingsEntry|null=null;
+const listeners=new Set<()=>void>();
+export function requestSetting(entry:SettingsEntry){wanted=entry;listeners.forEach(listener=>listener());}
+export function takeRequestedSetting():SettingsEntry|null{const entry=wanted;wanted=null;return entry;}
+export function onSettingRequest(listener:()=>void){listeners.add(listener);return()=>{listeners.delete(listener);};}

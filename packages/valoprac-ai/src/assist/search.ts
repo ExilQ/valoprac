@@ -1,3 +1,4 @@
+import { PRACTICE_LIMITS, type PracticeLimits } from './practice.ts';
 import { defaultCommands, settingCommand, type Command, type CommandKind, type SettingSpec } from './catalog.ts';
 import { matchPrepared, normalize, prepare, type MatchKind, type Prepared } from './fuzzy.ts';
 import { repairLayout } from './hangul.ts';
@@ -67,8 +68,12 @@ export class CommandIndex {
   private commands: Command[];
   private settings = new Map<string, SettingSpec>();
 
-  constructor(commands: readonly Command[] = defaultCommands(), readonly usage = new UsageLog()) {
+  /** The ranges described practices are kept in. */
+  readonly limits: PracticeLimits;
+
+  constructor(commands: readonly Command[] = defaultCommands(), readonly usage = new UsageLog(), limits: Partial<PracticeLimits> = {}) {
     this.commands = [...commands];
+    this.limits = { ...PRACTICE_LIMITS, ...limits };
   }
 
   /** Adds (or replaces) host-provided settings; they become searchable and settable. */
@@ -78,6 +83,10 @@ export class CommandIndex {
       const cmd = settingCommand(spec);
       this.commands = [...this.commands.filter((c) => c.id !== cmd.id), cmd];
     }
+  }
+
+  specs(): Iterable<SettingSpec> {
+    return this.settings.values();
   }
 
   setting(key: string): SettingSpec | undefined {

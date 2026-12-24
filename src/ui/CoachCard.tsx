@@ -6,8 +6,8 @@ import type {CoachCard as CoachCardData} from '../training/coach/aiCoach';
 // 13.18: draws the AI coach's OpenUI card (thesysdev/openui format) with the site's own
 // components. The tree was already read back against the coach catalog in aiCoach.ts;
 // this side only maps component names to markup. Every string is rendered as text,
-// never as HTML, and a component this screen cannot act on (chat buttons, help
-// links) is left out rather than drawn without a purpose.
+// never as HTML, and a component a screen cannot act on (chat buttons on the results
+// screen) is left out rather than drawn without a purpose.
 //
 // The card is laid out to be read at a glance: a verdict line, one aligned row per
 // metric with its change against the usual as a coloured chip, one row per skill
@@ -54,9 +54,15 @@ function Track({percent,tone:t}:{percent:number;tone:string}){
   return <span className="coach-card-track" aria-hidden="true"><span className={`coach-card-fill coach-fill-${t}`} style={{width:`${percent}%`}}/></span>;
 }
 
-function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:(mode:Mode)=>void}):ReactNode{
+/** 13.31: what the chat window can do with the buttons on a card; the results screen has no chat. */
+export interface CoachCardChat {ask:(question:string)=>void;command:(commandId:string)=>void}
+/** Titles that only say who is talking; the chat shows that already. */
+const PLAIN_TITLES=new Set(['VALOPRAC 코치','도움말']);
+interface CardProps {card:CoachCardData;onDrill:(mode:Mode,drillId:string)=>void;chat?:CoachCardChat}
+
+function Block({node,card,onDrill,chat}:CardProps&{node:ElementNode}):ReactNode{
   const p=node.props;
-  const children=(v:unknown)=>nodes(v).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>);
+  const children=(v:unknown)=>nodes(v).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill} chat={chat}/>);
   switch(node.typeName){
     case 'Section':return <div className="coach-card-group"><p className="coach-card-eyebrow">{str(p.title)}</p>
       <div className="coach-card-rows">{children(p.children)}</div></div>;
@@ -101,19 +107,26 @@ function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:
           <details className="coach-card-how"><summary>방법 보기</summary><p>{drill.instructions}</p>
             {str(p.success)&&<p>성공 기준: {str(p.success)}</p>}</details>
         </div>
-        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(drill.mode)}>이 모드로 연습</button>
+        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(drill.mode,str(p.drillId))}>{chat?'연습 시작':'이 모드로 연습'}</button>
       </div>;}
-    // Chat buttons and help links need the coach chat, which the results screen does not have.
+    case 'HelpLink':{const article=card.help?.[str(p.articleId)];if(!article||!chat)return null;
+      return <div className="coach-card-group"><p className="coach-card-eyebrow">{article.title}</p>
+        <p className="coach-card-text coach-card-help">{article.body}</p>
+        {article.href&&<a className="coach-card-link" href={article.href} target="_blank" rel="noopener">안내 문서 열기</a>}</div>;}
+    case 'Buttons':return chat?<div className="coach-card-buttons">{children(p.items)}</div>:null;
+    case 'CommandButton':return chat?<button type="button" className="secondary-button" onClick={()=>chat.command(str(p.commandId))}>{str(p.label)}</button>:null;
+    case 'AskButton':return chat?<button type="button" className="secondary-button" onClick={()=>chat.ask(str(p.question))}>{str(p.label)}</button>:null;
     default:return null;
   }
 }
 
 /** The coach's OpenUI card. The Report's title is the verdict; its tone colours the marker beside it. */
-export function CoachCard({card,onDrill}:{card:CoachCardData;onDrill:(mode:Mode)=>void}){
+export function CoachCard({card,onDrill,chat}:CardProps){
   const root=card.root;
   if(root.typeName!=='Report')return null;
+  const title=str(root.props.title);
   return <div className="coach-card">
-    <p className={`coach-card-verdict coach-card-verdict-${tone(root.props.tone)}`}>{str(root.props.title)}</p>
-    {nodes(root.props.children).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>)}
+    {!(chat&&PLAIN_TITLES.has(title))&&<p className={`coach-card-verdict coach-card-verdict-${tone(root.props.tone)}`}>{title}</p>}
+    {nodes(root.props.children).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill} chat={chat}/>)}
   </div>;
 }

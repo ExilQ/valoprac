@@ -20,7 +20,7 @@ import {ThemeSelector} from './theme/ThemeSelector';
 import {loadEnemyHighlight,storeEnemyHighlight,type EnemyHighlight} from '../config/enemyHighlight';
 import {translateText} from '../i18n/locale';
 import {navigate,shouldNavigateLocally,TAB_PATHS} from '../app/navigation';
-import {searchSettings,SETTINGS_TAB_LABELS as TABS,type SettingsEntry,type SettingsTab} from './settingsIndex';
+import {onSettingRequest,searchSettings,takeRequestedSetting,SETTINGS_TAB_LABELS as TABS,type SettingsEntry,type SettingsTab} from './settingsIndex';
 import './settingsUtility.css';
 
 export type {SettingsTab} from './settingsIndex';
@@ -81,6 +81,7 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
  const openResult=(entry:SettingsEntry)=>{setQuery('');select(entry.tab);setTarget(entry);};
  useEffect(()=>{if(!target)return;if(panel.current)revealSetting(panel.current,target.label);setTarget(null);},[target]);
  useEffect(()=>{if(!routed)return;const sync=()=>setTab(tabFromLocation()??'sensitivity');window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync);},[routed]);
+ useEffect(()=>{if(!routed)return;const show=()=>{const entry=takeRequestedSetting();if(entry)openResult(entry);};show();return onSettingRequest(show);},[routed]);
  const changeNumber=(key:NumericKeys,value:number)=>{if(Number.isFinite(value))update({[key]:value,...(key==='renderScale'?{autoGraphics:false}:{})});};
  const number=(key:NumericKeys,label:string,min:number,max:number,step:number,suffix='')=><div className="range-field settings-number-field">
   <div className="settings-field-heading"><label htmlFor={`${id}-${key}`}>{label}</label><output htmlFor={`${id}-${key}`}>{Number(s[key].toFixed(3))}{suffix&&<small>{suffix}</small>}</output></div>

@@ -22,6 +22,7 @@ export interface ValopracSessionLike {
   duration: number;
   shots?: readonly ValopracShotLike[];
   summary: SummaryLike;
+  settings?: { sensitivity?: number };
 }
 
 export function fromValopracSession(data: ValopracSessionLike, tags: string[] = [], drillId?: string): CoachSession {
@@ -37,6 +38,7 @@ export function fromValopracSession(data: ValopracSessionLike, tags: string[] = 
   // (VALOPRAC can cap stored shot details; see SessionData.detailLimit).
   if (data.shots && data.shots.length && data.shots.length === data.summary.shots)
     session.firstShots = data.shots.filter((s) => s.firstShot).length;
+  if (data.settings?.sensitivity) session.sensitivity = data.settings.sensitivity;
   if (tags.length) session.tags = [...tags];
   if (drillId) session.drillId = drillId;
   const patterns = shotPatternsOf(data);

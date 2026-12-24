@@ -3,9 +3,14 @@
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
-import {DRILLS,ValopracAI,analyzeShots,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
+// 13.31: the chat window (coachChat.ts) talks to the same coach and the same records.
+import {DRILLS,HELP_ARTICLES,ValopracAI,analyzeShots,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
 import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
 import type {Mode,SessionData} from '../../engine/types';
+import {BOT_ABILITIES,recordFights} from './coachBots';
+import {PLACE_ABILITIES} from './coachPlaces';
+import {COACH_SETTINGS} from './coachSettings';
+import {takeStartedDrill} from './coachTraining';
 
 export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
 /** A save this version could not read (newer or damaged) is kept here, never overwritten. */
@@ -45,7 +50,8 @@ export interface CoachView {
 }
 /** A drill a card button can open: the title and instructions shown, and the training mode it runs in. */
 export interface CoachCardDrill {title:string;instructions:string;mode:Mode}
-export interface CoachCard {root:ElementNode;drills:Record<string,CoachCardDrill>}
+/** `help`: the guide texts a card in the chat points to. */
+export interface CoachCard {root:ElementNode;drills:Record<string,CoachCardDrill>;help?:Record<string,{title:string;body:string;href:string|null}>}
 export type CoachOutlookState='plateau'|'declining'|'improving';
 export interface CoachOutlookLine {state:CoachOutlookState;text:string}
 
@@ -61,36 +67,66 @@ const MODES:readonly Mode[]=['precision','braking','spray','tracking','free'];
  * the plain layout is the fallback, never a half-drawn card.
  */
 export function buildCoachCard(input:Parameters<typeof resultsCardUI>[0]):CoachCard|null{
+  try{return readCard(serialize(resultsCardUI(input)));}catch{return null;}
+}
+/** The site's own address of a public guide or tool page; null for anything else. */
+export const guidePath=(url:string|undefined)=>/^https:\/\/valoprac\.trade(\/(?:[a-z-]+\.html|review\/)?)$/.exec(url??'')?.[1]||null;
+
+export function readCard(program:string):CoachCard|null{
   try{
-    const parsed=parse(serialize(resultsCardUI(input)));
+    const parsed=parse(program);
     if(!parsed.root||parsed.meta.errors.length)return null;
-    const drills:Record<string,CoachCardDrill>={};
+    const drills:Record<string,CoachCardDrill>={},help:NonNullable<CoachCard['help']>={};
     for(const node of walk(parsed.root)){
+      const article=node.typeName==='HelpLink'?HELP_ARTICLES.find(a=>a.id===node.props.articleId):undefined;
+      if(article)help[article.id]={title:article.title,body:article.body,href:guidePath(article.link)};
       if(node.typeName!=='Drill')continue;
       const drill=DRILLS.find(d=>d.id===node.props.drillId);
       if(drill&&MODES.includes(drill.mode))drills[drill.id]={title:drill.title,instructions:drill.instructions,mode:drill.mode};
     }
-    return {root:parsed.root,drills};
+    return {root:parsed.root,drills,help};
   }catch{return null;}
 }
 
 function storage():Storage|null{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}}
 
-function loadCoach():ValopracAI{
+/** Set while older sessions are read in, so their fights keep their own dates. */
+let clock:number|null=null;
+function readIn(ai:ValopracAI,session:SessionData,drillId?:string){
+  clock=session.createdAt;
+  try{recordFights(ai,session);}finally{clock=null;}
+  return fromValopracSession(session,[],drillId);
+}
+
+export function loadCoach():ValopracAI{
   if(coach)return coach;
   const store=storage();let raw:string|null=null;
   try{raw=store?.getItem(COACH_STORAGE_KEY)??null;}catch{raw=null;}
   let saved:unknown;
   try{saved=raw?JSON.parse(raw):undefined;}catch{saved=undefined;}
-  const {ai,reset}=ValopracAI.tryRestore(saved);
+  const {ai,reset}=ValopracAI.tryRestore(saved,{settings:COACH_SETTINGS,abilities:[...BOT_ABILITIES,...PLACE_ABILITIES],genui:true,
+    practiceLimits:{targetDistance:[5,32],targetSpeed:[.2,1]},utcOffsetMinutes:-new Date().getTimezoneOffset(),now:()=>clock??Date.now()});
   if(reset&&raw){try{if(!store?.getItem(COACH_UNREAD_KEY))store?.setItem(COACH_UNREAD_KEY,raw);}catch{/* storage full or blocked */}}
   coach=ai;return ai;
 }
 
-function saveCoach(ai:ValopracAI){try{storage()?.setItem(COACH_STORAGE_KEY,JSON.stringify(ai.snapshot()));}catch{/* storage full or blocked: the coach still answers */}}
+export function saveCoach(ai:ValopracAI){try{storage()?.setItem(COACH_STORAGE_KEY,JSON.stringify(ai.snapshot()));}catch{/* storage full or blocked: the coach still answers */}}
 
 /** Sessions the coach can read: browser sessions that fired at least one shot. */
 export function coachable(session:SessionData){return (session.runtime??'browser')==='browser'&&session.summary.shots>0;}
+
+/** A coach that knows no sessions yet learns from the saved history. Returns whether it did. */
+export function learnHistory(ai:ValopracAI,history:readonly SessionData[]):boolean{
+  const old=history.filter(coachable).sort((a,b)=>a.createdAt-b.createdAt);
+  if(ai.records.length){
+    // Coaches from before 13.31 know the sessions but not the rounds against bots in them.
+    if(ai.snapshot().duels||!old.some(session=>session.hold||session.duel))return false;
+    for(const session of old)readIn(ai,session);
+    return true;
+  }
+  for(const session of old)ai.ingestSession(readIn(ai,session));
+  return old.length>0;
+}
 
 /**
  * Runs once a session is finished. On first use the coach learns from the saved
@@ -99,11 +135,8 @@ export function coachable(session:SessionData){return (session.runtime??'browser
 export function coachSession(session:SessionData,history:readonly SessionData[]):CoachView|null{
   if(!coachable(session))return null;
   const ai=loadCoach();
-  if(!ai.snapshot().sessions.length){
-    for(const old of [...history].filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt&&coachable(h)).sort((a,b)=>a.createdAt-b.createdAt))
-      ai.ingestSession(fromValopracSession(old));
-  }
-  const {diagnosis,achievements,tip}=ai.completeSession(fromValopracSession(session));
+  learnHistory(ai,history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt));
+  const {diagnosis,achievements,tip}=ai.completeSession(readIn(ai,session,takeStartedDrill(session.mode)));
   saveCoach(ai);
   const explanation=ai.explainSession(session.id);
   if(!explanation||!explanation.metrics.length)return null;

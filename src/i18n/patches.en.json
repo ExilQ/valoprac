@@ -1,4 +1,16 @@
 {
+  "13.31": {
+    "title": "Talk to the AI coach",
+    "description": "A chat with the AI coach, in the top bar of every page. Tell it what you want in your own words and it does it.",
+    "changes": [
+      "Change settings by saying so, several at once if you like, and take a change back with one word.",
+      "Start a practice by describing it: weapon, length, number of targets, distance and movement.",
+      "Ask about your records, today's plan, your last session, or why you keep losing to bots.",
+      "Ask where a setting is and the settings page opens on that control.",
+      "Rounds against bots in angle holding and 1:1 now count toward the coach's advice.",
+      "The chat works in Korean and runs entirely in your browser; nothing you type is sent anywhere."
+    ]
+  },
   "13.30": {
     "title": "Recoil, aim key and replay fixes",
     "description": "Long sprays now follow how you stand, and saving replays to your account is more reliable.",
