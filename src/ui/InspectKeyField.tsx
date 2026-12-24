@@ -1,11 +1,11 @@
-import {useState} from 'react';
 import {useApp} from '../app/store';
 import {inspectKeyProblem,loadInspectKey,resolveInspectKey,storeInspectKey} from '../config/inspectKey';
 import {bindingLabel} from './OperatorScopeControls';
+import {useStored} from './useStored';
 
 /** 13.11: the inspect key sits with the other keys but is saved apart from Settings. */
 export function InspectKeyField({onProblem}:{onProblem:(message:string)=>void}){
- const s=useApp(x=>x.settings),[choice,setChoice]=useState(loadInspectKey);
+ const s=useApp(x=>x.settings),[choice,setChoice]=useStored(loadInspectKey);
  const key=resolveInspectKey(choice,s);
  const assign=(code:string)=>{const problem=inspectKeyProblem(code,s);if(problem){onProblem(problem);return;}
   storeInspectKey(code);setChoice(code);onProblem('');};

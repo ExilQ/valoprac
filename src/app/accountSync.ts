@@ -50,11 +50,11 @@ async function upload(name:string,text:string,over?:string){
 const CLEARED=/^cleared-(\d{1,15})$/;
 async function list(){return((await (await api('/api/sync')).json()) as {files:RemoteFile[]}).files;}
 
-/** Results: take in what is new in the account, then add this browser's own. Returns whether the shown history changed. */
-async function syncHistory(state:SyncState,files:RemoteFile[]){
- let changed=false;
+/** Results: take in what is new in the account, then add this browser's own. `changed` is called when the stored
+ * history is no longer the one shown, even if a later step fails. */
+async function syncHistory(state:SyncState,files:RemoteFile[],changed:()=>void){
  const markers=files.map(f=>Number(CLEARED.exec(f.name)?.[1]??0)),cleared=Math.max(0,...markers);
- if(cleared>state.cleared){changed=await dropSessionsUntil(cleared);state.cleared=cleared;state.seen={};
+ if(cleared>state.cleared){if(await dropSessionsUntil(cleared))changed();state.cleared=cleared;state.seen={};
   // That delete may have taken a file a newer result had just gone into: whatever is left here is sent again.
   await forgetAccountMarks();}
  else if(state.cleared>cleared)await upload('cleared-'+state.cleared,'{}');
@@ -72,7 +72,7 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
   if(state.seen[file.id]===file.version)continue;
   news.push(...await read(file));versions[file.id]=file.version;
  }}finally{if(Object.keys(versions).length){
-  if(await mergeAccountSessions(news))changed=true;
+  if(await mergeAccountSessions(news))changed();
   Object.assign(state.seen,versions);writeState(state);
  }}
  const periods=new Map<string,SessionData[]>();
@@ -84,7 +84,6 @@ async function syncHistory(state:SyncState,files:RemoteFile[]){
   const saved=await upload(name,writeSessions([...all.values()].sort((a,b)=>a.createdAt-b.createdAt)));
   await markUploaded(sessions.map(s=>s.id));state.seen[saved.id]=saved.version;writeState(state);
  }
- return changed;
 }
 /** Another computer may save its preferences between this one's reading and writing: then both are merged again. */
 async function settleSettings(state:SyncState,files:RemoteFile[],choice?:Choice){
@@ -138,7 +137,9 @@ async function run(choice?:Choice){
   let ask=false;
   await exclusive(async()=>{
    const state=await stateFor(useReplayAccount.getState().email),files=await list();
-   if(await syncHistory(state,files)){quiet=true;try{await useApp.getState().refreshHistory();}finally{quiet=false;}}
+   let stale=false;
+   try{await syncHistory(state,files,()=>{stale=true;});}
+   finally{if(stale){quiet=true;try{await useApp.getState().refreshHistory();}finally{quiet=false;}}}
    // Preferences never change under a running session; the sync after it brings them.
    if(!training())ask=await settleSettings(state,files,choice);
    state.at=Date.now();writeState(state);
