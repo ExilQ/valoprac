@@ -1,4 +1,16 @@
 {
+  "13.32": {
+    "title": "Thirteen new knives and swords",
+    "description": "Every knife is rebuilt and swords join them. Choose from real, fantasy and sci-fi designs.",
+    "changes": [
+      "The field knife, tanto, karambit, kunai and knight's sword follow how real blades are built.",
+      "There are four fantasy designs: the obsidian fang, frost runeblade, wyrm fang and dawn sword.",
+      "There are four sci-fi designs: the aether blade, vector knife, orbit karambit and volt katana.",
+      "Long swords have their own grip, slash, stab and inspect.",
+      "The weapon page shows a picture of each knife and sword.",
+      "Damage, range and attack speed stay the same for every knife and sword."
+    ]
+  },
   "13.31": {
     "title": "Bug fixes: typed numbers, settings and 1v1",
     "description": "Five bugs found by going through the whole app are fixed. Shooting, movement and bots are unchanged.",
