@@ -59,8 +59,9 @@ export function pickChallengeSettings(source:unknown,reference:Settings):Challen
 }
 
 export function challengeFromSession(session:SessionData):Challenge|null{
- // A link carries the plain mode only, so a coach drill's targets would not reach the friend.
- if(session.runtime==='unreal'||session.sessionOptions?.coach||session.sessionOptions?.listen||!MODES.includes(session.mode))return null;
+ // A link carries the plain mode only, so the targets of a coach drill or a skill test would not reach the friend.
+ if(session.runtime==='unreal'||session.sessionOptions?.coach||session.sessionOptions?.skillTest||session.sessionOptions?.listen||
+  !MODES.includes(session.mode))return null;
  const options=session.sessionOptions&&(session.sessionOptions.exercise||session.sessionOptions.scenario)?session.sessionOptions:undefined;
  return {mode:session.mode,weapon:session.weapon,settings:pickChallengeSettings(session.settings,session.settings),...(options?{options}:{}),
   score:{headshotAccuracy:round1(session.summary.headshotAccuracy),eliminations:session.summary.eliminations,duration:Math.round(session.duration)}};

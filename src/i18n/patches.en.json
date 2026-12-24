@@ -1,4 +1,16 @@
 {
+  "13.40": {
+    "title": "Skill test and weekly report",
+    "description": "Measure six skills under equal conditions, and see each week what improved, what slipped and what to work on.",
+    "changes": [
+      "Start it from Training, Skill test. In about 6 minutes it measures first shots, tracking, recoil, braking, reaction and headshots.",
+      "Everyone gets the same gun, targets and distance; only your sensitivity and crosshair are your own. Your settings return afterwards.",
+      "You get a level from 1 to 10 for each skill. Scores use this range's own scale and are not a ranking against other players.",
+      "It says you went up or down only when the difference is beyond the error. The first test of a day is the official one; later ones are practice.",
+      "History, Weekly report shows last week's training time, one gain, one loss and one focus. A button starts the training for that focus.",
+      "Today's training starts from your lowest skill if you took the test recently. Its measuring step is now called Baseline check."
+    ]
+  },
   "13.39": {
     "title": "Rematches and rules for live 1v1",
     "description": "Play again without making a new room, choose the match rules, and see your record and connection.",

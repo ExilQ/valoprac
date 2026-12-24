@@ -13,6 +13,8 @@ import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
 import { drillConditions } from '../training/coach/drillConditions';
 import { matchAllows } from '../versus/active';
 import { useDaily } from '../training/daily/useDaily';
+import { partSettings,TEST_CONDITIONS,TEST_WEAPON,testPart } from '../training/skillTest/conditions';
+import { useSkillTest } from '../training/skillTest/useSkillTest';
 export type Screen='menu'|'training'|'results';
 export interface GraphicsObservation {kind:string;renderer:string;reason:string;recommendLow:boolean;}
 /**
@@ -40,6 +42,8 @@ interface AppState {
   startDrill:(id:string,step?:number|null)=>void;
   /** Starts a training under borrowed conditions; what they replace comes back when it ends. */
   startBorrowed:(run:BorrowedRun,step?:number|null)=>void;
+  /** 13.40: opens the next part of the skill test, or a new test. */
+  startSkillTest:(fresh?:boolean)=>void;
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;
   mode:Mode;
@@ -76,6 +80,10 @@ export const useApp=create<AppState>((set,get)=>({
     if(id===LISTEN_DRILL){get().startBorrowed({id,mode:'free',settings:LISTEN_SETTINGS,options:{listen:{version:1}}},step);return;}
     const conditions=drillConditions(id);if(!conditions)return;
     get().startBorrowed({id,mode:conditions.mode,settings:conditions.settings,weapon:conditions.weapon,options:{coach:{version:1,drill:id}}},step);
+  },
+  startSkillTest:(fresh=false)=>{
+    const skill=useSkillTest.getState().open(fresh),part=testPart(skill)!;
+    get().startBorrowed({id:`test:${skill}`,mode:part.mode,settings:partSettings(part),weapon:TEST_WEAPON,options:{skillTest:{version:TEST_CONDITIONS,part:skill}}});
   },
   startBorrowed:(run,step=null)=>{
     // Also what a challenge still holds on the results page: a drill starts from the player's own settings.
@@ -122,7 +130,9 @@ export const useApp=create<AppState>((set,get)=>({
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
     if(drill)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
-    if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
+    const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
+    if(test?.next)get().startSkillTest();
+    else if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
     else{if(!keepTraining)navigate('/results.html');
       // An exercise shows its result on the stage and can start again there, so its conditions stay until the player leaves.
       set({...(keepTraining?{}:released(get())),screen:keepTraining?'training':'results',result:session,locked:false,paused:true});}
@@ -133,6 +143,8 @@ export const useApp=create<AppState>((set,get)=>({
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory()});}catch{set({notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
+// The first play of a skill test part is what counts as starting it, not reading its briefing.
+useApp.subscribe((state,previous)=>{if(state.locked&&!previous.locked&&state.screen==='training'&&state.sessionOptions.skillTest)useSkillTest.getState().begin();});
 // Leaving the stage by any route (menu, another page, the browser's Back) ends the drill.
 useApp.subscribe(state=>{if(state.drill&&state.screen!=='training')useApp.setState(released(state));});
 // Back in the menu, a finished or abandoned task gives the player's own settings back. The results page keeps
