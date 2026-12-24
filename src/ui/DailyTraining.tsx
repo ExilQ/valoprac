@@ -3,13 +3,15 @@ import {CalendarCheck,Check,Play,RotateCcw} from 'lucide-react';
 import {useApp} from '../app/store';
 import type {SessionData} from '../engine/types';
 import {drillOf} from '../training/coach/drillConditions';
-import type {StepKind} from '../training/coach/drillGoal';
-import {DAILY_MINUTES,dayOf,nextStep,runSeconds,stepSeconds,streak,type DailyRun} from '../training/daily/daily';
+import {LISTEN_DRILL,LISTEN_TITLE} from '../training/listen/listenTypes';
+import {soundCheckPassed} from '../training/listen/soundCheck';
+import {DAILY_MINUTES,dayOf,nextStep,runSeconds,stepSeconds,streak,type DailyKind,type DailyRun,withoutHearing} from '../training/daily/daily';
 import {useDaily} from '../training/daily/useDaily';
 import {GoalLines,useDrillVerdict} from './DrillOutcome';
 import './dailyTraining.css';
 
-const PART:Record<StepKind,string>={warmup:'손풀기',measure:'실력 측정',focus:'약점 집중',transfer:'실전 적용'};
+const PART:Record<DailyKind,string>={warmup:'손풀기',listen:'소리 듣기',measure:'실력 측정',focus:'약점 집중',transfer:'실전 적용'};
+const drillTitle=(drill:string|undefined)=>drill===LISTEN_DRILL?LISTEN_TITLE:drillOf(drill)?.title;
 /** The routine that is open or finished today; one left over from another day is gone. */
 const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 
@@ -17,10 +19,13 @@ const todaysRun=(run:DailyRun|null)=>run&&run.day===dayOf(Date.now())?run:null;
 async function openDaily(fresh=false){
  const daily=useDaily.getState(),app=useApp.getState();
  let run=fresh?null:todaysRun(daily.run);
+ // Without a passed sound check on this computer the hearing drill cannot be answered fairly.
+ const hearing=soundCheckPassed();
+ if(run&&!hearing&&run.steps.some(step=>step.kind==='listen'&&!step.done)){run=withoutHearing(run);daily.setRun(run);}
  if(!run||nextStep(run)<0){
   if(!app.history.length)await app.refreshHistory();
   const {planDaily}=await import('../training/coach/aiCoach');
-  run=planDaily(daily.minutes,useApp.getState().history);daily.setRun(run);
+  run=planDaily(daily.minutes,useApp.getState().history,undefined,hearing);daily.setRun(run);
  }
  const step=nextStep(run);
  useApp.getState().startDrill(run.steps[step].drill,step);
@@ -32,7 +37,7 @@ function useOpenDaily(){
 
 /** Repeats of a drill read as one line with a count. */
 function parts(run:DailyRun){
- const list:{kind:StepKind;drill:string;done:number;total:number}[]=[];
+ const list:{kind:DailyKind;drill:string;done:number;total:number}[]=[];
  for(const step of run.steps){const last=list.at(-1);
   if(last&&last.kind===step.kind&&last.drill===step.drill){last.total++;last.done+=Number(step.done);}
   else list.push({kind:step.kind,drill:step.drill,done:Number(step.done),total:1});}
@@ -41,7 +46,7 @@ function parts(run:DailyRun){
 function DailyParts({run}:{run:DailyRun}){
  return <ol className="daily-parts">{parts(run).map((part,i)=><li key={i} data-done={part.done===part.total||undefined}>
   <span className="daily-part-kind">{part.done===part.total&&<Check size={14} aria-hidden="true"/>}<span>{PART[part.kind]}</span></span>
-  <span className="daily-part-title">{drillOf(part.drill)?.title}</span>
+  <span className="daily-part-title">{drillTitle(part.drill)}</span>
   <span className="daily-part-count">{stepSeconds(part.drill)}초 × {part.total}{part.done>0&&<> · <span>완료</span> {part.done}/{part.total}</>}</span></li>)}</ol>;
 }
 function Streak({days}:{days:readonly string[]}){
@@ -83,7 +88,7 @@ export function DailyBrief(){
  if(step===null||!run?.steps[step])return null;
  return <div className="daily-brief">
   <p className="daily-brief-step"><b>오늘의 훈련</b> {step+1}/{run.steps.length} · <span>{PART[run.steps[step].kind]}</span></p>
-  {before&&<div className="daily-brief-last" role="status"><p><span>방금 끝낸 훈련</span> · <span>{drillOf(run.steps[before.step]?.drill)?.title}</span></p>
+  {before&&<div className="daily-brief-last" role="status"><p><span>방금 끝낸 훈련</span> · <span>{drillTitle(run.steps[before.step]?.drill)}</span></p>
    {verdict&&<GoalLines verdict={verdict}/>}</div>}
  </div>;
 }

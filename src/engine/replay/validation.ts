@@ -2,6 +2,7 @@ import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
 import {isHoldMap} from '../../config/mapCourses';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
+import {LISTEN_MAP} from '../../training/listen/listenTypes';
 import {isMovementAction} from '../../training/movementTools/types';
 import {FIELD_GEOMETRY_VERSIONS} from '../targets/characterProfile';
 import {integrityHash} from './integrity';
@@ -36,7 +37,8 @@ function safeTree(value:unknown,depth=0){if(depth>24)fail();
  * simulation rules), so they are filled in instead of rejecting the file. */
 /** Settings added after a replay format froze; older files simply lack them. Music (12.38) is presentation only. */
 const LATER_SETTINGS=['infiniteMagazine','botRespawn','botRespawnDelay','musicTrack','musicVolume','musicInTraining','botAppearance','botMovement','aspectRatio','aspectFit',
-  'engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide','hudView'] as const;
+  'engineProfiler','dynamicResolution','framePacing','randomSeed','holdSide',
+  'holdProgram','holdRounds','holdAdaptive','hudView'] as const;
 function settings(raw:unknown,partial=false){if(!obj(raw)||Object.keys(raw).some(k=>!Object.hasOwn(DEFAULT_SETTINGS,k)))fail();
  const sanitized=sanitizeSettings({...DEFAULT_SETTINGS,...raw});if(partial){for(const k of Object.keys(raw))if(!same(raw[k],(sanitized as unknown as Record<string,unknown>)[k]))fail();}
  else{const expected={...(sanitized as unknown as Record<string,unknown>)};for(const k of LATER_SETTINGS)if(!Object.hasOwn(raw,k))delete expected[k];if(!same(raw,expected))fail();}
@@ -61,6 +63,7 @@ function validateHeader(r:ReplayRecording){
  if(options.exercise&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
+ if(options.listen?h.initial.mode!=='free'||h.map!==LISTEN_MAP:h.map===LISTEN_MAP)fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();
  if(h.seed!==h.initial.settings.seed||!num(r.duration,0,MAX_REPLAY_SECONDS)||!integer(r.ticks,0,MAX_REPLAY_SECONDS*120)||Math.abs(r.duration-r.ticks/120)>1e-7)fail();
 }
@@ -69,7 +72,7 @@ function validateCommands(r:ReplayRecording){
  const WEAPONS=weaponsFor(r);
  if(!Array.isArray(r.commands)||r.commands.length>MAX_REPLAY_COMMANDS||!Array.isArray(r.checkpoints)||r.checkpoints.length>MAX_REPLAY_SECONDS+1000||!Array.isArray(r.events)||r.events.length>20_000)fail();
  let steps=0,lastStamp=-Infinity,lastFrame=0;
- for(const c of r.commands){if(!Array.isArray(c)||!integer(c[0],0,12))fail();switch(c[0]){
+ for(const c of r.commands){if(!Array.isArray(c)||!integer(c[0],0,13))fail();switch(c[0]){
   case 0:{if(c.length!==2||!Array.isArray(c[1])||c[1].length!==9)fail();
     const p=c[1];
     if(!num(p[0],-1,1)||!num(p[1],-1,1)||!integer(p[2],0,1023)||p[3]!==null&&!num(p[3],-1e9,1e9)||p[4]!==null&&!num(p[4],-MAX_REPLAY_SECONDS,MAX_REPLAY_SECONDS)||p.slice(5).some(n=>!integer(n,0,1024)))fail();
@@ -83,6 +86,7 @@ function validateCommands(r:ReplayRecording){
   case 6:if(c.length!==2||!WEAPONS.includes(c[1]))fail();break;
   case 11:if(c.length!==3||typeof c[1]!=='boolean'||typeof c[2]!=='boolean')fail();break;
   case 12:if(c.length!==2||!isMovementAction(c[1]))fail();break;
+  case 13:if(c.length!==2||!integer(c[1],1,3)||!r.header.initial.options.listen)fail();break;
  }}
  if(steps!==r.ticks)fail();
 }

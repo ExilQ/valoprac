@@ -180,7 +180,9 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
    if(!SYNC_NAME.test(part)||request.headers.get('content-type')!=='application/gzip')return admissionReply(400,{code:'request'});
    const bytes=await readBody(request,MAX_SYNC_BYTES);if(!bytes)return admissionReply(413,{code:'size'});
    if(bytes.length<18||bytes[0]!==31||bytes[1]!==139)return admissionReply(400,{code:'request'});
-   const [held]=await syncFiles(env,refresh,now,part),fields='id,name,md5Checksum';
+   const [held]=await syncFiles(env,refresh,now,part),fields='id,name,md5Checksum',over=request.headers.get('x-sync-over');
+   // Drive has no conditional write. Comparing here leaves only the moment between this answer and the write below.
+   if(over!==null&&over!==(held?.version||'none'))return admissionReply(409,{code:'changed'});
    const saved=held?await (await drive(env,refresh,now,google.upload+'/'+held.id+'?uploadType=media&fields='+fields,{method:'PATCH',headers:{'Content-Type':SYNC_TYPE},body:bytes})).json()
     :await create(env,refresh,now,{name:part,mimeType:SYNC_TYPE},bytes,fields);
    return admissionReply(held?200:201,{id:saved.id,name:part,version:String(saved.md5Checksum??'')});

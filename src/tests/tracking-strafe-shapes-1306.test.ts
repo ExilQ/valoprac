@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {Simulation} from '../engine/simulation/Simulation';
 import {DEFAULT_SETTINGS} from '../config/settings';
-import {CURRENT_SIMULATION_RULES} from '../engine/simulation/rules';
+import {STANCE_SIMULATION_RULES} from '../engine/simulation/rules';
 import {FACING_FIELD_GEOMETRY} from '../engine/targets/characterProfile';
 import {emptyInput,type Behavior} from '../engine/types';
 
@@ -13,7 +13,7 @@ import {emptyInput,type Behavior} from '../engine/types';
 const DT=1/120;
 function shape(behavior:Behavior,legacy=false){
  const settings={...structuredClone(DEFAULT_SETTINGS),behavior};
- const s=legacy?new Simulation('tracking','rifleA',settings,{},CURRENT_SIMULATION_RULES,FACING_FIELD_GEOMETRY):new Simulation('tracking','rifleA',settings,{});
+ const s=legacy?new Simulation('tracking','rifleA',settings,{},STANCE_SIMULATION_RULES,FACING_FIELD_GEOMETRY):new Simulation('tracking','rifleA',settings,{});
  s.running=true;const runs:number[]=[],holds:number[]=[];let reach=0;
  const track=s.targets.map(t=>({sign:0,from:t.position.x,still:0}));
  for(let k=0;k<7200&&s.running;k++){s.step(DT,emptyInput());s.targets.forEach((t,i)=>{if(!t.enabled||!t.active)return;const q=track[i];
