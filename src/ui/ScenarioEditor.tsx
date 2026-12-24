@@ -119,7 +119,7 @@ export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
    role="status">{audit.error||'엄폐·바닥·진입 사선 검증 통과'}</p><button type="submit" className="primary-button" disabled={!audit.valid}>이 배치로 훈련 시작</button></div>
  <div><div className="scenario-editor-fields"><label>전술 경로<select aria-label="편집 전술 경로" value={definition.routeId} onChange={e=>{setDefinition(createScenario(e.target.value as ScenarioRouteId));
    setSelected(0);setMessage('');}}>{SCENARIO_ROUTES.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label><label>시나리오 이름<input aria-label="시나리오 이름" value={definition.title}
-     maxLength={64} onChange={e=>update(d=>{d.title=e.target.value;})}/></label><label>난수 시드<NumberInput aria-label="시나리오 시드" min={1} max={2147483647} step={1} value={definition.seed}
+     maxLength={64} onChange={e=>update(d=>{d.title=e.target.value;})}/></label><label>난수 시드<NumberInput label="시나리오 시드" min={1} max={2147483647} step={1} value={definition.seed}
        onValue={n=>update(d=>{d.seed=n;})}/></label><label>난이도<select aria-label="시나리오 난이도" value={definition.rules.difficulty}
          onChange={e=>update(d=>{d.rules.difficulty=e.target.value as typeof d.rules.difficulty;})}>{[['beginner','입문'],['normal','보통'],['advanced','고급'],['expert',
            '전문가']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
@@ -127,22 +127,22 @@ export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
    onChange={e=>update(d=>{d.player.weapon=e.target.value as typeof d.player.weapon;})}>{WEAPON_ORDER.map(id=><option key={id}
      value={id}>{ALL_WEAPONS[id].name}</option>)}</select></label><button type="button" className="secondary-button" aria-pressed={selected==='player'}
        onClick={()=>setSelected('player')}>시작 위치 선택</button></div><div className="scenario-coordinate-row">{(['x','y',
-         'z']as const).map(axis=><label key={axis}>시작 {labels[axis]}<NumberInput aria-label={`시작 ${labels[axis]}`} step={.1} value={coordinateValue(definition.player.position[axis])}
-           onValue={n=>coordinates('player')(axis,n)}/></label>)}</div><div className="scenario-editor-fields"><label>시작 수평 방향 · 도<NumberInput aria-label="시작 수평 방향" min={-360}
+         'z']as const).map(axis=><label key={axis}>시작 {labels[axis]}<NumberInput label={`시작 ${labels[axis]}`} step={.1} value={coordinateValue(definition.player.position[axis])}
+           onValue={n=>coordinates('player')(axis,n)}/></label>)}</div><div className="scenario-editor-fields"><label>시작 수평 방향 · 도<NumberInput label="시작 수평 방향" min={-360}
              max={360} step={1} value={Math.round(definition.player.yaw*180/Math.PI)}
-               onValue={n=>update(d=>{d.player.yaw=n*Math.PI/180;})}/></label><label>시작 상하 조준 · 도<NumberInput aria-label="시작 상하 조준" min={-84} max={84}
+               onValue={n=>update(d=>{d.player.yaw=n*Math.PI/180;})}/></label><label>시작 상하 조준 · 도<NumberInput label="시작 상하 조준" min={-84} max={84}
                  value={Math.round(definition.player.pitch*180/Math.PI)} onValue={n=>update(d=>{d.player.pitch=n*Math.PI/180;})}/></label></div>
  <h3>수비수 배치</h3><label>편집할 수비수<select aria-label="편집할 수비수" value={selected==='player'?'player':selected}
    onChange={e=>select(e.target.value==='player'?'player':+e.target.value)}><option value="player">플레이어 시작</option>{definition.bots.map((bot,i)=><option key={bot.id}
      value={i}>수비수 {i+1}</option>)}</select></label>
  {selected!=='player'&&definition.bots[selected]&&<><div className="scenario-coordinate-row">{(['x','y',
-   'z']as const).map(axis=><label key={axis}>수비수 {labels[axis]}<NumberInput aria-label={`수비수 ${labels[axis]}`} step={.1} value={coordinateValue(location[axis])}
+   'z']as const).map(axis=><label key={axis}>수비수 {labels[axis]}<NumberInput label={`수비수 ${labels[axis]}`} step={.1} value={coordinateValue(location[axis])}
      onValue={n=>coordinates(selected)(axis,n)}/></label>)}</div><div className="scenario-editor-fields"><label>수비 무기<select aria-label="수비 무기" value={definition.bots[selected].weapon}
        onChange={e=>update(d=>{d.bots[selected].weapon=e.target.value as typeof d.bots[number]['weapon'];})}>{WEAPON_ORDER.map(id=><option key={id}
          value={id}>{ALL_WEAPONS[id].name}</option>)}</select></label><label>수비 이동<select aria-label="수비 이동" disabled={!!bot?.motion} value={definition.bots[selected].movement}
            onChange={e=>update(d=>{d.bots[selected].movement=e.target.value as 'hold'|'reposition';})}><option value="hold">각 고정</option><option value="reposition">검증한 위치로 재배치</option></select></label></div>
  <p className="field-note">빈 원은 대체 배치입니다. {bot?.motion?'보라색 선은 수비수가 재현할 이동 경로입니다.':'각 고정 수비수는 선택된 위치에서 대기합니다.'}</p>{definition.bots[selected].alternatives.map((point,
-   index)=><div className="scenario-coordinate-row" key={index}>{(['x','y','z']as const).map(axis=><label key={axis}>대체 {index+1} {labels[axis]}<NumberInput aria-label={`대체 ${index+1} ${labels[axis]}`} step={.1} value={coordinateValue(point[axis])} onValue={n=>update(d=>{d.bots[selected].alternatives[index][axis]=n;})}/></label>)}<button type="button" className="secondary-button"
+   index)=><div className="scenario-coordinate-row" key={index}>{(['x','y','z']as const).map(axis=><label key={axis}>대체 {index+1} {labels[axis]}<NumberInput label={`대체 ${index+1} ${labels[axis]}`} step={.1} value={coordinateValue(point[axis])} onValue={n=>update(d=>{d.bots[selected].alternatives[index][axis]=n;})}/></label>)}<button type="button" className="secondary-button"
        aria-label={`대체 위치 ${index+1} 삭제`} onClick={()=>update(d=>{d.bots[selected].alternatives.splice(index,1);})}>삭제</button></div>)}<div className="scenario-route-actions"><button type="button" className="secondary-button"
          disabled={definition.bots[selected].alternatives.length>=4} onClick={()=>update(d=>{const bot=d.bots[selected];bot.alternatives.push({...bot.position,
            x:bot.position.x+.2});})}>대체 위치 추가</button><button type="button" className="secondary-button" disabled={definition.bots.length<=1} onClick={()=>{update(d=>{d.bots.splice(selected,1);});
@@ -175,8 +175,8 @@ export function ScenarioEditor({onStart,initialScenario}:ScenarioEditorProps){
          value={definition.rules.exposurePolicy}
            onChange={e=>update(d=>{d.rules.exposurePolicy=e.target.value as typeof d.rules.exposurePolicy;})}><option value="sequential">한 번에 한 각</option><option value="crossfire">복수 사선 · 교차 사격</option></select></label><label>수비수 등장<select aria-label="수비수 등장"
              value={definition.rules.arrival??'together'}
-               onChange={e=>update(d=>{if(e.target.value==='after-clear')d.rules.arrival='after-clear';else delete d.rules.arrival;})}><option value="together">훈련 시작과 동시에</option><option value="after-clear">앞 수비수 제거 후 차례대로</option></select></label><label>노출 제한 · 초<NumberInput aria-label="시나리오 노출 제한" min={.5} max={5} step={.1} value={definition.rules.exposureLimit}
-                   onValue={n=>update(d=>{d.rules.exposureLimit=n;})}/></label><label>훈련 시간 · 초<NumberInput aria-label="시나리오 훈련 시간" min={15} max={600} step={15}
+               onChange={e=>update(d=>{if(e.target.value==='after-clear')d.rules.arrival='after-clear';else delete d.rules.arrival;})}><option value="together">훈련 시작과 동시에</option><option value="after-clear">앞 수비수 제거 후 차례대로</option></select></label><label>노출 제한 · 초<NumberInput label="시나리오 노출 제한" min={.5} max={5} step={.1} value={definition.rules.exposureLimit}
+                   onValue={n=>update(d=>{d.rules.exposureLimit=n;})}/></label><label>훈련 시간 · 초<NumberInput label="시나리오 훈련 시간" min={15} max={600} step={15}
                      disabled={definition.rules.duration===null} value={definition.rules.duration??60}
                        onValue={n=>update(d=>{d.rules.duration=n;})}/></label></div><div className="scenario-editor-fields">{([['duration','시간 무제한'],['randomSpawns','검증한 위치 중 무작위 배치'],
                          ['infiniteReserve','예비 탄약 무제한'],['autoReload','자동 재장전']]as const).map(([key,label])=><label className="scenario-checkbox" key={key}><input aria-label={label} type="checkbox"

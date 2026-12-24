@@ -12,14 +12,15 @@ export function finishedNumber(text:string,min=-Infinity,max=Infinity):number|nu
  const n=Number(text);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):null;
 }
 
-type Props=Omit<InputHTMLAttributes<HTMLInputElement>,'type'|'value'|'min'|'max'|'onChange'|'onBlur'|'onKeyDown'>&{
- value:number;min?:number;max?:number;onValue:(value:number)=>void};
+type Props=Omit<InputHTMLAttributes<HTMLInputElement>,'type'|'value'|'min'|'max'|'onChange'|'onBlur'|'onKeyDown'|'aria-label'>&{
+ /** The accessible name. It reaches the DOM element as aria-label, where it is translated. */
+ label?:string;value:number;min?:number;max?:number;onValue:(value:number)=>void};
 /** A number field that shows what is typed until the player leaves it. Bound straight to a clamped setting, a field
  * rewrote each keystroke: typing 0.42 as the sensitivity stored 0.0142, and typing 1600 as the DPI stored 32000. */
-export function NumberInput({value,min,max,step,disabled,onValue,...rest}:Props){
+export function NumberInput({label,value,min,max,step,disabled,onValue,...rest}:Props){
  const [draft,setDraft]=useState<string|null>(null);
  const finish=()=>{if(draft===null)return;const n=finishedNumber(draft,min,max);setDraft(null);if(n!==null&&n!==value)onValue(n);};
- return <input {...rest} type="number" min={min} max={max} step={step} disabled={disabled} value={draft??value}
+ return <input {...rest} aria-label={label} type="number" min={min} max={max} step={step} disabled={disabled} value={draft??value}
   onChange={event=>{setDraft(event.target.value);const n=typedNumber(event.target.value,min,max);if(n!==null)onValue(n);}}
   onBlur={finish} onKeyDown={event=>{if(event.key==='Enter')finish();}}/>;
 }
