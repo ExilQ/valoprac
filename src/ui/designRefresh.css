@@ -101,6 +101,7 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
 :root[data-theme] .duel-score small{font-size:12px;opacity:.75}
 :root[data-theme] .duel-score i{font-style:normal;opacity:.6}
 :root[data-theme] .duel-round{font-size:13px;opacity:.9}
+:root[data-theme] .duel-report h3{justify-content:flex-start;gap:8px}
 :root[data-theme] .duel-report h3 span{font-weight:500;color:var(--muted);margin-left:8px}
 :root[data-theme] .duel-report h4{display:flex;align-items:center;gap:6px;margin:20px 0 8px}
 :root[data-theme] .duel-traits{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
@@ -111,3 +112,19 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
 :root[data-theme] .duel-insight p{margin:4px 0 6px}
 :root[data-theme] .duel-drill{display:inline-flex;align-items:center;gap:6px;margin-top:2px}
 :root[data-theme] .duel-clean{margin-top:16px}
+
+/* 13.23 hold practice: where the crosshair waited. */
+:root[data-theme] .hold-plot{margin:14px 0 18px;max-width:580px}
+:root[data-theme] .hold-plot svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+:root[data-theme] .hold-plot-wall{fill:var(--line)}
+:root[data-theme] .hold-plot-level{stroke:var(--control-border);stroke-width:1.5}
+:root[data-theme] .hold-plot-head{fill:none;stroke:var(--ink);stroke-width:2}
+:root[data-theme] .hold-plot-dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+:root[data-theme] .hold-plot-dot.missed{fill:var(--surface);stroke:var(--accent)}
+:root[data-theme] .hold-plot-text{fill:var(--muted);font:14px var(--font-body,sans-serif)}
+@media(max-width:600px){:root[data-theme] .hold-plot-text{font-size:21px}}
+:root[data-theme] .hold-plot figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;color:var(--muted);font-size:13px}
+:root[data-theme] .hold-plot figcaption span{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .hold-key{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);background:var(--accent)}
+:root[data-theme] .hold-key.missed{background:none}
+:root[data-theme] .hold-key.head{width:14px;height:14px;border-color:var(--ink);background:none}

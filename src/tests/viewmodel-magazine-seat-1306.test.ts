@@ -38,7 +38,8 @@ describe('13.06 magazines stay seated in play',()=>{
  it('the renderer drops the magazine from its built height',()=>{
   const source=readFileSync('src/engine/rendering/RangeRenderer.ts','utf8');
   // 13.11: through poseMagazine, which also rocks an AK magazine about its front lip.
-  expect(source).toContain('poseMagazine(v.magazine,rf.magazine,rf.magazineTilt,rf.magazineZ,');
+  // 13.22: plus the inspect's magazine check, which is 0 outside an inspect.
+  expect(source).toContain('poseMagazine(v.magazine,rf.magazine+ins.magazine,rf.magazineTilt+ins.magazineTilt,rf.magazineZ,');
   expect(source).not.toMatch(/magazine\.position\.y=-0\.06/);
  });
  for(const id of GUNS)it(`${id}: magazine touches the gun at rest and drops on reload`,()=>{

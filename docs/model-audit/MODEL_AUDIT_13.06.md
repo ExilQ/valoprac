@@ -967,7 +967,37 @@ hand closed at rest).
   barrels down; tube guns make one hand trip per shell. The renderer uses the reload's real length.
 - Test: reload-motion-1311, viewmodel-reload-hand-1306 (now on the game's frames). Sources: docs/RELOAD_MOTION_13.11.md.
 
-## Open (after M51)
+## M52 — Knife inspection (13.10, longer with a flourish per design in 13.21)
+- Checked: CPU renders of the six knives through the inspection at 1-2% steps; each held view's flat and point
+  against the camera; tip and pommel on screen; tip and pommel travel per 120 Hz frame; knife depth in the sleeve
+  and forearm swing at 0.5% steps; hand depth in the knife at 12 steps of every flourish (raycast as M11).
+- Found: the 13.10 inspection stopped dead on each key (smoothstep); turning a tossed knife from the moment of
+  release put the open hand up to 10 mm into it; the tanto's straight turn between the two flats put its pommel
+  3.1 mm into the sleeve.
+- Fixed: KNIFE_INSPECTS (5.2 s, one plan per design) with keys on monotone cubic channels as the attacks (M50); toss
+  (field, aether, obsidian, kunai): the knife slides out of the open fingers along a knife-local exit and turns only
+  once clear; tanto rolls twice about the handle axis, karambit spins twice, kunai flips in the hand; an extra tanto
+  key between the flats swings the fist out first.
+- Result: hand in knife under 1 mm through every flourish, sleeve under 1 mm, forearm swing under 0.6 rad, travel
+  under 12 mm per 120 Hz frame outside the flourishes; renders only, not yet seen in live play.
+- Test: knife-inspect-1321 (replaces knife-inspect-1310).
+
+## M53 — Gun inspection (13.22, every gun)
+- Checked: CPU renders of 13 guns (every draw style) through the inspect at 2-10% steps, first-person camera at
+  16:9; gun vertices behind the near plane and off screen per frame; glove and sleeve vertices inside the gun at 4%
+  steps and at 1% through every toss (raycast parity as M11), against the same gun's rest and reload values.
+- Found: turning a long gun about the point between the hands to tip it down swung the Outlaw's stock up into the
+  eye; rolled views with the muzzle straight ahead read end-on; a pistol toss that turned from the release put the
+  Frenzy's long magazine into the open fingers (1.7%), and the revolver's end-over-end turn brought the barrel down
+  through the hand (2.0%).
+- Fixed: break guns tip mostly with the whole viewmodel; rolled views keep a little yaw; the toss turns only once
+  the gun is clear (pistols lifted 15 cm, the revolver 19 cm and turned early).
+- Result: no vertex behind the near plane; glove depth in the gun at the rest or reload value through every plan
+  (the Judge's drum and the rifle magazine check match their reloads), tosses at most 0.5%; renders only, not yet
+  seen in live play.
+- Test: gun-inspect-1322.
+
+## Open (after M53)
 - Hidden support contacts under 3.1 mm (M26, M38): Spectre palm under the handguard and finger bases on the vents.
 - Reload: the Stinger and Spectre magazine passes through the support wrist below the frame (M38).
 - Knife: the draw-spin blade still passes through the sleeve below the screen edge (M11).

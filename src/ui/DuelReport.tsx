@@ -75,7 +75,7 @@ function DrillButton({drill}:{drill:DuelDrill}){
   };
   return <button type="button" className="secondary-button duel-drill" onClick={go}><Dumbbell size={14} aria-hidden="true"/> {drill.label}</button>;
 }
-function Insight({item,plan=false}:{item:DuelInsight;plan?:boolean}){
+export function Insight({item,plan=false}:{item:DuelInsight;plan?:boolean}){
   return <li className="duel-insight"><strong>{item.title}</strong><span>{item.evidence}</span>{plan||item.advice?<p>{item.advice}</p>:null}{plan&&item.drill&&<DrillButton drill={item.drill}/>}</li>;
 }
 

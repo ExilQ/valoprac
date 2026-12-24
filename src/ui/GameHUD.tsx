@@ -1,4 +1,5 @@
 import {DuelHud} from './DuelReport';
+import {HoldHud} from './HoldSetup';
 import {EngineProfileHud} from './EngineProfileHud';
 /** Seconds of play after which the control-hint strip fades out. */
 export const HINT_FADE_SECONDS=12;
@@ -127,6 +128,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
     <div className="kill-counter"><strong>{telemetry.exercise?.score??telemetry.score}</strong><small>{telemetry.exercise?.kind==='flash'?'회피 성공':'제거'}</small></div>
    </div>
    {telemetry.duel&&<DuelHud live={telemetry.duel} versus={telemetry.versus}/>}
+   {telemetry.hold&&<HoldHud live={telemetry.hold}/>}
    <MovementProfileStatus settings={settings} movement={movement}/>
    <GameplayDiagnostics runtime={runtime} placement="training"/>
   </div>
@@ -135,7 +137,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    <div className="hud-right-stack">
     {runtime?.simulation.practiceMap==='bunny'&&<HopFeedback compact h={runtime.simulation.movement.hopSnapshot()}/>}
     {runtime?.simulation.practiceMap==='wallbang'&&<WallbangFeedback simulation={runtime.simulation}/>}
-    {telemetry.peeking&&<PeekingFeedback report={telemetry.peeking} compact showHealth={false} summary={settings.practiceHud?telemetry.summary:null}/>}
+    {telemetry.peeking&&!telemetry.hold&&<PeekingFeedback report={telemetry.peeking} compact showHealth={false} summary={settings.practiceHud?telemetry.summary:null}/>}
     {mode==='free'&&!telemetry.peeking&&settings.practiceHud&&telemetry.summary&&<details className="practice-stat-hud">
      <summary>사격 통계 <b>{telemetry.summary.hitAccuracy.toFixed(1)}%</b></summary>
      <div className="hud-practice-details">
@@ -154,7 +156,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    </div>
    <WeaponSlots weapon={weapon}/>
    <Magazine weapon={weapon} settings={settings} telemetry={telemetry}/>
-   {(settings.combatMode==='gunfight'||!!telemetry.duel)&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health} lastHit={telemetry.lastDamage??0}/>}
+   {(settings.combatMode==='gunfight'||!!telemetry.duel||!!telemetry.hold)&&typeof health==='number'&&Number.isFinite(health)&&<HealthGauge health={health} lastHit={telemetry.lastDamage??0}/>}
   </div>
   <div className="hud-bottom-center">
    {/* 12.57: like VALORANT/CS2 onboarding hints, the key strip fades once you have been playing a while (it returns on a new session). */}

@@ -1,5 +1,6 @@
 import {DEFAULT_SETTINGS,sanitizeSettings} from '../../config/settings';
 import type {Settings} from '../types';
+import {isHoldMap} from '../../config/mapCourses';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {isMovementAction} from '../../training/movementTools/types';
 import {FIELD_GEOMETRY_VERSIONS} from '../targets/characterProfile';
@@ -58,6 +59,7 @@ function validateHeader(r:ReplayRecording){
  if(h.map!==expectedMap||h.physics!==expectedPhysics)fail();
  if(options.exercise&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
+ if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();
  if(h.seed!==h.initial.settings.seed||!num(r.duration,0,MAX_REPLAY_SECONDS)||!integer(r.ticks,0,MAX_REPLAY_SECONDS*120)||Math.abs(r.duration-r.ticks/120)>1e-7)fail();
 }

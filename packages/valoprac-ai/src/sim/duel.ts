@@ -1,6 +1,6 @@
-import { BotBrain, HEAD_RADIUS } from '../bot/brain.ts';
+import { BotBrain } from '../bot/brain.ts';
 import { integrateVelocity, VALOPRAC_MOVEMENT } from '../bot/movement.ts';
-import { spreadAt } from '../bot/motor.ts';
+import { HEAD_RADIUS, spreadAt } from '../bot/motor.ts';
 import { STYLES, type BotSkillProfile, type BotStyle } from '../bot/profiles.ts';
 import type { HabitSource } from '../bot/habits.ts';
 import type { BotCommand, BotPerceptionInput, BotWorld, SoundCue } from '../bot/types.ts';
@@ -52,7 +52,15 @@ const DAMAGE = { head: 160, body: 40, leg: 34 } as const; // rifle-like, provisi
 const BODY_HALF_WIDTH = 0.3;
 const EYE = 1.64;
 
-const openWorld: BotWorld = { lineOfSight: () => true, isWalkable: (p) => Math.abs(p.x) < 6 };
+/** The corner as the brains may query it: a wall just in front of the peeker's line, ending at x = 0. */
+export const cornerWorld: BotWorld = {
+  lineOfSight: (a, b) => {
+    const front = -0.05;
+    if ((a.z - front) * (b.z - front) >= 0) return true;
+    return a.x + ((b.x - a.x) * (front - a.z)) / (b.z - a.z) >= 0;
+  },
+  isWalkable: (p) => Math.abs(p.x) < 6,
+};
 
 interface Agent { role: 'peeker' | 'defender'; brain: BotBrain; position: Vec3; velocity: Vec3; health: number; profile: BotSkillProfile; shots: number; heads: number; firstShot: number | null }
 
@@ -71,7 +79,7 @@ export function runDuel(config: DuelConfig): DuelResult {
   const defender: Agent = {
     role: 'defender',
     brain: new BotBrain({
-      profile: config.defender, style: config.defenderStyle ?? STYLES.anchor, world: openWorld, seed: rng.next() * 2 ** 32,
+      profile: config.defender, style: config.defenderStyle ?? STYLES.anchor, world: cornerWorld, seed: rng.next() * 2 ** 32,
       anchors: [{ position: defenderPos, watch: config.defenderWatch ?? edgeHead }],
       ...(config.defenderHabits ? { habits: config.defenderHabits } : {}),
     }),
@@ -83,7 +91,7 @@ export function runDuel(config: DuelConfig): DuelResult {
   const peeker: Agent = {
     role: 'peeker',
     brain: new BotBrain({
-      profile: config.peeker, style: STYLES.aggressor, world: openWorld, seed: rng.next() * 2 ** 32,
+      profile: config.peeker, style: STYLES.aggressor, world: cornerWorld, seed: rng.next() * 2 ** 32,
       anchors: [{ position: peekStart, watch: head(defenderPos), peekTo: vec3(peekWidth, 0, 0) }],
     }),
     position: { ...peekStart }, velocity: vec3(), health: config.health ?? 150, profile: config.peeker, shots: 0, heads: 0, firstShot: null,

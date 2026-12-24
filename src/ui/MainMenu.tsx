@@ -5,6 +5,7 @@ import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
 import {SearchIntroduction} from './SearchIntroduction';
 import {TacticalControls} from './TacticalControls';
+import {HoldChoices} from './HoldSetup';
 import {TacticalMapSelection} from './TacticalMapSelection';
 import {selectedTraining,trainingChoice,type TrainingNavigation} from '../app/trainingNavigation';
 import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Target,ChartNoAxesCombined,SlidersHorizontal,Wrench} from 'lucide-react';
@@ -26,6 +27,7 @@ const TRAINING_ROWS=[
  {id:'spray',name:'반동 연습',desc:'연사 탄착군과 보정 궤적',category:'기본기',Icon:Activity},
  {id:'braking',name:'톡브레이킹 훈련',desc:'이동 · 제동 · 발사 타이밍',category:'이동과 전술',Icon:MoveHorizontal},
  {id:'tactical',name:'각체크·피킹',desc:'엄폐와 노출을 이용한 각 분리',category:'이동과 전술',Icon:ScanLine},
+ {id:'hold',name:'대기샷 훈련',desc:'각을 잡고 나오는 봇 먼저 쏘기',category:'이동과 전술',Icon:Target},
  {id:'vertical',name:'수직 각체크 훈련',desc:'계단과 고저차의 머리 높이',category:'이동과 전술',Icon:Layers3},
  {id:'bunny',name:'버니합 훈련',desc:'착지 입력과 공중 관성',category:'이동과 전술',Icon:MoveHorizontal},
  {id:'wallbang',name:'월샷 훈련',desc:'재질과 두께에 따른 관통',category:'이동과 전술',Icon:Crosshair}
@@ -35,7 +37,7 @@ export function MainMenu(){
  const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),setMode=useApp(s=>s.setMode),start=useApp(s=>s.start),s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setTab=useApp(x=>x.setTab),history=useApp(s=>s.history);
  const [navigationOpen,setNavigationOpen]=useState(()=>{try{return localStorage.getItem(NAVIGATION_KEY)!=='false';}catch{return true;}});
  const [previewOpen,setPreviewOpen]=useState(false);
- const selection=selectedTraining(mode,s),tactical=mode==='free'&&!['range','bunny','wallbang'].includes(s.practiceMap),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode),title=trainingTitle(mode,s);
+ const selection=selectedTraining(mode,s),tactical=mode==='free'&&selection!=='hold'&&!['range','bunny','wallbang'].includes(s.practiceMap),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode),title=trainingTitle(mode,s);
  const chooseTraining=(id:TrainingNavigation)=>{const choice=trainingChoice(id);setMode(choice.mode);update(choice.settings);};
 
  const chooseSector=(scenario:PeekScenario)=>update({peekScenario:scenario,targetCount:Math.min(12,activeAngleCount(scenario)),eliminationRule:'damage',analysisWall:false});
@@ -75,6 +77,7 @@ export function MainMenu(){
      <div className="session-config"><div><span className="control-label">훈련 시간</span><div className="duration-options">{!timed?<span className="unlimited-label"><Infinity size={15}/>직접 종료할 때까지</span>:[30,60,120].map(n=><button key={n} aria-pressed={s.duration===n} className={s.duration===n?'active':''} onClick={()=>update({duration:n})}>{n}초</button>)}</div></div><button className="weapon-quick-select" onClick={()=>setTab('weapons')}><span className="control-label">장착 무기</span><strong>{ALL_WEAPONS[weapon].name}<ArrowUpRight size={14}/></strong></button></div>
      {mode==='free'&&s.practiceMap==='range'&&<div className="utility-quick-targets"><label htmlFor="home-target-count">표적 수</label><input id="home-target-count" aria-label="빠른 표적 수" type="number" min="1" max="12" step="1" value={s.targetCount} onChange={event=>{const n=Number(event.target.value);
        if(Number.isFinite(n)&&n>=1&&n<=12)update({targetCount:Math.round(n)});}}/><span>개</span><span className="utility-target-rule">{s.eliminationRule==='head'?'헤드샷만':s.eliminationRule==='any'?'모든 부위 한 발':'체력 150 · 피해량 누적'}</span></div>}
+     {selection==='hold'&&<HoldChoices arena={s.practiceMap} onArena={practiceMap=>update({practiceMap})}/>}
      {s.practiceMap==='complex'&&mode==='free'&&<label className="practice-select utility-sector-select">훈련 구역<select aria-label="빠른 피킹 구역" value={s.peekScenario} onChange={e=>chooseSector(e.target.value as PeekScenario)}><option value="free">전체 전술 맵 · 자유 탐색</option>{PEEK_ZONE_SUMMARY.map(zone=><option key={zone.id} value={zone.scenario}>{zone.name}</option>)}<option value="operator">오퍼레이터 대응</option></select></label>}
      <button className="start-button" onClick={start}><span><strong>훈련 시작</strong><small>{trainingStartLabel(mode,s)} · {!timed?'시간 무제한':`${s.duration}초`}</small></span><Play size={18} fill="currentColor" aria-hidden="true"/></button><p className="start-note">훈련 중 <kbd>Esc</kbd>를 누르면 일시정지합니다.</p>
     </section>

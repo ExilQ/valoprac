@@ -56,7 +56,7 @@ function Track({percent,tone:t}:{percent:number;tone:string}){
 
 function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:(mode:Mode)=>void}):ReactNode{
   const p=node.props;
-  const children=(v:unknown)=>nodes(v).map((child,i)=><Block key={child.statementId??`${child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>);
+  const children=(v:unknown)=>nodes(v).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>);
   switch(node.typeName){
     case 'Section':return <div className="coach-card-group"><p className="coach-card-eyebrow">{str(p.title)}</p>
       <div className="coach-card-rows">{children(p.children)}</div></div>;
@@ -114,6 +114,6 @@ export function CoachCard({card,onDrill}:{card:CoachCardData;onDrill:(mode:Mode)
   if(root.typeName!=='Report')return null;
   return <div className="coach-card">
     <p className={`coach-card-verdict coach-card-verdict-${tone(root.props.tone)}`}>{str(root.props.title)}</p>
-    {nodes(root.props.children).map((child,i)=><Block key={child.statementId??`${child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>)}
+    {nodes(root.props.children).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>)}
   </div>;
 }

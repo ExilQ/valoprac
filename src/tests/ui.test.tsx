@@ -15,12 +15,12 @@ function serverState(patch:Partial<ReturnType<typeof useApp.getState>>){
 }
 afterEach(()=>{Object.assign(useApp.getInitialState(),initialSnapshot);useApp.setState(initialSnapshot);});
 describe('Korean React screen rendering (server markup, not browser QA)',()=>{
-  it('offers all eight training tasks and both research entry points with a selected state and a start control',()=>{
+  it('offers all nine training tasks and both research entry points with a selected state and a start control',()=>{
     serverState({screen:'menu',activeTab:'training',mode:'free',settings:{...DEFAULT_SETTINGS,practiceMap:'range'}});
     const html=renderToString(<MainMenu/>);
-    for(const title of ['자유 훈련장','시간제 훈련','톡브레이킹 훈련','반동 연습','각체크·피킹','수직 각체크 훈련','버니합 훈련','월샷 훈련','감도 탐색','에임 분석'])expect(html).toContain(`<strong>${title}</strong>`);
+    for(const title of ['자유 훈련장','시간제 훈련','톡브레이킹 훈련','반동 연습','각체크·피킹','대기샷 훈련','수직 각체크 훈련','버니합 훈련','월샷 훈련','감도 탐색','에임 분석'])expect(html).toContain(`<strong>${title}</strong>`);
     const rows=html.match(/<button[^>]*aria-pressed="(?:true|false)"[^>]*class="mode-card[^"]*"/g)??[];
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(9);
     expect(html).toMatch(/<a[^>]*href="\/aim\.html#explore"/);
     expect(html).toMatch(/<a[^>]*href="\/aim\.html#analysis"/);
     expect(rows.filter(row=>row.includes('aria-pressed="true"'))).toHaveLength(1);

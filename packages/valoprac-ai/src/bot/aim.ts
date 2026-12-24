@@ -48,6 +48,14 @@ export class AimController {
     return this.flick !== null;
   }
 
+  /** How fast the flick is turning the crosshair right now (rad/s); 0 when no flick is under way. */
+  flickSpeed(time: number): number {
+    const f = this.flick;
+    if (!f) return 0;
+    const t = Math.min(1, Math.max(0, (time - f.start) / f.duration));
+    return (angularDistance(f.from, f.to) * 30 * t * t * (1 - t) * (1 - t)) / f.duration; // minimum-jerk velocity
+  }
+
   /**
    * `targetRate` is the bearing rate the bot observes; the part caused by its
    * own movement (`motion.selfRate`) is predicted by the efference copy
