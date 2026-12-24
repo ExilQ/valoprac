@@ -3,9 +3,13 @@
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
-import {DRILLS,ValopracAI,analyzeShots,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
+import {DRILLS,ValopracAI,analyzeShots,evaluatePlan,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
 import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
 import type {Mode,SessionData} from '../../engine/types';
+import {duelsOf} from './drillGoal';
+import {composeDaily,type DailyMinutes,type DailyRun} from '../daily/daily';
+import {drillOf} from './drillConditions';
+import type {Baseline,DrillVerdict,JudgeContext} from './drillGoal';
 
 export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
 /** A save this version could not read (newer or damaged) is kept here, never overwritten. */
@@ -92,18 +96,26 @@ function saveCoach(ai:ValopracAI){try{storage()?.setItem(COACH_STORAGE_KEY,JSON.
 /** Sessions the coach can read: browser sessions that fired at least one shot. */
 export function coachable(session:SessionData){return (session.runtime??'browser')==='browser'&&session.summary.shots>0;}
 
+const readSession=(session:SessionData)=>fromValopracSession(session,[],session.sessionOptions?.coach?.drill);
+/** The coach keeps at most this many sessions, so it never needs more of the saved history. */
+const COACH_MEMORY=200;
+/** The coach, having learnt the saved history (newest first) if it knows nothing yet. */
+function taughtCoach(history:readonly SessionData[]):ValopracAI{
+  const ai=loadCoach();
+  if(!ai.snapshot().sessions.length)
+    for(const old of history.filter(coachable).sort((a,b)=>b.createdAt-a.createdAt).slice(0,COACH_MEMORY).reverse())ai.ingestSession(readSession(old));
+  return ai;
+}
+const baselineOf=(ai:ValopracAI):Baseline=>Object.fromEntries(ai.diagnosis().estimates.filter(e=>e.confidence!=='insufficient').map(e=>[e.skill,e.estimate]));
+
 /**
  * Runs once a session is finished. On first use the coach learns from the saved
  * history so the very first explanation already compares with earlier sessions.
  */
 export function coachSession(session:SessionData,history:readonly SessionData[]):CoachView|null{
   if(!coachable(session))return null;
-  const ai=loadCoach();
-  if(!ai.snapshot().sessions.length){
-    for(const old of [...history].filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt&&coachable(h)).sort((a,b)=>a.createdAt-b.createdAt))
-      ai.ingestSession(fromValopracSession(old));
-  }
-  const {diagnosis,achievements,tip}=ai.completeSession(fromValopracSession(session));
+  const ai=taughtCoach(history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt));
+  const {diagnosis,achievements,tip}=ai.completeSession(readSession(session));
   saveCoach(ai);
   const explanation=ai.explainSession(session.id);
   if(!explanation||!explanation.metrics.length)return null;
@@ -118,6 +130,26 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
     cause:top&&top.cost>=RESULTS_SHOT_COST?`${top.headline} ${top.advice}`:null,
     card:buildCoachCard({explanation,achievements,outlook,focus:diagnosis.findings[0]??null,tip:tip?.text??null,shots}),
   };
+}
+
+/**
+ * 13.30: did a finished coach drill reach its goal? On its own a drill is judged by this one session
+ * against the player's level before it; in today's training all of the day's sessions of the drill count.
+ */
+export function judgeDrill(session:SessionData,history:readonly SessionData[],context?:JudgeContext):DrillVerdict|null{
+  const drill=drillOf(session.sessionOptions?.coach?.drill);if(!drill)return null;
+  const ai=taughtCoach(history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt)),since=context?.since??session.createdAt;
+  const sessions=[...ai.snapshot().sessions.filter(s=>s.id!==session.id&&s.drillId===drill.id&&s.createdAt>=since),readSession(session)];
+  const duels=context?.duels??duelsOf(session);
+  const progress=evaluatePlan({createdAt:since,focus:drill.skill,drillIds:[drill.id],kinds:[context?.kind??'focus'],baseline:context?.baseline??baselineOf(ai),
+    duels:{win:duels.win,loss:duels.loss,draw:0}},sessions);
+  return {drill:drill.id,warmup:context?.kind==='warmup',goals:progress.blocks[0]?.goals??[]};
+}
+
+/** 13.30: today's training for this player: the coach's plan, fitted to the chosen minutes. */
+export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now()):DailyRun{
+  const ai=taughtCoach(history),plan=ai.plan();
+  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now);
 }
 
 /** Forget the in-memory coach (tests). */

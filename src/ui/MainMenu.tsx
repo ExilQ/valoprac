@@ -1,4 +1,5 @@
 import {ChallengeInvite} from './ChallengeCard';
+import {DailyCard} from './DailyTraining';
 import {lazy,Suspense,useState} from 'react';
 import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
@@ -71,6 +72,7 @@ export function MainMenu(){
  const chooseSector=(scenario:PeekScenario)=>update({peekScenario:scenario,targetCount:Math.min(12,activeAngleCount(scenario)),eliminationRule:'damage',analysisWall:false});
  return <section className="training-home precision-home">
   <header className="utility-page-heading"><h1>훈련</h1></header>
+  <DailyCard/>
   <TrainingViews current="training"/>
   <ChallengeInvite/>
   <div className="home-workspace utility-training-workspace">

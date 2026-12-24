@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ElementNode} from '@valoprac/ai-genui';
-import type {Mode} from '../engine/types';
+import {DrillConditionsText} from './DrillOutcome';
 import type {CoachCard as CoachCardData} from '../training/coach/aiCoach';
 
 // 13.18: draws the AI coach's OpenUI card (thesysdev/openui format) with the site's own
@@ -54,7 +54,7 @@ function Track({percent,tone:t}:{percent:number;tone:string}){
   return <span className="coach-card-track" aria-hidden="true"><span className={`coach-card-fill coach-fill-${t}`} style={{width:`${percent}%`}}/></span>;
 }
 
-function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:(mode:Mode)=>void}):ReactNode{
+function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:(drill:string)=>void}):ReactNode{
   const p=node.props;
   const children=(v:unknown)=>nodes(v).map((child,i)=><Block key={`${child.statementId??child.typeName}-${i}`} node={child} card={card} onDrill={onDrill}/>);
   switch(node.typeName){
@@ -98,10 +98,11 @@ function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:
           <p className="coach-card-eyebrow">다음 연습 · {str(p.minutes)}분</p>
           <p className="coach-card-next-title">{drill.title}</p>
           <p className="coach-card-next-reason">{str(p.reason)}</p>
+          <p className="coach-card-next-reason"><DrillConditionsText drill={str(p.drillId)}/></p>
           <details className="coach-card-how"><summary>방법 보기</summary><p>{drill.instructions}</p>
             {str(p.success)&&<p>성공 기준: {str(p.success)}</p>}</details>
         </div>
-        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(drill.mode)}>이 모드로 연습</button>
+        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(str(p.drillId))}>이 조건으로 시작</button>
       </div>;}
     // Chat buttons and help links need the coach chat, which the results screen does not have.
     default:return null;
@@ -109,7 +110,7 @@ function Block({node,card,onDrill}:{node:ElementNode;card:CoachCardData;onDrill:
 }
 
 /** The coach's OpenUI card. The Report's title is the verdict; its tone colours the marker beside it. */
-export function CoachCard({card,onDrill}:{card:CoachCardData;onDrill:(mode:Mode)=>void}){
+export function CoachCard({card,onDrill}:{card:CoachCardData;onDrill:(drill:string)=>void}){
   const root=card.root;
   if(root.typeName!=='Report')return null;
   return <div className="coach-card">

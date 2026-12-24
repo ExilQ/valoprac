@@ -41,12 +41,12 @@ const SECTION_TITLES={training:'훈련',versus:'1:1 대결',maps:'맵으로 고�
 
 export function App(){
  const locale=useLocale();useNavigation();useInterfaceAudio();useMenuMusic();
- const screen=useApp(s=>s.screen),tab=useApp(s=>s.activeTab),setTab=useApp(s=>s.setTab),refresh=useApp(s=>s.refreshHistory),notice=useApp(s=>s.notice);
+ const stage=useApp(s=>s.stage),screen=useApp(s=>s.screen),tab=useApp(s=>s.activeTab),setTab=useApp(s=>s.setTab),refresh=useApp(s=>s.refreshHistory),notice=useApp(s=>s.notice);
  const content=useRef<HTMLElement>(null),previousView=useRef(`${screen}:${tab}`);
  useEffect(()=>{void refresh();},[refresh]);
  useEffect(()=>{document.title=`${translateText(screen==='training'?'훈련 중':screen==='results'?'훈련 결과':tab==='training'?'발로란트 에임 연습 · 자유 훈련장':SECTION_TITLES[tab])} | VALOPRAC`;},[screen,tab,locale]);
  useEffect(()=>{const view=`${screen}:${tab}`;if(previousView.current!==view&&screen!=='training')content.current?.focus();previousView.current=view;},[screen,tab]);
- if(screen==='training')return <GameStage/>;
+ if(screen==='training')return <GameStage key={stage}/>;
  const activeSection=screen==='results'?'history':TRAINING_VIEWS.includes(tab)?'training':tab;
  return <div className="app-shell tactical-shell precision-shell">
   <a className="skip-link" href="#app-content">본문으로 바로가기</a>
