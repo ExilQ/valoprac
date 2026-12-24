@@ -4,6 +4,8 @@ import {useEffect,useState} from 'react';
 import {create} from 'zustand';
 import {Swords,Share2,X} from 'lucide-react';
 import {useApp} from '../app/store';
+import {useHasMouse} from '../app/inputDevice';
+import {SendToComputer} from './PhoneHome';
 import {ALL_WEAPONS} from '../config/weapons';
 import {translateText} from '../i18n/locale';
 import type {SessionData,Settings} from '../engine/types';
@@ -46,7 +48,7 @@ function Score({label,accuracy,eliminations}:{label:string;accuracy:number;elimi
 }
 
 export function ChallengeInvite(){
- const challenge=useChallenge(s=>s.challenge),error=useChallenge(s=>s.error),set=useChallenge(s=>s.set),settings=useApp(s=>s.settings);
+ const challenge=useChallenge(s=>s.challenge),error=useChallenge(s=>s.error),set=useChallenge(s=>s.set),settings=useApp(s=>s.settings),mouse=useHasMouse();
  useEffect(()=>{void readChallengeFromLocation();},[]);
  if(error)return <div className="inline-notice" role="status">{error} <button className="secondary-button" onClick={()=>set({error:''})}>닫기</button></div>;
  if(!challenge)return null;
@@ -55,7 +57,8 @@ export function ChallengeInvite(){
   <p><span data-locale="literal">{challengeTitle(challenge,settings)}</span> · {challenge.score.duration}<span>초</span> · {ALL_WEAPONS[challenge.weapon].name}</p>
   <Score label="친구의 기록" accuracy={challenge.score.headshotAccuracy} eliminations={challenge.score.eliminations}/>
   <p className="field-note">맵·표적·봇·시간 조건만 친구와 같게 맞춥니다. 감도·조준선·키 설정은 그대로입니다.</p>
-  <div className="scenario-route-actions"><button className="primary-button" onClick={()=>startChallenge(challenge)}><Swords size={16}/> 같은 조건으로 도전</button>
+  {!mouse&&<><p className="field-note">도전은 마우스가 있는 컴퓨터에서 할 수 있습니다. 이 도전장을 PC로 보내세요.</p><SendToComputer url={challengeURL(challenge)??window.location.origin+'/'}/></>}
+  <div className="scenario-route-actions">{mouse&&<button className="primary-button" onClick={()=>startChallenge(challenge)}><Swords size={16}/> 같은 조건으로 도전</button>}
    <button className="secondary-button" onClick={()=>set({challenge:null})}><X size={15}/> 닫기</button></div>
  </section>;
 }

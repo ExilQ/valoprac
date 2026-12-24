@@ -1,4 +1,16 @@
 {
+  "13.41": {
+    "title": "First visit and phones",
+    "description": "New players finish a first training in three steps, and a phone shows what works there.",
+    "changes": [
+      "A first visit opens a short guide: set your sensitivity, play a one-minute trial, then see one strength and one next training.",
+      "Type your Valorant sensitivity, import it from a settings file, or continue with the defaults. Skip the guide at any time.",
+      "The guide does not appear if you already have records or came through an invitation or challenge link. Open it again from Settings, General & diagnostics.",
+      "On a phone, the first page sends the address to your computer. Records, the weekly report, replays, the AI coach and the crosshair designer follow below it.",
+      "A 1v1 invitation or challenge opened on a phone can be passed on to your computer as it is.",
+      "A tablet with a mouse opens the normal site as soon as the mouse moves."
+    ]
+  },
   "13.40": {
     "title": "Skill test and weekly report",
     "description": "Measure six skills under equal conditions, and see each week what improved, what slipped and what to work on.",
