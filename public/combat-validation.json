@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-24T09:03:57.431Z",
+  "generatedAt": "2026-12-24T09:44:41.924Z",
   "baseline": {
     "capturedAt": "2026-10-27T11:18:10.647214+00:00",
     "sourceCommit": "59295203ddd2d54ffb1495b7b456508b81d0f7c9",
@@ -830,10 +830,10 @@
       "textureCountChange": 0
     }
   },
-  "release": "13.0.27",
-  "patchLabel": "13.27",
+  "release": "13.0.28",
+  "patchLabel": "13.28",
   "tests": {
-    "application": 2789,
+    "application": 2807,
     "hosting": 60,
     "passed": true,
     "renderSchedules": [
