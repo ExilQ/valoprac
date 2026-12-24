@@ -64,9 +64,11 @@ export interface GripSpec {
 /** Point on a grip at an angle and z, `lift` off the surface. */
 export type GripSurface=(angle:number,z:number,lift?:number)=>Vec;
 
-interface Bucket {position:number[];normal:number[];}
+interface Bucket {position:number[];normal:number[];color:number[];}
 export class KnifeBuilder {
   private readonly buckets=new Map<Material,Bucket>();
+  /** Tint of the parts added while it is set, by position: fades along a blade, dark where parts meet. */
+  shade:((p:Vec)=>T.Color|number)|null=null;
 
   /** Add a closed solid: vertices, triangles and the finish of each triangle. Turned right side out by its volume. */
   solid(vertices:readonly Vec[],triangles:readonly (readonly [number,number,number])[],mat:Material|((triangle:number)=>Material),crease=.6){
@@ -81,9 +83,10 @@ export class KnifeBuilder {
     faces.forEach((f,t)=>{if(normals[t].lengthSq()>1e-22)for(const i of f)round[id[i]].push(t);});
     const limit=Math.cos(crease),sum=new T.Vector3();
     faces.forEach((f,t)=>{if(normals[t].lengthSq()<=1e-22)return;
-      const m=typeof mat==='function'?mat(t):mat;let b=this.buckets.get(m);if(!b)this.buckets.set(m,b={position:[],normal:[]});
+      const m=typeof mat==='function'?mat(t):mat;let b=this.buckets.get(m);if(!b)this.buckets.set(m,b={position:[],normal:[],color:[]});
       for(const i of f){sum.set(0,0,0);for(const o of round[id[i]])if(unit[o].dot(unit[t])>limit)sum.add(normals[o]);
-        sum.normalize();b.position.push(vertices[i].x,vertices[i].y,vertices[i].z);b.normal.push(sum.x,sum.y,sum.z);}});
+        sum.normalize();b.position.push(vertices[i].x,vertices[i].y,vertices[i].z);b.normal.push(sum.x,sum.y,sum.z);
+        const c=this.shade?.(vertices[i])??1;if(typeof c==='number')b.color.push(c,c,c);else b.color.push(c.r,c.g,c.b);}});
   }
 
   /** Skin over closed rings of equal length, capped at both ends. */
@@ -199,6 +202,7 @@ export class KnifeBuilder {
   /** One geometry per finish. */
   geometries():[Material,T.BufferGeometry][]{
     return [...this.buckets].map(([m,b])=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.position,3));
-      g.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));return [m,g];});
+      g.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));
+      if((m as T.MeshStandardMaterial).vertexColors)g.setAttribute('color',new T.Float32BufferAttribute(b.color,3));return [m,g];});
   }
 }

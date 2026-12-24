@@ -12,7 +12,13 @@ const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d,ids=q
 const cols=n('cols',Math.min(ids.length,3)),rows=Math.ceil(ids.length/cols),W=innerWidth,H=innerHeight,w=W/cols,h=H/rows,alpha=q.has('alpha');
 const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha,preserveDrawingBuffer:true});r.setPixelRatio(devicePixelRatio);r.setSize(W,H);
 r.toneMapping=T.NeutralToneMapping;r.toneMappingExposure=n('tm',1);r.setScissorTest(true);r.setClearColor(q.get('bg')??'#7a8288',alpha?0:1);
-const scene=new T.Scene(),pm=new T.PMREMGenerator(r);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+const scene=new T.Scene(),pm=new T.PMREMGenerator(r);
+// studio=1: product lighting, a graded wall behind the camera and strips above and below, so flat steel shows its grind.
+function studio(){const e=new T.Scene(),side=Math.sign(n('az',90))||1,g=document.createElement('canvas');g.width=8;g.height=128;const c=g.getContext('2d'),fade=c.createLinearGradient(0,0,0,128);
+ for(const [o,v] of [[0,255],[.3,240],[.47,185],[.6,140],[1,70]])fade.addColorStop(o,`rgb(${v},${v},${v})`);c.fillStyle=fade;c.fillRect(0,0,8,128);
+ const panel=(w,h,x,y,z,k,map)=>{const m=new T.MeshBasicMaterial({color:new T.Color(k,k,k),map,side:T.DoubleSide}),o=new T.Mesh(new T.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.lookAt(0,0,0);e.add(o);};
+ e.background=new T.Color(.05,.055,.06);panel(14,7,side*5,.8,0,2.6,new T.CanvasTexture(g));panel(12,2,side*1.5,5,0,7);panel(10,1,side*2,-4,0,1.2);panel(3,3,0,1,-6,3);return e;}
+scene.environment=pm.fromScene(q.has('studio')?studio():new RoomEnvironment(),.04).texture;
 const v=createKnifeView(g=>g,m=>m,undefined,ids[0]),fp=q.has('hands'),cam=fp?new T.PerspectiveCamera(viewmodelVerticalFov(w/h),w/h,.01,10):new T.PerspectiveCamera(14,w/h,.05,10);
 scene.add(cam);for(const l of viewmodelLights())cam.add(l);cam.add(v.root);
 const stats=[];

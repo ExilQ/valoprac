@@ -4,6 +4,7 @@ import type {KnifeSkinId} from '../types';
 import {SurfaceMaterialLibrary,writeWorldScaleUV} from './SurfaceMaterials';
 import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {KNIFE_DESIGNS,type KnifeFinishes} from './KnifeDesigns';
+import {knifeFinish} from './KnifeSurfaces';
 import {KnifeBuilder} from './KnifeParts';
 import {KNIFE_VIEW_ROOT,VIEWMODEL_HFOV} from './viewmodel';
 const KNIFE_TAN_HALF_FOV=Math.tan(VIEWMODEL_HFOV*Math.PI/360);
@@ -177,7 +178,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   const mat=(family:VisualMaterialId,tint:number,roughness?:number,metalness?:number)=>material(surfaces.material(family,{tint,roughness,metalness})) as T.MeshStandardMaterial;
   const glow=(color:number,intensity:number)=>material(new T.MeshStandardMaterial({color:0x0b1416,emissive:color,emissiveIntensity:intensity,roughness:.35,metalness:.1,envMapIntensity:.3})) as T.MeshStandardMaterial;
   const mesh=(g:T.BufferGeometry,m:T.Material,parent:T.Object3D,tile=1)=>{const family=m.userData.visualMaterialId as VisualMaterialId|undefined;
-    if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile*tile);
+    if(family)writeWorldScaleUV(g,VISUAL_MATERIALS[family].metersPerTile*tile);else if(m.userData.knifeTile)writeWorldScaleUV(g,m.userData.knifeTile as number);
     const o=new T.Mesh(geometry(g),m);
     o.castShadow=false;
     o.receiveShadow=false;
@@ -188,6 +189,7 @@ export function createKnifeView(geometry:(g:T.BufferGeometry)=>T.BufferGeometry,
   const skins=new Map<KnifeSkinId,T.Group>(),pulses:{m:T.MeshStandardMaterial;base:number;share:number}[]=[],lights=new Map<string,T.MeshStandardMaterial>();
   const finishes:KnifeFinishes={
     surface:(family,tint,o={})=>material(surfaces.material(family,{tint,...o})),
+    finish:(kind,tint,o)=>material(knifeFinish(kind,tint,o)),
     glow(color,intensity,pulse=0){const key=`${color} ${intensity} ${pulse}`,known=lights.get(key);if(known)return known;
       const m=glow(color,intensity);lights.set(key,m);if(pulse>0)pulses.push({m,base:intensity,share:pulse});return m;}};
   const makeDesign=(id:KnifeSkinId)=>{const g=new T.Group();g.name=`knife skin ${id}`;const k=new KnifeBuilder();KNIFE_DESIGNS[id].build(k,finishes);
