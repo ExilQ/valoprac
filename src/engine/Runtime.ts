@@ -1,5 +1,6 @@
 import {DamageFeed,splitVitals,type DamageEvent} from './combat/vitals';
 import {loadInspectKey,resolveInspectKey} from '../config/inspectKey';
+import {loadAimKey,resolveAimKey} from '../config/aimKey';
 import {incomingCue} from './audio/incoming';
 import {floorImpactSurface,floorImpactSurfaceAt} from './collision/floorImpact';
 import {CombatCapture,type CombatAssessmentContext} from '../aim/CombatCapture';
@@ -27,6 +28,7 @@ import type {ExerciseReport} from '../training/exercises/types';
 import {nextAttemptSeed} from './freshSeed';
 import type { Mode, Settings, WeaponId, GunId, SessionData, SessionSummary } from './types';
 import {isPrimary,isSidearm,weaponForSlot} from '../config/weapons';
+import {hasCombatOptic} from '../config/gunplay';
 import {RANGE_CONSOLE_VERSION} from '../training/range/RangeConsole';
 export interface Telemetry {duel?:import('../training/duel/duel').DuelLive;
   /** 13.23 hold practice. */hold?:import('../training/hold/holdTypes').HoldLive;
@@ -158,6 +160,7 @@ export class Runtime {
       this.primary,this.sidearm);if(!id||this.disposed||this.preview||id===this.simulation.weaponId)return;this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
     this.input.onInspect=()=>this.renderer.inspect();
     this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);
+    this.input.aimKey=()=>resolveAimKey(loadAimKey(),this.simulation.settings);
     if(!this.preview)this.input.onKnifeInspect=()=>{if(this.renderer.inspectKnife())this.publishTelemetry();};
     if(!this.preview){this.aimCapture=new CombatCapture(this.simulation,()=>this.input.rawMode,this.assessment,()=>this.input.rawConfirmation);this.input.observer=this.aimCapture;}
     if(this.simulation.defenders){this.simulation.defenders.onShot=e=>{if(this.simulation.defenders?.memories[e.bot]?.lastShot!==e)return;// 12.56: every enemy shot is heard (distance, cover and air absorption shape it);
@@ -177,9 +180,13 @@ export class Runtime {
     this.simulation.onFootstep=e=>this.audio.footstep(e);
     this.simulation.onLanding=e=>this.audio.landing(e);
     this.simulation.onJump=e=>this.audio.jump(e);
-    this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;this.renderer.addShot(s);this.audio.shot(s);this.versusBridge?.shot(s);
+    this.simulation.onShot=s=>{if(s.lifeGeneration!==undefined&&s.lifeGeneration!==this.simulation.lifeGeneration)return;
+      // The Marshal leaves its scope with the shot: the next press aims again.
+      const gun=this.simulation.weapon;if(gun.profile.gunplay?.dropScope&&this.simulation.ads&&!this.simulation.settings.operatorAutoRescope)this.aimEnds=true;
+      this.renderer.addShot(s);this.audio.shot(s);this.versusBridge?.shot(s);
       const floor=floorImpactSurface(this.simulation.practiceMap,s,this.simulation.rules);if(floor)this.audio.surfaceImpact(floor,s.impact,s.timestamp);this.aimCapture?.shot(s);};
-    for(const w of Object.values(this.simulation.weapons))w.onAction=action=>this.audio.action(w.profile.id,action,action==='reload'?w.profile.magazine-w.ammo:0);
+    for(const w of Object.values(this.simulation.weapons))w.onAction=action=>{if(action==='reload'&&w===this.simulation.weapon)this.aimEnds=true;
+      this.audio.action(w.profile.id,action,action==='reload'?w.profile.magazine-w.ammo:0);};
     this.simulation.onFinish=()=>this.deliverSession();
     this.simulation.onKill=()=>this.audio.kill(this.simulation.time);
     this.simulation.onRangeConsole=patch=>{this.onRangeConsole?.(patch);this.publishTelemetry();};
@@ -391,8 +398,11 @@ export class Runtime {
     else this.idleTimer=setTimeout(()=>{this.idleTimer=null;if(!this.disposed)this.frame=requestAnimationFrame(this.animate);},STILL_POLL_MS);
   }
   private wake(){if(this.idleTimer&&!this.disposed){clearTimeout(this.idleTimer);this.idleTimer=null;this.frame=requestAnimationFrame(this.animate);}}
+  /** A shot or a reload ended the aim. Applied once the tick is over: the simulation puts its input's aim back after the gun has stepped. */
+  private aimEnds=false;
   private step=(dt:number)=>{const s=this.simulation,landing=s.movement.landingSerial,jump=s.movement.jumpSerial;
     s.step(dt,this.input.consumeMovementTick(dt,s.time));
+    if(this.aimEnds){this.aimEnds=false;this.input.releaseAim();}
     if(s.movement.jumpSerial!==jump)this.ghostStartTime=s.time;
     const cue=s.exercise?.currentCue;
     if(cue&&cue.id!==this.lastExerciseCue){this.lastExerciseCue=cue.id;
@@ -418,7 +428,8 @@ export class Runtime {
     this.movementVisual=s.settings.movementTools?.enabled?s.movementPractice.snapshot():null;
     this.onTelemetry({engine:this.profiler.snapshot()??undefined,ghostStatus:this.ghostState,ghostError:this.ghostError,exercise:s.exercise?.snapshot(),rangeConsole:s.rangeConsole?.snapshot(s.settings,s.time),movementPractice:this.movementVisual??undefined,replayStatus:this.replayState,
       replayIssue:this.replayIssue,graphicsPreparation:this.renderer.preparationStatus,graphicsReady:this.graphicsReady,scopeZoom:s.scopeZoom,scopeLevel:s.scopeLevel,
-        scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope?s.adsAmount:0,operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
+        scopeAmount:s.weaponId==='operator'?w.scopeAmount:w.profile.alt?.scope||hasCombatOptic(s.weaponId)?s.adsAmount:0,
+          operatorState:s.weaponId==='operator'?w.operatorState:undefined,peeking:s.defenders?.snapshot(),
           duel:s.duel?.live(s.time),hold:s.hold?.live(s.time),versus:s.versus?.live(),health:s.defenders?.health??s.versus?.health,lastDamage:this.damage.recent.at(-1)?.id,weapon:s.weaponId,reserve:w.reserve,ads:s.ads,summary:s.hudSummary(),time:s.time,ammo:w.ammo,
             reloading:w.reloadingUntil===null?null:Math.max(0,w.reloadingUntil-s.time),score:s.stats.eliminations,shots:s.stats.shots,speed:s.movement.speed,
               accurate:s.weaponId==='operator'?s.ads&&w.scopeAmount>.98&&s.time>=w.scopeReadyAt&&s.movement.grounded&&s.movement.speed<=5.13*.72*.15&&s.time-s.movement.landedAt>=.225:s.movement.accurate,

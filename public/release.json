@@ -1,6 +1,6 @@
 {
   "application": "VALOPRAC",
-  "version": "13.0.23",
+  "version": "13.0.27",
   "calibration": "dual-movement-1.4.0-physical-surfaces-1.0.0-provisional",
   "features": [
     "free-practice",
@@ -194,7 +194,7 @@
     "actualValorantMeasured": false,
     "browserImplemented": true
   },
-  "patchLabel": "13.23",
+  "patchLabel": "13.27",
   "aimScience": {
     "algorithm": "aim-2.0.0",
     "browserImplemented": true,
@@ -404,7 +404,7 @@
     "optionalLanguage": null,
     "replay": {
       "schema": 1,
-      "simulationVersion": "valoprac-replay-simulation-16",
+      "simulationVersion": "valoprac-replay-simulation-18",
       "strictVersionCompatibility": true,
       "videoRecording": false,
       "localOnly": true,
@@ -478,6 +478,16 @@
           "gameVersion": "12.0.0",
           "simulationVersion": "valoprac-replay-simulation-15",
           "rules": "air-control-v15"
+        },
+        {
+          "gameVersion": "12.0.0",
+          "simulationVersion": "valoprac-replay-simulation-16",
+          "rules": "gameplay-v16"
+        },
+        {
+          "gameVersion": "12.0.0",
+          "simulationVersion": "valoprac-replay-simulation-17",
+          "rules": "gunplay-v17"
         }
       ],
       "materialPhysicsVersion": "physical-surfaces-1.0.0"

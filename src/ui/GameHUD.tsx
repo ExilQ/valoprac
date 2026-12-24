@@ -1,3 +1,4 @@
+import {altLabel} from './altLabel';
 import {DuelHud} from './DuelReport';
 import {HoldHud} from './HoldSetup';
 import {EngineProfileHud} from './EngineProfileHud';
@@ -53,7 +54,8 @@ function Magazine({weapon,settings,telemetry}:{weapon:WeaponId;settings:Settings
  const low=ammo<=Math.ceil(profile.magazine*.2);
  const count=Math.min(profile.magazine,10);
  const segments=Array.from({length:count},(_,index)=>Math.max(0,Math.min(1,ammo/profile.magazine*count-index)));
- let action=weapon==='sheriff'?'단발 · 정조준 없음':ads?'정조준 1.25배':'우클릭 · 정조준';
+ const alt=profile.alt,shoots=alt?.kind==='pellets'||alt?.kind==='airburst';
+ let action=ads||shoots?altLabel(weapon):alt?.scope?'우클릭 · 스코프':profile.adsZoom>1?'우클릭 · 정조준':profile.fireMode==='semi'?'단발 · 정조준 없음':'정조준 없음';
  if(weapon==='operator'){
   if(current&&telemetry.operatorState==='bolt-cycling')action='볼트 회복 중';
   else if(ads)action=`스코프 ${(telemetry.scopeZoom??1).toFixed(1)}배`;

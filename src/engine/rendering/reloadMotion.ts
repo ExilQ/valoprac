@@ -133,3 +133,17 @@ export function reloadFrame(id:WeaponId,elapsed:number,duration:number,rounds=1)
 
 /** Rounds a one-at-a-time reload of `duration` seconds loads at `perRound` seconds each. */
 export const reloadRounds=(duration:number,perRound:number|undefined)=>perRound?Math.max(1,Math.round(duration/perRound)):1;
+
+/** 13.25: a shot can cut a one-at-a-time reload short. The gun and the support hand then come back over a few frames
+ * instead of jumping to the firing pose. A reload that runs to its end is already at rest and is left alone. */
+export class ReloadEase{
+ private held:ReloadFrame|null=null;private weapon:WeaponId|null=null;
+ update(id:WeaponId,frame:ReloadFrame,reloading:boolean,elapsed:number):ReloadFrame{
+  if(id!==this.weapon){this.weapon=id;this.held=null;}
+  if(reloading){this.held=frame;return frame;}
+  const h=this.held;if(!h)return frame;
+  const k=Math.exp(-18*Math.max(0,elapsed)),next:ReloadFrame={...frame};
+  for(const key of ['cant','support','cylinder','x','y','z','pitch','roll'] as const)next[key]=frame[key]+(h[key]-frame[key])*k;
+  this.held=Math.abs(next.cant)<.004&&Math.abs(next.support)<.004&&Math.abs(next.cylinder)<.004?null:next;return next;
+ }
+}

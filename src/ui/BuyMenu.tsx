@@ -1,3 +1,4 @@
+import {altLabel,decimal} from './altLabel';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useFocusTrap} from './focusTrap';
 import {X,Check} from 'lucide-react';
@@ -18,17 +19,7 @@ const COLUMNS:{title:string;categories:WeaponCategory[]}[]=[
 ];
 const CATEGORY_LABEL:Record<WeaponCategory,string>={sidearm:'권총',smg:'기관단총',shotgun:'산탄총',rifle:'소총',sniper:'저격총',heavy:'중화기'};
 const PENETRATION={low:'낮음',medium:'중간',high:'높음'} as const;
-const decimal=(value:number)=>Number.isInteger(value)?String(value):value.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
 
-function altLabel(id:GunId){
- const p=ALL_WEAPONS[id],alt=p.alt;
- if(id==='operator')return '스코프 2.5배 · 5배';
- if(!alt)return p.adsZoom>1?`정조준 ${decimal(p.adsZoom)}배`:'없음';
- if(alt.kind==='burst')return `정조준 ${decimal(alt.zoom??1)}배 · ${alt.burst!.count}점사`;
- if(alt.kind==='pellets')return `우클릭 ${alt.pellets}발 산탄`;
- if(alt.kind==='airburst')return `우클릭 공중 폭발탄 (${decimal(alt.detonate??7.5)}미터)`;
- return alt.scope?`스코프 ${decimal(alt.zoom??1)}배`:`정조준 ${decimal(alt.zoom??1)}배`;
-}
 function rateLabel(id:GunId){
  const p=ALL_WEAPONS[id];
  if(p.spinUp)return `${decimal(p.spinUp.from)}→${decimal(p.spinUp.to)}`;

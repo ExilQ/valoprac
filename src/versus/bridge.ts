@@ -11,6 +11,8 @@ import type {RangeRenderer} from '../engine/rendering/RangeRenderer';
 import type {Simulation} from '../engine/simulation/Simulation';
 import type {MeleeEvent,ShotEvent,Vec3} from '../engine/types';
 import type {VersusLink} from './link';
+import {tagSlow} from '../config/combat';
+import {ALL_WEAPONS} from '../config/weapons';
 import {VersusOpponent} from './opponent';
 import {ShotGuard} from './shotGuard';
 import {MAX_SHOT_DAMAGE,wireVec,wireZone,type ShotMessage,type StateMessage} from './protocol';
@@ -23,6 +25,9 @@ const vec=(v:readonly number[]):Vec3=>({x:v[0],y:v[1],z:v[2]});
 export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):VersusBridge{
   const opponent=new VersusOpponent(link,sim.level!),guard=new ShotGuard();
   sim.attachVersus(opponent);
+  /** combat-v18: how much the other player's hit slows this one; the knife does not. */
+  const slowOf=(weapon:ShotMessage['w'],from:Vec3)=>{const p=sim.movement.position;
+    return weapon==='knife'?0:tagSlow(!!ALL_WEAPONS[weapon].pellets,Math.hypot(from.x-p.x,from.y-p.y,from.z-p.z));};
   const eye=()=>{const m=sim.movement;return {x:m.position.x,y:m.position.y+m.eyeHeight,z:m.position.z};};
   sim.onVersusDeath=life=>{link.send({t:'k',l:life});view.publish();};
   link.provider=():StateMessage=>{const m=sim.movement,yaw=sim.viewYaw;
@@ -33,7 +38,7 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
       const time=sim.time,origin=vec(m.o),impact=vec(m.i),before=opponent.health;sim.versusShot();
       if(m.w!=='knife'){view.audio.enemyShot(m.w,origin,time,'versus');view.renderer.addDefenderShot({origin,impact});}
       // The guard sees every shot (misses spend fire time too) before any damage counts.
-      const admitted=guard.admit(m,wireVec(eye())),counted=m.h!=='miss'&&admitted&&sim.versusHit(m.d,m.l);
+      const admitted=guard.admit(m,wireVec(eye())),counted=m.h!=='miss'&&admitted&&sim.versusHit(m.d,m.l,slowOf(m.w,origin));
       if(counted){const hit=view.damage.push(time,before-opponent.health,m.h==='head',origin,opponent.health);
         view.audio.hurt(m.h==='head',time,splitVitals(hit.before).shield>0);if(hit.shieldBroken)view.audio.shieldBreak(time);}
       else{const cue=incomingCue(origin,impact,eye(),'miss');if(cue?.kind==='whiz')view.audio.nearMiss(cue.point,time);}

@@ -35,8 +35,9 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
  }
  if(Object.hasOwn(raw,'hold')){
   const hold=raw.hold;
-  if(!object(hold)||Object.keys(raw).length!==1||Object.keys(hold).length!==2||hold.version!==1||typeof hold.recent!=='string'||!HOLD_RECENT.test(hold.recent))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
-  return freeze({hold:{version:1,recent:hold.recent}});
+  if(!object(hold)||Object.keys(raw).length!==1||Object.keys(hold).some(key=>key!=='version'&&key!=='recent'&&key!=='side')||hold.version!==1||
+   typeof hold.recent!=='string'||!HOLD_RECENT.test(hold.recent)||Object.hasOwn(hold,'side')&&hold.side!==1&&hold.side!==-1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({hold:{version:1,recent:hold.recent,...(hold.side===1||hold.side===-1?{side:hold.side}:{})}});
  }
  if(Object.hasOwn(raw,'exercise')&&Object.hasOwn(raw,'scenario'))throw new Error('워밍업·반응 과제와 사용자 시나리오를 동시에 실행할 수 없습니다.');
  const options:SimulationOptions={};

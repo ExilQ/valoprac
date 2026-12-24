@@ -1,5 +1,18 @@
 import type { SessionData } from '../engine/types';
-import {ALL_WEAPONS} from '../config/weapons';
+import {ALL_WEAPONS,GUNPLAY_WEAPONS} from '../config/weapons';
+import {swayStep} from '../config/gunplay';
+import {usesGunplayRules} from '../engine/simulation/rules';
+import type {ShotEvent} from '../engine/types';
+/** Mouse path that cancels the pattern of each spray, for the rules the session was played under (deg). */
+function idealPath(shots:readonly ShotEvent[],gunplay:boolean){
+  let pitch=0,yaw=0,sway=0;
+  return shots.map(s=>{
+    const p=(gunplay?GUNPLAY_WEAPONS:ALL_WEAPONS)[s.weapon],[rise,side]=p.recoil[Math.min(s.shotIndex,p.recoil.length-1)],turn=s.horizontalDirection??1,loose=s.shotIndex>=p.protectedBullets;
+    if(s.firstShot)pitch=yaw=sway=0;
+    const step=p.gunplay?(loose?swayStep(sway,turn,side,p.gunplay.width):side*turn):loose?Math.abs(side)*turn:side;
+    sway+=step;pitch-=p.gunplay?.top===undefined?rise:Math.min(rise,Math.max(0,p.gunplay.top+pitch));yaw-=step;return {yaw,pitch};
+  });
+}
 export function SprayPlot({session}:{session:SessionData}){
   const wall=session.shots.filter(s=>s.hit==='wall'&&s.impact.z<-29.9).slice(-80);
   const cx=session.summary.spray.centerX,cy=session.summary.spray.centerY;
@@ -7,8 +20,7 @@ export function SprayPlot({session}:{session:SessionData}){
   const x=(v:number)=>180+(v-cx)/range*145,y=(v:number)=>155-(v-cy)/range*125;
   const compensation=session.shots.filter(s=>s.magazineShot<30).slice(0,30);
   const px=(v:number)=>490+v*8,py=(v:number)=>155-v*8;
-  let idealPitch=0,idealYaw=0;const ideal=compensation.map(s=>{const p=ALL_WEAPONS[s.weapon].recoil[Math.min(s.shotIndex,ALL_WEAPONS[s.weapon].recoil.length-1)];if(s.firstShot){idealPitch=0;
-    idealYaw=0;}idealPitch-=p[0];idealYaw-=s.shotIndex>=ALL_WEAPONS[s.weapon].protectedBullets?Math.abs(p[1])*(s.horizontalDirection??1):p[1];return `${px(idealYaw)},${py(idealPitch)}`;}).join(' ');
+  const ideal=idealPath(compensation,!!session.physics?.rules&&usesGunplayRules(session.physics.rules)).map(p=>`${px(p.yaw)},${py(p.pitch)}`).join(' ');
   return <div className="spray-plot"><svg viewBox="0 0 660 300" role="img" aria-label="번호가 표시된 탄착군과 반동 보정 궤적"><defs><pattern id="spray-grid" width="30" height="30"
     patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="var(--chart-grid,#d7dfdf)" strokeWidth="0.6"/></pattern></defs><rect width="660" height="300"
       fill="url(#spray-grid)"/><path d="M 180 30 V 280 M 20 155 H 335 M 490 30 V 280 M 365 155 H 640" stroke="var(--chart-axis,#53636d)" strokeDasharray="4 5"/><text x="22" y="23"

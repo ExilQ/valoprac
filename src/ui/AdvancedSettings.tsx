@@ -7,6 +7,7 @@ import { AUDIO_PROFILES,AUDIO_ACTIONS,type AudioAction } from '../config/audio';
 import { readAudioAssets,saveAudioAsset,deleteAudioAsset,type LocalAudioAsset } from '../storage/audioAssets';
 import { BINDING_ACTIONS,type Settings } from '../engine/types';
 import { InspectKeyField } from './InspectKeyField';
+import { AimKeyField } from './AimKeyField';
 import { isBindableKey } from '../config/settings';
 const actions:Record<AudioAction,string>={fire:'발사',reload:'재장전',equip:'장착',elimination:'제거 확인',bolt:'볼트 회복',scope:'스코프 조작'};
 const bindings:Record<typeof BINDING_ACTIONS[number],string>={forward:'앞으로',backward:'뒤로',left:'왼쪽',right:'오른쪽',walk:'걷기',crouch:'앉기',jump:'점프',reload:'재장전',weapons:'무기 선택'};
@@ -34,7 +35,7 @@ export function AdvancedSettings({section='all'}:{section?:'all'|'graphics'|'con
    return;}
    update({bindings:{...s.bindings,[k]:e.code}});
    setMessage('');}}/></label>)}
-   <InspectKeyField onProblem={setMessage}/></div>
+   <AimKeyField onProblem={setMessage}/><InspectKeyField onProblem={setMessage}/></div>
    <p className="field-note">입력칸을 선택한 뒤 사용할 키를 누르세요. 숫자 1·2·3·4는 무기 전환, 탈출 키는 마우스 잠금 해제입니다. {section!=='bindings'&&' 정조준 감도는 기본 감도 × 해당 배율의 설정값 ÷ 줌 배율로 적용됩니다. 2.5배와 5배는 독립적으로 저장됩니다.'}</p></>}</section>}
  {(section==='all'||section==='audio')&&<section className="settings-card audio-settings"><h3>사운드 설정 · 무기별 자체 제작음</h3>{slider('firingVolume','발사음 크기',0,1)}{slider('handlingVolume','장착·재장전 크기',0,1)}{slider('feedbackVolume','명중·제거 크기',0,1)}
  <p className="field-note">기본 음원은 모두 자체 제작 대체음입니다. 라이엇 원본 녹음이 아닙니다. 아래 프로필에 권한이 있는 파일을 등록하면 이 브라우저에서만 사용합니다.</p><label className="practice-toggle"><span>선택할 음원을 사용할 권한이 있습니다</span><input type="checkbox" checked={authorized} onChange={e=>setAuthorized(e.target.checked)}/></label>

@@ -31,6 +31,8 @@ export class BrowserInput {
   /** 13.11: the inspect key; purely visual, so it never enters the simulation input. */
   onInspect:()=>void=()=>{};
   inspectKey:()=>string|null=()=>null;
+  /** 13.25: the keyboard key that does what right-click does. */
+  aimKey:()=>string|null=()=>null;
   rawMode:'requested'|'fallback'|'unknown'='unknown';observer:InputObserver|null=null;
   /** 13.10: called when Y is pressed with the knife out (cosmetic inspection). */
   onKnifeInspect:(()=>void)|null=null;
@@ -102,6 +104,7 @@ export class BrowserInput {
     this.simulation.clearFireView?.();
     this.simulation.clearMovementInput?.();
     this.rightDown=false;
+    this.aimKeyDown=null;
     this.crouchToggle=false;
     this.keys.clear();
     Object.assign(this.state,emptyInput());
@@ -112,7 +115,18 @@ export class BrowserInput {
   /** A weapon swap drops trigger, aim and scope intent but keeps held movement
    * keys: browsers stop auto-repeating a held key once another key is pressed,
    * so clearing them would leave the player standing still while W is down. */
-  releaseCombat(){this.simulation.clearFireView?.();Object.assign(this.state,{fire:false,ads:false,firePresses:0,scopePresses:0,zoomPresses:0,scopeHeld:false,reload:false});this.rightDown=false;}
+  releaseCombat(){this.simulation.clearFireView?.();Object.assign(this.state,{fire:false,ads:false,firePresses:0,scopePresses:0,zoomPresses:0,scopeHeld:false,reload:false});this.rightDown=false;this.aimKeyDown=null;}
+  /** 13.25: a reload and the shot that drops a scope also end the aim the player asked for. Otherwise a toggle stays on
+   * unseen and the next press turns it off instead of aiming. A held button keeps aiming. */
+  releaseAim(){if(this.simulation.settings.adsMode==='toggle')this.state.ads=false;}
+  /** Right-click or the aim key: aim, scope, or fire the alternate shot. */
+  private pressAim(){const id=this.simulation.weaponId;
+    if(id==='operator'||id==='knife'||hasAltShot(id)){this.state.scopeHeld=true;this.state.scopePresses=(this.state.scopePresses??0)+1;}
+    else this.state.ads=this.simulation.settings.adsMode==='toggle'?!this.state.ads:true;}
+  private liftAim(){if(this.rightDown||this.aimKeyDown)return;this.state.scopeHeld=false;if(this.simulation.settings.adsMode==='hold')this.state.ads=false;}
+  private aimKeyDown:string|null=null;
+  /** A lost mouseup (another window took it) must not swallow the next right-click. */
+  private syncButtons(event:MouseEvent){if(this.rightDown&&typeof event.buttons==='number'&&!(event.buttons&2)){this.rightDown=false;this.liftAim();}}
   private keyDown=(event:KeyboardEvent)=>{
     if(!this.locked)return;const b=this.simulation.settings.bindings;
     if(event.code==='Escape'){this.reset();document.exitPointerLock();return;}
@@ -133,6 +147,7 @@ export class BrowserInput {
     if(this.simulation.weaponId==='operator'&&event.code===this.simulation.settings.operatorZoomBinding&&!event.repeat){event.preventDefault();this.state.zoomPresses=(this.state.zoomPresses??0)+1;}
     const newPress=!event.repeat&&!this.keys.has(event.code);
     if(this.isCrouch(event.code)&&newPress&&this.simulation.settings.crouchMode==='toggle')this.crouchToggle=!this.crouchToggle;
+    if(newPress&&event.code===this.aimKey()){event.preventDefault();this.aimKeyDown=event.code;this.pressAim();}
     this.keys.add(event.code);
     if(event.code===b.jump&&newPress){this.state.jump=true;
       this.state.jumpPresses=(this.state.jumpPresses??0)+1;
@@ -143,7 +158,7 @@ export class BrowserInput {
     this.updateAxes();
     this.recordAxes(event);
   };
-  private keyUp=(event:KeyboardEvent)=>{this.keys.delete(event.code);this.updateAxes();if(this.locked)this.recordAxes(event);};
+  private keyUp=(event:KeyboardEvent)=>{this.keys.delete(event.code);if(this.aimKeyDown===event.code){this.aimKeyDown=null;this.liftAim();}this.updateAxes();if(this.locked)this.recordAxes(event);};
   private wheel=(event:WheelEvent)=>{
     if(!this.locked)return;
     const binding=this.simulation.settings.wheelJump;
@@ -176,17 +191,15 @@ export class BrowserInput {
     if(!this.rawPointer){if(!this.locked||!(e.movementX||e.movementY))return;this.rawPointer=true;}
     this.move(e);};
   private mouseMove=(event:MouseEvent)=>{if(!this.rawPointer)this.move(event);};
-  private move=(event:MouseEvent)=>{if(this.locked&&this.simulation.running&&Number.isFinite(event.movementX)&&Number.isFinite(event.movementY)){const now=performance.now(),
+  private move=(event:MouseEvent)=>{this.syncButtons(event);if(this.locked&&this.simulation.running&&Number.isFinite(event.movementX)&&Number.isFinite(event.movementY)){const now=performance.now(),
     stamp=monotonicEventTime(event.timeStamp,now),y=this.simulation.viewYaw,p=this.simulation.viewPitch;this.simulation.look(event.movementX,event.movementY);this.movementCommands.setYaw(stamp/1000,
       this.simulation.yaw??this.simulation.viewYaw);this.observer?.sample(0,event.movementX,event.movementY,stamp,now,y,p);this.diagnostics.record(stamp,now,performance.now()-now,event.movementX,
         event.movementY);}};
   private mouseDown=(event:MouseEvent)=>{if(!this.locked)return;if(event.button===0){const now=performance.now(),stamp=monotonicEventTime(event.timeStamp,now);
     if(this.simulation.running)this.simulation.captureFireView?.(stamp);if(this.observer&&this.simulation.running){this.observer.sample(1,0,0,stamp,now,this.simulation.viewYaw,
       this.simulation.viewPitch);}this.state.fire=true;this.state.firePresses=(this.state.firePresses??0)+1;}if(event.button===2&&!this.rightDown){this.rightDown=true;event.preventDefault();
-        if(this.simulation.weaponId==='operator'||this.simulation.weaponId==='knife'||hasAltShot(this.simulation.weaponId)){this.state.scopeHeld=true;
-          this.state.scopePresses=(this.state.scopePresses??0)+1;}else this.state.ads=this.simulation.settings.adsMode==='toggle'?!this.state.ads:true;}};
-  private mouseUp=(event:MouseEvent)=>{if(event.button===0)this.state.fire=false;if(event.button===2){this.rightDown=false;this.state.scopeHeld=false;
-    if(this.simulation.settings.adsMode==='hold')this.state.ads=false;}};
+        this.pressAim();}};
+  private mouseUp=(event:MouseEvent)=>{if(event.button===0)this.state.fire=false;if(event.button===2){this.rightDown=false;this.liftAim();}};
   private lockChange=()=>{if(this.deferredLockError!==null){clearTimeout(this.deferredLockError);this.deferredLockError=null;}this.lockPending=false;this.reset();
     if(!this.locked)this.releaseKeyboard();else this.onError('');this.onLock(this.locked);};
   private lockError=()=>{if(this.destroyed||this.locked)return;const attempt=this.lockAttempt;

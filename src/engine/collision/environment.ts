@@ -3,7 +3,7 @@ import type {SurfaceMaterial} from '../../config/penetration';
 import {registerStaticObstacles} from './StaticBroadphase';
 import type {SurfaceId} from '../../config/surfaces';
 import {surfaceHeight as engineSurfaceHeight,nearestEnvironmentHit as engineNearestHit,environmentOccluded as engineOccluded} from '@vwe/physics';
-import {LEGACY_SIMULATION_RULES,type SimulationRulesId} from '../simulation/rules';
+import {LEGACY_SIMULATION_RULES,worldRulesFor,type SimulationRulesId} from '../simulation/rules';
 export interface Obstacle {box:Box3;
   color:number;
   kind:'cover'|'wall';
@@ -27,4 +27,4 @@ registerStaticObstacles(ENVIRONMENT);
  * same frozen linear scans, moved into packages/vwe-physics). */
 export function nearestEnvironmentHit(ray:Ray,max:number,out:Vector3,obstacles:Obstacle[]=ENVIRONMENT){return engineNearestHit(ray,max,out,obstacles);}
 export function environmentOccluded(ray:Ray,max:number,obstacles:Obstacle[]=ENVIRONMENT,rules:SimulationRulesId=LEGACY_SIMULATION_RULES){
- return engineOccluded(ray,max,obstacles,rules);}
+ return engineOccluded(ray,max,obstacles,worldRulesFor(rules));}

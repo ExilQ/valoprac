@@ -56,6 +56,8 @@ export const AUDIO_MIX={
   knifeSlashGain:.3,knifeStabGain:.45,knifeEquipGain:.5,
 };
 
+/** Emitter name of the player's own reload. */
+const OWN_RELOAD='player:reload';
 const isRemoteFire=(channel:Channel,emitter?:string)=>channel==='firing'&&!!emitter?.startsWith('enemy:');
 
 export class TrainingAudio {
@@ -241,6 +243,8 @@ export class TrainingAudio {
     return third?`${id}:fire3p:${variant%THIRD_PERSON_VARIANTS}`:`${id}:fire:${variant%FIRE_VARIANTS}`;
   }
   shot(s:ShotEvent){const key=`${s.weapon}:${s.timestamp}:${s.magazineShot}`;if(key===this.lastShot)return;this.lastShot=key;this.events++;
+    // 13.25: a shot that cuts a one-at-a-time reload short also ends its sound.
+    for(const v of [...this.voices])if(v.emitter===OWN_RELOAD)this.fade(v);
     this.playKey(this.fireKey(s.weapon,s.magazineShot,false),'firing',s.timestamp,AUDIO_MIX.playerFireGain*(AUDIO_PROFILES[s.weapon]?.gain??1),undefined,'player');
     this.impacts(s.penetrationSegments??[],s.timestamp);
     if(s.hit==='head')this.playKey(this.custom.has(`${s.weapon}:elimination`)?`${s.weapon}:elimination`:'feedback:headshot','feedback',s.timestamp);
@@ -294,7 +298,7 @@ export class TrainingAudio {
    * break-open reload (Bucky, Marshal, Outlaw, Shorty); others ignore it. */
   action(id:WeaponId,action:'reload'|'equip'|'bolt'|'scope',missing=0){if(id==='knife'){if(action==='equip')this.knifeSound('equip','handling',undefined,AUDIO_MIX.knifeEquipGain);return;}
     const p=ALL_WEAPONS[id],counted=action==='reload'&&missing>0&&(p.reloadPerRound!==undefined||p.reloadByMissing!==undefined)&&!this.custom.has(`${id}:reload`);
-    this.playKey(counted?`${id}:reload:${Math.min(missing,p.magazine)}`:`${id}:${action}`,'handling',undefined,AUDIO_PROFILES[id].gain);}
+    this.playKey(counted?`${id}:reload:${Math.min(missing,p.magazine)}`:`${id}:${action}`,'handling',undefined,AUDIO_PROFILES[id].gain,undefined,action==='reload'?OWN_RELOAD:undefined);}
   private lastMelee=0;
   /** Attack swish, plus a body or surface impact when the blade connects. */
   melee(e:MeleeEvent){if(e.serial<=this.lastMelee)return;
@@ -307,6 +311,10 @@ export class TrainingAudio {
   private playKey(key:string,channel:Channel,time?:number,scale=1,position?:Vec3,emitter?:string){
     const b=this.buffer(key);if(b)this.playBuffer(b,channel,time,scale,position,emitter);
   }
+  /** Ends a voice over 40 ms, without a click. */
+  private fade(v:Voice){const c=this.context;if(!c)return;const now=c.currentTime;
+    if(typeof v.gain.gain.setTargetAtTime==='function')v.gain.gain.setTargetAtTime(0,now,.012);
+    try{v.source.stop(now+.05);}catch{/* Voice may already have finished. */}v.emitter=undefined;}
   private release(v:Voice,stop=false){
     v.source.onended=null;if(stop){try{v.source.stop();}catch{/* Voice may already have finished. */}}
     v.source.disconnect();v.gain.disconnect();v.spatial?.disconnect();v.filter?.disconnect();v.send?.disconnect();this.voices.delete(v);

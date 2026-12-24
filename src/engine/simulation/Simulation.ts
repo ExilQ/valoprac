@@ -26,7 +26,9 @@ import {Footsteps,type FootstepEvent} from '../footsteps/Footsteps';
 import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
-import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,usesHeadshotDamageRules,LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
+import {COMBAT_REFERENCE,tagBody,tagPace,tagSlow,type Tag} from '../../config/combat';
+import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
+  LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesGunplayRules,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
 import {AUDIO_RULES} from './audioRules';
@@ -44,13 +46,14 @@ import type {ReferenceSpread} from '../../config/valorantReference';
 /** Bucky air-burst pellet cone after detonation (deg). Provisional: not published. */
 const AIRBURST_CONE=4;
 import {stepTick} from '../../../packages/vwe-physics/src/step/tick';
-import type { Mode, Settings, PracticeMap, WeaponId, InputState, ShotEvent, KillEvent, DirectionResponse, SessionData, HitZone, MeleeEvent, GunId } from '../types';
+import type { Mode, Settings, PracticeMap, WeaponId, InputState, PelletTrace, ShotEvent, KillEvent, DirectionResponse, SessionData, HitZone, MeleeEvent, GunId } from '../types';
 import { Movement } from '../movement/Movement';
 import { Braking } from '../movement/Braking';
 import { Weapon } from '../weapons/Weapon';
+import {GunplayRecoil,recoilFollow} from '../weapons/GunplayRecoil';
 import { Target } from '../targets/Target';
 import { SeededRandom } from './random';
-import { damageAt, WEAPON_ORDER, ALL_GUNS, EQUIP_ORDER, ARSENAL_EQUIP_ORDER, ARSENAL_WEAPONS, KNIFE_ATTACKS, weaponProfilesFor, type KnifeAttack, type WeaponProfile } from '../../config/weapons';
+import { damageAt, WEAPON_ORDER, ALL_GUNS, EQUIP_ORDER, ARSENAL_EQUIP_ORDER, ARSENAL_WEAPONS, GUNPLAY_WEAPONS, KNIFE_ATTACKS, weaponProfilesFor, type KnifeAttack, type WeaponProfile } from '../../config/weapons';
 import { MODES } from '../../training/modes/modes';
 import { castWeaponShot,castShot, type HitResult } from '../collision/shoot';
 import { summarize } from '../../training/analytics/statistics';
@@ -78,6 +81,8 @@ class SimulationCore {
   versus:VersusOpponent|null=null;
   /** 13.10: this player died in life `life` (the runtime tells the other player). */
   onVersusDeath?:(life:number)=>void;
+  /** combat-v18: the last bullet that slowed this player. Set by a hit only, so earlier checksums stay the same. */
+  declare playerTag?:Tag;
   private readonly duelEye=new Vector3();
   private readonly duelView=new Vector3();
   private readonly duelHead=new Vector3();
@@ -103,6 +108,9 @@ class SimulationCore {
    * 13.20 aim reference per shot, kept beside the shot so the replay checksum (which serialises
    * s.shots) is unchanged; snapshot() puts it on the saved shots for the AI coach.
    */
+  /** 13.25: the path of every pellet of a shot, for drawing only. Kept beside the shot so replays and checksums stay the same. */
+  private pelletTraces=new WeakMap<ShotEvent,PelletTrace[]>();private pelletPaths:PelletTrace[]=[];
+  pelletsOf(shot:ShotEvent):readonly PelletTrace[]{return this.pelletTraces.get(shot)??[];}
   private aimReferences=new WeakMap<ShotEvent,NonNullable<ShotEvent['aimReference']>>();
   yaw=0;pitch=0;targets:Target[]=[];shots:ShotEvent[]=[];kills:KillEvent[]=[];reactions:DirectionResponse[]=[];
   tracking={samples:0,onHead:0,errorSquared:0};lastHitAt=-100;lastHit='miss';lastEarlyAt=-100;lastShotAt=-100;
@@ -125,7 +133,7 @@ class SimulationCore {
     /** 12.61: new sessions (current rules) run on portable math; historical rule sets and replays recorded before keep 'native'. */
     readonly math:MathMode=defaultMathFor(rules),
     /** 13.12: tactical course collision. Replays without the header field play back as grid-1. */
-    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
+    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
@@ -161,7 +169,8 @@ class SimulationCore {
       this.movement.position.set(this.level.spawn.x,this.level.spawn.y,this.level.spawn.z);
       this.movement.previous.copy(this.movement.position);}
     this.tap=new TapDrill(settings.drill);
-    const profiles:Partial<Record<WeaponId,WeaponProfile>>={...weaponProfilesFor(usesCurrentWeapons(rules)),...(usesArsenalRules(rules)?ARSENAL_WEAPONS:{})};
+    const profiles:Partial<Record<WeaponId,WeaponProfile>>={...weaponProfilesFor(usesCurrentWeapons(rules)),...(usesArsenalRules(rules)?ARSENAL_WEAPONS:{}),
+      ...(usesGunplayRules(rules)?GUNPLAY_WEAPONS:{})};
       this.weapons=Object.fromEntries((usesArsenalRules(rules)?ARSENAL_EQUIP_ORDER:EQUIP_ORDER).map((id,i)=>[id,new Weapon(profiles[id]!,settings.seed+i*907)])) as Record<WeaponId,Weapon>;
         this.weapon=this.weapons[weaponId];this.configureAmmo();this.rng=new SeededRandom(settings.seed^0xF91);
     for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:MODES[mode].count);i++){
@@ -308,11 +317,15 @@ class SimulationCore {
   look(deltaX:number,deltaY:number){
     const degrees=angularGain(this.settings,this.ads,this.weaponId==='operator'?this.scopeZoom:this.weapon.profile.adsZoom,
       this.weaponId==='operator'&&this.scopeLevel>0?this.scopeLevel as 1|2:undefined);
-    const [pitch,yaw]=this.weapon.recoil.compensate(-deltaY*degrees,-deltaX*degrees,this.weapon.profile.cameraScale);
+    const {recoil,profile}=this.weapon;
+    const [pitch,yaw]=recoil instanceof GunplayRecoil?recoil.counter(-deltaY*degrees,-deltaX*degrees,this.recoilFollow,profile.cameraScale)
+      :recoil.compensate(-deltaY*degrees,-deltaX*degrees,profile.cameraScale);
     this.yaw+=yaw*DEG;this.pitch=MathUtils.clamp(this.pitch+pitch*DEG,-1.48,1.48);
   }
-  get viewYaw(){return this.yaw+this.weapon.recoil.cameraYaw*DEG;}
-  get viewPitch(){return MathUtils.clamp(this.pitch+this.weapon.recoil.cameraPitch*DEG,-1.55,1.55);}
+  /** Share of the recoil the camera shows: all of it before gunplay-v17; since then part of it from the hip and all of it aimed. */
+  get recoilFollow(){return recoilFollow(this.weapon.profile,this.adsAmount);}
+  get viewYaw(){return this.yaw+this.weapon.recoil.cameraYaw*this.recoilFollow*DEG;}
+  get viewPitch(){return MathUtils.clamp(this.pitch+this.weapon.recoil.cameraPitch*this.recoilFollow*DEG,-1.55,1.55);}
   get bulletYaw(){return this.yaw+this.weapon.recoil.yaw*DEG;}
   get bulletPitch(){return this.pitch+this.weapon.recoil.pitch*DEG;}
   viewDirection(out:Vector3){const y=this.viewYaw,p=this.viewPitch;return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));}
@@ -350,7 +363,8 @@ class SimulationCore {
   /** Scope, ADS state and the ADS blend. */
   private stepAim(dt:number,input:InputState){
     this.weapon.configureScope(this.settings);this.weapon.updateScope(this.time,dt,input);
-    const wasAds=this.ads;this.ads=(this.weaponId==='operator'?this.weapon.ads:input.ads&&this.weapon.profile.adsZoom>1)&&this.weapon.reloadingUntil===null&&this.time>=this.weapon.equipUntil;
+    const wants=input.ads&&this.weapon.profile.adsZoom>1,aims=usesGunplayRules(this.rules)?this.weapon.aims(this.time,wants,this.settings.operatorAutoRescope):wants;
+    const wasAds=this.ads;this.ads=(this.weaponId==='operator'?this.weapon.ads:aims)&&this.weapon.reloadingUntil===null&&this.time>=this.weapon.equipUntil;
     if(wasAds!==this.ads){this.adsChangedAt=this.time;
       if(this.weaponId==='operator'&&this.ads)this.operatorStats.scopeTransitions++;}
     if(this.weaponId==='operator'&&this.ads&&this.movement.speed<.1&&this.movement.grounded)this.operatorStats.holdingSeconds+=dt;
@@ -359,7 +373,7 @@ class SimulationCore {
   /** Movement, map transfers, scenario gates, landings, braking state, footsteps. */
   private stepMovement(dt:number,input:InputState){
     this.movement.setWeaponContext(this.weaponId,this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference,this.ads);
-    this.movement.speedModifier=(this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference)/this.movement.weaponSpeedReference*(this.ads?this.weapon.profile.adsMoveModifier:1);
+    this.movement.speedModifier=(this.weapon.profile.movementSpeed??this.movement.weaponSpeedReference)/this.movement.weaponSpeedReference*(this.ads?this.weapon.profile.adsMoveModifier:1)*(this.movement.profile.id==='valorant'?tagPace(this.playerTag,this.time):1);
     const movementYaw=input.movementYaw??this.yaw;
     this.braking.update(input,movementYaw,this.movement,this.time,this.accuracyThreshold);
     if(this.settings.movementTools?.enabled)this.movementPractice.beforeStep(this.movementContext());
@@ -418,13 +432,20 @@ class SimulationCore {
         t.updatePose(this.time);}}
     }
   }
+  /** combat-v18: a bullet that hit slows the player (docs/COMBAT_V18.md). */
+  private tagPlayer(slow:number){if(usesCombatRules(this.rules))this.playerTag=tagBody(this.playerTag,this.time,slow);}
+  /** combat-v18: a bullet that hit slows a bot. Shotguns lose most of it past 10 m. Like the player's slow, only with VALORANT movement. */
+  private tagTarget(t:Target){
+    if(!usesCombatRules(this.rules)||this.movement.profile.id!=='valorant'||!t.active)return;
+    t.tag=tagBody(t.tag,this.time,tagSlow(!!this.weapon.profile.pellets,this.origin.distanceTo(t.position)));}
   /** Exercise hooks after the bots, defender AI and exposure. */
   /** Returns true when the player died this tick, which ends the tick here. */
   private stepCombat(dt:number):boolean{
     this.exercise?.afterTargets(this,dt);
     if(this.versus){if(this.duel)this.sampleDuel();return false;}
-    if(this.defenders){this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,
+    if(this.defenders){const healthBefore=this.defenders.health;this.defenders.step(dt,this.time,{position:this.movement.position,velocity:this.movement.velocity,eyeHeight:this.movement.eyeHeight,crouch:this.movement.crouch,
       grounded:this.movement.grounded,yaw:this.viewYaw,pitch:this.viewPitch,scoped:this.weaponId==='operator'&&this.ads});
+      if(this.defenders.health<healthBefore)this.tagPlayer(tagSlow(false,0));
       for(let i=0;i<this.defenders.memories.length;i++){const value=this.defenders.memories[i].exposure;
       this.exposure.values[i]=value;
       this.exposure.max=Math.max(this.exposure.max,value);}
@@ -465,7 +486,8 @@ class SimulationCore {
     const p=w.profile,alt=w.shotKind==='alt'?p.alt:undefined;
     const tableReference=usesReferenceRules(this.rules)?VALORANT_REFERENCE.spread[this.weaponId as keyof typeof VALORANT_REFERENCE.spread]??p.reference:undefined;
     // Classic alternate fire uses its own spread table.
-    const reference=alt?.spread&&tableReference?{...tableReference,first:alt.spread.first,max:alt.spread.max,crouch:alt.spread.crouch,adsFirst:undefined,adsMax:undefined}:tableReference;
+    const reference=alt?.spread&&tableReference?{...tableReference,first:alt.spread.first,max:alt.spread.max,crouch:alt.spread.crouch,adsFirst:undefined,adsMax:undefined,
+      ...(usesCombatRules(this.rules)&&this.weaponId==='classic'?{penalties:COMBAT_REFERENCE.classicAlt}:{})}:tableReference;
     const landing=this.time-m.landedAt<VALORANT_REFERENCE.landing.seconds;
     const spread=reference?w.calculateReferenceSpread(m,this.currentInput.ads,landing,reference,this.runningAccuracy):w.calculateSpread(m,this.currentInput.ads,
       this.time-m.landedAt<(this.weaponId==='operator'?.225:.09));
@@ -481,7 +503,8 @@ class SimulationCore {
     const pelletCount=alt?.kind==='pellets'?w.shotRounds??1:alt?.kind==='airburst'?alt.pellets??5:p.pellets??1;
     const pellets=pelletCount>1||alt?.kind==='airburst'?this.castPellets(pelletCount,alt?.kind==='airburst'?alt:undefined,reference,landing,yaw,pitch,frame):null;
     // Fire along the pre-kick aim; recoil from this shot affects the next shot.
-    w.recoil.kick(w.shotIndex,w.profile,w.recoilRng,m.crouch,this.time);
+    if(w.recoil instanceof GunplayRecoil)w.recoil.kick(w.shotIndex,p,w.recoilRng,m.crouch,this.time,{run:Number(m.grounded&&m.speed>VALORANT_REFERENCE.walkAccuracy*(p.movementSpeed??5.4)),ads:this.adsAmount});
+    else w.recoil.kick(w.shotIndex,w.profile,w.recoilRng,m.crouch,this.time);
     const t=this.hit.target,b=this.braking,shown=t&&frame?poseForTarget(t,frame):undefined,targetPosition=t?(shown?.position??t.position):null;
     const episode=b.active&&!b.shotRecorded&&b.releaseTime!==null;
     let angularError:number|null=null;
@@ -516,6 +539,7 @@ class SimulationCore {
             brakingDuration:episode?b.duration:null,decelerationDuration:episode?b.fullDuration:null,
       movementDirection:{x:m.desiredDirection.x,z:m.desiredDirection.z},angularError,...(pellets?{pellets:{count:pellets.count,hits:pellets.hits,targets:pellets.extra.length+(t?1:0),
         ...(alt?.kind==='pellets'||alt?.kind==='airburst'?{alt:alt.kind}:{})}}:{})};
+    if(pellets&&this.pelletPaths.length)this.pelletTraces.set(s,this.pelletPaths);
     if(aimHead)this.aimReferences.set(s,{head:aimHead,eye:{x:this.origin.x,y:this.origin.y,z:this.origin.z}});
     if(episode){b.shotRecorded=true;if(s.thresholdDelta===null||s.decelerationDuration===null)this.pendingBrakeShot=s;else this.stats.settleBrake(s);}
     if(this.weaponId==='operator'){const o=this.operatorStats,hit=Number(['head','torso','arm','leg'].includes(s.hit));
@@ -542,8 +566,8 @@ class SimulationCore {
       t.reactionRecorded=true;}
       this.lastHitAt=this.time;
       this.lastHit=s.hit;
-      t.health-=s.damage??0;
-      const rule=this.mode==='free'?this.settings.eliminationRule:'head';
+      t.health-=s.damage??0;if((s.damage??0)>0)this.tagTarget(t);
+      const rule=this.killRule;
       // 13.10: the other player decides its own death (versusOpponentDied).
       // gameplay-v16: in damage mode a headshot only deals its damage (a Classic head is 78 of 150), as in VALORANT.
       const instantHead=usesHeadshotDamageRules(this.rules)?rule==='head':this.weaponId!=='operator'||rule!=='damage';
@@ -551,7 +575,7 @@ class SimulationCore {
       this.eliminateTarget(t);
     }t.shotsReceived++;}
     // Pellets that struck other targets in the same shot.
-    if(pellets)for(const e of pellets.extra){if(!e.target.active)continue;e.target.health-=e.damage;const rule=this.mode==='free'?this.settings.eliminationRule:'head';
+    if(pellets)for(const e of pellets.extra){if(!e.target.active)continue;e.target.health-=e.damage;this.tagTarget(e.target);const rule=this.killRule;
       if(e.head&&(rule==='head'||!usesHeadshotDamageRules(this.rules))||rule==='any'||e.target.health<=0&&(rule==='damage'||e.head))this.eliminateTarget(e.target);e.target.shotsReceived++;}
     if(this.rangeConsole)this.rangeConsoleShot(s);
     this.onShot?.(s);
@@ -570,6 +594,8 @@ class SimulationCore {
   private castPellets(count:number,airburst:AltFire|undefined,reference:ReferenceSpread|undefined,landing:boolean,yaw:number,pitch:number,frame:ReturnType<RenderedTargets['forShot']>){
     const w=this.weapon,m=this.movement,p=w.profile,rank=(z:HitZone)=>z==='head'?4:z==='torso'||z==='arm'?3:z==='leg'?2:z==='wall'?1:0;
     const totals=new Map<Target,{damage:number;head:boolean}>();let hits=0;
+    const paths:PelletTrace[]=this.pelletPaths=[];
+    const trace=(h:HitResult,from:Vector3)=>paths.push({from:{x:from.x,y:from.y,z:from.z},to:{x:h.point.x,y:h.point.y,z:h.point.z},hit:h.zone,segments:h.segments??[],stop:h.stopReason});
     const add=(h:HitResult,damage:number)=>{if(!h.target||damage<=0)return;hits++;const e=totals.get(h.target)??{damage:0,head:false};e.damage+=damage;e.head||=h.zone==='head';totals.set(h.target,
       e);};
     let origin=this.origin,extraDistance=0;
@@ -580,10 +606,12 @@ class SimulationCore {
       // deals canister damage, otherwise it splits into pellets there.
       const canister=airburst.canister!,detonate=airburst.detonate??7.5;
       if(this.hit.distance<=detonate){if(this.hit.target){const c=this.hit.zone==='head'?canister.head:this.hit.zone==='leg'?canister.leg:canister.body;add(this.hit,c*(this.hit.penetrationScale??1));}
+        trace(this.hit,this.origin);
         const e=this.hit.target?totals.get(this.hit.target):undefined;return {count:1,hits,damage:e?.damage??0,extra:[] as {target:Target;damage:number;head:boolean}[]};}
       origin=this.direction.clone().multiplyScalar(detonate).add(this.origin);extraDistance=detonate;
+      paths.push({from:{x:this.origin.x,y:this.origin.y,z:this.origin.z},to:{x:origin.x,y:origin.y,z:origin.z},hit:'miss',segments:[],burst:true});
       this.hit.zone='miss';this.hit.target=null;best.zone='miss';best.target=null;
-    }else add(this.hit,damageAt(p,this.hit.zone,this.hit.distance)*(this.hit.penetrationScale??1));
+    }else{add(this.hit,damageAt(p,this.hit.zone,this.hit.distance)*(this.hit.penetrationScale??1));trace(this.hit,this.origin);}
     for(let i=airburst?0:1;i<count;i++){
       let sx:number,sy:number;
       if(airburst){const a=w.rng.next()*Math.PI*2,r=Math.sqrt(w.rng.next())*AIRBURST_CONE;sx=Math.cos(a)*r;sy=Math.sin(a)*r;spreadDirection(Math.atan2(-this.direction.x,-this.direction.z),
@@ -591,7 +619,7 @@ class SimulationCore {
       else{const s=reference?w.calculateReferenceSpread(m,this.currentInput.ads,landing,reference,this.runningAccuracy):w.calculateSpread(m,this.currentInput.ads,landing);spreadDirection(yaw,pitch,
         s.x,s.y,this.pelletDirection);}
       this.pelletRay.set(origin,this.pelletDirection);castWeaponShot(this.pelletRay,this.targets,this.pelletHit,p,this.obstacles,frame,this.rules);
-      const h=this.pelletHit,distance=h.distance+extraDistance;add(h,damageAt(p,h.zone,distance)*(h.penetrationScale??1));
+      const h=this.pelletHit,distance=h.distance+extraDistance;add(h,damageAt(p,h.zone,distance)*(h.penetrationScale??1));trace(h,origin);
       if(rank(h.zone)>rank(best.zone)){best.zone=h.zone;best.target=h.target;best.point.copy(h.point);best.distance=distance;best.penetrationScale=h.penetrationScale;
         best.penetratedLayers=h.penetratedLayers;best.segments=h.segments;best.stopReason=h.stopReason;best.direction.copy(this.pelletDirection);}
     }
@@ -603,6 +631,8 @@ class SimulationCore {
     const extra=[...totals].filter(([t])=>t!==best.target).map(([target,e])=>({target,damage:e.damage,head:e.head}));
     return {count,hits,damage:primary?.damage??0,extra};
   }
+  /** What removes a bot. Before gunplay-v17 every timed mode was headshot-only; now only headshot precision is. */
+  private get killRule(){return this.mode==='free'||usesGunplayRules(this.rules)&&this.mode!=='precision'?this.settings.eliminationRule:'head';}
   private eliminateTarget(t:Target){
     const kill={timestamp:this.time,targetId:t.id,generation:t.generation,elapsed:this.time-t.spawnAt,firstShot:t.shotsReceived===0};
     this.kills.push(kill);
@@ -657,7 +687,7 @@ class SimulationCore {
     }
     if(target){
       target.health-=damage;this.lastHitAt=this.time;this.lastHit=zone;
-      const rule=this.mode==='free'?this.settings.eliminationRule:'head';
+      const rule=this.killRule;
       if(!this.versus&&(target.health<=0||rule==='any')){this.eliminateTarget(target);killed=true;}
       target.shotsReceived++;
     }
@@ -687,6 +717,7 @@ class SimulationCore {
     if(Number.isFinite(nearestError)){this.tracking.samples++;this.tracking.errorSquared+=square(nearestError);if(onHead)this.tracking.onHead++;}
   }
   configureAmmo(){for(const id of this.gunIds){const w=this.weapons[id];if(usesReferenceRules(this.rules))w.holdBloomWhileFiring=true;else delete w.holdBloomWhileFiring;
+    if(usesCombatRules(this.rules))w.centerBias=true;
     w.infiniteReserve=this.settings.infiniteReserve;w.autoReload=this.settings.autoReload;if(this.settings.infiniteMagazine){w.infiniteMagazine=true;w.ammo=w.profile.magazine;
       w.reloadingUntil=null;}else delete w.infiniteMagazine;}}
   switchWeapon(id:WeaponId){this.clearFireView();if(id===this.weaponId)return;this.meleeReadyAt=0;const old=this.weapon;old.reloadingUntil=null;this.weaponId=id;this.weapon=this.weapons[id];
@@ -750,7 +781,7 @@ class SimulationCore {
   /** Resets player, weapons and bots for a new encounter (manual retry or the next duel round). */
   private resetEncounter(){
     if(!this.level)return;
-    this.lifeGeneration++;this.clearFireView();this.renderedTargets.clear();
+    this.lifeGeneration++;this.clearFireView();this.renderedTargets.clear();if(this.playerTag)delete this.playerTag;
     if(this.currentInput)Object.assign(this.currentInput,emptyInput());
     this.currentInput=emptyInput();this.pendingBrakeShot=null;this.braking=new Braking();
     const zone=this.practiceMap==='complex'?zoneForScenario(this.settings.peekScenario):undefined;
@@ -802,8 +833,9 @@ class SimulationCore {
     this.resetEncounter();
   }
   /** 13.10: the other player's shot struck this player in life `life`; true when it counted. */
-  versusHit(damage:number,life:number){
+  versusHit(damage:number,life:number,slow=0){
     const v=this.versus;if(!v||this.duelResetAt!==null||!v.damage(damage,life))return false;
+    if(slow>0)this.tagPlayer(slow);
     if(!v.alive){this.duel?.playerKilled(this.time);this.duelResetAt=this.time+DUEL_ROUND_PAUSE;this.onVersusDeath?.(v.life);}
     return true;
   }
@@ -847,7 +879,8 @@ class SimulationCore {
 
 let constructingMath:MathMode|null=null;
 // arsenal-v14 and air-control-v15 sessions ran portable math (12.61) and keep it.
-function defaultMathFor(rules:SimulationRulesId):MathMode{return rules===CURRENT_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
+function defaultMathFor(rules:SimulationRulesId):MathMode{
+  return rules===CURRENT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
 // Every method and getter runs under the instance's math mode; while the
 // constructor (and its field initialisers) runs, the mode being built is used.
 bindMathMode(SimulationCore,instance=>instance.math??constructingMath??CURRENT_MATH_MODE);

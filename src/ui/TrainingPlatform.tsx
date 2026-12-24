@@ -10,7 +10,7 @@ import type {ScenarioDefinition} from '../training/scenarios/types';
 import type {PracticeMap} from '../engine/types';
 import {trainingMapTitle} from './trainingPresentation';
 import './trainingPlatform.css';
-const ReplayLibrary=lazy(()=>import('./ReplayViewer').then(m=>({default:m.ReplayLibrary})));
+const ReplayLibrary=lazy(()=>import('./ReplayLibrary').then(m=>({default:m.ReplayLibrary})));
 const TABS={warmup:'1분 워밍업',movement:'이동 도구',routes:'전술 경로',drills:'내 드릴',editor:'시나리오 편집',flash:'플래시 회피',exposure:'노출 반응',replays:'리플레이'} as const;
 const TOOL_TABS=Object.entries(TABS).map(([id,label])=>({id:id as keyof typeof TABS,label}));
 export function TrainingPlatform(){

@@ -1,8 +1,9 @@
 import {approachVelocity,BOT_DIFFICULTY} from './locomotion';
-import {intersectCharacterPart} from './CharacterShape';
+import {intersectCharacterPart,missesCharacterPart} from './CharacterShape';
 import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
   type CharacterGeometryVersion} from './characterProfile';
 import {AIR_TUCK,FOOTWORK,airLegs,emptyGaitPose,gaitAdvance,gaitPose,travelTwist} from './gait';
+import {tagPace,type Tag} from '../../config/combat';
 import {MOVEMENT} from '../../config/movement';
 import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
 import type { Behavior, HitZone } from '../types';
@@ -55,6 +56,10 @@ export class Target {
   declare mixCentre?:number;
   /** field-agent-6 mixed movement: turns left before the next sub-pattern. */
   declare mixTurns?:number;
+  /** combat-v18: the last bullet that slowed this body. Set by a hit only, so earlier checksums stay the same. */
+  declare tag?:Tag;
+  /** Share of its speed a body may use now: 1 unless a bullet just slowed it. */
+  pace(time:number){return tagPace(this.tag,time);}
   direction=1;directionZ=0;nextChange=0;changeAt=-100;reactionRecorded=true;crouch=0;phase=0;
   /** 12.58 step cycle (radians) and the sim time it was last advanced. Derived
    * from motion, so the replay checksum omits them (engine/replay/integrity.ts). */
@@ -108,7 +113,7 @@ export class Target {
     this.gaitClock=time;
     this.bodyYaw=this.lookYaw??0;
     if(usesCrouchStance(this.characterGeometry)){this.legYaw=this.bodyYaw;this.legTurning=false;this.legMarch=0;this.legSpin=0;this.legLeft=0;this.airborne=false;this.legAir=0;}
-    this.generation++;
+    this.generation++;if(this.tag)delete this.tag;
     this.shotsReceived=0;
     this.health=150;
     this.phase=this.rng.range(0,6.28);
@@ -147,14 +152,15 @@ export class Target {
       else if(--this.mixTurns<=0){this.mixTurns=MIXED_TURNS;this.phase=this.rng.range(0,6);
         this.mixCentre=mixedCentre(this.anchor.x,this.position.x,MIXED_PATTERNS[Math.floor(this.phase)%6]);}
     }
-    let desired=moving?this.direction*MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier)):0;
+    const pace=this.pace(time);
+    let desired=pace*(moving?this.direction*MOVEMENT.maxSpeed*Math.min(1,Math.max(0,this.speedMultiplier)):0);
     // Explicit stop windows, not a sinusoidal position path.
     if(pattern==='stopGo'&&this.nextChange-time<.24||time<(this.holdUntil??-1))desired=0;
     const targetCrouch=pattern==='crouch'&&this.nextChange-time<.35?1:0;
     this.crouch+=Math.sign(targetCrouch-this.crouch)*Math.min(Math.abs(targetCrouch-this.crouch),dt*8);
     desired*=1+(MOVEMENT.crouchModifier-1)*this.crouch;
     this.velocity.x=approachVelocity(this.velocity.x,desired,dt);
-    let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed:0;
+    let desiredZ=moving?this.directionZ*MOVEMENT.maxSpeed*pace:0;
     if(Math.abs(this.position.z-this.anchor.z)>1&&desiredZ*(this.position.z-this.anchor.z)>0){this.directionZ*=-1;
       desiredZ*=-1;}
     this.velocity.z=approachVelocity(this.velocity.z,desiredZ,dt);
@@ -267,7 +273,9 @@ export class Target {
   intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{
     if(!this.active)return null;let distance=Infinity;let zone:HitZone='miss';
     for(let i=0;i<this.parts.length;i++){
-      const p=this.parts[i];if(matrices){if(!matrices[i])continue;model.copy(matrices[i]);}else model.copy(p.node.matrixWorld).scale(p.size);
+      const p=this.parts[i];
+      if(matrices){if(!matrices[i]||missesCharacterPart(ray,matrices[i],null,i,this.characterGeometry))continue;model.copy(matrices[i]);}
+      else{if(missesCharacterPart(ray,p.node.matrixWorld,p.size,i,this.characterGeometry))continue;model.copy(p.node.matrixWorld).scale(p.size);}
       modelInverse.copy(model).invert();localRay.copy(ray).applyMatrix4(modelInverse);
       const hit=intersectCharacterPart(localRay,i,localHit,this.characterGeometry);
       if(hit){worldHit.copy(localHit).applyMatrix4(model);

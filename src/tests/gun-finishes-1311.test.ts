@@ -58,5 +58,5 @@ describe('13.11 real gun finishes and worn edges',()=>{
         if(m.userData.edgeWear){expect(mesh.geometry.getAttribute('wearLo'),v.root.name).toBeDefined();worn++;}});
       expect(worn,v.root.name).toBeGreaterThan(2);v.dispose?.();}
     lib.dispose();
-  });
+  },20000); // Builds all 18 first-person guns.
 });

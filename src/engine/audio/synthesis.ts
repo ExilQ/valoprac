@@ -36,6 +36,29 @@ const m=(freq:number,decayMs:number,amp:number):Mode=>({freq,decay:decayMs/1000,
  * the near mechanism drops out and the body becomes a low slap at its own pitch. */
 const thirdOf=(r:GunRecipe):NonNullable<GunRecipe['third']>=>r.third??{crackHi:.8,crackLevel:.9,lowpass:10500,mech:0,tail:1.2,slap:{freq:Math.max(180,r.body.freq*.55),q:1,decay:Math.min(.12,
   r.body.decay*.8),level:.75}};
+/** 13.24 feel (first person). A shot lands as one dense, springy blow, built from four things:
+ * - `low`: where its weight sits (Hz). One tone drops onto it from about four times higher within some
+ *   20 ms, the give that makes a shot feel elastic. On 13.20 the weight sat at 35-90 Hz, under most headsets.
+ * - a centred low-mid pressure burst (120-400 Hz), 3-8 dB short on 13.20, which made shots loud but thin.
+ * - `hold` and `rest`: full for `hold` seconds, then the body closes quickly to `rest` of its level, so a
+ *   shot ends instead of washing out and automatic fire stays separate.
+ * - `bolt`: the action closing this many seconds later, a short second beat. Revolvers and break actions have
+ *   none; the pump and the bolts are worked later (cycleCue). */
+export interface ShotFeel {low:number;hold:number;rest:number;bolt?:number}
+export const SHOT_FEEL:Readonly<Record<GunId,ShotFeel>>={
+  rifleA:{low:110,hold:.032,rest:.5,bolt:.046},rifleB:{low:105,hold:.022,rest:.45,bolt:.04},
+  bulldog:{low:122,hold:.026,rest:.48,bolt:.043},guardian:{low:82,hold:.036,rest:.52,bolt:.058},
+  warden:{low:92,hold:.034,rest:.5,bolt:.052},
+  marshal:{low:78,hold:.04,rest:.55},operator:{low:65,hold:.055,rest:.68},outlaw:{low:60,hold:.05,rest:.64},
+  classic:{low:145,hold:.022,rest:.42,bolt:.038},shorty:{low:68,hold:.036,rest:.5},frenzy:{low:155,hold:.02,rest:.42,bolt:.032},
+  ghost:{low:135,hold:.02,rest:.42,bolt:.036},bandit:{low:98,hold:.03,rest:.48,bolt:.05},sheriff:{low:72,hold:.038,rest:.58},
+  stinger:{low:150,hold:.02,rest:.42,bolt:.03},spectre:{low:130,hold:.02,rest:.42,bolt:.034},
+  bucky:{low:62,hold:.044,rest:.55},judge:{low:74,hold:.036,rest:.5,bolt:.07},
+  ares:{low:98,hold:.026,rest:.48,bolt:.042},odin:{low:88,hold:.026,rest:.45,bolt:.046},
+};
+const SUPPRESSED:readonly GunId[]=['rifleB','ghost','spectre'];
+/** 0 for the lightest sidearms, 1 for the shotguns and snipers. */
+const heft=(r:GunRecipe)=>Math.min(1,Math.max(0,(r.punch.level-.3)/.5));
 export const GUN_RECIPES:Readonly<Record<GunId,GunRecipe>>={
   // Full-power rifle: hard crack, a wide mid blast and a tight low punch.
   rifleA:{seconds:.62,seed:2303,drive:1.4,width:.55,
@@ -133,9 +156,10 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     mixInto(common,unit(slap),third.slap.level,.002,rate);
     for(const at of third.bolt??[])if(at<r.seconds-.08)mixInto(common,unit(modal(samplesFor(.07,rate),rate,r.mech.modes,rng,.0003,pitch*.92)),.16,at,rate);
   }
-  const punch=glideTone(length,rate,r.punch.f0*pitch,r.punch.f1*pitch,r.punch.glide,r.punch.decay);
+  const own=third?null:SHOT_FEEL[weapon];
   const thump=biquad(noise(length,rng),rate,'lowpass',180,.9);for(let i=0;i<length;i++)thump[i]*=envelope(i/rate,.001,r.punch.decay*.6);
-  mixInto(common,punch,r.punch.level,.0015,rate);mixInto(common,unit(thump),r.punch.level*.5,.0015,rate);
+  if(!own)mixInto(common,glideTone(length,rate,r.punch.f0*pitch,r.punch.f1*pitch,r.punch.glide,r.punch.decay),r.punch.level,.0015,rate);
+  mixInto(common,unit(thump),r.punch.level*.5,.0015,rate);
   if(r.ring)mixInto(common,unit(modal(length,rate,r.ring.modes,rng,.001,pitch)),r.ring.level,.002,rate);
   // Body and tail are decorrelated per ear for width.
   const channels=perspective==='first'?2:1,out:Pcm[]=[],shared=new Float32Array(length);
@@ -149,20 +173,49 @@ function renderShot(weapon:GunId,rate:number,variant:number,perspective:Perspect
     mixInto(side,unit(tail),r.tail.level*(third?third.tail:1),.004,rate);
     // Each ear gets its own body/tail noise; `width` sets how much of it is
     // ear-specific versus shared, so the transient and punch stay centred.
-    const ch=new Float32Array(length),own=channels===2?r.width:0;
-    for(let i=0;i<length;i++)ch[i]=common[i]+side[i]*(1-own)+side[i]*own;
-    if(c===0)shared.set(side);else for(let i=0;i<length;i++)ch[i]=common[i]+shared[i]*(1-own)+side[i]*own;
+    const ch=new Float32Array(length),wide=channels===2?r.width:0;
+    for(let i=0;i<length;i++)ch[i]=common[i]+side[i]*(1-wide)+side[i]*wide;
+    if(c===0)shared.set(side);else for(let i=0;i<length;i++)ch[i]=common[i]+shared[i]*(1-wide)+side[i]*wide;
     if(third)biquad(ch,rate,'lowpass',Math.min(rate*.45,third.lowpass),.7);
-    biquad(ch,rate,'highpass',28,.7);
+    biquad(ch,rate,'highpass',own?own.low*.6:28,.7);
     out.push(ch);
   }
-  for(const ch of out){saturate(ch,r.drive);fadeEdges(ch,rate,.0002,.04);}
+  if(own){const soft=SUPPRESSED.includes(weapon),h=heft(r),rng1=new Rng(r.seed*31+variant*977);
+    // The burst follows the gun's own body length, so automatic fire stays clear between shots.
+    const blast=noise(length,rng1);biquad(blast,rate,'bandpass',(350-100*h)*pitch,.6);biquad(blast,rate,'lowpass',900,.7);
+    const decay=Math.min(.1,.022+r.body.decay*.5);for(let i=0;i<length;i++)blast[i]*=envelope(i/rate,.0012,decay);
+    // One tone carries both the drop and the weight: two tones a few Hz apart cancel each other.
+    const spring=glideTone(length,rate,own.low*(3.7+.8*h)*pitch,own.low*pitch,.009+.005*h,Math.max(.042,r.punch.decay*.95),.0008);
+    const front=band(noise(samplesFor(.03,rate),rng1),rate,700,6500,1);
+    for(let i=0;i<front.length;i++)front[i]*=envelope(i/rate,.0004,.0035);
+    unit(blast);unit(front);
+    const beat=own.bolt?boltBeat(rate,rng1,r,pitch,soft):null;
+    // Ear-identical, so the blow stays centred while the recipe's body and tail keep the width.
+    for(const ch of out){mixInto(ch,blast,soft?.6:.7+.2*h,.0012,rate);mixInto(ch,spring,soft?.78:1.08-.48*h,.0012,rate);
+      // A cut where a shot turns harsh and the edge given back above it, then saturation glues the layers
+      // and evens the peaks out: density instead of spikes.
+      biquad(ch,rate,'peaking',2700,.8,-6);biquad(ch,rate,'highshelf',4900,.7,soft?8.5:7.5-2.5*h);
+      mixInto(ch,front,soft?.15:.2+.2*h,.0012,rate);saturate(ch,r.drive*1.1);
+      for(let i=0;i<length;i++){const t=i/rate-own.hold;if(t>0)ch[i]*=own.rest+(1-own.rest)*Math.exp(-t/.016);}
+      // The top closes with the body, which leaves room for the bolt's second beat.
+      const shut=ch.slice();sweepLowpass(shut,rate,t=>1500+16000*Math.exp(-Math.max(0,t-own.hold*.6)/.012));
+      for(let i=0;i<length;i++)ch[i]=shut[i]*.7+ch[i]*.3;
+      if(beat)mixInto(ch,beat,.42+.16*h,own.bolt,rate);}
+  }else for(const ch of out)saturate(ch,r.drive);
+  for(const ch of out)fadeEdges(ch,rate,.0002,.04);
   // Manual actions are worked after every shot (Bucky pump, Marshal bolt), in
   // step with the viewmodel's cycle (config/draw.ts).
   const cue=perspective==='first'?cycleCue(weapon):null;
   if(cue){const work=CYCLE_FOLEY(rate,weapon,cue,length/rate);for(const ch of out)mixInto(ch,work,.3,0,rate);}
   normalize(out,.89*level);
   return {channels:out,level};
+}
+
+/** The action closing behind the shot: the gun's own mechanism an octave down, short and dry. */
+function boltBeat(rate:number,rng:Rng,r:GunRecipe,pitch:number,soft:boolean):Pcm{
+  const out=modal(samplesFor(.05,rate),rate,r.mech.modes.map(x=>m(x.freq*.5,Math.min(14,x.decay*700),x.amp)),rng,.0004,pitch);
+  const tick=band(noise(samplesFor(.02,rate),rng),rate,900,soft?5200:4200);for(let i=0;i<tick.length;i++)tick[i]*=envelope(i/rate,.0004,.004);
+  mixInto(unit(out),unit(tick),.55,0,rate);return unit(out);
 }
 
 /* ---------- handling foley ---------- */

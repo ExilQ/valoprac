@@ -2,11 +2,12 @@
  "guns": {
   "sheriff": {
    "files": [
-    "sheriff.glb"
+    "sheriff.glb",
+    "sheriff-2.glb"
    ],
-   "bytes": 9256304,
-   "parts": 15,
-   "triangles": 161410
+   "bytes": 30600856,
+   "parts": 21,
+   "triangles": 297359
   },
   "operator": {
    "files": [
@@ -20,41 +21,43 @@
    "files": [
     "classic.glb"
    ],
-   "bytes": 6645420,
-   "parts": 11,
-   "triangles": 96002
+   "bytes": 15675432,
+   "parts": 15,
+   "triangles": 181679
   },
   "shorty": {
    "files": [
-    "shorty.glb"
+    "shorty.glb",
+    "shorty-2.glb"
    ],
-   "bytes": 7233388,
-   "parts": 12,
-   "triangles": 123210
+   "bytes": 28129672,
+   "parts": 13,
+   "triangles": 258757
   },
   "frenzy": {
    "files": [
     "frenzy.glb"
    ],
-   "bytes": 7350860,
-   "parts": 12,
-   "triangles": 105388
+   "bytes": 16055424,
+   "parts": 16,
+   "triangles": 188859
   },
   "ghost": {
    "files": [
-    "ghost.glb"
+    "ghost.glb",
+    "ghost-2.glb"
    ],
-   "bytes": 8775048,
-   "parts": 11,
-   "triangles": 127628
+   "bytes": 23668228,
+   "parts": 16,
+   "triangles": 247933
   },
   "bandit": {
    "files": [
     "bandit.glb"
    ],
-   "bytes": 8627984,
-   "parts": 11,
-   "triangles": 123930
+   "bytes": 19462160,
+   "parts": 17,
+   "triangles": 226006
   },
   "stinger": {
    "files": [

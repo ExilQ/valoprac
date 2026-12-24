@@ -40,7 +40,7 @@ export class TacticalHearing {
  }
  step(t:Target,time:number,dt:number){const m=this.memories[t.id];t.previous.copy(t.position);if(!t.active)return;
   if(time>m.alertUntil){m.goalX=t.anchor.x;m.goalZ=t.anchor.z;}
-  const dx=m.goalX-t.position.x,dz=m.goalZ-t.position.z,d=Math.hypot(dx,dz),speed=time<m.reactAt?0:Math.min(5.4*Math.min(1,t.speedMultiplier),Math.sqrt(2*20*d));
+  const dx=m.goalX-t.position.x,dz=m.goalZ-t.position.z,d=Math.hypot(dx,dz),speed=time<m.reactAt?0:Math.min(5.4*t.pace(time)*Math.min(1,t.speedMultiplier),Math.sqrt(2*20*d));
   t.velocity.x=approachVelocity(t.velocity.x,d>.03?dx/d*speed:0,dt);t.velocity.z=approachVelocity(t.velocity.z,d>.03?dz/d*speed:0,dt);
   const x=t.position.x+t.velocity.x*dt,z=t.position.z+t.velocity.z*dt;if(canOccupy(x,z))t.position.set(x,0,z);else t.velocity.set(0,0,0);t.updatePose(time);
  }

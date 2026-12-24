@@ -22,6 +22,6 @@ export function TacticalMapSelection({includeBase=false}:{includeBase?:boolean})
  }}>{course.title}<small>{course.description}</small></button>)}</div>
  <header><h2>기본기 훈련 맵</h2><p>프리에임, 각 체크, 플릭, 미세조정을 하나씩 따로 연습하는 VALOPRAC 오리지널 맵입니다. 표적은 반격하지 않고 머리 명중으로만 쓰러집니다.</p></header>
  <div className="tactical-map-grid fundamentals-map-grid">{FUNDAMENTAL_COURSES.map(course=><button key={course.id} aria-pressed={s.practiceMap===course.id} onClick={()=>{
-  setMode('free');update({practiceMap:course.id,drill:'none',targetCount:12,analysisWall:false,exposureEnabled:false,eliminationRule:'head'});
+  setMode('free');update({practiceMap:course.id,drill:'none',targetCount:12,analysisWall:false,exposureEnabled:false,eliminationRule:'damage'});
  }}><span className="fundamentals-skill">{course.skill}</span>{course.title}<small>{course.description}</small></button>)}</div></section>;
 }

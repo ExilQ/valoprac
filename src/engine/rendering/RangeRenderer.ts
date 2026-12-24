@@ -38,10 +38,10 @@ import {obstacleFinishes} from './ObstacleFinishes';
 import type {Obstacle} from '../collision/environment';
 import {tacticalBands,tacticalRampGeometry,tacticalSurfaceStyle} from './TacticalSurface';
 import {poseMagazine,poseViewmodel,viewmodelVerticalFov} from './viewmodel';
-import {reloadFrame,reloadRounds} from './reloadMotion';
+import {ReloadEase,reloadFrame,reloadRounds} from './reloadMotion';
 import * as THREE from 'three';
 import type { Simulation } from '../simulation/Simulation';
-import type { Settings, ShotEvent, WeaponId } from '../types';
+import type { PelletTrace, Settings, ShotEvent, WeaponId } from '../types';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -67,6 +67,7 @@ import { createWeaponView, type WeaponVisual } from './WeaponView';
 import {FORM_STUDY_IDS,formStudyTemplate,loadFormStudy,sampleFormStudyClip,type FormStudyId} from './FormStudyModels';
 import {HdGunLibrary} from './HdGunModels';
 import {createArsenalView,isScopedArsenal} from './ArsenalView';
+import {hasCombatOptic} from '../../config/gunplay';
 import {cycleAction,drawPose,drawStyle,triggerPress} from '../../config/draw';
 import {GUN_INSPECT_REST,gunInspectFrame,gunInspectPhase} from './gunInspect';
 import { createKnifeView, KNIFE_SWING_SECONDS, knifeInspectPhase, nextKnifeCombo, type KnifeVisual } from './KnifeView';
@@ -1179,13 +1180,13 @@ export class RangeRenderer {
     for(const mesh of this.surfaceImpacts)if(mesh.visible){mesh.updateMatrix();batch.setMatrixAt(count,mesh.matrix);batch.setColorAt(count,(mesh.material as THREE.MeshBasicMaterial).color);count++;}
     batch.count=count;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;this.decalsDirty=false;
   }
-  private placeSurfaceImpact(material:SurfaceId,p:Vec3,n:Vec3,exit:boolean,thickness=0,lift=.004){
+  private placeSurfaceImpact(material:SurfaceId,p:Vec3,n:Vec3,exit:boolean,thickness=0,lift=.004,debris=3){
     const definition=SURFACES[material],profile=SURFACE_PARTICLE_PROFILES[definition.particleProfile],budget={low:12,medium:24,high:48,ultra:96}[this.settings.effectsQuality],
       mesh=this.surfaceImpacts[this.surfaceImpactIndex++%budget];
     mesh.position.set(p.x+n.x*lift,p.y+n.y*lift,p.z+n.z*lift);this.effectNormal.set(n.x,n.y,n.z);mesh.quaternion.setFromUnitVectors(this.effectForward,this.effectNormal);
     (mesh.material as THREE.MeshBasicMaterial).color.setHex(profile.decalColor);mesh.scale.setScalar(exit?1.5:1);mesh.visible=true;this.decalsDirty=true;
     if(this.settings.effectsQuality!=='low'){
-      const count=Math.min(profile.count,exit?4:3);
+      const count=Math.min(profile.count,exit?debris+1:debris);
       for(let i=0;i<count;i++){const particle=this.sparks[this.sparkIndex++%this.sparks.length];
         particle.mesh.geometry=this.debrisGeometries[definition.particleProfile];
         particle.mesh.position.copy(mesh.position);
@@ -1197,12 +1198,32 @@ export class RangeRenderer {
         particle.mesh.visible=true;}
     }
   }
-  private penetrationEffects(segments:PenetrationSegment[]){
+  private penetrationEffects(segments:readonly PenetrationSegment[],debris=3){
     for(const segment of segments){
-      if(segment.entrySurface!==false)this.placeSurfaceImpact(segment.material,segment.entry,segment.entryNormal,false,segment.thickness);
-      if(segment.penetrated&&segment.exitSurface!==false)this.placeSurfaceImpact(segment.material,segment.exit,segment.exitNormal,true,segment.thickness);
+      if(segment.entrySurface!==false)this.placeSurfaceImpact(segment.material,segment.entry,segment.entryNormal,false,segment.thickness,.004,debris);
+      if(segment.penetrated&&segment.exitSurface!==false)this.placeSurfaceImpact(segment.material,segment.exit,segment.exitNormal,true,segment.thickness,.004,debris);
     }
   }
+  /** 13.25: every pellet of a shotgun shot leaves its own mark and tracer; until then only the best pellet was drawn,
+   * so a shotgun looked like it fired one bullet. An air burst flies as one round and splits where it detonates. */
+  private addPellets(pellets:readonly PelletTrace[],muzzle:Vec3){
+    let burst=false;
+    for(const p of pellets){
+      this.penetrationEffects(p.segments,1);
+      const floor=p.hit==='wall'&&p.stop==='floor'?floorImpactSurfaceAt(this.simulation.practiceMap,p.to,this.simulation.rules):null;
+      if(floor)this.placeSurfaceImpact(floor,p.to,this.effectUp,false,0,.008,1);
+      else if(p.hit==='wall'&&!p.segments.length)this.placeSpark(p.to);
+      this.tracerField.fire(burst?p.from:muzzle,p.to,this.simulation.time,'player');
+      if(!p.burst)continue;
+      burst=true;
+      if(this.settings.effectsQuality!=='low')for(let i=0;i<8;i++){const a=i*Math.PI/4,q=this.sparks[this.sparkIndex++%this.sparks.length];
+        q.mesh.geometry=this.debrisGeometries['metal-sparks'];q.mesh.position.set(p.to.x,p.to.y,p.to.z);q.mesh.scale.setScalar(1.6);
+        (q.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffc46b);
+        q.velocity.set(Math.cos(a)*2.2,Math.sin(a)*2.2+.5,Math.sin(a*3)*1.2);q.until=this.simulation.time+.16;q.mesh.visible=true;}
+    }
+  }
+  private placeSpark(at:Vec3,shot:ShotEvent|null=null){const entry=this.impacts[this.impactIndex++%this.impacts.length];
+    entry.shot=shot;entry.mesh.position.set(at.x,at.y,at.z+.015);entry.mesh.visible=true;}
   addDefenderShot(shot:{origin:Vec3;impact:Vec3;segments?:PenetrationSegment[]}){
     this.penetrationEffects(shot.segments??[]);
     const floor=floorImpactSurfaceAt(this.simulation.practiceMap,shot.impact,this.simulation.rules);
@@ -1212,8 +1233,9 @@ export class RangeRenderer {
   }
   addShot(shot:ShotEvent){
     if(shot.lifeGeneration!==undefined&&shot.lifeGeneration!==this.simulation.lifeGeneration)return;
-    this.penetrationEffects(shot.penetrationSegments??[]);
-    const floor=floorImpactSurface(this.simulation.practiceMap,shot,this.simulation.rules);
+    const pellets=this.simulation.pelletsOf?.(shot)??[],single=!pellets.length;
+    if(single)this.penetrationEffects(shot.penetrationSegments??[]);
+    const floor=single?floorImpactSurface(this.simulation.practiceMap,shot,this.simulation.rules):null;
     if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
     this.gunSlide=1;this.viewRecoil.shot(shot.weapon,shot.shotIndex,shot.magazineShot);
     if(shot.weapon!=='sheriff'&&this.settings.effectsQuality!=='low'){
@@ -1232,10 +1254,7 @@ export class RangeRenderer {
       p.velocity.set(((shot.magazineShot+i*7)%9-4)*0.24,0.4+i*0.12,0.5+(i%3)*0.2);
       p.until=this.simulation.time+0.18;
       p.mesh.visible=true;}}
-    if(shot.hit==='wall'&&!shot.penetrationSegments?.length&&!floor){const entry=this.impacts[this.impactIndex++%this.impacts.length];
-      entry.shot=shot;
-      entry.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.015);
-      entry.mesh.visible=true;}
+    if(single&&shot.hit==='wall'&&!shot.penetrationSegments?.length&&!floor)this.placeSpark(shot.impact,shot);
     // Tracer from the viewmodel muzzle's screen position (projected into the world).
     const muzzle=this.visuals?.[shot.weapon as keyof typeof this.visuals]?.muzzle;
     if(muzzle){this.camera.updateMatrixWorld();
@@ -1243,7 +1262,7 @@ export class RangeRenderer {
       this.weapon.updateMatrixWorld(true);
       muzzleTracerOrigin(muzzle,this.weaponCamera,this.camera,undefined,this.tracerOrigin);}
     else this.tracerOrigin.set(shot.position.x,shot.position.y+this.simulation.movement.eyeHeight-.12,shot.position.z);
-    this.tracerField.fire(this.tracerOrigin,shot.impact,this.simulation.time,'player');
+    if(single)this.tracerField.fire(this.tracerOrigin,shot.impact,this.simulation.time,'player');else this.addPellets(pellets,this.tracerOrigin);
   }
   /** Recompute the capped drawing-buffer ratio for the current size and scale. */
   private syncPixelRatio(){
@@ -1314,6 +1333,7 @@ export class RangeRenderer {
     const moved=this.characterBatches?.commit()??false;this.characterBatches?.setShadow(this.settings.shadowQuality!=='off');
     if(moved||this.defenderWeaponsMoved){this.shadowDirty=true;this.defenderWeaponsMoved=false;}
   }
+  private readonly easedReload=new ReloadEase();
   render(alpha:number,elapsed:number,preview:boolean,_ads:boolean){
     const profiler=this.profiler,prepareStart=profiler?.now()??0;
     if(this.entryMarker)this.entryMarker.visible=!this.simulation.targets[0].enabled;
@@ -1341,7 +1361,7 @@ export class RangeRenderer {
       this.gunSlide*=Math.exp(-(s.weaponId==='sheriff'?13:22)*elapsed);
       // 13.11: the reload runs over its real length (a shotgun topping up one shell is shorter than reloadTime).
       const w=s.weapon,length=w.reloadingUntil===null?0:w.reloadingUntil-w.reloadStarted,
-        rf=reloadFrame(s.weaponId,s.time-w.reloadStarted,length,reloadRounds(length,w.profile.reloadPerRound)),
+        rf=this.easedReload.update(s.weaponId,reloadFrame(s.weaponId,s.time-w.reloadStarted,length,reloadRounds(length,w.profile.reloadPerRound)),length>0,elapsed),
         equip=THREE.MathUtils.clamp((w.equipUntil-s.time)/w.profile.equipTime,0,1);
       // 12.59: bob and sway come from ViewmodelMotion (springs, distance-timed steps, landing dip);
       // the base pose keeps only aim, kick, equip and reload.
@@ -1420,7 +1440,7 @@ export class RangeRenderer {
         const inspect=attack||equip>0?null:knifeInspectPhase(this.knifeInspectStart,s.time);
         if(inspect===null)this.knifeInspectStart=null;
         this.knife.animate(s.time,m.speed,attack,equip,inspect??undefined);}else this.knifeInspectStart=null;}
-      this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&isScopedArsenal(s.weaponId)&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
+      this.weapon.visible=!(s.weaponId==='operator'&&s.weapon.scopeAmount>.75||isArsenal(s.weaponId)&&(isScopedArsenal(s.weaponId)||hasCombatOptic(s.weaponId))&&this.adsBlend>.75);this.previousViewYaw=s.viewYaw;
         this.previousViewPitch=s.viewPitch;
     }
     const inspection=this.inspectionCamera;

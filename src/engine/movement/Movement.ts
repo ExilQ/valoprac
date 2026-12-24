@@ -2,7 +2,7 @@ import {Vector3} from 'three';
 import {Movement as EngineMovement,HOST_MATH_LIB,type MovementPose,type MovementRestoreFailure} from '@vwe/physics';
 import type {MovementProfile} from '../../config/movement';
 import type {InputState} from '../types';
-import {CURRENT_SIMULATION_RULES} from '../simulation/rules';
+import {CURRENT_SIMULATION_RULES,worldRulesFor,type SimulationRulesId} from '../simulation/rules';
 import {ENVIRONMENT,type Obstacle} from '../collision/environment';
 
 export type {HopEvent,HopSnapshot,TakeoffState} from '@vwe/physics';
@@ -36,6 +36,8 @@ export class Movement extends EngineMovement {
   // had, so they stay out of the enumeration (values and behaviour unchanged).
   for(const key of ENGINE_ONLY_FIELDS)Object.defineProperty(this,key,{enumerable:false});
   this.setSimulationRules(CURRENT_SIMULATION_RULES);}
+ /** VWE-physics knows the rule history up to gameplay-v16; later rules move the same way. */
+ override setSimulationRules(rules:SimulationRulesId){super.setSimulationRules(worldRulesFor(rules));}
  protected override vec(x=0,y=0,z=0){return new Vector3(x,y,z);}
  override step(input:InputState,yaw:number,dt:number,time:number){return super.step(input,yaw,dt,time);}
  capturePracticePose(...args:Parameters<EngineMovement['capturePose']>):MovementPracticePose{return this.capturePose(...args);}

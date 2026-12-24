@@ -61,24 +61,43 @@ export function holdTilt(t:Pick<Target,'crouch'|'characterGeometry'>){
  return usesCrouchStance(t.characterGeometry)?crouchLean(t.crouch):0;
 }
 
-/** Forearm bend (radians, negative flexes forward) putting the hand `distance` from the shoulder. */
-function bendFor(distance:number){
- let lo=-2.4,hi=0;const d=Math.min(REACH_MAX,Math.max(REACH_MIN,distance));
- for(let i=0;i<24;i++){const b=(lo+hi)/2,c=Math.cos(b),s=Math.sin(b),r=Math.hypot(.4+FOREARM*c,.025-FOREARM*s);if(r>d)hi=b;else lo=b;}
+/** Shoulder-to-hand distance squared is ELBOW_BASE+ELBOW_SPAN*cos(b+ELBOW_LEAD) for a forearm bend b. */
+const ELBOW_BASE=.4*.4+.025*.025+FOREARM*FOREARM,ELBOW_SPAN=2*FOREARM*Math.sqrt(.4*.4+.025*.025),ELBOW_LEAD=.06241880999595735;
+/** Within this many radians of the solution a bisection step still measures the arm; farther away the
+ * closed form already decides it (its error is about 1e-14). */
+const BEND_TOLERANCE=1e-9;
+/** Forearm bend (radians, negative flexes forward) putting the hand `distance` from the shoulder.
+ * The answer is the 24-step bisection's, bit for bit (replays and hit shapes depend on it): the closed form
+ * picks each half, so the sines and cosines are only needed for a step that lands on the solution itself.
+ * The reach rises through REACH_MIN..REACH_MAX exactly once over the bracket, so each half is unambiguous. */
+export function bendFor(distance:number){
+ let lo=-2.4,hi=0;const d=Math.min(REACH_MAX,Math.max(REACH_MIN,distance)),solution=-ELBOW_LEAD-Math.acos((d*d-ELBOW_BASE)/ELBOW_SPAN);
+ for(let i=0;i<24;i++){const b=(lo+hi)/2,off=b-solution;
+  if(off>BEND_TOLERANCE)hi=b;else if(off< -BEND_TOLERANCE)lo=b;
+  else if(Math.hypot(.4+FOREARM*Math.cos(b),.025-FOREARM*Math.sin(b))>d)hi=b;else lo=b;}
  return (lo+hi)/2;
 }
-/** Two-bone IK: shoulder `arm` (child of upper), forearm node, hand target in upper space. */
-function reach(arm:Object3D,forearm:Object3D,target:Vector3,side:number){
- v.copy(target).sub(arm.position);const b=bendFor(v.length());
- forearm.rotation.set(b,0,0);forearm.position.set(0,-.4-.11*Math.cos(b),.025-.11*Math.sin(b));
- f.set(0,-.4-FOREARM*Math.cos(b),.025-FOREARM*Math.sin(b));
+/** Scratch pose of the arm being solved. Only the last pass reaches the scene nodes: writing a node's
+ * rotation or quaternion rebuilds the other one, which was most of the cost of the passes thrown away. */
+const elbowAt=new Vector3(),elbowQ=new Quaternion(),armMatrix=new Matrix4(),elbowMatrix=new Matrix4();let bend=0;
+/** Two-bone IK: shoulder `arm` (child of upper) and hand target in upper space. Leaves the shoulder's turn
+ * in `qa` and the forearm in `bend`, `elbowQ` and `elbowAt`. */
+function reach(arm:Object3D,target:Vector3,side:number){
+ v.copy(target).sub(arm.position);const b=bend=bendFor(v.length()),c=Math.cos(b),s=Math.sin(b);
+ // The quaternion of the Euler turn (b,0,0).
+ elbowQ.set(Math.sin(b/2),0,0,Math.cos(b/2));elbowAt.set(0,-.4-.11*c,.025-.11*s);
+ f.set(0,-.4-FOREARM*c,.025-FOREARM*s);
  qa.setFromUnitVectors(w.copy(f).normalize(),v.normalize());
  // Swing the elbow round the shoulder–hand line toward down, out and back.
  e.copy(UPPER_ARM).applyQuaternion(qa);pole.set(.55*side,-1,-.35);
  e.addScaledVector(v,-e.dot(v));pole.addScaledVector(v,-pole.dot(v));
  if(e.lengthSq()>1e-10&&pole.lengthSq()>1e-10){e.normalize();pole.normalize();
   const angle=Math.atan2(w.crossVectors(e,pole).dot(v),e.dot(pole));qb.setFromAxisAngle(v,angle);qa.premultiply(qb);}
- arm.quaternion.copy(qa);
+}
+/** Puts the last solved reach on the arm's nodes. */
+function setArm(arm:Object3D,forearm:Object3D){
+ forearm.rotation.set(bend,0,0);forearm.position.copy(elbowAt);arm.quaternion.copy(qa);
+ arm.updateMatrix();forearm.updateMatrix();
 }
 
 /** 13.07 (M32): centre of each glove (vertices below y -0.16) in its forearm part's normalized frame.
@@ -90,15 +109,15 @@ function gloveCentre(index:number){let c=GLOVES.get(index);if(c)return c;
  for(let i=0;i<p.count;i++)if(p.getY(i)<-.16){c.x+=p.getX(i);c.y+=p.getY(i);c.z+=p.getZ(i);n++;}
  c.multiplyScalar(1/Math.max(1,n));GLOVES.set(index,c);return c;}
 const aim=new Vector3(),glove=new Vector3();
-/** Reaches so the glove centre, not the forearm joint line, lands on `target` (upper-body space). */
 /** How far the support glove may end from its point on the fore-end (m). */
 const SUPPORT_TOLERANCE=.008,GRASP_PASSES=3;
 /** Reaches so the glove centre, not the forearm joint line, lands on `target` (upper-body space);
- * returns how far the glove ends from it (out of reach). */
+ * returns how far the glove ends from it (out of reach). setArm() applies the result. */
 function grasp(t:Target,arm:Object3D,index:number,target:Vector3,side:number){
  const part=t.parts[index],forearm=part.node;aim.copy(target);let miss=0;
- for(let k=0;k<GRASP_PASSES;k++){reach(arm,forearm,aim,side);arm.updateMatrix();forearm.updateMatrix();
-  glove.copy(gloveCentre(index)).multiply(part.size).applyMatrix4(forearm.matrix).applyMatrix4(arm.matrix);
+ for(let k=0;k<GRASP_PASSES;k++){reach(arm,aim,side);
+  armMatrix.compose(arm.position,qa,arm.scale);elbowMatrix.compose(elbowAt,elbowQ,forearm.scale);
+  glove.copy(gloveCentre(index)).multiply(part.size).applyMatrix4(elbowMatrix).applyMatrix4(armMatrix);
   miss=v.subVectors(target,glove).length();aim.add(v);}
  return miss;
 }
@@ -110,13 +129,14 @@ export function poseWeaponHold(t:Target,weapon:WeaponId,pose:number,pitch:number
  t.upper.rotation.y=h.blade;
  t.leftArm.position.set(-.34,1.36,PROTRACTION*p);t.rightArm.position.set(.34,1.36,PROTRACTION*p);
  heldWeaponPose(weapon,p,pitch,yaw,gun,holdTilt(t));m.copy(gun.matrix);
- grasp(t,t.rightArm,6,hand.set(...h.grip).applyMatrix4(m),1);
+ grasp(t,t.rightArm,6,hand.set(...h.grip).applyMatrix4(m),1);setArm(t.rightArm,t.parts[6].node);
  // Support hand: as far forward along the underside as the left arm reaches.
  const [z0,z1]=h.support.z;let z=z1;
  for(let i=0;i<12&&z>z0;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);if(hand.distanceTo(t.leftArm.position)<=REACH_MAX-.01)break;z=Math.max(z0,z-(z1-z0)/10);}
  // 13.07 (M32): the drawn glove, not the joint line, must reach the point: step back while it falls short.
  for(let i=0;i<6;i++){hand.set(h.support.x,h.support.y,z).applyMatrix4(m);
   if(grasp(t,t.leftArm,4,hand,-1)<=SUPPORT_TOLERANCE||z<=z0)break;z=Math.max(z0,z-(z1-z0)/10);}
+ setArm(t.leftArm,t.parts[4].node);
 }
 
 /** Puts the arms of `t` back as the rig builds them (Target constructor) after a hold, for a body that
