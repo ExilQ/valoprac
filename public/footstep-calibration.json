@@ -40,10 +40,10 @@
       "exactGameParityVerified": false
     }
   ],
-  "release": "13.0.37",
+  "release": "13.0.38",
   "date": "2026-10-24",
   "fixedTimestep": 0.008333333333333333,
-  "applicationTests": 2976,
+  "applicationTests": 3000,
   "brokerTests": 29,
   "requiredScenarios": [
     "A",

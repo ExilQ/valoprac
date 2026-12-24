@@ -14,6 +14,9 @@ import {sanitizeSettings} from '../config/settings';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import {validateReplay} from '../engine/replay/validation';
 import {replayRulesFor} from '../engine/replay/integrity';
+import {ListenMarks} from '../engine/rendering/ListenMarks';
+import type {ListenLive} from '../training/listen/listenTypes';
+import {ListenHud} from './ListenHud';
 import {ReplaySave} from './ReplaySave';
 import type {Simulation} from '../engine/simulation/Simulation';
 import {SessionHighlights} from './SessionHighlights';
@@ -41,7 +44,8 @@ interface ViewerState {time:number;
   scopeZoom:number;
   scopeState:string;
   settings:Settings;
-  bots:ReplayBot[];}
+  bots:ReplayBot[];
+  listen?:ListenLive;}
 interface ReplayBot {id:number;active:boolean;state?:string;}
 /** Course and scenario bots whose eyes a replay can be watched through. */
 export function replayBots(s:Pick<Simulation,'targets'|'defenders'|'angles'>):ReplayBot[]{
@@ -101,7 +105,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
    const s=(t.player as ReplayPlayer).simulation;
    setUi({time:t.time,playing:t.playing,seeking:t.seeking,ready:r.preparationReady,preparation:PHASES[r.preparationStatus.stage]??'그래픽 준비 중',
      score:s.exercise?.snapshot().score??s.stats.eliminations,shots:s.stats.shots,weapon:s.weaponId,ads:s.ads,
-     scopeAmount:s.weaponId==='operator'?s.weapon.scopeAmount:s.adsAmount,scopeZoom:s.scopeZoom,scopeState:s.weapon.operatorState,settings:s.settings,bots:replayBots(s)});};
+     scopeAmount:s.weaponId==='operator'?s.weapon.scopeAmount:s.adsAmount,scopeZoom:s.scopeZoom,scopeState:s.weapon.operatorState,settings:s.settings,bots:replayBots(s),listen:s.listen?.live(s.time)});};
  const seek=async(seconds:number)=>{const t=transport.current;
    if(!t)return;
    setMessage('');
@@ -155,7 +159,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     headGeometry.dispose();
     bodyMaterial.dispose();
     return()=>{disposed=true;};}
-  const localRenderer=r,localTransport=t;let bound:Simulation|null=null;
+  const localRenderer=r,localTransport=t,listenMarks=recording.header.initial.options.listen?new ListenMarks():null;if(listenMarks)r.scene.add(listenMarks.root);let bound:Simulation|null=null;
   const bindSimulation=(simulation:Simulation)=>{if(bound===simulation)return;
     if(bound)bound.onShot=null;
     bound=simulation;
@@ -196,6 +200,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
      marker.position.copy(s.movement.position);
      marker.position.y+=.035;
      marker.rotation.y=s.viewYaw;
+     listenMarks?.update(s);
      localRenderer.render(localTransport.alpha,elapsed,false,s.ads);
     }
     if(now-lastPublish>=100){lastPublish=now;update();}
@@ -219,6 +224,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     transport.current=null;
     renderer.current=null;
     marker.removeFromParent();
+    listenMarks?.dispose();
     geometry.dispose();
     material.dispose();
     bodyGeometry.dispose();
@@ -246,6 +252,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
      :hasCombatOptic(ui.weapon)&&<OpticOverlay amount={ui.scopeAmount} name={ALL_WEAPONS[ui.weapon].name} zoom={ALL_WEAPONS[ui.weapon].adsZoom}/>)}
    {camera==='first-person'&&(ui.scopeAmount<.1||ui.weapon!=='operator'&&ui.weapon!=='knife'&&!ALL_WEAPONS[ui.weapon].alt?.scope&&!hasCombatOptic(ui.weapon))
     &&<Crosshair settings={ui.settings} ads={ui.ads} weapon={ui.weapon}/>}
+   {ui.listen&&<ListenHud live={ui.listen} replayKey={ui.settings.bindings.reload}/>}
    {!ui.ready&&<div className="replay-preparing" role="status">{ui.preparation}</div>}
   </div>
   <div className="replay-controls">

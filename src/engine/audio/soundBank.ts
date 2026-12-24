@@ -26,7 +26,7 @@ export const SPACES:Readonly<Record<AcousticSpace,SpaceSpec>>={
   courtyard:{seconds:1.2,rt60:.8,predelay:.008,damping:10000,seed:4202,early:[[.018,.38],[.041,.28],[.077,.18]]},
   indoor:{seconds:.8,rt60:.52,predelay:.004,damping:12000,seed:4303,early:[[.007,.42],[.013,.35],[.021,.28],[.034,.2],[.05,.14]]},
 };
-export function spaceForMap(map:string):AcousticSpace{return map==='range'||map==='bunny'?'range':map==='complex'||map==='garage'?'indoor':'courtyard';}
+export function spaceForMap(map:string):AcousticSpace{return map==='range'||map==='bunny'?'range':map==='complex'||map==='garage'||map==='listen'?'indoor':'courtyard';}
 
 // Every firearm, including the 13.01 arsenal (keys like `classic:fire:0`).
 const GUNS=new Set<string>(ALL_GUNS),ACTIONS=new Set<string>(AUDIO_ACTIONS),FLOORS=new Set<string>(SURFACE_FOOTSTEP_SOUND_PROFILES);

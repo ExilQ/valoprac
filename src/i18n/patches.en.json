@@ -1,4 +1,16 @@
 {
+  "13.38": {
+    "title": "Locate enemies by sound",
+    "description": "A new 20-question drill: hear a sound through the wall and work out its direction, distance and floor.",
+    "changes": [
+      "Start it from Training, under Angles and fights. Shoot toward the sound, then choose the distance and floor with the number keys.",
+      "After you answer, the real position shows through the wall. The reload key plays the sound again, up to twice per question.",
+      "Five stages: direction, distance, floors above and below, two people, and gunfire in the mix. You can also practise a single stage.",
+      "A left and right sound check comes first. It tells you when your earphones are swapped or you are using speakers.",
+      "The result shows angle error, distance and floor accuracy, and answer time. Front/back mix-ups do not count toward the score.",
+      "On a computer that passed the sound check, today's training includes the drill too."
+    ]
+  },
   "13.37": {
     "title": "Tell the AI coach what goes wrong",
     "description": "Describe a problem in your own words and get likely causes, fixes, a routine and a test.",

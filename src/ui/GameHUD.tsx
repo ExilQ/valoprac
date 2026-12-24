@@ -1,6 +1,7 @@
 import {altLabel} from './altLabel';
 import {DuelHud} from './DuelReport';
 import {HoldHud} from './HoldSetup';
+import {ListenHud} from './ListenHud';
 import {EngineProfileHud} from './EngineProfileHud';
 /** Seconds of play after which the control-hint strip fades out. */
 export const HINT_FADE_SECONDS=12;
@@ -87,6 +88,9 @@ function HealthGauge({health,lastHit}:{health:number;lastHit:number}) {
 }
 
 export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRuntime|null;settings:Settings;telemetry:Telemetry;mode:Mode;weapon:WeaponId}){
+ // 13.38: the hearing drill shows no map, steps or gauges in any view, so nothing gives a sound away.
+ if(telemetry.listen)return <div className="game-hud precision-hud" aria-label="훈련 정보">
+  <div className="hud-top-center"><ListenHud live={telemetry.listen} replayKey={settings.bindings.reload}/></div></div>;
  const options=runtime?.simulation.options;
  const timed=trainingTimed(mode,settings,options);
  const duration=options?.exercise?.durationSeconds??options?.scenario?.rules.duration??settings.duration;

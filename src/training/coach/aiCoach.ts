@@ -151,9 +151,9 @@ export function judgeDrill(session:SessionData,history:readonly SessionData[],co
 }
 
 /** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. */
-export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now()):DailyRun{
+export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),hearing=false):DailyRun{
   const ai=taughtCoach(history),plan=ai.plan();
-  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now);
+  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now,hearing);
 }
 
 /** Forget the in-memory coach (tests). */

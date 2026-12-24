@@ -2,6 +2,7 @@ import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
 import {isHoldMap} from '../config/mapCourses';
 import {holdOptions} from '../training/hold/holdTypes';
+import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
 import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
@@ -71,6 +72,7 @@ const released=(state:AppState):Partial<AppState>=>state.drill?{...returned(stat
 export const useApp=create<AppState>((set,get)=>({
   drill:null,stage:0,
   startDrill:(id,step=null)=>{
+    if(id===LISTEN_DRILL){get().startBorrowed({id,mode:'free',settings:LISTEN_SETTINGS,options:{listen:{version:1}}},step);return;}
     const conditions=drillConditions(id);if(!conditions)return;
     get().startBorrowed({id,mode:conditions.mode,settings:conditions.settings,weapon:conditions.weapon,options:{coach:{version:1,drill:id}}},step);
   },
@@ -106,7 +108,7 @@ export const useApp=create<AppState>((set,get)=>({
   startSession:(options,weapon)=>{set(released(get()));const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
-        analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:{};
+        analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:options.listen?LISTEN_SETTINGS:{};
     get().borrowSettings(patch);
     // The weapon also takes its slot, so keys 1 and 2 return to it and not to an earlier choice.
     get().setWeapon(scenario?.player.weapon??weapon??get().weapon);
