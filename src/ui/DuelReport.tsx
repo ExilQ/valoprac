@@ -3,7 +3,8 @@ import {useState} from 'react';
 import {Swords,Target,TrendingUp,AlertTriangle,Dumbbell} from 'lucide-react';
 import {useApp} from '../app/store';
 import type {Settings} from '../engine/types';
-import {BOT_MOVEMENT_STYLES,BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice} from '../engine/tactical/botMovementStyles';
+import {BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice} from '../engine/tactical/botMovementStyles';
+import {botStyleName} from './botStyleNames';
 import {analyzeDuel,DUEL_MIN_ROUNDS,type DuelDrill,type DuelInsight,type DuelLive,type DuelRecord} from '../training/duel/duel';
 import {DEFENDER_SKILL_LABELS} from './CombatControls';
 import {DUEL_COURSES,isDuelMap} from '../config/mapCourses';
@@ -34,7 +35,7 @@ export function DuelSetup(){
       </select></label>
       <label className="practice-select">봇 움직임<select aria-label="봇 움직임" value={style} onChange={e=>update({botMovement:e.target.value as BotMovementChoice})}>
         <option value="random">매 라운드 무작위</option>
-        {BOT_MOVEMENT_STYLE_IDS.map(id=><option key={id} value={id}>{BOT_MOVEMENT_STYLES[id].name}</option>)}
+        {BOT_MOVEMENT_STYLE_IDS.map(id=><option key={id} value={id}>{botStyleName(id)}</option>)}
       </select></label>
       <label className="practice-select">봇 실력<select aria-label="봇 실력" value={s.defenderSkill} onChange={e=>update({defenderSkill:e.target.value as Settings['defenderSkill']})}>
         {(Object.keys(DEFENDER_SKILL_LABELS) as Settings['defenderSkill'][]).map(k=><option key={k} value={k}>{DEFENDER_SKILL_LABELS[k]}</option>)}

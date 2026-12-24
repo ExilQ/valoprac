@@ -15982,9 +15982,44 @@
       "en": "Jiggles two or three times, then crouches as it stops on the next peek."
     },
     {
-      "id": "msg_6a2bd12ed9cc",
-      "source": "썸띵 스타일 (불규칙 ADAD)",
-      "en": "Something style (irregular ADAD)"
+      "id": "msg_d63d4528c027",
+      "source": "한 발 와이드",
+      "en": "Tap & Wide"
+    },
+    {
+      "id": "msg_c9adade2e7ec",
+      "source": "업다운 사격",
+      "en": "Up-Down Fire"
+    },
+    {
+      "id": "msg_639aac1e91ce",
+      "source": "앉아 무빙",
+      "en": "Crouch Strafe"
+    },
+    {
+      "id": "msg_58ff20dacddf",
+      "source": "속공 선사격",
+      "en": "Rapid Pre-fire"
+    },
+    {
+      "id": "msg_e78a42ece284",
+      "source": "멈춰 앉기",
+      "en": "Crouch Stop"
+    },
+    {
+      "id": "msg_a6dc26f5cad7",
+      "source": "흔들고 스프레이",
+      "en": "Strafe to Spray"
+    },
+    {
+      "id": "msg_9830408bd00c",
+      "source": "논스톱 와이드",
+      "en": "Nonstop Wide"
+    },
+    {
+      "id": "msg_9440d3d1eb48",
+      "source": "교전 무빙",
+      "en": "Fight movement"
     },
     {
       "id": "msg_5170b701a53c",
@@ -15992,19 +16027,9 @@
       "en": "Strafes of uneven length with short crouch taps."
     },
     {
-      "id": "msg_410ce8189a30",
-      "source": "프리미 스타일 (앉았다 일어서기)",
-      "en": "Primmie style (crouch bobbing)"
-    },
-    {
       "id": "msg_313d0b9a6f95",
       "source": "좌우로 움직이며 쏠 때마다 앉았다 일어서기를 번갈아 합니다.",
       "en": "Strafes and alternates crouching and standing on each shot."
-    },
-    {
-      "id": "msg_6c1d2c0b8289",
-      "source": "플래시백 스타일 (앉아서 좌우 이동)",
-      "en": "FlashBack style (crouch strafing)"
     },
     {
       "id": "msg_9d51ab49ef0a",
@@ -16012,29 +16037,14 @@
       "en": "Strafes while crouched and shoots."
     },
     {
-      "id": "msg_8ec2570a7004",
-      "source": "텍스처 스타일 (빠른 템포 선사격)",
-      "en": "Texture style (fast-tempo pre-fire)"
-    },
-    {
       "id": "msg_3116a807dd3f",
       "source": "숨는 시간 없이 빠르게 튀어나와, 멈추자마자 예상 위치에 쏩니다.",
       "en": "Re-peeks with almost no pause and fires the moment it stops."
     },
     {
-      "id": "msg_a4c9923e396e",
-      "source": "카론 스타일 (브레이킹 때 앉기)",
-      "en": "Karon style (crouch on braking)"
-    },
-    {
       "id": "msg_ff9e1c7b0829",
       "source": "서서 움직이다 멈출 때 앉아서 헤드라인을 피하며 쏩니다.",
       "en": "Moves standing and crouches as it brakes, dodging the head line."
-    },
-    {
-      "id": "msg_357abae3909b",
-      "source": "팝핀 스윙",
-      "en": "Poppin swing"
     },
     {
       "id": "msg_84d3e4e6fc92",
@@ -16067,11 +16077,6 @@
       "en": "Peeks"
     },
     {
-      "id": "msg_d7ebfc3fe8cb",
-      "source": "프로 선수 무빙 참고",
-      "en": "Pro-inspired movement"
-    },
-    {
       "id": "msg_0f7187da48d0",
       "source": "봇마다 ",
       "en": "Each bot picks one of "
@@ -16087,9 +16092,9 @@
       "en": "Bots hold their angle and reposition (as before)."
     },
     {
-      "id": "msg_01bb1b07206a",
-      "source": "봇도 플레이어와 같은 규칙을 따릅니다. 멈춰서 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 정확히 쏩니다. 선수 무빙은 공개된 설명을 바탕으로 만든 연습용 근사이며, 해당 선수와 관련이 없습니다.",
-      "en": "Bots follow the player's rules: they shoot accurately only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. Pro styles are training approximations from public descriptions, not affiliated with the players."
+      "id": "msg_c44f677e37a7",
+      "source": "봇도 플레이어와 같은 규칙을 따릅니다. 멈춰서 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 정확히 쏩니다. 무빙은 연습을 위해 단순화한 근사입니다.",
+      "en": "Bots follow the player's rules: they shoot accurately only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. The movements are simplified approximations for training."
     },
     {
       "id": "msg_a87024e39758",
@@ -16117,19 +16122,9 @@
       "en": " · opponent movement "
     },
     {
-      "id": "msg_e9ed2af7e125",
-      "source": "썸띵 스타일 (대충 브레이킹 한 발 → 와이드)",
-      "en": "Something style (rough-brake tap → wide swipe)"
-    },
-    {
       "id": "msg_d7b5db1d1fbe",
       "source": "짧게 나와 브레이킹을 대충 걸고 한 발 쏜 뒤, 멈추지 않고 같은 방향으로 와이드를 긁고 다시 멈춰 쏩니다.",
       "en": "Peeks briefly, brakes only roughly for one tap, then swipes wide the same way without settling and stops to shoot again."
-    },
-    {
-      "id": "msg_ed7a2905d2b2",
-      "source": "케인제라 스타일 (방향 전환 데드존 원탭)",
-      "en": "Canezerra style (deadzone tap on direction change)"
     },
     {
       "id": "msg_277a66a4d777",
@@ -16137,19 +16132,9 @@
       "en": "Strafes fast without settling and taps once as its speed drops through the deadzone on each direction change, mixing short and long strafes and sometimes going the same way again."
     },
     {
-      "id": "msg_401a1d51f96f",
-      "source": "케인제라 스타일 (첫발 뒤 판단)",
-      "en": "Canezerra style (decide after the first shot)"
-    },
-    {
       "id": "msg_f22975085996",
       "source": "빠르게 짧게 나와 데드존에서 한 발. 맞으면 멈춘 채 이어 쏘고, 빗나가면 가까운 엄폐물 뒤로 완전히 빠졌다가 다시 나오며, 엄폐물이 없으면 한 방향으로 한 번만 옮겨 다시 쏩니다.",
       "en": "Peeks fast and short and taps in the deadzone. On a hit it stays and keeps shooting; on a miss it falls fully behind nearby cover and re-peeks, or with no cover moves once one way and shoots again."
-    },
-    {
-      "id": "msg_daf49fc44e88",
-      "source": "케인제라 스타일 (빠른 좌우·앉기·데드존·서서 스프레이)",
-      "en": "Canezerra style (fast strafes · crouch · deadzone · standing spray)"
     },
     {
       "id": "msg_ebac85f2a558",
