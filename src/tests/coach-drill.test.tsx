@@ -122,6 +122,17 @@ describe('a drill borrows settings and gives them back',()=>{
  });
 });
 
+describe('today’s training from the account',()=>{
+ it('shows at once and is not overwritten by what this browser held',async()=>{
+  const {useDaily}=await import('../training/daily/useDaily'),{applyEntries}=await import('../app/sync/entries');
+  useDaily.getState().setMinutes(20);
+  applyEntries({['store/'+DAILY_STORAGE_KEY]:JSON.stringify({version:1,minutes:30,run:null,days:['2026-12-22','2026-12-23']})},()=>{});
+  expect(useDaily.getState()).toMatchObject({minutes:30,days:['2026-12-22','2026-12-23']});
+  useDaily.getState().setMinutes(10);
+  expect(readDaily(JSON.parse(store.get(DAILY_STORAGE_KEY)!))).toMatchObject({minutes:10,days:['2026-12-22','2026-12-23']});
+ });
+});
+
 describe('the goal of a drill',()=>{
  const past=(heads:number)=>Array.from({length:6},(_,i)=>played('hs-core',1_000+i,{heads}));
  it('is judged against the level before the session',()=>{
