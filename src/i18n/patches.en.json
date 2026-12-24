@@ -1,4 +1,16 @@
 {
+  "13.30": {
+    "title": "Recoil, aim key and replay fixes",
+    "description": "Long sprays now follow how you stand, and saving replays to your account is more reliable.",
+    "changes": [
+      "Running, crouching and aiming now change how high a long spray climbs, not only the size of each kick.",
+      "C can no longer be set as the aim key, because it also crouches.",
+      "The Sheriff's side flash comes out at the front of its cylinder again.",
+      "Saving the same replay from two tabs at once keeps one file.",
+      "If checking your account fails once, the replay library tries again without a page reload.",
+      "Older replays play as they were recorded."
+    ]
+  },
   "13.29": {
     "title": "New long guns",
     "description": "Every submachine gun, shotgun, rifle, sniper rifle and machine gun has a new model based on real firearms. They look more detailed and cover less of the screen.",

@@ -11,8 +11,9 @@ export const DEFAULT_AIM_KEY='KeyE';
 const LETTERS=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>`Key${c}`);
 type KeyOwners=Pick<Settings,'bindings'|'operatorZoomBinding'>&Partial<Pick<Settings,'movementTools'>>;
 let stored:string|null|undefined;
+/** C also crouches whenever no other control has it (BrowserInput.isCrouch), so it can never aim. */
 function usedKeys(s:KeyOwners){
- return new Set([...Object.values(s.bindings),s.operatorZoomBinding,...Object.values(s.movementTools?.bindings??{}),resolveInspectKey(loadInspectKey(),s)]);
+ return new Set(['KeyC',...Object.values(s.bindings),s.operatorZoomBinding,...Object.values(s.movementTools?.bindings??{}),resolveInspectKey(loadInspectKey(),s)]);
 }
 /** Why a key cannot aim, or null when it can. */
 export function aimKeyProblem(code:string,s:KeyOwners):string|null{

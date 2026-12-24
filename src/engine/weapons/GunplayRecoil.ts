@@ -3,8 +3,8 @@ import {swayStep} from '../../config/gunplay';
 import {Recoil} from '../recoil/Recoil';
 import type {SeededRandom} from '../../../packages/vwe-physics/src/step/random';
 
-/** What the shooter is doing when a shot kicks: 0..1 each. */
-export interface KickStance {run:number;ads:number;}
+/** What the shooter is doing when a shot kicks: 0..1 each. `scaledTop` (recoil-v19) lets it move the top of the spray too. */
+export interface KickStance {run:number;ads:number;scaledTop?:boolean;}
 const STILL:KickStance={run:0,ads:0};
 /** Share of the recoil the camera shows: part of it from the hip, all of it aimed ("Crosshair follows recoil"). */
 export const recoilFollow=(profile:WeaponProfile,ads:number)=>profile.gunplay?profile.gunplay.hipFollow+(1-profile.gunplay.hipFollow)*Math.min(1,Math.max(0,ads)):1;
@@ -22,11 +22,13 @@ export class GunplayRecoil extends Recoil {
     if(index>=profile.protectedBullets&&time+1e-9>=this.nextSwitchAt&&rng.next()<profile.yawSwitchChance){
       this.horizontalDirection*=-1;this.switches++;this.nextSwitchAt=time+profile.yawSwitchTime;}
     const [step0,side]=profile.recoil[Math.min(index,profile.recoil.length-1)],scale=(1+(profile.crouchRecoil-1)*crouch)*(1+(g.ads-1)*stance.ads),jitter=profile.randomness;
+    // recoil-v19: the top moves with the stance as the kicks do: running climbs higher, crouching and aiming stay lower.
+    const run=1+(g.run-1)*stance.run,reached=stance.scaledTop?this.pitch/(run*scale):this.pitch;
     // At the top of the spray a kick only makes up what has settled since the last one, so the pattern stays level.
-    const rise=g.top===undefined?step0:Math.min(step0,Math.max(0,g.top-this.pitch));
+    const rise=g.top===undefined?step0:Math.min(step0,Math.max(0,g.top-reached));
     const step=index<profile.protectedBullets?side*this.horizontalDirection:swayStep(this.sway,this.horizontalDirection,side,g.width);
     this.sway+=step;
-    this.pitch+=(rise*(1+(g.run-1)*stance.run)+rng.range(-jitter,jitter)*.35)*scale;
+    this.pitch+=(rise*run+rng.range(-jitter,jitter)*.35)*scale;
     this.yaw+=(step+rng.range(-jitter,jitter)*.3)*scale;
     this.cameraPitch=this.pitch*profile.cameraScale;this.cameraYaw=this.yaw*profile.cameraScale;
   }
