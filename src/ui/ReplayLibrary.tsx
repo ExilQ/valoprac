@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {localeTag} from '../i18n/locale';
-import {accountMessage,deleteAccountReplay,LINK_PATH,LINK_RESULTS,loadAccount,loadReplays,openAccountReplay,
- replayKey,saveReplay,unlinkAccount,useReplayAccount,type AccountReplay} from '../app/replayAccount';
+import {accountMessage,deleteAccountReplay,loadAccount,loadReplays,openAccountReplay,
+ replayKey,saveReplay,useReplayAccount,type AccountReplay} from '../app/replayAccount';
 import type {ReplayRecording} from '../engine/replay/types';
 import type {SessionData} from '../engine/types';
 import {envelope,errorMessage,readReplayFile,ReplayViewer} from './ReplayViewer';
@@ -20,21 +20,13 @@ export function replayRows(local:readonly SessionData[],account:readonly Held[])
   if(held)held.account=r.id;else rows.set(r.id,{key:r.id,title:r.title,literal:r.literal,at:r.at,seconds:r.seconds,kills:r.kills,account:r.id});}
  return [...rows.values()].sort((a,b)=>b.at-a.at);
 }
-/** Reads what the way back from Google says, and takes it off the address so a reload does not repeat it. */
-function linkResult(){
- if(typeof location==='undefined')return'';
- const query=new URLSearchParams(location.search),result=query.get('account');if(result===null)return'';
- query.delete('account');const rest=query.toString();
- try{history.replaceState(history.state,'',location.pathname+(rest?'?'+rest:'')+location.hash);}catch{/* shown again after a reload */}
- return LINK_RESULTS[result]??'';
-}
 export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
- const {status,email,replays,next,saves}=useReplayAccount();
+ const {status,replays,next,saves}=useReplayAccount();
  const [selected,setSelected]=useState<{key:string;recording:ReplayRecording;session?:SessionData;inAccount?:boolean}|null>(null);
- const [message,setMessage]=useState(''),[notice,setNotice]=useState(''),[importing,setImporting]=useState(false),[busy,setBusy]=useState(''),[asked,setAsked]=useState('');
+ const [message,setMessage]=useState(''),[importing,setImporting]=useState(false),[busy,setBusy]=useState(''),[asked,setAsked]=useState('');
  const viewer=useRef<HTMLDivElement>(null);
- const available=sessions.filter(s=>envelope(s.replay)).slice(0,40),linked=status==='linked';
- useEffect(()=>{const result=linkResult();if(result)setNotice(result);void loadAccount(!!result);},[]);
+ const available=sessions.filter(s=>envelope(s.replay)),linked=status==='linked';
+ useEffect(()=>{void loadAccount();},[]);
  const refresh=async(more=false)=>{setBusy('list');setMessage('');try{await loadReplays(more);}catch(error){setMessage(accountMessage(error));}finally{setBusy('');}};
  useEffect(()=>{if(linked)void refresh();},[linked]);
  useEffect(()=>{if(selected)viewer.current?.scrollIntoView({block:'start'});},[selected]);
@@ -50,9 +42,6 @@ export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
   catch(error){setMessage(error instanceof Error?error.message:accountMessage(error));}finally{setBusy('');}};
  const remove=async(row:Row)=>{setBusy(row.key);setMessage('');setAsked('');
   try{await deleteAccountReplay(row.account!);}catch(error){setMessage(accountMessage(error));}finally{setBusy('');}};
- const unlink=async()=>{setBusy('unlink');setMessage('');setNotice('');
-  try{await unlinkAccount();setNotice('이 브라우저의 연동을 해제했습니다. 저장한 리플레이는 구글 계정에 남아 있으며, 다시 연동하면 보입니다.');}
-  catch(error){setMessage(accountMessage(error));}finally{setBusy('');}};
  const rows=replayRows(available,linked?replays??[]:[]);
  const waiting=linked&&replays?rows.filter(r=>r.local?.replay&&!r.account&&saves[r.key]!=='saved'):[];
  // One at a time: a slow connection then fails one replay, not all of them.
@@ -65,16 +54,11 @@ export function ReplayLibrary({sessions}:{sessions:SessionData[]}){
  return <>
   <section className="replay-library"><header className="replay-library-heading"><div><h3>리플레이 보관함</h3>
     {linked?<p>훈련이 끝나면 리플레이를 구글 계정에 자동으로 저장합니다. 다른 컴퓨터에서도 연동하면 바로 볼 수 있습니다.</p>
-     :status==='unlinked'?<p>구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.</p>
+     :status==='unlinked'?<p>위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.</p>
      :<p>호환되는 훈련 기록을 다시 실행하거나 파일을 가져오세요. 파일은 서버로 보내지 않습니다.</p>}</div></header>
-   {status==='unlinked'&&<div className="replay-account"><a className="primary-button" href={LINK_PATH}>구글 계정 연동</a>
-    <p className="replay-note">이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다. <a href="/privacy.html">개인정보 안내</a></p></div>}
-   {linked&&<div className="replay-account"><span>{email?<>연동한 계정 <strong data-locale="literal">{email}</strong></>:'구글 계정 연동됨'}</span>
-    {waiting.length>0&&<button type="button" disabled={!!busy} onClick={()=>{void saveAll();}}>
-     {busy==='all'?'구글 계정에 저장 중…':`이 브라우저의 리플레이도 저장 (${waiting.length})`}</button>}
-    <button type="button" disabled={!!busy} onClick={()=>{void unlink();}}>연동 해제</button></div>}
+   {waiting.length>0&&<div className="replay-account"><button type="button" disabled={!!busy} onClick={()=>{void saveAll();}}>
+     {busy==='all'?'구글 계정에 저장 중…':`이 브라우저의 리플레이도 저장 (${waiting.length})`}</button></div>}
    {status==='unavailable'&&<div className="replay-library-actions">{fileInput}{importing&&<span role="status">파일 검사 중…</span>}</div>}
-   {notice&&<p className="inline-notice" role="status">{notice}</p>}
    {message&&<p className="replay-error" role="alert">{message}</p>}
    {rows.length?<ul className="replay-library-list">{rows.map(row=>{const save=saves[row.key],saving=save==='saving';return <li key={row.key}>
      <div><strong data-locale={row.literal?'literal':undefined}>{row.title}</strong>

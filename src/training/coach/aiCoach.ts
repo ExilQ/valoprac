@@ -76,10 +76,14 @@ export function buildCoachCard(input:Parameters<typeof resultsCardUI>[0]):CoachC
 
 function storage():Storage|null{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}}
 
+/** The stored text `coach` was read from or last written as. */
+let held:string|null=null;
 function loadCoach():ValopracAI{
-  if(coach)return coach;
   const store=storage();let raw:string|null=null;
   try{raw=store?.getItem(COACH_STORAGE_KEY)??null;}catch{raw=null;}
+  // The account sync or another tab may have stored a newer memory than the one held here.
+  if(coach&&(raw===null||raw===held))return coach;
+  held=raw;
   let saved:unknown;
   try{saved=raw?JSON.parse(raw):undefined;}catch{saved=undefined;}
   const {ai,reset}=ValopracAI.tryRestore(saved);
@@ -87,8 +91,10 @@ function loadCoach():ValopracAI{
   coach=ai;return ai;
 }
 
-function saveCoach(ai:ValopracAI){try{storage()?.setItem(COACH_STORAGE_KEY,JSON.stringify(ai.snapshot()));}catch{/* storage full or blocked: the coach still answers */}}
+function saveCoach(ai:ValopracAI){try{const raw=JSON.stringify(ai.snapshot());storage()?.setItem(COACH_STORAGE_KEY,raw);held=raw;}catch{/* storage full or blocked: the coach still answers */}}
 
+/** The newest saved sessions a new coach starts from. */
+const LEARN_FROM=40;
 /** Sessions the coach can read: browser sessions that fired at least one shot. */
 export function coachable(session:SessionData){return (session.runtime??'browser')==='browser'&&session.summary.shots>0;}
 
@@ -100,7 +106,7 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
   if(!coachable(session))return null;
   const ai=loadCoach();
   if(!ai.snapshot().sessions.length){
-    for(const old of [...history].filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt&&coachable(h)).sort((a,b)=>a.createdAt-b.createdAt))
+    for(const old of history.slice(0,LEARN_FROM).filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt&&coachable(h)).sort((a,b)=>a.createdAt-b.createdAt))
       ai.ingestSession(fromValopracSession(old));
   }
   const {diagnosis,achievements,tip}=ai.completeSession(fromValopracSession(session));
@@ -121,4 +127,4 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
 }
 
 /** Forget the in-memory coach (tests). */
-export function resetCoachForTests(){coach=null;}
+export function resetCoachForTests(){coach=null;held=null;}

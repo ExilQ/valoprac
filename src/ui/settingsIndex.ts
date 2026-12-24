@@ -21,7 +21,8 @@ export const SETTINGS_INDEX:readonly SettingsEntry[]=[
  ...list('audio',['전체 음량','volume 소리 볼륨'],['인터페이스 음량','click 클릭 소리'],['발소리 음량','footstep'],['메뉴 음악','music bgm'],['발사음 크기','총소리'],['장착·재장전 크기','reload'],
   ['명중·제거 크기','hit kill 타격음'],['무기별 음량과 사용자 음원','custom sound']),
  ...list('rules',['이동 물리엔진','physics cs2 발로란트 카스'],['점프 입력 버퍼','jump buffer 버니합'],['발소리와 잠입 훈련','footstep 걷기 회복'],['훈련마다 새 시드 사용','seed 랜덤 재현'],['훈련 난수 시드','seed']),
- ...list('general',['화면 테마','dark light 다크 모드'],['데이터 보관','저장 브라우저'],['입력 진단 표시','debug 마우스'],['이동 물리 진단 표시','debug'],['개발자용 봇 조준 진단','debug'],
+ ...list('general',['화면 테마','dark light 다크 모드'],['데이터 보관','저장 브라우저 동기화 구글 계정 sync'],['설정 파일 저장','백업 내보내기 export backup'],['설정 파일 불러오기','가져오기 복원 import'],
+  ['입력 진단 표시','debug 마우스'],['이동 물리 진단 표시','debug'],['개발자용 봇 조준 진단','debug'],
   ['엔진 단계별 시간 표시','profiler debug'],['기본 설정으로 되돌리기','reset 초기화'])
 ];
 const plain=(text:string)=>text.toLowerCase().replace(/[\s·]/g,'');
