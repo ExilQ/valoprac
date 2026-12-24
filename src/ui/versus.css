@@ -12,7 +12,7 @@
 .versus-card .versus-clock{font-variant-numeric:tabular-nums;opacity:.8}
 /* Rules, readiness, rematch and record. */
 .versus-picker{display:grid;gap:8px;margin:12px 0}
-.versus-rematch h3,.versus-record h3{justify-content:flex-start;gap:8px}
+:root[data-theme] .versus-rematch h3,:root[data-theme] .data-card.versus-record h3{justify-content:flex-start;gap:8px}
 .versus-rematch h3 .versus-clock{margin-left:auto}
 .versus-choice{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .versus-choice>span{min-width:5.5em;opacity:.75;font-size:.9em}

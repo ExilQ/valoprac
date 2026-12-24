@@ -7,7 +7,8 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {emptyInput,type SessionData} from '../engine/types';
 import {setLocale,missingTranslations,clearMissingTranslations} from '../i18n/locale';
 import {GREETING_LIMIT,SILENCE_LIMIT,VersusLink} from '../versus/link';
-import {versusOutcome,VersusOpponent,type VersusReport} from '../versus/opponent';
+import {VersusOpponent} from '../versus/opponent';
+import {versusOutcome,type VersusReport} from '../versus/report';
 import {parsePeerMessage,VERSUS_PROTOCOL} from '../versus/protocol';
 import {allowsWeapon,countsHit,DEFAULT_SETUP,startingWeapon,type MatchSetup} from '../versus/rules';
 import {ShotGuard} from '../versus/shotGuard';
@@ -123,7 +124,8 @@ describe('1:1 connection',()=>{
  it('ends the match when the other player leaves, falls silent, or this connection breaks',()=>{
   const start=()=>{const r=room();r.guest.setReady(true);r.host.go();const seen:string[]=[];r.host.handlers={over:x=>seen.push(x)};return {...r,seen};};
   const left=start();left.host.receive('{"t":"peer","present":false}');expect(left.seen).toEqual(['opponent']);
-  const silent=start();silent.a.other=null;now+=SILENCE_LIMIT;silent.host.tick();expect(silent.seen).toEqual([]);now+=1;silent.host.tick();silent.host.tick();expect(silent.seen).toEqual(['connection']);
+  const silent=start();silent.a.other=null;now+=SILENCE_LIMIT;silent.host.tick();expect(silent.seen).toEqual([]);now+=1;silent.host.tick();
+   silent.host.tick();expect(silent.seen).toEqual(['connection']);
   const broken=start();broken.a.onclose!();expect(broken.seen).toEqual(['connection']);expect(broken.host.status).toBe('closed');
  });
 });
@@ -156,7 +158,8 @@ describe('1:1 rounds and results',()=>{
 
 describe('1:1 rematch',()=>{
  const versus={...useVersus.getInitialState()},app=useApp.getState(),initialApp={...useApp.getInitialState()};
- afterEach(async()=>{useVersus.getState().leave();Object.assign(useVersus.getInitialState(),versus);useVersus.setState(versus);Object.assign(useApp.getInitialState(),initialApp);useApp.setState(app,true);
+ afterEach(async()=>{useVersus.getState().leave();Object.assign(useVersus.getInitialState(),versus);useVersus.setState(versus);
+   Object.assign(useApp.getInitialState(),initialApp);useApp.setState(app,true);
   vi.useRealTimers();await setLocale('ko');clearMissingTranslations();});
  const report=(outcome:'win'|'loss'|'void',wins=5,losses=3,setup:MatchSetup={...DEFAULT_SETUP}):VersusReport=>
   ({role:'host',wins,losses,firstTo:5,complete:outcome!=='void',outcome,...(outcome==='void'?{reason:'opponent' as const}:{}),setup});
@@ -200,7 +203,8 @@ describe('1:1 rematch',()=>{
  });
  it('renders every state in English without missing text',async()=>{
   vi.useRealTimers();await setLocale('en');clearMissingTranslations();
-  const render=(c:Parameters<typeof h>[0])=>{Object.assign(useVersus.getInitialState(),useVersus.getState());Object.assign(useApp.getInitialState(),useApp.getState());return renderToStaticMarkup(h(c));};
+  const render=(c:Parameters<typeof h>[0])=>{Object.assign(useVersus.getInitialState(),useVersus.getState());
+   Object.assign(useApp.getInitialState(),useApp.getState());return renderToStaticMarkup(h(c));};
   open();const html=[render(VersusLobby)];
   useVersus.getState().setSetup({arms:'same',head:true});say({t:'r',n:1,k:1,y:1});useVersus.setState({latency:210});html.push(render(VersusLobby));
   useVersus.setState({role:'guest',ready:false});html.push(render(VersusLobby));useVersus.setState({ready:true,setup:pistols});html.push(render(VersusLobby));

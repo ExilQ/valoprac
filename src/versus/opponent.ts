@@ -17,21 +17,10 @@ import {ARSENAL_SPECS} from '../config/arsenal';
 import type {TacticalLevel} from '../engine/tactical/levels';
 import type {LegacyGunId,Vec3,WeaponId} from '../engine/types';
 import type {EndReason,VersusFeed} from './link';
-import type {Role} from './protocol';
+import type {VersusReport} from './report';
 import {DEFAULT_SETUP,type MatchSetup} from './rules';
 
 export const VERSUS_HEALTH=150;
-export type VersusOutcome='win'|'loss'|'void';
-export interface VersusReport {role:Role;wins:number;losses:number;firstTo:number;complete:boolean;
-  /** Protocol 2 and later. A match that stopped early is void: neither won nor lost. */
-  outcome?:VersusOutcome;
-  /** Why it is void: this player ended it, the other did, or a connection broke. */
-  reason?:'quit'|EndReason;
-  setup?:MatchSetup;}
-/** How a match ended, also for results saved before `outcome` existed. */
-export function versusOutcome(r:VersusReport):VersusOutcome{
-  return r.outcome??(r.wins>=r.firstTo?'win':r.losses>=r.firstTo?'loss':'void');
-}
 export interface VersusLive {waiting:boolean;opponentPaused:boolean;
   /** Quick match: the other player left for good (optional so older HUD snapshots still read). */
   opponentLeft?:boolean;

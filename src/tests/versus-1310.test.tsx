@@ -41,7 +41,8 @@ describe('13.10 versus protocol',()=>{
  it('lists every weapon the game knows',()=>{expect([...WIRE_WEAPONS].sort()).toEqual(Object.keys(ALL_WEAPONS).sort());});
  it('drops malformed or out-of-range messages',()=>{
   expect(parsePeerMessage(JSON.stringify(state()))).toEqual(state());
-  for(const bad of [state({p:[1e9,0,0]}),state({c:2}),state({w:'bfg' as never}),state({l:-1}),{t:'go',v:2,n:1,setup:{...DEFAULT_SETUP,map:'range' as never}},{t:'x'},[1,2]])expect(parsePeerMessage(JSON.stringify(bad))).toBeNull();
+  for(const bad of [state({p:[1e9,0,0]}),state({c:2}),state({w:'bfg' as never}),state({l:-1}),
+   {t:'go',v:2,n:1,setup:{...DEFAULT_SETUP,map:'range' as never}},{t:'x'},[1,2]])expect(parsePeerMessage(JSON.stringify(bad))).toBeNull();
   expect(parsePeerMessage('{"t":"s"')).toBeNull();expect(parsePeerMessage('x'.repeat(2000))).toBeNull();
   const shot={t:'f',o:[0,1,0],i:[0,1,-5],w:'rifleA',h:'head',d:MAX_SHOT_DAMAGE+1,l:1};
   expect(parsePeerMessage(JSON.stringify(shot))).toBeNull();

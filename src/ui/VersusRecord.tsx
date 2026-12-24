@@ -3,7 +3,7 @@ import {Swords} from 'lucide-react';
 import {useApp} from '../app/store';
 import {localeTag} from '../i18n/locale';
 import type {SessionData} from '../engine/types';
-import {versusOutcome,type VersusOutcome} from '../versus/opponent';
+import {versusOutcome,type VersusOutcome} from '../versus/report';
 import {arenaTitle,ruleLabels} from './VersusRules';
 import {trainingMapTitle} from './trainingPresentation';
 import './versus.css';

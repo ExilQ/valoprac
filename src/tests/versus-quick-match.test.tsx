@@ -161,7 +161,8 @@ describe('quick match lobby',()=>{
   useVersus.getState().leave();useVersus.getState().create();useVersus.getState().link!.receive('{"t":"hello","role":"host","peer":false}');html.push(render());
   useVersus.getState().findMatch();html.push(render());
   useVersus.getState().leave();useVersus.getState().findMatch();
-  useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');useVersus.getState().link!.receive(HELLO);useVersus.getState().link!.receive(go('duel'));html.push(render());
+  useVersus.getState().link!.receive('{"t":"hello","role":"guest","peer":true,"open":true}');useVersus.getState().link!.receive(HELLO);
+  useVersus.getState().link!.receive(go('duel'));html.push(render());
   expect(missingTranslations()).toEqual([]);expect(made).toHaveLength(3);
   expect(html[0]).toContain('Quick match');expect(html[0]).toContain('Keep training');expect(html[0]).not.toContain('Searching for a match');
   expect(html[1]).toContain('Connecting to the quick match server');

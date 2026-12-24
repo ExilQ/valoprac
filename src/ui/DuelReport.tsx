@@ -1,4 +1,5 @@
-import {versusOutcome,type VersusLive,type VersusReport} from '../versus/opponent';
+import type {VersusLive} from '../versus/opponent';
+import {versusOutcome,type VersusReport} from '../versus/report';
 import {Latency,ruleLabels,RulesSummary} from './VersusRules';
 import {useState} from 'react';
 import {Swords,Target,TrendingUp,AlertTriangle,Dumbbell} from 'lucide-react';

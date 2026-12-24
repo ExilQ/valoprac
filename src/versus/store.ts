@@ -19,7 +19,7 @@ import {create} from 'zustand';
 import {useApp} from '../app/store';
 import {setActiveVersus} from './active';
 import {ENDED_STATUSES,VersusLink,type LinkStatus} from './link';
-import {versusOutcome,type VersusReport} from './opponent';
+import {versusOutcome,type VersusReport} from './report';
 import {createRoomCode,isRoomCode,normalizeRoomCode,roomFromHash,type Role} from './protocol';
 import {DEFAULT_SETUP,startingWeapon,VERSUS_MAPS,type MatchSetup,type VersusMap} from './rules';
 
