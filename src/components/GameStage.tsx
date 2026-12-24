@@ -101,7 +101,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       {((weapon!=='operator'&&!ALL_WEAPONS[weapon].alt?.scope&&!hasCombatOptic(weapon))||(telemetry.scopeAmount??0)<.1)&&<Crosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}
 
       {settings.showHeadshotConfirmation&&telemetry.hitAge<0.3&&<div className={`hit-confirm ${telemetry.hit==='head'?'head':''}`}>{telemetry.hit==='head'?'헤드샷':telemetry.hit==='torso'?'몸통 명중':'팔다리 명중'}</div>}
-      {telemetry.early&&<div className="early-feedback">{telemetry.grounded?'제동 전 사격 · 이동 오차 발생':'공중 사격 · 오차 증가'}</div>}
+      {settings.hudView!=='focus'&&telemetry.early&&<div className="early-feedback">{telemetry.grounded?'제동 전 사격 · 이동 오차 발생':'공중 사격 · 오차 증가'}</div>}
 
 
 

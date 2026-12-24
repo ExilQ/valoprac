@@ -1,4 +1,4 @@
-// 13.26: replays saved to the player's own Google account.
+// 13.26: replays saved to the player's own Google account. 13.32: training results and preferences too (/api/sync).
 //
 // The browser only ever talks to this origin (the CSP and cross-origin isolation stay as strict as before). This
 // module runs Google's authorization code flow and passes replay files through to the hidden app folder of the
@@ -16,6 +16,11 @@ const CALLBACK='/api/account/callback',HOME='/statistics.html';
 const LINK_COOKIE='__Host-vp-link',ACCOUNT_COOKIE='__Host-vp-account',LINK_SECONDS=600,ACCOUNT_SECONDS=180*86400;
 /** Same limit as MAX_REPLAY_COMPRESSED_BYTES in src/engine/replay/types.ts. */
 export const MAX_REPLAY_BYTES=2_000_000;
+/** One period's results, or the preferences with every saved drill, after gzip. */
+export const MAX_SYNC_BYTES=4_000_000;
+/** Replays and sync files share the app folder; the type keeps each out of the other's list. */
+const REPLAY_TYPE='application/gzip',SYNC_TYPE='application/x-valoprac-sync';
+const SYNC_NAME=/^(?:settings|history-[0-9a-f]{12}-\d{6}[abc]|cleared-\d{1,15})$/;
 const MAX_META=1500,PAGE=50,TIMEOUT=15000;
 const SESSION_ID=/^[A-Za-z0-9_-]{8,64}$/,FILE_ID=/^[A-Za-z0-9_-]{10,128}$/,PAGE_TOKEN=/^[A-Za-z0-9_\-~!=.+/]{1,2048}$/;
 
@@ -143,11 +148,56 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
   const order=file=>String(file.createdTime??'')+' '+file.id;
   return files.reduce((first,file)=>!first||order(file)<order(first)?file:first,null)?.id??null;
  }
+ /** Metadata and content in one request, into the app folder. */
+ async function create(env,refresh,now,info,bytes,fields){
+  const boundary='vp-'+random(),json=JSON.stringify({...info,parents:['appDataFolder']});
+  const body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${json}\r\n--${boundary}\r\nContent-Type: ${info.mimeType}\r\n\r\n`,bytes,`\r\n--${boundary}--`]);
+  const headers={'Content-Type':'multipart/related; boundary='+boundary};
+  return (await drive(env,refresh,now,google.upload+'?uploadType=multipart&fields='+fields,{method:'POST',headers,body})).json();
+ }
+ async function remove(env,refresh,now,id){
+  try{await drive(env,refresh,now,google.files+'/'+id,{method:'DELETE'});}catch(error){if(!(error instanceof Failure)||error.code!=='missing')throw error;}
+  return admissionReply(204);
+ }
+ // application/octet-stream without Content-Encoding: the page unpacks and checks the file itself.
+ const passThrough=file=>new Response(file.body,{status:200,headers:{'Content-Type':'application/octet-stream','Cache-Control':'private, no-store, no-transform',
+  'X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Cross-Origin-Resource-Policy':'same-origin'}});
+ /** The sync files, newest first; `name` finds one. */
+ async function syncFiles(env,refresh,now,name){
+  const files=[],q=`mimeType='${SYNC_TYPE}' and trashed=false`+(name?` and name='${name}'`:'');let page;
+  do{
+   const query=new URLSearchParams({spaces:'appDataFolder',pageSize:name?'1':'1000',orderBy:'modifiedTime desc',q,fields:'nextPageToken,files(id,name,md5Checksum)',...(page?{pageToken:page}:{})});
+   const body=await (await drive(env,refresh,now,google.files+'?'+query)).json();
+   for(const file of body.files??[])if(typeof file.id==='string'&&SYNC_NAME.test(file.name))files.push({id:file.id,name:file.name,version:String(file.md5Checksum??'')});
+   page=name?undefined:body.nextPageToken;
+  }while(page&&files.length<5000);
+  return files;
+ }
+ async function sync(request,env,url,refresh,now){
+  const part=url.pathname.slice('/api/sync'.length).replace(/^\//,'');
+  if(!part)return request.method==='GET'?admissionReply(200,{files:await syncFiles(env,refresh,now)}):admissionReply(405,{code:'request'});
+  if(request.method==='PUT'){
+   if(!SYNC_NAME.test(part)||request.headers.get('content-type')!=='application/gzip')return admissionReply(400,{code:'request'});
+   const bytes=await readBody(request,MAX_SYNC_BYTES);if(!bytes)return admissionReply(413,{code:'size'});
+   if(bytes.length<18||bytes[0]!==31||bytes[1]!==139)return admissionReply(400,{code:'request'});
+   const [held]=await syncFiles(env,refresh,now,part),fields='id,name,md5Checksum',over=request.headers.get('x-sync-over');
+   // Drive has no conditional write. Comparing here leaves only the moment between this answer and the write below.
+   if(over!==null&&over!==(held?.version||'none'))return admissionReply(409,{code:'changed'});
+   const saved=held?await (await drive(env,refresh,now,google.upload+'/'+held.id+'?uploadType=media&fields='+fields,{method:'PATCH',headers:{'Content-Type':SYNC_TYPE},body:bytes})).json()
+    :await create(env,refresh,now,{name:part,mimeType:SYNC_TYPE},bytes,fields);
+   return admissionReply(held?200:201,{id:saved.id,name:part,version:String(saved.md5Checksum??'')});
+  }
+  if(!FILE_ID.test(part))return admissionReply(404,{code:'missing'});
+  if(request.method==='GET')return passThrough(await drive(env,refresh,now,google.files+'/'+part+'?alt=media'));
+  if(request.method==='DELETE')return remove(env,refresh,now,part);
+  return admissionReply(405,{code:'request'});
+ }
  async function replays(request,env,url,refresh,now){
   const id=url.pathname.slice('/api/replays'.length).replace(/^\//,'');
   if(!id&&request.method==='GET'){
    const page=url.searchParams.get('page');if(page!==null&&!PAGE_TOKEN.test(page))return admissionReply(400,{code:'request'});
-   const query=new URLSearchParams({spaces:'appDataFolder',pageSize:String(PAGE),orderBy:'modifiedTime desc',fields:'nextPageToken,files(id,size,description,appProperties)',...(page?{pageToken:page}:{})});
+   const query=new URLSearchParams({spaces:'appDataFolder',pageSize:String(PAGE),orderBy:'modifiedTime desc',q:`mimeType='${REPLAY_TYPE}' and trashed=false`,
+    fields:'nextPageToken,files(id,size,description,appProperties)',...(page?{pageToken:page}:{})});
    const body=await (await drive(env,refresh,now,google.files+'?'+query)).json();
    return admissionReply(200,{replays:(body.files??[]).map(listed).filter(Boolean),next:typeof body.nextPageToken==='string'?body.nextPageToken:null});
   }
@@ -158,9 +208,8 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
    if(bytes.length<18||bytes[0]!==31||bytes[1]!==139)return admissionReply(400,{code:'request'});
    // The same session twice (two tabs, a second press) stays one file.
    const existing=await find(env,refresh,now,session);if(existing)return admissionReply(200,{id:existing,session,bytes:bytes.length,...meta});
-   const boundary='vp-'+random(),info={name:session+'.vpr',parents:['appDataFolder'],mimeType:'application/gzip',description:JSON.stringify(meta),appProperties:{session}};
-   const body=new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(info)}\r\n--${boundary}\r\nContent-Type: application/gzip\r\n\r\n`,bytes,`\r\n--${boundary}--`]);
-   const saved=await (await drive(env,refresh,now,google.upload+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body})).json();
+   const info={name:session+'.vpr',mimeType:REPLAY_TYPE,description:JSON.stringify(meta),appProperties:{session}};
+   const saved=await create(env,refresh,now,info,bytes,'id');
    // Drive has no "create only if new". Two tabs may both have found nothing above: whoever did not come first takes
    // its own copy back, so one file stays. A request never deletes another's file.
    let kept=saved.id;try{kept=await find(env,refresh,now,session)??saved.id;
@@ -170,13 +219,9 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
   if(!FILE_ID.test(id))return admissionReply(id?404:405,{code:'missing'});
   if(request.method==='GET'){
    const file=await drive(env,refresh,now,google.files+'/'+id+'?alt=media');
-   // application/octet-stream without Content-Encoding: the page unpacks and checks the file itself.
-   return new Response(file.body,{status:200,headers:{'Content-Type':'application/octet-stream','Cache-Control':'private, no-store, no-transform','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Cross-Origin-Resource-Policy':'same-origin'}});
+   return passThrough(file);
   }
-  if(request.method==='DELETE'){
-   try{await drive(env,refresh,now,google.files+'/'+id,{method:'DELETE'});}catch(error){if(!(error instanceof Failure)||error.code!=='missing')throw error;}
-   return admissionReply(204);
-  }
+  if(request.method==='DELETE')return remove(env,refresh,now,id);
   return admissionReply(405,{code:'request'});
  }
  return async function handleAccount(request,env={},now=Date.now()){
@@ -202,11 +247,12 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
    if(request.method==='DELETE'){if(account)tokens.delete(account.refresh);return withCookie(admissionReply(204),dropAccount);}
    return admissionReply(405,{code:'request'});
   }
-  if(path!=='/api/replays'&&!path.startsWith('/api/replays/'))return admissionReply(404,{code:'missing'});
+  const area=/^\/api\/(replays|sync)(?:\/|$)/.exec(path)?.[1];
+  if(!area)return admissionReply(404,{code:'missing'});
   if(!ready)return admissionReply(503,{code:'setup'});
   if(!account)return admissionReply(401,{code:'relink'});
   if(!permit(account.refresh,120,now))return admissionReply(429,{code:'busy'});
-  try{return await replays(request,env,url,account.refresh,now);}
+  try{return await (area==='sync'?sync:replays)(request,env,url,account.refresh,now);}
   catch(error){
    const failure=error instanceof Failure?error:new Failure(502,'google'),reply=admissionReply(failure.status,{code:failure.code});
    return failure.code==='relink'?withCookie(reply,dropAccount):reply;

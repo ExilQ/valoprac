@@ -13,13 +13,13 @@ beforeEach(()=>{vi.resetModules();vi.stubGlobal('indexedDB',new IDBFactory());})
 
 describe('Training history writes are atomic across overlapping callers',()=>{
  it('enforces both retention limits when many completed sessions arrive concurrently',async()=>{
-  const history=await import('../storage/history');await history.clearHistory();
-  const records=Array.from({length:history.MAX_SESSIONS+13},(_,i)=>session(`parallel-${i}`,i));
-  await Promise.all(records.map(record=>history.saveSession(record)));
-  const stored=await history.loadHistory();expect(stored).toHaveLength(history.MAX_SESSIONS);
-  expect(stored.map(s=>s.id)).toEqual(records.slice(-history.MAX_SESSIONS).reverse().map(s=>s.id));
-  expect(stored.slice(0,history.MAX_DETAILED_SESSIONS).every(s=>s.shots.length>0)).toBe(true);
-  expect(stored.slice(history.MAX_DETAILED_SESSIONS).every(s=>!s.shots.length&&!s.kills.length&&!s.reactions.length&&!s.replay)).toBe(true);
+  const history=await import('../storage/history'),keep={sessions:40,detailed:10};await history.clearHistory();
+  const records=Array.from({length:53},(_,i)=>session(`parallel-${i}`,i));
+  await Promise.all(records.map(record=>history.saveSession(record,keep)));
+  const stored=await history.loadHistory();expect(stored).toHaveLength(keep.sessions);
+  expect(stored.map(s=>s.id)).toEqual(records.slice(-keep.sessions).reverse().map(s=>s.id));
+  expect(stored.slice(0,keep.detailed).every(s=>s.shots.length>0)).toBe(true);
+  expect(stored.slice(keep.detailed).every(s=>!s.shots.length&&!s.kills.length&&!s.reactions.length&&!s.replay)).toBe(true);
   expect(stored.every(s=>s.summary.shots>0)).toBe(true);
  });
  it('does not resurrect an earlier pending save after the user clears history',async()=>{

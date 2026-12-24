@@ -1,4 +1,37 @@
 {
+  "13.34": {
+    "title": "Bots that move like players",
+    "description": "Bots used to stand still for most of a fight. Now they strafe, brake to shoot and mix their patterns.",
+    "changes": [
+      "Bots brake just in time for their shot: they press the opposite key and fire when they are accurate. Lower skill levels do it less precisely.",
+      "They mix short and long strafes, wide swings and quick reversals to fit the distance, the room around them, the gun and their style.",
+      "Acceleration, slowing down and crouching are now the same as yours. Range targets and the bots of the hearing, angle and fundamentals courses speed up and brake like a player too.",
+      "Outside a fight, bots hold an angle, swing from cover or change position. In duels they look for a player they cannot find.",
+      "Range targets are slightly slower on average, so tracking scores do not compare directly with earlier ones. Older replays play back as before."
+    ]
+  },
+  "13.33": {
+    "title": "A clear training screen",
+    "description": "The map, footsteps, speed and stats used to show all at once. Now you see only what the training needs.",
+    "changes": [
+      "Settings → On-screen info changes the whole screen with one choice: Focus, Basic, Analysis or Custom. It also works from the settings in the pause menu.",
+      "Focus shows only time, score, ammo and health.",
+      "Basic, the new default, follows the training: movement speed in braking drills, footsteps and the map where bots can hear you.",
+      "Analysis shows everything, including shooting stats, braking timing and recoil.",
+      "If you had changed these switches before, you start in Custom and your screen stays as it was."
+    ]
+  },
+  "13.32": {
+    "title": "History that lasts and follows you",
+    "description": "Up to 3,000 results are kept, and with a linked Google account your history and settings carry on at any computer.",
+    "changes": [
+      "The latest 3,000 results are kept instead of 40, and shot-by-shot detail with replays for the latest 20 instead of 10.",
+      "With a linked Google account, training history, sensitivity, crosshair, keys, sound settings, saved layouts and personal bests stay the same on all your computers.",
+      "Graphics quality and aspect ratio stay separate for each computer. If two computers have different settings, you choose which to keep.",
+      "Settings → General · diagnostics can save your settings to a file and load them again.",
+      "Account linking is at the top of the training history page. Clearing history while linked also clears it in the account and on your other computers."
+    ]
+  },
   "13.31": {
     "title": "Bug fixes: typed numbers, settings and 1v1",
     "description": "Five bugs found by going through the whole app are fixed. Shooting, movement and bots are unchanged.",
