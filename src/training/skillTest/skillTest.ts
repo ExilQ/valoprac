@@ -1,4 +1,4 @@
-// 13.38 skill test: what a played part measured, the attempt in progress, and the level read from
+// 13.40 skill test: what a played part measured, the attempt in progress, and the level read from
 // the official tests. Pure and free of the screen; useSkillTest.ts keeps the state.
 import {fromValopracSession} from '../../../packages/valoprac-ai/src/adapters/valoprac';
 import {SKILL_ORDER,SKILLS} from '../../../packages/valoprac-ai/src/coach/skills';

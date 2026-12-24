@@ -1,4 +1,4 @@
-// 13.38 weekly report: the calendar. Weeks start on Monday in the player's own time zone.
+// 13.40 weekly report: the calendar. Weeks start on Monday in the player's own time zone.
 // Light on purpose: the first screen loads it for its one-line notice; the report itself is report.ts.
 import type {SessionData} from '../../engine/types';
 import {dayOf} from '../daily/daily';

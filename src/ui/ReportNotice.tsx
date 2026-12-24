@@ -6,7 +6,7 @@ import {useSkillTest} from '../training/skillTest/useSkillTest';
 import {lastWeekPlayed,reportSeen} from '../training/weekly/week';
 import './skillTest.css';
 
-/** 13.38, training page: one line when last week's report is unread, otherwise when the skill test is two weeks old. */
+/** 13.40, training page: one line when last week's report is unread, otherwise when the skill test is two weeks old. */
 export function ReportNotice(){
  const history=useApp(s=>s.history),setTab=useApp(s=>s.setTab),records=useSkillTest(s=>s.records),now=Date.now();
  const view=!reportSeen(now)&&lastWeekPlayed(history,now)?'weekly':retestDue(records,now)?'skill-test':null;

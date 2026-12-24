@@ -6,7 +6,7 @@ import {nextPart,officialLeft,openAttempt} from '../training/skillTest/skillTest
 import {useSkillTest} from '../training/skillTest/useSkillTest';
 import './skillTest.css';
 
-/** 13.38, training page: what the skill test asks for, and its start button. The results are on the history page. */
+/** 13.40, training page: what the skill test asks for, and its start button. The results are on the history page. */
 export function SkillTestSetup(){
  const state=useSkillTest(),start=useApp(s=>s.startSkillTest),setTab=useApp(s=>s.setTab),now=Date.now();
  const open=openAttempt(state,now),next=nextPart(open),official=open?open.official:officialLeft(state,now);

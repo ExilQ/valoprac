@@ -292,7 +292,7 @@ class SimulationCore {
     const e={id:-1,timestamp:this.time,position:{x:p.x,y:p.y,z:p.z},radius,kind:'gunfire'} as unknown as FootstepEvent;
     if(this.defenders)this.defenders.hear(e);else this.angles?.hear(e);
   }
-  /** 13.35: a timed coach drill (13.38: and a part of the skill test) sets its own targets; every other timed session keeps the mode's fixed layout. */
+  /** 13.35: a timed coach drill (13.40: and a part of the skill test) sets its own targets; every other timed session keeps the mode's fixed layout. */
   private get coached(){return !!(this.options.coach||this.options.skillTest)&&this.mode!=='free';}
   private spawn(t:Target){
     const free=this.mode==='free'||this.coached;

@@ -65,7 +65,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
       return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons,options.skillTest]);
   useEffect(()=>{if(!inspectHud)return;const leave=(event:KeyboardEvent)=>{if(event.code==='Escape'){event.preventDefault();setInspectHud(false);}};document.addEventListener('keydown',leave);
     return()=>document.removeEventListener('keydown',leave);},[inspectHud]);
-  // 13.38: a skill test sets the gun, the targets and the rules, so nothing here offers to change them.
+  // 13.40: a skill test sets the gun, the targets and the rules, so nothing here offers to change them.
   const fixed=!preview&&!!options.skillTest;
   const exerciseResult=!preview&&options.exercise&&result?.exercise?result:null;
   const retryExercise=()=>{const r=runtime.current;if(r?.restartExercise()){setReview(null);useApp.setState({result:null,locked:false,paused:true});void r.resume();}};

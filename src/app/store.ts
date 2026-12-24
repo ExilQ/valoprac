@@ -40,7 +40,7 @@ interface AppState {
   startDrill:(id:string,step?:number|null)=>void;
   /** Starts a training under borrowed conditions; what they replace comes back when it ends. */
   startBorrowed:(run:BorrowedRun,step?:number|null)=>void;
-  /** 13.38: opens the next part of the skill test, or a new test. */
+  /** 13.40: opens the next part of the skill test, or a new test. */
   startSkillTest:(fresh?:boolean)=>void;
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;

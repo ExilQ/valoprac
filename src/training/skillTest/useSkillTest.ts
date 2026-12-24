@@ -15,7 +15,7 @@ interface SkillTestStore extends SkillTestState {
 }
 function load():SkillTestState{try{return parseSkillTest(localStorage.getItem(SKILL_TEST_STORAGE_KEY));}catch{return parseSkillTest(null);}}
 
-/** 13.38: the skill tests of this player, saved in this browser. */
+/** 13.40: the skill tests of this player, saved in this browser. */
 export const useSkillTest=create<SkillTestStore>((set,get)=>{
   const save=({attempt,records,startedOn}:SkillTestState)=>{
     set({attempt,records,startedOn});

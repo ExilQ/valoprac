@@ -1,4 +1,4 @@
-/* 13.38 skill test and weekly report */
+/* 13.40 skill test and weekly report */
 .report-notice{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:-8px 0 24px;padding:11px 16px;background:var(--accent-soft);color:var(--ink);font-size:14px;line-height:1.5}
 .report-notice a,.skill-setup .start-note a{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:650}
 .skill-parts{list-style:none;margin:18px 0 0;padding:0;counter-reset:part}

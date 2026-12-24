@@ -1,4 +1,4 @@
-// 13.38 skill test: six short parts under conditions that are the same for everyone. Only the
+// 13.40 skill test: six short parts under conditions that are the same for everyone. Only the
 // sensitivity is the player's own. The results are read with the coach's own skill definitions.
 import {SKILL_ORDER} from '../../../packages/valoprac-ai/src/coach/skills';
 import type {SkillId} from '../../../packages/valoprac-ai/src/coach/types';

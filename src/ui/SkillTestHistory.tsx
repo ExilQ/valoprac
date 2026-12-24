@@ -38,7 +38,7 @@ function SkillCard({skill,title,tests}:{skill:SkillId;title:string;tests:readonl
  </li>;
 }
 
-/** 13.38, history page: levels, their course, and every test. */
+/** 13.40, history page: levels, their course, and every test. */
 export function SkillTestHistory(){
  const state=useSkillTest(),{records}=state,start=useApp(s=>s.startSkillTest),startDrill=useApp(s=>s.startDrill),now=Date.now();
  const tests=officialTests(records),going=!!nextPart(openAttempt(state,now)),weakest=weakestSkill(records,now);

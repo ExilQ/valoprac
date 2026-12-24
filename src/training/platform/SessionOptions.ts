@@ -16,7 +16,7 @@ export interface SimulationOptions {
  readonly hold?:HoldOptions;
  /** 13.35 coach drill: timed modes take their targets (count, distance, behaviour, speed) from the settings. */
  readonly coach?:DrillOptions;
- /** 13.38 skill test: which part this is, under which numbered conditions. Its targets come from the settings, as in a coach drill. */
+ /** 13.40 skill test: which part this is, under which numbered conditions. Its targets come from the settings, as in a coach drill. */
  readonly skillTest?:SkillTestOptions;
 }
 

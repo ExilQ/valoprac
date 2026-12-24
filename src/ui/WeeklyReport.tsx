@@ -30,7 +30,7 @@ function ChangeCard({change,better,comparable}:{change:WeekChange|null;better:bo
    :<p>{comparable?'평소 흔들리는 폭을 넘는 변화가 없습니다.':'아직 판단하기 이릅니다.'}</p>}</section>;
 }
 
-/** 13.38, history page: the week that ended last, on one screen. */
+/** 13.40, history page: the week that ended last, on one screen. */
 export function WeeklyReport(){
  const history=useApp(s=>s.history),startDrill=useApp(s=>s.startDrill),startTest=useApp(s=>s.startSkillTest),setTab=useApp(s=>s.setTab),locale=useLocale();
  const records=useSkillTest(s=>s.records),from=weekStart(Date.now(),-1);

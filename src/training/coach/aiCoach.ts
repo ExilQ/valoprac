@@ -151,7 +151,7 @@ export function judgeDrill(session:SessionData,history:readonly SessionData[],co
   return {drill:drill.id,warmup:context?.kind==='warmup',goals:progress.blocks[0]?.goals??[]};
 }
 
-/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.38: `weakest` is what the skill test found, if anything. */
+/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.40: `weakest` is what the skill test found, if anything. */
 export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),weakest:SkillId|null=null):DailyRun{
   const ai=taughtCoach(history),plan=ai.plan(weakest);
   return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now);

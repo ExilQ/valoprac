@@ -1,4 +1,4 @@
-// 13.38 weekly report: one finished week against the four before it. The comparison is the coach's own
+// 13.40 weekly report: one finished week against the four before it. The comparison is the coach's own
 // weekly analysis, run once for each training condition, so a different gun or task never counts as progress.
 import {fromValopracSession} from '../../../packages/valoprac-ai/src/adapters/valoprac';
 import {diagnose} from '../../../packages/valoprac-ai/src/coach/diagnose';
