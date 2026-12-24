@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Check } from 'lucide-react';
 import { KNIFE_ATTACKS, KNIFE_SKINS, WEAPONS } from '../config/weapons';
 import { equipKnifeSkin, loadKnifeSkin } from '../config/weaponFinishes';
 import { useApp } from '../app/store';
 import type { KnifeSkinId } from '../engine/types';
+import {useStored} from './useStored';
 
 // Original vector silhouettes for the knife designs (interface illustrations).
 const BLADE:Record<KnifeSkinId,string>={
@@ -33,7 +34,7 @@ export function KnifeSilhouette({skin}:{skin:KnifeSkinId}){
 
 /** Slot 3: choose the knife design. Equipping applies on the next draw. */
 export function KnifeSelection(){
-  const group=useId(),[skin,setSkin]=useState(loadKnifeSkin),weapon=useApp(s=>s.weapon),choose=useApp(s=>s.setWeapon);
+  const group=useId(),[skin,setSkin]=useStored(loadKnifeSkin),weapon=useApp(s=>s.weapon),choose=useApp(s=>s.setWeapon);
   const knife=WEAPONS.knife,current=KNIFE_SKINS.find(k=>k.id===skin)??KNIFE_SKINS[0];
   return <section className="knife-selection" aria-labelledby={`${group}-title`}>
     <header><div><p className="weapon-row-category">3번 슬롯 · 근접 무기</p><h2 id={`${group}-title`}>칼</h2></div>

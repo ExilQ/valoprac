@@ -4,6 +4,7 @@ import {Crosshair} from '../components/Crosshair';
 import {CROSSHAIR_PRESETS,crosshairConfiguration,crosshairSettings,type CrosshairDesign,type CrosshairLine} from '../config/crosshair';
 import {importCrosshairCode,exportCrosshairCode,loadCrosshairProfiles,saveCrosshairProfiles,MAX_CROSSHAIR_PROFILES} from '../config/crosshairCodes';
 import {WEAPONS} from '../config/weapons';
+import {useStored} from './useStored';
 
 function ShapeControls({shape,change,prefix=''}:{shape:CrosshairDesign;change:(shape:CrosshairDesign)=>void;prefix?:string}){
  const number=(label:string,value:number,min:number,max:number,step:number,update:(n:number)=>void)=><label className="range-field"><span>{label}<b>{Number(value.toFixed(3))}</b></span><input type="range" aria-label={prefix+label} min={min} max={max} step={step} value={value} onChange={e=>update(+e.target.value)}/></label>;
@@ -13,7 +14,7 @@ function ShapeControls({shape,change,prefix=''}:{shape:CrosshairDesign;change:(s
  return <><label className="color-field">조준선 색상<input aria-label={prefix+'조준선 색상'} type="color" value={shape.color} onChange={e=>change({...shape,color:e.target.value})}/></label><details><summary>윤곽선과 중앙점</summary>{toggle('윤곽선 표시',shape.outline,n=>change({...shape,outline:n}))}{number('윤곽선 두께',shape.outlineThickness,0,3,.5,n=>change({...shape,outlineThickness:n}))}{number('윤곽선 불투명도',shape.outlineOpacity,0,1,.05,n=>change({...shape,outlineOpacity:n}))}{toggle('중앙점 표시',shape.centerDot,n=>change({...shape,centerDot:n}))}{number('중앙점 크기',shape.centerSize,1,10,1,n=>change({...shape,centerSize:n}))}{number('중앙점 불투명도',shape.centerOpacity,0,1,.05,n=>change({...shape,centerOpacity:n}))}</details>{line('inner','안쪽 선')}{line('outer','바깥 선')}</>;
 }
 export function CrosshairDesigner({settings:s,update}:{settings:Settings;update:(settings:Partial<Settings>)=>void}){
- const config=crosshairConfiguration(s),[code,setCode]=useState(''),[message,setMessage]=useState(''),[profiles,setProfiles]=useState(loadCrosshairProfiles),[name,setName]=useState(''),[selected,setSelected]=useState('');
+ const config=crosshairConfiguration(s),[code,setCode]=useState(''),[message,setMessage]=useState(''),[profiles,setProfiles]=useStored(loadCrosshairProfiles),[name,setName]=useState(''),[selected,setSelected]=useState('');
  const apply=(c:typeof config)=>update(crosshairSettings(c));
  const commit=(next:typeof profiles)=>{if(!saveCrosshairProfiles(next)){setMessage('프로필을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.');return false;}setProfiles(next);return true;};
  const generate=()=>{const generated=exportCrosshairCode(config,s.adsDotSize);setCode(generated);return generated;};

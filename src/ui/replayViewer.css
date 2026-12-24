@@ -19,3 +19,12 @@
 .replay-old-files summary{cursor:pointer;min-height:24px}
 .replay-old-files[open] summary{margin-bottom:10px}
 .replay-library-viewer{scroll-margin-top:72px}
+.account-panel{padding:16px 20px}
+.account-panel .replay-account{margin:0}
+.account-panel .inline-notice,.account-panel .replay-error{margin:12px 0 0}
+.account-sync-state{margin-right:auto}
+.account-choice{margin-top:14px;padding-top:14px;border-top:1px solid var(--line,#38424c);font-size:12px;line-height:1.7}
+.account-choice>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.account-choice>div>.primary-button{margin:0;min-height:0;height:auto;padding-block:10px}
+.history-more{align-self:center;margin-top:8px}
+.settings-file{margin:14px 0}.settings-file>div{display:flex;flex-wrap:wrap;gap:8px}

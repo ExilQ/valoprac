@@ -1,5 +1,6 @@
 import {NumberInput} from '../components/utility/NumberInput';
 import {GraphicsBenchmark,GraphicsDiagnostics,GraphicsQuality} from './GraphicsQuality';
+import {SettingsFile} from './SettingsFile';
 import {useEffect,useId,useRef,useState,useSyncExternalStore} from 'react';
 import {Monitor,Search,RotateCcw,Maximize,Volume2,SlidersHorizontal,Gauge,Music} from 'lucide-react';
 import {MusicOptions} from './music/MusicControl';
@@ -22,6 +23,7 @@ import {loadEnemyHighlight,storeEnemyHighlight,type EnemyHighlight} from '../con
 import {translateText} from '../i18n/locale';
 import {navigate,shouldNavigateLocally,TAB_PATHS} from '../app/navigation';
 import {searchSettings,SETTINGS_TAB_LABELS as TABS,type SettingsEntry,type SettingsTab} from './settingsIndex';
+import {useStored} from './useStored';
 import './settingsUtility.css';
 
 export type {SettingsTab} from './settingsIndex';
@@ -76,7 +78,7 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
  const [tab,setTab]=useState<SettingsTab>(()=>routed?tabFromLocation()??initialTab:initialTab),[reset,setReset]=useState(false),[message,setMessage]=useState('');
  const [query,setQuery]=useState(''),[target,setTarget]=useState<SettingsEntry|null>(null),panel=useRef<HTMLDivElement>(null);
  const results=searchSettings(query,translateText);
- const [enemyHighlight,setEnemyHighlight]=useState<EnemyHighlight>(loadEnemyHighlight);
+ const [enemyHighlight,setEnemyHighlight]=useStored<EnemyHighlight>(loadEnemyHighlight);
  const id=useId(),physics=resolveMovementPhysics(s),units=sensitivityUnits(s.sensitivity,s.dpi,s.degreesPerCount);
  const select=(next:SettingsTab)=>{setTab(next);if(routed)navigate(TAB_PATHS.settings+'#'+next,true);};
  const openResult=(entry:SettingsEntry)=>{setQuery('');select(entry.tab);setTarget(entry);};
@@ -146,7 +148,8 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
      <FootstepSettings/>
      <details className="settings-disclosure"><summary>현재 이동 모델의 보정 수치</summary><div className="setting-readout"><span>현재 이동 물리엔진</span><strong>{movementPhysicsLabel(s)}</strong></div><div className="mechanics-values"><span>기본 지상 속도 <b>{formatPhysicsReadout(physics.maxSpeed)} 미터/초</b></span><span>{s.movementPhysics==='counterStrike'?'지상 가속 계수':'지상 가속도'} <b>{formatPhysicsReadout(physics.groundAcceleration)}{s.movementPhysics==='counterStrike'?'':' 미터/초²'}</b></span><span>마찰 계수 <b>{formatPhysicsReadout(physics.friction)} /초</b></span><span>공중 가속 {s.movementPhysics==='counterStrike'?'계수':''} <b>{formatPhysicsReadout(physics.airAcceleration)}{s.movementPhysics==='counterStrike'?'':' 미터/초²'}</b></span><span>중력 <b>{formatPhysicsReadout(physics.gravity)} 미터/초²</b></span><span>점프 충격 속도 <b>{formatPhysicsReadout(physics.jumpImpulse)} 미터/초</b></span><span>실제 점프 입력 창 <b>{Math.round((physics.jumpBufferSeconds??0)*1000)}밀리초</b></span><span>정확도 속도 기준 <b>{formatPhysicsReadout(physics.accuracyVelocityThreshold)} 미터/초</b></span></div><p className="field-note">독립 보정 모델이며 실제 게임의 비공개 상수와 동일함을 뜻하지 않습니다. 무기·걷기·앉기 조건은 최종 속도에, 연사·착지 오차는 사격에 별도로 적용됩니다.</p></details></>}
     {tab==='general'&&<div className="settings-grid"><section className="settings-card settings-theme-card"><h3>화면 테마</h3><ThemeSelector/></section>
-     <section className="settings-card"><h3>데이터 보관</h3><p className="field-note">설정과 훈련 기록은 이 브라우저에 저장됩니다. 계정이나 서버 업로드 없이 사용할 수 있습니다.</p>
+     <section className="settings-card"><h3>데이터 보관</h3><p className="field-note">설정과 훈련 기록은 이 브라우저에 저장됩니다. <a href="/statistics.html">훈련 기록</a>에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.</p>
+      <SettingsFile/>
       <div className="setting-readout"><span>현재 훈련 엔진</span><strong>브라우저 입체 렌더링</strong></div></section>
      <section className="settings-card"><h3>선택형 진단</h3>{toggle('inputDiagnostics','입력 진단 표시')}{toggle('physicsDiagnostics','이동 물리 진단 표시')}{toggle('botDiagnostics','개발자용 봇 조준 진단')}{toggle('engineProfiler','엔진 단계별 시간 표시')}
       <p className="field-note">진단에는 실제 속도와 처리 시간이 표시됩니다. 운영체제 가속, 센서 주파수나 입력부터 화면까지의 지연을 직접 측정한 값은 아닙니다.</p>
