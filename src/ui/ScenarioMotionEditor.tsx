@@ -1,3 +1,4 @@
+import {NumberInput} from '../components/utility/NumberInput';
 import {useEffect,useRef,useState} from 'react';
 import type {SessionData} from '../engine/types';
 import {MOTION_MAX_SECONDS,MOTION_MIN_SECONDS,motionDuration,type RecordedMotion} from '../training/scenarios/recordedMotion';
@@ -48,7 +49,7 @@ export function ScenarioMotionEditor({bot,map,history,preview,onPreview,onChange
    </select></label>
    <div className="scenario-editor-fields">
     <label>시작 시점 · {from.toFixed(1)}초<input type="range" min={0} max={startLimit} step=".1" value={from} onChange={event=>setStart(+event.target.value)}/></label>
-    <label>길이 · 초<input type="number" min={MOTION_MIN_SECONDS} max={Math.min(MOTION_MAX_SECONDS,duration)} step=".1" value={seconds} onChange={event=>setLength(Math.min(MOTION_MAX_SECONDS,Math.max(MOTION_MIN_SECONDS,Math.round(+event.target.value*10)/10)))}/></label>
+    <label>길이 · 초<NumberInput min={MOTION_MIN_SECONDS} max={Math.min(MOTION_MAX_SECONDS,duration)} step={.1} value={seconds} onValue={n=>setLength(Math.round(n*10)/10)}/></label>
    </div>
    <button type="button" className="secondary-button" onClick={()=>{void attach();}}>{busy?'리플레이 확인 중…':'선택한 구간 연결'}</button>
   </fieldset>:<p className="field-note">이 맵에서 이동하고 훈련을 기록으로 저장하면 여기에서 구간을 고를 수 있습니다.</p>}

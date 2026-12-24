@@ -50,7 +50,7 @@ describe('13.18 AI coach OpenUI card',()=>{
     expect(drills.length).toBeGreaterThan(0);
     for(const id of drills)expect(view.card!.drills[id]).toBeDefined();
     const html=renderToStaticMarkup(<CoachCard card={view.card!} onDrill={()=>{}}/>);
-    expect(html).toContain('이 모드로 연습');
+    expect(html).toContain('이 조건으로 시작');
     expect(html).toContain(view.card!.drills[drills[0]!]!.title);
     expect(html).toMatch(/class="coach-card-fill[^"]*" style="width:\d+%"/);
     expect(html).toContain(view.headline.replace(/'/g,'&#x27;'));

@@ -23,7 +23,9 @@ export const VERSUS_HEALTH=150;
 export interface VersusReport {role:Role;wins:number;losses:number;firstTo:number;complete:boolean;}
 export interface VersusLive {waiting:boolean;opponentPaused:boolean;
   /** Quick match: the other player left for good (optional so older HUD snapshots still read). */
-  opponentLeft?:boolean;}
+  opponentLeft?:boolean;
+  /** This player lost the connection to the relay, so the match cannot go on. */
+  connectionLost?:boolean;}
 /** The gun target 0 shows the other player holding: its weapon's silhouette class, hold (1 = aimed) and aim pitch. */
 export interface VersusHeld {weapon:LegacyGunId;pose:number;pitch:number;}
 /** Third-person silhouette for a weapon: sidearms as the pistol, snipers as the bolt rifle, the rest as the rifle; none for the knife. */
@@ -86,6 +88,6 @@ export class VersusOpponent {
     t.root.updateMatrixWorld(true);
   }
   live():VersusLive{const now=this.clock(),s=this.feed.sample(now);
-    return {waiting:!this.ready(),opponentPaused:!!s&&!s.playing,...(this.feed.gone?.()?{opponentLeft:true}:{})};}
+    return {waiting:!this.ready(),opponentPaused:!!s&&!s.playing,...(this.feed.gone?.()?{opponentLeft:true}:{}),...(this.feed.lost?.()?{connectionLost:true}:{})};}
   report(wins:number,losses:number):VersusReport{return {role:this.role,wins,losses,firstTo:this.firstTo,complete:wins>=this.firstTo||losses>=this.firstTo};}
 }

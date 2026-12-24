@@ -13,6 +13,7 @@ import type {Obstacle} from '../collision/environment';
 import {surfaceHeight} from '../collision/environment';
 import {traceBallisticRay,type PenetrationSegment} from '../collision/Ballistics';
 import {Weapon} from '../weapons/Weapon';
+import {GunplayRecoil} from '../weapons/GunplayRecoil';
 import {Movement} from '../movement/Movement';
 import {spreadDirection} from '../weapons/trajectory';
 import {BotAimMotor,resolveBotProfile,wrapAngle,type BotControlProfile,aimArrival} from './BotAimMotor';
@@ -23,7 +24,7 @@ import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES} from '../../config/surfaces';
 import {zoneAt} from './complex';
 import {SeededRandom} from '../simulation/random';
-import {CURRENT_SIMULATION_RULES,usesCombatRules,usesCurrentWeapons,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
+import {CURRENT_SIMULATION_RULES,usesCombatRules,usesStanceRules,usesCurrentWeapons,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
 import {staticBroadphaseFor} from '../collision/StaticBroadphase';
 import {damageAt,weaponProfilesFor} from '../../config/weapons';
 import {BotMovementController,chooseStyle,type BotMovementStyleId} from './botMovementStyles';
@@ -687,7 +688,8 @@ export class DefenderAI {
   const detail=trace.zone==='head'||trace.zone==='torso'||trace.zone==='arm'||trace.zone==='leg'?trace.zone:undefined,region:DefenderShot['hit']=detail==='head'?'head':detail==='leg'?'leg':detail?'body':'miss';
   // Exactly the player recoil profile and RNG streams affect the next ray.
   // Compensation lives in the motor and cannot erase the weapon's true recoil.
-  gun.recoil.kick(gun.shotIndex,profile,gun.recoilRng,t.crouch,time);
+  if(gun.recoil instanceof GunplayRecoil)gun.recoil.kick(gun.shotIndex,profile,gun.recoilRng,t.crouch,time,{run:0,ads:0,scaledTop:usesStanceRules(this.rules)});
+  else gun.recoil.kick(gun.shotIndex,profile,gun.recoilRng,t.crouch,time);
   m.consecutiveMisses=region==='miss'?m.consecutiveMisses+1:0;m.burst++;m.burstRemaining--;m.engagementShots++;m.engagementHits+=Number(region!=='miss');if(m.firstShotAt<0)m.firstShotAt=time;
   const interval=1/(gun.ads?profile.adsFireRate:profile.fireRate);
   m.nextShot=time+interval;

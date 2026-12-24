@@ -27,7 +27,7 @@ import {Landings,type LandingSoundEvent} from '../footsteps/Landings';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
 import {SURFACES,SURFACE_CALIBRATION_VERSION} from '../../config/surfaces';
 import {COMBAT_REFERENCE,tagBody,tagPace,tagSlow,type Tag} from '../../config/combat';
-import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
+import {AIR_CONTROL_SIMULATION_RULES,ARSENAL_SIMULATION_RULES,CURRENT_SIMULATION_RULES,COMBAT_SIMULATION_RULES,GUNPLAY_SIMULATION_RULES,usesCombatRules,usesStanceRules,GAMEPLAY_SIMULATION_RULES,usesHeadshotDamageRules,
   LEGACY_SIMULATION_RULES,usesArsenalRules,usesAudioRules,usesBrakingRules,usesConsistencyRules,usesCurrentWeapons,usesGunplayRules,usesReferenceRules,usesTrainingRules,type SimulationRulesId} from './rules';
 import {CROUCH_REFERENCE,VALORANT_REFERENCE} from '../../config/valorantReference';
 import {CONSISTENCY_RULES} from './consistencyRules';
@@ -55,6 +55,7 @@ import { Target } from '../targets/Target';
 import { SeededRandom } from './random';
 import { damageAt, WEAPON_ORDER, ALL_GUNS, EQUIP_ORDER, ARSENAL_EQUIP_ORDER, ARSENAL_WEAPONS, GUNPLAY_WEAPONS, KNIFE_ATTACKS, weaponProfilesFor, type KnifeAttack, type WeaponProfile } from '../../config/weapons';
 import { MODES } from '../../training/modes/modes';
+import { PRECISION_LAYOUT_DISTANCE } from '../../training/coach/drillConditions';
 import { castWeaponShot,castShot, type HitResult } from '../collision/shoot';
 import { summarize } from '../../training/analytics/statistics';
 import { LifetimeStats } from '../../training/analytics/LifetimeStats';
@@ -133,7 +134,7 @@ class SimulationCore {
     /** 12.61: new sessions (current rules) run on portable math; historical rule sets and replays recorded before keep 'native'. */
     readonly math:MathMode=defaultMathFor(rules),
     /** 13.12: tactical course collision. Replays without the header field play back as grid-1. */
-    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
+    readonly mapGeometry:MapGeometryVersion=rules===CURRENT_SIMULATION_RULES||rules===COMBAT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES?CURRENT_MAP_GEOMETRY:LEGACY_MAP_GEOMETRY){
     this.movement.setSimulationRules(rules);
     this.options=validateSessionOptions(options);this.scenario=this.options.scenario?compileScenario(this.options.scenario):null;
     if(this.options.exercise||this.scenario)this.mode='free';
@@ -173,8 +174,8 @@ class SimulationCore {
       ...(usesGunplayRules(rules)?GUNPLAY_WEAPONS:{})};
       this.weapons=Object.fromEntries((usesArsenalRules(rules)?ARSENAL_EQUIP_ORDER:EQUIP_ORDER).map((id,i)=>[id,new Weapon(profiles[id]!,settings.seed+i*907)])) as Record<WeaponId,Weapon>;
         this.weapon=this.weapons[weaponId];this.configureAmmo();this.rng=new SeededRandom(settings.seed^0xF91);
-    for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:MODES[mode].count);i++){
-      const behavior=mode==='tracking'||mode==='free'||settings.drill==='stopMoving'?settings.behavior:'stationary';
+    for(let i=0;i<(mode==='free'?12:mode==='tracking'&&settings.behavior==='peek'?1:this.coached?settings.targetCount:MODES[mode].count);i++){
+      const behavior=mode==='tracking'||mode==='free'||this.coached||settings.drill==='stopMoving'?settings.behavior:'stationary';
       const t=new Target(i,behavior,new SeededRandom(settings.seed+i*139+1),this.characterGeometry);
       this.targets.push(t);
       if(this.practiceMap!=='tactical')this.spawn(t);
@@ -291,14 +292,16 @@ class SimulationCore {
     const e={id:-1,timestamp:this.time,position:{x:p.x,y:p.y,z:p.z},radius,kind:'gunfire'} as unknown as FootstepEvent;
     if(this.defenders)this.defenders.hear(e);else this.angles?.hear(e);
   }
+  /** 13.35: a timed coach drill sets its own targets; every other timed session keeps the mode's fixed layout. */
+  private get coached(){return !!this.options.coach&&this.mode!=='free';}
   private spawn(t:Target){
-    t.difficulty=this.settings.botDifficulty;t.scale=this.mode==='free'?this.settings.targetSize:1;t.speedMultiplier=this.mode==='free'?this.settings.targetSpeed:1;
+    const free=this.mode==='free'||this.coached;
+    t.difficulty=this.settings.botDifficulty;t.scale=free?this.settings.targetSize:1;t.speedMultiplier=free?this.settings.targetSpeed:1;
     if(this.angles){this.angles.spawn(t,this.time,this.rules);return;}
     if(this.hearing){this.hearing.spawn(t,this.time,this.movement.position.x,this.movement.position.z);return;}
 
     const positions=[[-6,-19],[-3,-15],[0,-21],[3,-17],[6,-23]];
     let x:number,z:number;
-    t.scale=this.mode==='free'?this.settings.targetSize:1;t.speedMultiplier=this.mode==='free'?this.settings.targetSpeed:1;
     if(this.mode==='free'){
       x=t.behavior==='peek'?6.4:(t.id-(this.settings.targetCount-1)/2)*Math.min(2.6,17/this.settings.targetCount);z=5-this.settings.targetDistance+this.rng.range(-0.3,0.3);
       if(t.behavior==='peek')z=-18.5;
@@ -308,7 +311,13 @@ class SimulationCore {
       else if(this.rangeConsole)z=Math.min(z,RANGE_CONSOLE_TARGET_Z);
     }else if(this.mode==='spray'){x=-4;z=-19;}else if(this.mode==='tracking'){
       x=t.behavior==='peek'?6.4:([-7,-2.5,2.5,7][t.id]);z=t.behavior==='peek'?-18.5:-16-t.id*2.6;
-    }else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);}
+    }else{[x,z]=positions[t.id%positions.length];x+=this.rng.range(-0.7,0.7);z+=this.rng.range(-1.8,1.8);
+      // A coach drill keeps the layout's angles and moves it to the drill's distance.
+      if(this.coached){const near=this.settings.targetDistance/PRECISION_LAYOUT_DISTANCE;
+        z=5+(z-5)*near;
+        if(t.behavior!=='appearing')x*=near;
+        // Anywhere across the range, but never inside cover or behind it.
+        else for(let tries=0;tries<12;tries++){x=this.rng.range(-8,8);if(this.flickSpot(x,z,t.scale))break;}}}
     t.spawn(x,z,this.time);
   }
   /** A flick target needs room to stand and a clear line from the player's eye to its head. */
@@ -419,7 +428,7 @@ class SimulationCore {
     if(this.versus){this.versus.stepTarget(this.targets,this.time);return;}
     if(usesBodyFacing(this.characterGeometry))for(const t of this.targets)t.lookYaw=Math.atan2(this.movement.position.x-t.position.x,this.movement.position.z-t.position.z);
     for(const t of this.targets){if(this.drill)break;t.difficulty=this.settings.botDifficulty;if(!t.enabled)continue;
-      if(this.mode==='free'&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
+      if((this.mode==='free'||this.coached)&&t.behavior==='appearing'&&t.active&&this.time-t.spawnAt>2){t.eliminate(this.time);}
       if(!t.active&&this.botsReturn&&this.time-t.deadAt>=this.settings.botRespawnDelay)this.respawnBot(t);
       if(this.rangeConsole?.flick&&t.active&&this.rangeConsole.expired(t.spawnAt,this.time)){t.eliminate(this.time);this.rangeConsole.timedOut();}
       const respawnDelay=this.rangeConsole?.flick?this.rangeConsole.respawnDelay:this.mode==='free'?this.settings.spawnInterval:0.55;
@@ -503,7 +512,8 @@ class SimulationCore {
     const pelletCount=alt?.kind==='pellets'?w.shotRounds??1:alt?.kind==='airburst'?alt.pellets??5:p.pellets??1;
     const pellets=pelletCount>1||alt?.kind==='airburst'?this.castPellets(pelletCount,alt?.kind==='airburst'?alt:undefined,reference,landing,yaw,pitch,frame):null;
     // Fire along the pre-kick aim; recoil from this shot affects the next shot.
-    if(w.recoil instanceof GunplayRecoil)w.recoil.kick(w.shotIndex,p,w.recoilRng,m.crouch,this.time,{run:Number(m.grounded&&m.speed>VALORANT_REFERENCE.walkAccuracy*(p.movementSpeed??5.4)),ads:this.adsAmount});
+    if(w.recoil instanceof GunplayRecoil)w.recoil.kick(w.shotIndex,p,w.recoilRng,m.crouch,this.time,{run:Number(m.grounded&&m.speed>VALORANT_REFERENCE.walkAccuracy*(p.movementSpeed??5.4)),ads:this.adsAmount,
+      scaledTop:usesStanceRules(this.rules)});
     else w.recoil.kick(w.shotIndex,w.profile,w.recoilRng,m.crouch,this.time);
     const t=this.hit.target,b=this.braking,shown=t&&frame?poseForTarget(t,frame):undefined,targetPosition=t?(shown?.position??t.position):null;
     const episode=b.active&&!b.shotRecorded&&b.releaseTime!==null;
@@ -889,7 +899,7 @@ class SimulationCore {
 let constructingMath:MathMode|null=null;
 // arsenal-v14 and air-control-v15 sessions ran portable math (12.61) and keep it.
 function defaultMathFor(rules:SimulationRulesId):MathMode{
-  return rules===CURRENT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
+  return rules===CURRENT_SIMULATION_RULES||rules===COMBAT_SIMULATION_RULES||rules===GUNPLAY_SIMULATION_RULES||rules===GAMEPLAY_SIMULATION_RULES||rules===AIR_CONTROL_SIMULATION_RULES||rules===ARSENAL_SIMULATION_RULES?CURRENT_MATH_MODE:'native';}
 // Every method and getter runs under the instance's math mode; while the
 // constructor (and its field initialisers) runs, the mode being built is used.
 bindMathMode(SimulationCore,instance=>instance.math??constructingMath??CURRENT_MATH_MODE);

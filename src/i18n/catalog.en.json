@@ -18837,6 +18837,421 @@
       "en": "Targets · ammo"
     },
     {
+      "id": "msg_dde0bf12acac",
+      "source": "헤드샷 기준 측정",
+      "en": "Headshot baseline"
+    },
+    {
+      "id": "msg_234eb683c6e1",
+      "source": "머리 높이 고정 정밀 사격",
+      "en": "Head-level precision"
+    },
+    {
+      "id": "msg_52a5c436519c",
+      "source": "거리 변화 정밀 사격",
+      "en": "Precision at range"
+    },
+    {
+      "id": "msg_9553a9253ed6",
+      "source": "첫 발 기준 측정",
+      "en": "First-shot baseline"
+    },
+    {
+      "id": "msg_62aa0c7b9dd6",
+      "source": "등장 표적 첫 발",
+      "en": "First shot on appearing targets"
+    },
+    {
+      "id": "msg_c0544b94df62",
+      "source": "전술 맵 각 확인 첫 발",
+      "en": "First shot while clearing angles"
+    },
+    {
+      "id": "msg_4d799a13341b",
+      "source": "제동 타이밍 측정",
+      "en": "Braking baseline"
+    },
+    {
+      "id": "msg_044fb8ffe01f",
+      "source": "멈춘 뒤 쏘기 리듬",
+      "en": "Stop-then-shoot rhythm"
+    },
+    {
+      "id": "msg_21bd6e494d5c",
+      "source": "피킹 후 정지 사격",
+      "en": "Peek, stop, shoot"
+    },
+    {
+      "id": "msg_79c796ede402",
+      "source": "스프레이 기준 측정",
+      "en": "Spray baseline"
+    },
+    {
+      "id": "msg_98b35757be7b",
+      "source": "반동 궤적 따라 내리기",
+      "en": "Follow the recoil path"
+    },
+    {
+      "id": "msg_f8bb107c0bca",
+      "source": "라이플 교대 스프레이",
+      "en": "Spray with the other rifle"
+    },
+    {
+      "id": "msg_de37e9e684ef",
+      "source": "추적 기준 측정",
+      "en": "Tracking baseline"
+    },
+    {
+      "id": "msg_0f5121f13e4f",
+      "source": "방향 전환 추적",
+      "en": "Track direction changes"
+    },
+    {
+      "id": "msg_309781da7868",
+      "source": "멈춤-이동 추적",
+      "en": "Stop-and-go tracking"
+    },
+    {
+      "id": "msg_365aa86d9de9",
+      "source": "반응 기준 측정",
+      "en": "Reaction baseline"
+    },
+    {
+      "id": "msg_136ce4a41256",
+      "source": "좌우 전환 반응",
+      "en": "React to side switches"
+    },
+    {
+      "id": "msg_979fcdecdc36",
+      "source": "공격형 봇 대응",
+      "en": "Hold against aggressive bots"
+    },
+    {
+      "id": "msg_850588722de6",
+      "source": "고정 표적을 평소 속도로 쏘세요. 실력을 재는 회차이므로 무리하게 빠르거나 느리게 하지 마세요.",
+      "en": "Shoot the still targets at your usual pace. This run measures your level, so do not rush or slow down."
+    },
+    {
+      "id": "msg_f218cd977aaa",
+      "source": "조준점을 항상 머리 높이에 두고, 표적 사이를 옮길 때 수직으로 흔들리지 않게 수평으로만 이동하세요. 한 발씩 끊어 쏩니다.",
+      "en": "Keep the crosshair at head height and move it only sideways between targets. Fire single shots."
+    },
+    {
+      "id": "msg_7453eabcc1a4",
+      "source": "앉았다 일어나는 표적의 머리 높이 변화를 읽고 쏘세요. 셰리프는 연사보다 한 발의 정확도가 중요합니다.",
+      "en": "Read the head height of targets that crouch and stand. With the Sheriff, one accurate shot matters more than fast fire."
+    },
+    {
+      "id": "msg_9ae9e547ad13",
+      "source": "나타나는 표적에 첫 발만 집중해서 쏘세요.",
+      "en": "Focus on the first shot at each target that appears."
+    },
+    {
+      "id": "msg_34093ed739c4",
+      "source": "표적이 나올 위치에 조준점을 미리 두고(크로스헤어 배치), 나타나면 작게 보정해 한 발로 끝내세요. 빗나가면 연사하지 말고 다음 표적을 기다리세요.",
+      "en": "Place the crosshair where a target will appear, then make a small correction and finish with one shot. If you miss, do not spray; wait for the next target."
+    },
+    {
+      "id": "msg_67c30fb00808",
+      "source": "전술 맵에서 수비 봇이 지키는 각을 하나씩 열며 첫 발 헤드샷을 노리세요. 각을 넓게 열지 말고 조금씩(슬라이스) 여세요.",
+      "en": "Open the angles held by defender bots one at a time and aim for a first-shot headshot. Slice each angle in small steps instead of swinging wide."
+    },
+    {
+      "id": "msg_da836203392d",
+      "source": "좌우로 움직이다 멈추고 쏘기를 평소처럼 반복하세요.",
+      "en": "Strafe, stop and shoot, the way you usually do."
+    },
+    {
+      "id": "msg_0886e55ec781",
+      "source": "제동 HUD를 켜고, 속도가 정확도 임계값(0.65 m/s) 아래로 떨어진 뒤에 쏘세요. 키를 떼는 제동과 반대 키 제동을 번갈아 비교해 내 손에 맞는 쪽을 찾으세요.",
+      "en": "Turn on the braking HUD and shoot only after your speed drops below the accuracy threshold (0.65 m/s). Alternate between releasing the key and tapping the opposite key to find what suits you."
+    },
+    {
+      "id": "msg_a35be33adef6",
+      "source": "모서리에서 빠르게 나와 멈춘 뒤 쏘세요. 봇은 움직이며 쏘는 상대를 놓치지 않습니다. 멈추는 순간을 짧고 확실하게.",
+      "en": "Swing out from the corner, stop, then shoot. Bots punish shots on the move, so make each stop short and complete."
+    },
+    {
+      "id": "msg_c8776d569edb",
+      "source": "벽 중앙에 연사하세요. 보정은 평소처럼.",
+      "en": "Spray at the centre of the wall, compensating as usual."
+    },
+    {
+      "id": "msg_a0772baaddb4",
+      "source": "반동 분석 화면의 궤적을 보고, 처음 5~8발 구간을 먼저 안정시키세요. 끝까지 쏘기보다 앞부분의 일관성이 우선입니다.",
+      "en": "Watch the recoil path and steady the first 5–8 bullets first. A consistent start matters more than emptying the magazine."
+    },
+    {
+      "id": "msg_9ef9aedae469",
+      "source": "다른 라이플로 같은 연습을 하며 패턴 차이에 적응하세요.",
+      "en": "Do the same practice with the other rifle and adapt to its pattern."
+    },
+    {
+      "id": "msg_fd053ee39afe",
+      "source": "좌우로 움직이는 표적의 머리를 따라가세요.",
+      "en": "Follow the head of a target that moves left and right."
+    },
+    {
+      "id": "msg_13f1fe5531bd",
+      "source": "표적의 방향 전환을 예측하지 말고, 바뀐 순간 바로 따라가세요. 손목보다 팔 전체로 부드럽게.",
+      "en": "Do not guess when the target turns; follow the moment it does. Move smoothly with the whole arm rather than the wrist."
+    },
+    {
+      "id": "msg_bdcf5ccd5103",
+      "source": "멈췄다 움직이는 표적에서 멈추는 순간 조준이 앞서 나가지 않게 하세요.",
+      "en": "When a stop-and-go target halts, do not let your aim run ahead of it."
+    },
+    {
+      "id": "msg_404349f8598e",
+      "source": "방향을 바꾸는 표적을 따라가세요.",
+      "en": "Follow targets that change direction."
+    },
+    {
+      "id": "msg_8394ab6fee0b",
+      "source": "표적이 방향을 바꾸는 순간을 화면 가운데에서 보고, 늦게 따라가는 시간을 줄이세요.",
+      "en": "Watch for the turn at the centre of the screen and shorten the time you lag behind."
+    },
+    {
+      "id": "msg_76d666f1447f",
+      "source": "먼저 피킹해 오는 공격형 봇을 각을 지키며 맞이하세요. 조준점은 봇이 나올 머리 높이에.",
+      "en": "Hold your angle against aggressive bots that peek first. Keep the crosshair at the head height where they will appear."
+    },
+    {
+      "id": "msg_1622ed38cad3",
+      "source": "첫 발 정확도",
+      "en": "First-shot accuracy"
+    },
+    {
+      "id": "msg_71ad80d39e5b",
+      "source": "제동 후 사격 타이밍",
+      "en": "Shot timing after braking"
+    },
+    {
+      "id": "msg_bdc6ce2f1f13",
+      "source": "반동(스프레이) 제어",
+      "en": "Recoil (spray) control"
+    },
+    {
+      "id": "msg_fae29bb76f9e",
+      "source": "방향 전환 반응",
+      "en": "Reaction to direction changes"
+    },
+    {
+      "id": "msg_285531fcefcd",
+      "source": "봇 교전 승률",
+      "en": "Win rate against bots"
+    },
+    {
+      "id": "msg_4322b0a63514",
+      "source": "목표 달성",
+      "en": "Goal reached"
+    },
+    {
+      "id": "msg_21da7ff74547",
+      "source": "목표 수치 도달",
+      "en": "Target figure reached"
+    },
+    {
+      "id": "msg_4c9f8388f244",
+      "source": "아직 목표 전",
+      "en": "Below the goal"
+    },
+    {
+      "id": "msg_b5bd38233c00",
+      "source": "기록이 더 필요함",
+      "en": "More data needed"
+    },
+    {
+      "id": "msg_99b298c10734",
+      "source": "첫 기준 기록",
+      "en": "First baseline"
+    },
+    {
+      "id": "msg_b588aa7f942b",
+      "source": "한 번의 기록이라 우연일 수 있습니다. 한두 번 더 해서 유지되면 달성입니다.",
+      "en": "One session can be luck. Hold it for one or two more and the goal is reached."
+    },
+    {
+      "id": "msg_555860e585ee",
+      "source": "비교할 이전 기록이 없어, 이번 기록을 다음 목표의 기준으로 삼습니다.",
+      "en": "There is no earlier record to compare with, so this one becomes the baseline for your next goal."
+    },
+    {
+      "id": "msg_0b8d61dda583",
+      "source": "손풀기는 점수 목표가 없습니다.",
+      "en": "The warm-up has no score goal."
+    },
+    {
+      "id": "msg_3182dd7d3d31",
+      "source": "목표",
+      "en": "Goal"
+    },
+    {
+      "id": "msg_e6e77b83100b",
+      "source": "이상",
+      "en": "or more"
+    },
+    {
+      "id": "msg_1c6e8666efb5",
+      "source": "이하",
+      "en": "or less"
+    },
+    {
+      "id": "msg_e7b2c0752e4d",
+      "source": "코치 훈련 목표",
+      "en": "Coach drill goal"
+    },
+    {
+      "id": "msg_47eeee2d0fd7",
+      "source": "훈련을 위해 바꾼 무기와 설정은 원래대로 되돌렸습니다.",
+      "en": "The weapon and settings changed for this drill are back to yours."
+    },
+    {
+      "id": "msg_e9da3cafac9f",
+      "source": "손풀기",
+      "en": "Warm-up"
+    },
+    {
+      "id": "msg_4dcbffecc68f",
+      "source": "실력 측정",
+      "en": "Measure"
+    },
+    {
+      "id": "msg_183dd80cca16",
+      "source": "약점 집중",
+      "en": "Weakest skill"
+    },
+    {
+      "id": "msg_ece6a7536533",
+      "source": "실전 적용",
+      "en": "In a fight"
+    },
+    {
+      "id": "msg_82e98f85d774",
+      "source": "오늘의 훈련",
+      "en": "Today’s training"
+    },
+    {
+      "id": "msg_a9fcb5b64afc",
+      "source": "오늘의 훈련 시간",
+      "en": "Length of today’s training"
+    },
+    {
+      "id": "msg_b8d0353081d5",
+      "source": "오늘의 훈련 시작",
+      "en": "Start today’s training"
+    },
+    {
+      "id": "msg_3b84aadd4355",
+      "source": "이어서 하기",
+      "en": "Continue"
+    },
+    {
+      "id": "msg_be90fda96ffa",
+      "source": "한 번 더 하기",
+      "en": "Do it again"
+    },
+    {
+      "id": "msg_2cd35af055d9",
+      "source": "새로 짜기",
+      "en": "Start over"
+    },
+    {
+      "id": "msg_fadc1b45cbfe",
+      "source": "오늘 훈련을 마쳤습니다. 내일 다시 하면 연속 기록이 이어집니다.",
+      "en": "You finished today’s training. Come back tomorrow to keep the streak."
+    },
+    {
+      "id": "msg_60e576d76172",
+      "source": "기록에서 가장 약한 기술을 골라 손풀기, 약점 집중, 실전 적용 순서로 이어서 훈련합니다.",
+      "en": "Picks the weakest skill in your records and runs a warm-up, focused practice and a fight, one after another."
+    },
+    {
+      "id": "msg_a4b36c3d7ad5",
+      "source": "일 연속",
+      "en": "-day streak"
+    },
+    {
+      "id": "msg_f89ae64fea9e",
+      "source": "남은 시간 약",
+      "en": "About"
+    },
+    {
+      "id": "msg_7f1e3f3f6bbf",
+      "source": "분 남음",
+      "en": "min left"
+    },
+    {
+      "id": "msg_375fbf831226",
+      "source": "훈련을 준비하지 못했습니다. 다시 눌러 주세요.",
+      "en": "Could not prepare the training. Press the button again."
+    },
+    {
+      "id": "msg_febb47856418",
+      "source": "방금 끝낸 훈련",
+      "en": "Just finished"
+    },
+    {
+      "id": "msg_4618bdc8e632",
+      "source": "오늘의 훈련 완료",
+      "en": "Today’s training complete"
+    },
+    {
+      "id": "msg_e1b65e405c89",
+      "source": "오늘의 훈련이 남아 있습니다",
+      "en": "Today’s training is not finished"
+    },
+    {
+      "id": "msg_1e0437b1b11b",
+      "source": "훈련 시간의 절반을 채워야 그 단계를 마친 것으로 봅니다.",
+      "en": "A step counts as done after at least half of its time."
+    },
+    {
+      "id": "msg_42169f78859b",
+      "source": "이 조건으로 시작",
+      "en": "Start with these conditions"
+    },
+    {
+      "id": "msg_58273b6e5ad5",
+      "source": "표적 1개",
+      "en": "1 target"
+    },
+    {
+      "id": "msg_0b1c4ccf64fe",
+      "source": "표적 2개",
+      "en": "2 targets"
+    },
+    {
+      "id": "msg_bba7cc874441",
+      "source": "표적 3개",
+      "en": "3 targets"
+    },
+    {
+      "id": "msg_b10075833356",
+      "source": "표적 4개",
+      "en": "4 targets"
+    },
+    {
+      "id": "msg_e79e6ceab552",
+      "source": "표적 5개",
+      "en": "5 targets"
+    },
+    {
+      "id": "msg_b915c77a25f6",
+      "source": "표적 6개",
+      "en": "6 targets"
+    },
+    {
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
+    },
+    {
       "id": "msg_34a13beea756",
       "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀌지만 봇이 나오는 방향은 같습니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. 정한 라운드를 마치거나 Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
       "en": "The angle changes every round between a wall corner, a wall open on both sides and a doorway, but the bot always comes out the same way. After 8 rounds you are told where to hold your crosshair. Finish the chosen rounds or press Esc to see the analysis in the results."
@@ -18855,11 +19270,6 @@
       "id": "msg_de412e952b32",
       "source": "빠른 반복",
       "en": "Fast reps"
-    },
-    {
-      "id": "msg_bea4a536e1f9",
-      "source": "약점 집중",
-      "en": "Weak spots"
     },
     {
       "id": "msg_199958b0d027",

@@ -1,0 +1,35 @@
+/* 13.35 today's training and coach drill goals */
+.daily-card{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius-panel);background:var(--surface);padding:20px 24px;margin-bottom:24px;color:var(--ink)}
+.daily-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.daily-card h2{font-size:20px;line-height:1.4;font-weight:750;letter-spacing:-.4px;color:var(--ink);margin:0}
+.daily-streak{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:var(--success)}
+.daily-body{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;margin-top:8px}
+.daily-plan{flex:1;min-width:0}
+.daily-text{font-size:14px;line-height:1.7;color:var(--muted);max-width:640px;margin:0}
+.daily-parts{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.daily-parts li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+.daily-part-kind{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}
+.daily-parts li[data-done] .daily-part-kind{color:var(--success);font-weight:650}
+.daily-part-title{font-weight:600;color:var(--ink)}
+.daily-part-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.daily-actions{display:grid;gap:10px;flex:none;width:236px}
+.daily-minutes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.daily-minutes button{min-height:36px;border:1px solid var(--control-border);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font-size:13px}
+.daily-minutes button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}
+.daily-card .daily-start{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;font-size:15px}
+.daily-left{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-size:13px;color:var(--muted)}
+.daily-left button{display:inline-flex;align-items:center;gap:5px;min-height:28px;font-size:13px;color:var(--accent)}
+.daily-brief{display:grid;gap:10px;margin-bottom:16px;font-size:14px;line-height:1.6}
+.daily-brief p{margin:0}.daily-brief-step{font-variant-numeric:tabular-nums}
+.daily-brief-last{padding:12px 14px;border-left:3px solid var(--accent);background:var(--surface-raised);color:var(--ink)}
+.drill-goals{list-style:none;margin:6px 0 0;padding:0;display:grid}
+.drill-goals li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:6px 0;font-size:14px;line-height:1.5}
+.drill-goal-label{font-weight:600;color:var(--ink)}
+.drill-goal-values{display:inline-flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-variant-numeric:tabular-nums}.drill-goal-values b{color:var(--ink)}
+.drill-goal-state{margin-left:auto;font-size:13px;font-weight:650;color:var(--muted)}.drill-goal-good{color:var(--success)}.drill-goal-warn{color:var(--warning)}
+.drill-goal-note{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
+.results-page .data-card.daily-done h3{margin:0}
+.daily-done .primary-button{margin-top:12px}
+:root[data-theme] .data-card.drill-outcome h3,.results-page .data-card.drill-outcome h3{display:flex;align-items:center;justify-content:flex-start;gap:8px}
+:root[data-theme] .data-card.drill-outcome h3>span,.results-page .data-card.drill-outcome h3>span{font-size:inherit;line-height:inherit;color:inherit;font-weight:inherit}
+@media(max-width:760px){.daily-card{padding:18px 16px}.daily-body{flex-direction:column;gap:16px}.daily-plan,.daily-actions{width:100%}.daily-parts li{grid-template-columns:minmax(0,1fr) auto}.daily-part-title{grid-column:1/-1;grid-row:2}}
