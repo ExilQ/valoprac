@@ -1,4 +1,15 @@
 {
+  "13.36": {
+    "title": "Angle holding, rebuilt",
+    "description": "Angle holding practice gains five programs, a new map, and one thing to fix after every round.",
+    "changes": [
+      "Pick a program: learn the spot, realistic hold, fast reps, weak spots, or two bots in a row.",
+      "On the new mixed angles map, distance (8 to 20 m) and head height change every round.",
+      "After each round the screen marks where your crosshair was and where it belongs, with one line on what to fix.",
+      "The bot moves through seven levels as you win and lose, and a set is 20 rounds. Both can be changed in the setup.",
+      "The result compares the set with earlier ones and starts the recommended next set with one press."
+    ]
+  },
   "13.35": {
     "title": "Today's training, and coach drills ready to start",
     "description": "One button runs today's drills in order, and the coach's recommendation starts under the conditions it names.",

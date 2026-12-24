@@ -21,6 +21,7 @@ import {spaceForMap} from './audio/soundBank';
 import {ReplayRecorder} from './replay/recording';
 import type {ReplayRecording} from './replay/types';
 import {MovementReview} from './rendering/MovementReview';
+import {HoldMarks} from './rendering/HoldMarks';
 import {buildMovementGhost,sampleMovementGhost,type MovementGhost} from '../training/movementTools/GhostFromReplay';
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import type {MovementAction,MovementActionResult,MovementPracticeSnapshot} from '../training/movementTools/types';
@@ -90,6 +91,8 @@ export class Runtime {
   private aimCapture:CombatCapture|null=null;
   private replayRecorder:ReplayRecorder|null=null;private replayState:'recording'|'complete'|'unavailable'|'preview'='preview';private replayIssue:string|undefined;private finishNotified=false;
   private lastExerciseCue=0;private completedReplay:ReplayRecording|null=null;
+  /** Hold practice: where to wait, and after a round where the crosshair waited. */
+  private holdMarks:HoldMarks|null=null;
   private movementReview:MovementReview|null=null;private movementVisual:MovementPracticeSnapshot|null=null;
   private movementGhost:MovementGhost|null=null;
   private ghostState:'idle'|'preparing'|'ready'|'failed'='idle';
@@ -142,6 +145,7 @@ export class Runtime {
     // Sounds render in a worker while the briefing is open; the map picks the room.
     if(!preview){this.audio.prefetch(weapon,spaceForMap(this.simulation.practiceMap));this.audio.prefetchGun(this.sidearm);}this.audio.setSpace(spaceForMap(this.simulation.practiceMap));
     if(!preview){this.movementReview=new MovementReview();this.renderer.scene.add(this.movementReview.root);}
+    if(!preview&&this.simulation.hold){this.holdMarks=new HoldMarks(this.simulation.practiceMap);this.renderer.scene.add(this.holdMarks.root);}
     this.bindSimulation();
     this.renderer.canvas.addEventListener('webglcontextlost',this.contextLost);
     this.renderer.canvas.addEventListener('mousemove',this.probeMouse,{passive:true});this.renderer.canvas.addEventListener('mousedown',this.probeClick,{passive:true});
@@ -374,6 +378,7 @@ export class Runtime {
       const tools=this.simulation.settings.movementTools;
       if(this.movementReview&&tools){const start=this.movementVisual?.current?.startTime??this.ghostStartTime;
         this.movementReview.update(tools,this.movementVisual,this.movementGhost,this.movementGhost?sampleMovementGhost(this.movementGhost,this.simulation.time-start):null);}
+      this.holdMarks?.update(this.simulation);
       this.renderer.render(alpha,drawElapsed,this.preview,this.simulation.ads);pacer?.submitted();
       if(profiler.enabled){if(still)profiler.discardFrame();else profiler.endFrame(this.renderer.frameStats(this.pacer?.skipped??0));}
       if(!this.graphicsReady){this.graphicsReady=true;
@@ -468,6 +473,7 @@ export class Runtime {
     if(this.idleTimer)clearTimeout(this.idleTimer);
     this.idleTimer=null;
     this.clearMovementReview();
+    this.holdMarks?.dispose();this.holdMarks=null;
     this.movementReview?.dispose();
     this.movementReview=null;
     cancelAnimationFrame(this.frame);

@@ -272,14 +272,21 @@ export class DefenderAI {
  private usedRecoveries=new Set<number>();
  /** 13.23 hold practice: how the bot comes out this round. Never set in other modes. */
  private peekPlan?:HoldPeekPlan;
+ /** Hold practice with two bots: the plan of the one that follows, by its index. */
+ private peekPlans?:Record<number,HoldPeekPlan>;
+ /** Hold practice: skill of the bots from the next life on, instead of the one in the settings. */
+ private skill?:Pick<Settings,'defenderSkill'|'defenderReaction'>;
  // holdingPoint is never read here, but it is serialized into the replay
  // checksum (engine/replay/integrity.ts), so it must stay an own property.
  constructor(public targets:Target[],public obstacles:Obstacle[],public settings:Settings,readonly holdingPoint:Vec3,seed=1947,private sectors:readonly DefenderSector[]=[],private readonly policy?:DefenderPolicy){this.seed=seed;
    this.rng=new SeededRandom(seed^0xd3f3);
    this.retry();}
  setSectors(sectors:readonly DefenderSector[]){this.sectors=sectors;}
- /** 13.23: the plan of the next life of the only bot (call before retry). */
- setPeek(plan:HoldPeekPlan){this.peekPlan=plan;}
+ /** 13.23: the plan of the next life of the bots, or of one of them (call before retry). */
+ setPeek(plan:HoldPeekPlan,bot?:number){if(bot===undefined)this.peekPlan=plan;else this.peekPlans={...this.peekPlans,[bot]:plan};}
+ /** Overrides the chosen skill, with its reaction time scaled (call before retry). */
+ setSkill(defenderSkill:Settings['defenderSkill'],reaction:number){this.skill={defenderSkill,defenderReaction:this.settings.defenderReaction*reaction};}
+ private controls():Settings{return this.skill?{...this.settings,...this.skill}:this.settings;}
  setSimulationRules(rules:SimulationRulesId){this.rules=rules;const profiles=weaponProfilesFor(usesCurrentWeapons(rules)) as Record<WeaponId,WeaponProfile>;
   // Memories (and their guns) are built in the constructor under the default
   // rules; a replayed ruleset must also restore that ruleset's firearm values.
@@ -319,9 +326,9 @@ export class DefenderAI {
     this.onFootstep?.({...e,id:++this.footstepSequence,position:vec(e.position),material:SURFACES[surfaceId].footstepSoundProfile,surfaceId,bot:i,encounterGeneration:this.epoch,kind:'bot-step'});}};
   const movement=new Movement(undefined,this.obstacles);movement.setSimulationRules(this.rules);
   return{state:'holding',weapon,visible:0,exposure:0,acquired:0,nextShot:0,lastSeen:-100,known:null,alertUntil:0,destination:null,repeats:0,lastExposed:-100,face,holdingFace:{...face},decision:0,aim:null,path:[],pathIndex:0,burst:0,lastShot:null,pose:0,
-   gun,motor:new BotAimMotor(wrapAngle(-yaw-Math.PI),rng),movement,footsteps,profile:resolveBotProfile(this.settings,weapon),rng,generation:t.generation,initialized:false,
+   gun,motor:new BotAimMotor(wrapAngle(-yaw-Math.PI),rng),movement,footsteps,profile:resolveBotProfile(this.controls(),weapon),rng,generation:t.generation,initialized:false,
    perceptionPhase:'unaware',detectedAt:-100,recognizedAt:Infinity,reactionUntil:Infinity,aimStartedAt:-100,acquisitionUntil:Infinity,triggerAt:Infinity,firstShotAt:-100,preaimed:false,contactAngleDegrees:0,
-   observations:[],recoilHistory:[],nextRecoilObservation:0,lastHeard:-100,lastHeardPoint:null,preferHead:false,burstGoal:0,burstRemaining:0,pauseUntil:0,engagementShots:0,engagementHits:0,speculativeShots:0,pressureUntil:0,consecutiveMisses:0,uncertainty:{x:0,y:0,z:0},uncertaintyAt:-100,...(this.peekPlan?{peek:new HoldPeekController(this.peekPlan)}:{}),...(this.policy?.style==='crouch-counter'?{posture:{crouchAt:Infinity,crouchUntil:-Infinity,readyAt:0}}:{})};
+   observations:[],recoilHistory:[],nextRecoilObservation:0,lastHeard:-100,lastHeardPoint:null,preferHead:false,burstGoal:0,burstRemaining:0,pauseUntil:0,engagementShots:0,engagementHits:0,speculativeShots:0,pressureUntil:0,consecutiveMisses:0,uncertainty:{x:0,y:0,z:0},uncertaintyAt:-100,...(this.peekPlan?{peek:new HoldPeekController(this.peekPlans?.[i]??this.peekPlan)}:{}),...(this.policy?.style==='crouch-counter'?{posture:{crouchAt:Infinity,crouchUntil:-Infinity,readyAt:0}}:{})};
  }
  /** 12.53 duel: at round start each bot knows the opponent's starting area, as
   * a 1:1 player does. A dated estimate up to ±spread metres off, not the live
@@ -420,7 +427,7 @@ export class DefenderAI {
  step(dt:number,time:number,p:PlayerBody){
   if(this.death||!(dt>0))return;
   let controlsChanged=false;for(let i=0;i<CONTROL_KEYS.length;i++)if(this.controlValues[i]!==this.settings[CONTROL_KEYS[i]]){controlsChanged=true;break;}
-  if(controlsChanged){this.controlValues=CONTROL_KEYS.map(key=>this.settings[key]);for(const memory of this.memories)memory.profile=resolveBotProfile(this.settings,memory.weapon);}
+  if(controlsChanged){this.controlValues=CONTROL_KEYS.map(key=>this.settings[key]);for(const memory of this.memories)memory.profile=resolveBotProfile(this.controls(),memory.weapon);}
   this.clock=time;this.report.currentTime=time;let any=0;const perception=time+1e-9>=this.perceptionAt;if(perception){this.perceptionAt=time+.05;this.perceptionUpdates++;}
   const epoch=this.epoch;
   for(const t of this.targets){

@@ -10,7 +10,7 @@ import {isMovementAction,type MovementAction,type MovementActionResult} from '..
 import {RenderedTargets,headPositionInFrame,poseForTarget,type RenderedTargetFrame} from '../collision/RenderedTargets';
 import {DefenderAI} from '../tactical/DefenderAI';
 import {DuelRecorder,DUEL_ROUND_PAUSE} from '../../training/duel/duel';
-import {BRIEF_SPREAD,HoldSession,HOLD_ROUND_PAUSE} from '../../training/hold/hold';
+import {BRIEF_SPREAD,HoldSession} from '../../training/hold/hold';
 import {isDuelMap,isHoldMap} from '../../config/mapCourses';
 import type {VersusOpponent} from '../../versus/opponent';
 import {activeAngles,zoneForScenario,zoneAt} from '../tactical/complex';
@@ -351,13 +351,13 @@ class SimulationCore {
   tickAfter(dt:number){this.exercise?.afterStep(this,dt);}
   tickFinished(){
     const limit=this.scenario?this.options.scenario!.rules.duration:this.mode!=='free'||this.practiceMap==='complex'&&this.settings.peekingTimed?this.settings.duration:null;
-    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit;
+    return !!this.exercise?.completed||!this.exercise&&limit!==null&&this.time+1e-9>=limit||!!this.hold?.done&&this.duelResetAt!==null&&this.time+1e-9>=this.duelResetAt;
   }
   tickFinish(){this.onFinish?.();}
   /** Duel: between rounds the player is frozen, then both sides reset. */
   private stepRoundGate(input:InputState):InputState{
     // 12.53 duel: between rounds the player is frozen; then both sides reset.
-    if((this.duel||this.hold)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt){this.duelResetAt=null;
+    if((this.duel||this.hold)&&this.duelResetAt!==null){if(this.time+1e-9>=this.duelResetAt&&!this.hold?.done){this.duelResetAt=null;
       this.resetEncounter();
       this.duelBriefed=false;
       if(this.versus&&this.finishVersus())return emptyInput();
@@ -460,7 +460,7 @@ class SimulationCore {
       this.exposure.values[i]=value;
       this.exposure.max=Math.max(this.exposure.max,value);}
       if(this.duel)this.sampleDuel();else if(this.hold)this.sampleHold(dt);
-      if(this.defenders.death&&this.hold){if(this.duelResetAt===null){this.hold.playerKilled(this.time);this.duelResetAt=this.time+HOLD_ROUND_PAUSE;}}
+      if(this.defenders.death&&this.hold){if(this.duelResetAt===null){this.hold.playerKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
       else if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}}else if(this.defenders.death){const d=this.defenders.death;
       this.exposure.death={bot:d.bot,angle:`${d.weapon} · ${d.region}`,duration:d.duration,time:d.time,player:d.player,defender:d.defender};
@@ -655,7 +655,9 @@ class SimulationCore {
     this.defenders?.eliminated(t.id);
     if(this.duel&&this.duelResetAt===null){this.duel.botKilled(this.time);
       this.duelResetAt=this.time+DUEL_ROUND_PAUSE;}
-    if(this.hold&&this.duelResetAt===null){this.hold.botKilled(this.time);this.duelResetAt=this.time+HOLD_ROUND_PAUSE;}
+    if(this.hold&&this.duelResetAt===null){
+      if(this.targets.some(other=>other.enabled&&other.active))this.hold.oneDown(this.time);
+      else{this.hold.botKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
     if(this.options.scenario?.rules.arrival==='after-clear')this.activateScenarioTarget(t.id+1);
     if(this.rangeConsole?.killed(this.time))this.resetTargets();
     this.onKill?.();
@@ -808,10 +810,16 @@ class SimulationCore {
   }
   /** 13.23: the one bot of this round waits behind its wall, facing the player. */
   private placeHoldBot(hold:HoldSession){
-    const {plan}=hold,bot=this.targets[0];
-    for(const t of this.targets){t.enabled=t===bot;if(t!==bot)t.active=false;}
+    const {plan}=hold,{second}=plan,bot=this.targets[0],follower=second?this.targets[1]:null;
+    for(const t of this.targets){t.enabled=t===bot||t===follower;if(!t.enabled)t.active=false;}
     bot.behavior='stationary';bot.scale=1;bot.spawn(plan.from.x,plan.from.z,this.time,plan.from.y);bot.updatePose(this.time);bot.headPosition(this.duelHead);hold.setStanding(this.duelHead.y);
-    this.defenders?.setPeek({kind:plan.kind,setOffAt:plan.setOffAt,from:plan.from,to:plan.to,watch:{x:plan.player.x,y:this.movement.profile.standingEyeHeight,z:plan.player.z},reach:plan.reach,seed:plan.seed});
+    const watch={x:plan.player.x,y:this.movement.profile.standingEyeHeight,z:plan.player.z},{reach}=plan;
+    this.defenders?.setPeek({kind:plan.kind,setOffAt:plan.setOffAt,from:plan.from,to:plan.to,watch,reach,seed:plan.seed});
+    if(second&&follower){
+      follower.behavior='stationary';follower.scale=1;follower.spawn(second.from.x,second.from.z,this.time,second.from.y);follower.updatePose(this.time);
+      this.defenders?.setPeek({kind:second.kind,setOffAt:second.setOffAt,from:second.from,to:second.to,watch:{...watch},reach:reach+Math.abs(plan.from.x-second.from.x),seed:second.seed},follower.id);
+    }
+    if(hold.skill)this.defenders?.setSkill(hold.skill.skill,hold.skill.reaction);
     this.defenders?.retry();
   }
   /** 13.23: what the hold recorder reads this tick, and the end of a round nobody wins. */
@@ -820,9 +828,10 @@ class SimulationCore {
     if(hold.briefDue(this.time))this.defenders?.brief(hold.plan.player,this.time,BRIEF_SPREAD);
     this.duelEye.set(m.position.x,m.position.y+m.eyeHeight,m.position.z);this.viewDirection(this.duelView);t.headPosition(this.duelHead);
     hold.sample({time:this.time,dt,eye:{x:this.duelEye.x,y:this.duelEye.y,z:this.duelEye.z},view:{x:this.duelView.x,y:this.duelView.y,z:this.duelView.z},speed:Math.hypot(m.velocity.x,m.velocity.z),
-      head:{x:this.duelHead.x,y:this.duelHead.y,z:this.duelHead.z},sees:t.active&&visibleBetween(this.obstacles,this.duelEye,this.duelHead),health:this.defenders?.health??150});
-    if(this.duelResetAt===null&&hold.timedOut(this.time)){hold.finish('draw',this.time);this.duelResetAt=this.time+HOLD_ROUND_PAUSE;}
+      head:{x:this.duelHead.x,y:this.duelHead.y,z:this.duelHead.z},sees:t.active&&visibleBetween(this.obstacles,this.duelEye,this.duelHead),health:this.defenders?.health??150,...(hold.plan.second?{seesSecond:this.seesHoldFollower()}:{})});
+    if(this.duelResetAt===null&&hold.timedOut(this.time)){hold.finish('draw',this.time);this.duelResetAt=this.time+hold.pause;}
   }
+  private seesHoldFollower(){const t=this.targets[1];t.headPosition(this.duelHead);return t.active&&visibleBetween(this.obstacles,this.duelEye,this.duelHead);}
   /** 12.53: what the duel recorder reads this tick. */
   private sampleDuel(){
     if(!this.duelBriefed&&this.level&&this.defenders){this.defenders.brief(this.level.spawn,this.time);this.duelBriefed=true;}
