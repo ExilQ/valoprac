@@ -21087,14 +21087,259 @@
       "en": "The bot gets harder by itself as you win."
     },
     {
-      "id": "msg_947d7f5ca13f",
-      "source": "자동은 교전 훈련의 1:1 봇 결투에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 결투부터 적용됩니다.",
-      "en": "Automatic adjusts the bot after every round of a 1v1 bot duel in Gunfight mode and does not use the aim and reaction base values below. Turned on during training, it applies from the next duel."
-    },
-    {
       "id": "msg_e86be4fe0b44",
       "source": "오늘의 봇 난도",
       "en": "Today's bot difficulty"
+    },
+    {
+      "id": "msg_0136266ce4a5",
+      "source": "클러치 훈련",
+      "en": "Clutch rounds"
+    },
+    {
+      "id": "msg_9fa4e1f66b1e",
+      "source": "혼자서 봇 2~4명을 한 명씩 잡기",
+      "en": "Alone against 2 to 4 bots, one at a time"
+    },
+    {
+      "id": "msg_65c530d338d8",
+      "source": "혼자 남은 상황에서 여러 봇을 한 명씩 끊어 싸웁니다. 봇은 서로 다른 곳에서 출발해 나를 찾아다니고, 보거나 들은 것을 0.6초 뒤 동료에게 알립니다.",
+      "en": "You are the last one left and take several bots one at a time. They set off from different places to look for you, and tell each other what they see or hear 0.6 s later."
+    },
+    {
+      "id": "msg_eb0c28448547",
+      "source": "봇 수",
+      "en": "Bots"
+    },
+    {
+      "id": "msg_f77fe135f86f",
+      "source": "1대2",
+      "en": "1v2"
+    },
+    {
+      "id": "msg_43dc65e03926",
+      "source": "1대3",
+      "en": "1v3"
+    },
+    {
+      "id": "msg_1a54395796fc",
+      "source": "1대4",
+      "en": "1v4"
+    },
+    {
+      "id": "msg_ad8e38ee000a",
+      "source": "클러치 맵",
+      "en": "Clutch map"
+    },
+    {
+      "id": "msg_1c71a65f4b91",
+      "source": "라운드 시작",
+      "en": " rounds: start"
+    },
+    {
+      "id": "msg_40edbfe48d2c",
+      "source": "한 라운드는 ",
+      "en": "A round lasts "
+    },
+    {
+      "id": "msg_3d2e5ec201f9",
+      "source": "초입니다. 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다. 시작 위치는 라운드마다 바뀝니다.",
+      "en": " s. Take out every bot to win it; you lose it when you fall or the time runs out. The starting place changes every round."
+    },
+    {
+      "id": "msg_0cbe8a809359",
+      "source": "쉬운 봇은 한 명씩, 어려운 봇은 두 명이 함께 나옵니다.",
+      "en": "Easier bots come one at a time, harder ones in pairs."
+    },
+    {
+      "id": "msg_711d35a8bce7",
+      "source": "라운드 성공",
+      "en": "Round won"
+    },
+    {
+      "id": "msg_642ad1ce561e",
+      "source": "라운드 실패",
+      "en": "Round lost"
+    },
+    {
+      "id": "msg_05b8656d7824",
+      "source": "클러치 점수",
+      "en": "Clutch score"
+    },
+    {
+      "id": "msg_23b6441130d2",
+      "source": "성공",
+      "en": "Won"
+    },
+    {
+      "id": "msg_732fe33ab164",
+      "source": "실패",
+      "en": "Lost"
+    },
+    {
+      "id": "msg_b7755857dbeb",
+      "source": "남은 봇",
+      "en": "Bots left"
+    },
+    {
+      "id": "msg_1ebf7fe7a734",
+      "source": "라운드 남은 시간",
+      "en": "Time left in the round"
+    },
+    {
+      "id": "msg_e2d00f107e31",
+      "source": "혼자서 봇 ",
+      "en": "Alone against "
+    },
+    {
+      "id": "msg_228ff38a183b",
+      "source": "명을 상대합니다. 봇은 서로 다른 곳에서 나를 찾아옵니다. 한 명씩 끊어 싸우고, 한 명을 잡으면 자리를 옮기세요. 모두 잡으면 성공이고, 쓰러지거나 90초가 지나면 실패입니다.",
+      "en": " bots. They come looking for you from different places. Fight them one at a time and change your place after each kill. Take out every bot to win the round; you lose it when you fall or after 90 s."
+    },
+    {
+      "id": "msg_7cdaee3bca9f",
+      "source": "두 명에게 동시에 보이는 싸움이 많았습니다",
+      "en": "Many of your fights were in view of two bots"
+    },
+    {
+      "id": "msg_29daedf71de0",
+      "source": "모서리에 붙어 한 각만 열어 두세요. 두 번째 봇이 보이면 바로 엄폐로 돌아가 다시 한 명씩 싸우세요.",
+      "en": "Stay at a corner and keep only one angle open. When a second bot shows, go straight back to cover and fight them one at a time again."
+    },
+    {
+      "id": "msg_1d4289222fd5",
+      "source": "한 명을 잡은 뒤 그 자리에 남아 있었습니다",
+      "en": "You stayed where you were after a kill"
+    },
+    {
+      "id": "msg_c214b8a7f031",
+      "source": "총소리로 위치가 알려집니다. 한 명을 잡으면 바로 다른 엄폐로 옮겨 다음 봇이 다른 각에서 나를 찾게 하세요.",
+      "en": "Your shots tell them where you are. Move to other cover right after a kill, so the next bot looks for you at the wrong angle."
+    },
+    {
+      "id": "msg_7f7adceab065",
+      "source": "같은 자리에서 자주 쓰러졌습니다",
+      "en": "You often fell at the same place"
+    },
+    {
+      "id": "msg_d60c85a409d5",
+      "source": "아래 평면도에 표시한 자리입니다. 그 자리로 들어오는 길이 여러 개인지 살피고, 등을 벽에 둘 수 있는 자리로 바꿔 보세요.",
+      "en": "It is marked on the plan below. Check how many ways lead there, and try a place with a wall behind you."
+    },
+    {
+      "id": "msg_bcb80ca80e14",
+      "source": "시간이 모자란 라운드가 있었습니다",
+      "en": "You ran out of time in some rounds"
+    },
+    {
+      "id": "msg_ea020a977462",
+      "source": "기다리기만 하면 봇을 다 만나지 못할 수 있습니다. 30초가 남으면 발소리가 난 쪽으로 먼저 움직이세요.",
+      "en": "If you only wait, you may not meet every bot. With 30 s left, move toward the last footsteps you heard."
+    },
+    {
+      "id": "msg_64fc964afd65",
+      "source": "첫 봇을 잡기 전에 쓰러진 라운드가 많았습니다",
+      "en": "You often fell before taking out the first bot"
+    },
+    {
+      "id": "msg_eb262a905570",
+      "source": "시작하면 먼저 엄폐를 찾고, 발소리가 들리는 쪽 모서리에 조준선을 미리 두세요.",
+      "en": "Find cover first, then hold your crosshair on the corner the footsteps come from."
+    },
+    {
+      "id": "msg_106e50908651",
+      "source": "봇을 잡은 자리와 쓰러진 자리",
+      "en": "Where you took bots out and where you fell"
+    },
+    {
+      "id": "msg_9bf333a5360e",
+      "source": "이 근처에서 ",
+      "en": "Fallen near here: "
+    },
+    {
+      "id": "msg_845734c939b6",
+      "source": "번 쓰러졌습니다",
+      "en": " times"
+    },
+    {
+      "id": "msg_8b402273bc21",
+      "source": "봇을 잡을 때 내 자리",
+      "en": "Where you stood for a kill"
+    },
+    {
+      "id": "msg_7588a94e446b",
+      "source": "쓰러진 자리",
+      "en": "Where you fell"
+    },
+    {
+      "id": "msg_82d792377886",
+      "source": "자주 쓰러진 자리",
+      "en": "Where you fell often"
+    },
+    {
+      "id": "msg_e2e9cbeb9ccb",
+      "source": "클러치 분석",
+      "en": "Clutch analysis"
+    },
+    {
+      "id": "msg_312a27e83f32",
+      "source": "번 성공 ",
+      "en": " won, "
+    },
+    {
+      "id": "msg_30082c7a26dd",
+      "source": "번 실패",
+      "en": " lost"
+    },
+    {
+      "id": "msg_f6400ba78210",
+      "source": "끝난 라운드가 없어 분석할 수 없습니다. 한 라운드를 끝까지 해 보세요.",
+      "en": "No round was finished, so there is nothing to analyse. Play one round to its end."
+    },
+    {
+      "id": "msg_912cc0fe0997",
+      "source": "한 명씩 싸운 비율",
+      "en": "Fights against one bot at a time"
+    },
+    {
+      "id": "msg_a5dd5744f5a5",
+      "source": "두 명 이상에게 동시에 보인 시간 (라운드 평균)",
+      "en": "Time in view of two or more bots (per round)"
+    },
+    {
+      "id": "msg_bfb8ce46bb88",
+      "source": "한 명을 잡은 뒤 자리를 옮긴 비율",
+      "en": "Moved away after a kill"
+    },
+    {
+      "id": "msg_b63c4713f574",
+      "source": "라운드마다 잡은 봇",
+      "en": "Bots taken out per round"
+    },
+    {
+      "id": "msg_3b6cbc00f724",
+      "source": "다음에 고칠 점",
+      "en": "What to fix next"
+    },
+    {
+      "id": "msg_b9ff4a38f621",
+      "source": "싸운 자리",
+      "en": "Where you fought"
+    },
+    {
+      "id": "msg_4b7429a300ec",
+      "source": "자리와 싸우는 순서에서 뚜렷한 문제가 보이지 않았습니다. 봇 수나 실력을 한 단계 올려 보세요.",
+      "en": "Nothing stood out in where and in which order you fought. Try one more bot or a harder skill."
+    },
+    {
+      "id": "msg_1e1eaacc898c",
+      "source": "자동은 교전 훈련의 1:1 봇 결투와 클러치 훈련에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
+      "en": "Automatic sets the difficulty after every round of the 1:1 bot duel and of clutch rounds in Gunfight, and does not use the aim and reaction values below. Turned on during training, it takes effect in the next one."
+    },
+    {
+      "id": "msg_a2eed9961e04",
+      "source": "이 맵에서는 클러치 훈련을 할 수 없습니다.",
+      "en": "Clutch rounds are not available on this map."
     }
   ]
 }
