@@ -155,7 +155,8 @@ describe('13.32 preferences in every linked browser',()=>{
   vi.stubGlobal('fetch',go);a.app.setState({screen:'menu'});await a.syncNow();expect(a.settings().sensitivity).toBe(.5);
  });
  it('joins saved drills and best scores of a browser and an account that never met, whichever side is kept',async()=>{
-  const drills='valoprac-saved-drills-v1',best='valoprac-exercise-records-v1',list=(...codes:string[])=>JSON.stringify(codes.map(code=>({code}))),score=(n:number)=>JSON.stringify([{key:'k',score:n,recordedAt:1}]);
+  const drills='valoprac-saved-drills-v1',best='valoprac-exercise-records-v1';
+  const list=(...codes:string[])=>JSON.stringify(codes.map(code=>({code}))),score=(n:number)=>JSON.stringify([{key:'k',score:n,recordedAt:1}]);
   const a=await filled({[drills]:list('a'),[best]:score(5)})(browser()).open();a.set({sensitivity:.42});await a.link();await a.syncNow();
   for(const choice of [undefined,'account','browser'] as const){
    const B=filled({[drills]:list('b-'+choice),[best]:score(choice?9:3)})(browser()),b=await B.open();
