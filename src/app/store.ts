@@ -2,6 +2,7 @@ import type {SimulationOptions} from '../training/platform/SessionOptions';
 import { navigate,TAB_PATHS } from './navigation';
 import {isHoldMap} from '../config/mapCourses';
 import {holdOptions} from '../training/hold/holdTypes';
+import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
 import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
@@ -67,7 +68,7 @@ const released=(state:AppState):Partial<AppState>=>state.drill?{...returned(stat
 export const useApp=create<AppState>((set,get)=>({
   drill:null,stage:0,
   startDrill:(id,step=null)=>{
-    const conditions=drillConditions(id);if(!conditions)return;
+    const hearing=id===LISTEN_DRILL,conditions=hearing?{settings:LISTEN_SETTINGS,mode:'free' as const,weapon:undefined}:drillConditions(id);if(!conditions)return;
     // Also what a challenge still holds on the results page: a drill starts from the player's own settings.
     set({...returned(get()),...released(get())});
     const {mode,weapon,primaryWeapon,secondaryWeapon,stage}=get();
@@ -76,7 +77,7 @@ export const useApp=create<AppState>((set,get)=>({
     get().borrowSettings(conditions.settings);
     navigate('/training.html');
     set({drill:{id,step,own:{mode,weapon,primaryWeapon,secondaryWeapon}},stage:stage+1,mode:conditions.mode,
-      screen:'training',sessionOptions:{coach:{version:1,drill:id}},seedPinned:false,locked:false,paused:true,result:null,notice:''});
+      screen:'training',sessionOptions:hearing?{listen:{version:1}}:{coach:{version:1,drill:id}},seedPinned:false,locked:false,paused:true,result:null,notice:''});
     get().setWeapon(gun);
   },
   graphics:null,graphicsDismissed:false,reportGraphics:graphics=>{set({graphics});const settings={...get().settings,...automaticGraphicsPatch(get().settings,graphics.recommendLow,graphics.kind)};
@@ -99,7 +100,7 @@ export const useApp=create<AppState>((set,get)=>({
   startSession:(options,weapon)=>{set(released(get()));const scenario=options.scenario;
     const patch:Partial<Settings>=scenario?{practiceMap:scenario.template,seed:scenario.seed,targetCount:scenario.bots.length,defenderSkill:scenario.rules.difficulty,
       combatMode:scenario.rules.combatMode,defenderWeapon:'mixed',exposureLimit:scenario.rules.exposureLimit,infiniteReserve:scenario.rules.infiniteReserve,autoReload:scenario.rules.autoReload,
-        analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:{};
+        analysisWall:false,drill:'none'}:options.exercise?{practiceMap:'range',duration:60,targetCount:1,analysisWall:false,drill:'none'}:options.listen?LISTEN_SETTINGS:{};
     get().borrowSettings(patch);
     // The weapon also takes its slot, so keys 1 and 2 return to it and not to an earlier choice.
     get().setWeapon(scenario?.player.weapon??weapon??get().weapon);

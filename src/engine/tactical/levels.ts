@@ -1,3 +1,4 @@
+import {LISTEN_LEVEL} from './listenRoom';
 import {courseFor} from '../../config/mapCourses';
 import {buildCourse} from './courseLevel';
 import {CURRENT_MAP_GEOMETRY,type CourseArchitecture,type MapGeometryVersion} from './courseArchitecture';
@@ -75,9 +76,9 @@ function courseLevel(id:string,geometry:MapGeometryVersion){
  if(!level){level=buildCourse(course,geometry);registerStaticObstacles(level.obstacles);courseLevels.set(key,level);}
  return level;
 }
-for(const level of [...Object.values(LEVELS),...Object.values(MECHANICS_LEVELS),COMPLEX_LEVEL])registerStaticObstacles(level.obstacles);
+for(const level of [...Object.values(LEVELS),...Object.values(MECHANICS_LEVELS),COMPLEX_LEVEL,LISTEN_LEVEL])registerStaticObstacles(level.obstacles);
 /** Map geometry only changes the tactical courses; every other map has one geometry. */
-export const levelFor=(id:string,geometry:MapGeometryVersion=CURRENT_MAP_GEOMETRY):TacticalLevel|null=>courseLevel(id,geometry)??LEVELS[id as typeof LEVEL_IDS[number]]??MECHANICS_LEVELS[id as keyof typeof MECHANICS_LEVELS]??(id==='complex'?COMPLEX_LEVEL:null);
+export const levelFor=(id:string,geometry:MapGeometryVersion=CURRENT_MAP_GEOMETRY):TacticalLevel|null=>courseLevel(id,geometry)??LEVELS[id as typeof LEVEL_IDS[number]]??MECHANICS_LEVELS[id as keyof typeof MECHANICS_LEVELS]??(id==='complex'?COMPLEX_LEVEL:id===LISTEN_LEVEL.id?LISTEN_LEVEL:null);
 const ray=new Ray(),from=new Vector3(),to=new Vector3();
 export function visibleBetween(obstacles:Obstacle[],a:Vec3,b:Vec3,rules:SimulationRulesId=LEGACY_SIMULATION_RULES){from.set(a.x,a.y,a.z);
   to.set(b.x,b.y,b.z).sub(from);
