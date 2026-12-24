@@ -1,4 +1,15 @@
 {
+  "13.34": {
+    "title": "Bots that move like players",
+    "description": "Bots used to stand still for most of a fight. Now they strafe, brake to shoot and mix their patterns.",
+    "changes": [
+      "Bots brake just in time for their shot: they press the opposite key and fire when they are accurate. Lower skill levels do it less precisely.",
+      "They mix short and long strafes, wide swings and quick reversals to fit the distance, the room around them, the gun and their style.",
+      "Acceleration, slowing down and crouching are now the same as yours. Range targets and the bots of the hearing, angle and fundamentals courses speed up and brake like a player too.",
+      "Outside a fight, bots hold an angle, swing from cover or change position. In duels they look for a player they cannot find.",
+      "Range targets are slightly slower on average, so tracking scores do not compare directly with earlier ones. Older replays play back as before."
+    ]
+  },
   "13.33": {
     "title": "A clear training screen",
     "description": "The map, footsteps, speed and stats used to show all at once. Now you see only what the training needs.",
