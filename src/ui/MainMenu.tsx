@@ -3,7 +3,7 @@ import {ChallengeInvite} from './ChallengeCard';
 import {DailyCard} from './DailyTraining';
 import {useRanking} from '../ranking/useRanking';
 import {ReportNotice} from './ReportNotice';
-import {lazy,Suspense,useState} from 'react';
+import {lazy,Suspense,useEffect,useState} from 'react';
 import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
 import {SearchIntroduction} from './SearchIntroduction';
@@ -79,6 +79,9 @@ export function MainMenu(){
  const [previewOpen,setPreviewOpen]=useState(false);
  const selection=selectedTraining(mode,s),tactical=picksTacticalMap(selection),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode&&!h.listen),title=trainingTitle(mode,s);
  const [panel,setPanel]=useState<PanelId|null>(()=>useRanking.getState().shown?'challenge':null),startSession=useApp(x=>x.startSession);
+ // 13.49: the chat can ask for the challenge while this page is open.
+ const challengeShown=useRanking(x=>x.shown);
+ useEffect(()=>{if(challengeShown)setPanel('challenge');},[challengeShown]);
  const current:RowId|'duel'=panel??selection,currentName=TRAINING_ROWS.find(row=>row.id===current)?.name??title;
  const chooseTraining=(id:RowId)=>{
   useRanking.setState({shown:id==='challenge'});

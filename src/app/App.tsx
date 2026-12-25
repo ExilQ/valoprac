@@ -5,6 +5,7 @@ import {GraphicsNotice} from '../ui/GraphicsNotice';
 import '../ui/graphicsNotice.css';
 import {LegalNotice} from '../ui/LegalNotice';
 import {PatchNotes} from '../ui/PatchNotes';
+import {AssistantButton} from '../ui/AssistantButton';
 import {lazy,Suspense,useEffect,useRef} from 'react';
 import {Crosshair,SlidersHorizontal,History as HistoryIcon,ArrowUpRight,Target,LayoutGrid,Swords} from 'lucide-react';
 import {useNavigation} from './useNavigation';
@@ -63,7 +64,7 @@ export function App(){
      setTab(id);}}}><Icon size={18} strokeWidth={1.6}/><span className="utility-nav-label">{label}</span><span className="utility-nav-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span></a>)}</nav>
    <div className="sidebar-bottom"><a href="/guide.html" target="_blank" rel="noreferrer">조작 방법과 검증 현황<ArrowUpRight size={13}/></a><p className="utility-local-note"><i aria-hidden="true"/>기록은 이 브라우저에 저장됩니다.</p></div>
   </aside>
-  <div className="main-shell"><header className="topbar utility-topbar"><span>{screen==='results'?'훈련 결과':SECTION_TITLES[tab]}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><MusicControl/><LanguageSelect/><PatchNotes/></div></header>
+  <div className="main-shell"><header className="topbar utility-topbar"><span>{screen==='results'?'훈련 결과':SECTION_TITLES[tab]}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><AssistantButton/><MusicControl/><LanguageSelect/><PatchNotes/></div></header>
    <GraphicsNotice/>{(screen==='results'||tab!=='versus')&&<QuickMatchBadge cancel/>}{notice&&screen!=='results'&&<div className="global-notice" role="status">{notice}</div>}
    <main id="app-content" className="utility-content" tabIndex={-1} ref={content}><Suspense fallback={<p className="utility-loading" role="status">화면을 준비합니다…</p>}>{needsMouse?<PhoneStage versus={screen==='menu'}/>:screen==='results'?<Results/>:tab==='training'?<Home/>:tab==='coach'?<ProblemCoach/>:tab==='versus'?<VersusPage/>:tab==='maps'?<Suspense fallback={<p className="utility-loading" role="status">맵을 준비합니다…</p>}><MapLibrary/></Suspense>:tab==='tools'?<Suspense fallback={<p className="utility-loading" role="status">훈련 도구를 준비합니다…</p>}><TrainingPlatform/></Suspense>:tab==='settings'?<SettingsPanel routed/>:tab==='weapons'?<WeaponSelection/>:tab==='aim'?<Suspense fallback={<p className="utility-loading" role="status">감도 연구실을 준비합니다…</p>}><AimDashboard/></Suspense>:<History/>}</Suspense></main>
    <LegalNotice/>

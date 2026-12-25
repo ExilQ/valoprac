@@ -1,18 +1,18 @@
 import { HELP_ARTICLES, type HelpArticle } from '../coach/knowledge.ts';
 import { SKILL_ORDER, SKILLS } from '../coach/skills.ts';
 import type { SkillId } from '../coach/types.ts';
-import { EXAMPLES } from './examples.ts';
+import { EXAMPLES, type Taught } from './examples.ts';
 import { normalize } from './fuzzy.ts';
 import { toKeystrokes } from './hangul.ts';
 
-/** 'command' is assigned when a request maps to a UI action. */
-export type Intent = 'bot_harder' | 'bot_easier' | 'bot_status' | 'duels' | 'weekly' | 'session' | 'progress' | 'plan' | 'performance' | 'help' | 'command' | 'greeting' | 'unknown';
+/** What an answer is about: the id of the ability that gave it. The host's own abilities add theirs. */
+export type Intent = Taught | 'help' | 'command' | 'records' | 'followup' | (string & {});
 
 export interface SearchHit { article: HelpArticle; score: number }
 
 /** What a message asks for. */
 export interface Meaning {
-  intent: Exclude<Intent, 'command'>;
+  intent: Intent;
   /** 0..1 likeness to the nearest known way of asking. */
   score: number;
   /** Skill the message names, e.g. "스프레이 연습 추천" → spray. */
@@ -89,10 +89,11 @@ export class Understanding {
   private readonly unseen: number;
   private readonly articles: ReadonlyMap<string, HelpArticle>;
 
-  constructor(articles: readonly HelpArticle[] = HELP_ARTICLES) {
+  /** `lessons` are ways of asking for abilities the host added, by id. */
+  constructor(articles: readonly HelpArticle[] = HELP_ARTICLES, lessons: Readonly<Record<string, readonly string[]>> = {}) {
     this.articles = new Map(articles.map((a) => [a.id, a]));
     const raw: { target: string; text: string; weight: number }[] = [];
-    for (const [intent, texts] of Object.entries(EXAMPLES)) for (const text of texts) raw.push({ target: intent, text, weight: 1 });
+    for (const [intent, texts] of Object.entries({ ...EXAMPLES, ...lessons })) for (const text of texts) raw.push({ target: intent, text, weight: 1 });
     for (const a of articles) {
       const target = `help/${a.id}`;
       raw.push({ target, text: a.title, weight: 1 });
@@ -138,7 +139,7 @@ export class Understanding {
     const skill = SKILL_ORDER.find((id) => SKILL_KEYS.some((k) => k.id === id && keys.includes(k.keys))) ?? null;
     const hits = ranked.filter((r) => r.target.startsWith('help/')).slice(0, 3).map((r) => ({ article: this.articles.get(r.target.slice(5))!, score: r.score }));
     if (!top || top.score < KNOWN) return { intent: 'unknown', score: top?.score ?? 0, skill, hits, korean: false };
-    return { intent: top.target.startsWith('help/') ? 'help' : (top.target as Meaning['intent']), score: top.score, skill, hits, korean: /[가-힣]/.test(top.nearest) };
+    return { intent: top.target.startsWith('help/') ? 'help' : top.target, score: top.score, skill, hits, korean: /[가-힣]/.test(top.nearest) };
   }
 
   private weigh(v: Vector): Vector {

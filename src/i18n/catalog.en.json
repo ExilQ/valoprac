@@ -18922,9 +18922,9 @@
       "en": "Strafe, stop and shoot, the way you usually do."
     },
     {
-      "id": "msg_0886e55ec781",
-      "source": "제동 HUD를 켜고, 속도가 정확도 임계값(0.65 m/s) 아래로 떨어진 뒤에 쏘세요. 키를 떼는 제동과 반대 키 제동을 번갈아 비교해 내 손에 맞는 쪽을 찾으세요.",
-      "en": "Turn on the braking HUD and shoot only after your speed drops below the accuracy threshold (0.65 m/s). Alternate between releasing the key and tapping the opposite key to find what suits you."
+      "id": "msg_7afccb1663c6",
+      "source": "제동 HUD를 켜고, 속도가 정확도 임계값 아래로 떨어진 뒤에 쏘세요. 키를 떼는 제동과 반대 키 제동을 번갈아 비교해 내 손에 맞는 쪽을 찾으세요.",
+      "en": "Turn on the braking HUD and shoot only after your speed drops below the accuracy threshold. Alternate between releasing the key and tapping the opposite key to find what suits you."
     },
     {
       "id": "msg_a35be33adef6",

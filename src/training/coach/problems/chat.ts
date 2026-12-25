@@ -89,10 +89,12 @@ function weakest(said:string,s:Situation):Turn{
     cases:[...s.cases],active:s.active};
 }
 
+/** Also what the chat in the top bar answers. */
+export const CRISIS_ANSWER='많이 힘드신 것 같아 걱정돼요. 게임 이야기가 아니라 정말 그런 마음이 든다면, 자살예방상담전화 109에서 24시간 이야기를 들어줘요. '
+  +'가까운 사람에게도 꼭 말해 주세요. 게임 고민이었다면 편하게 다시 적어 주세요.';
 export function respond(message:string,s:Situation):Turn{
   const text=message.trim(),stay=(reply:CoachMessage):Turn=>({reply,cases:[...s.cases],active:s.active});
-  if(inCrisis(text))return stay(coach('많이 힘드신 것 같아 걱정돼요. 게임 이야기가 아니라 정말 그런 마음이 든다면, 자살예방상담전화 109에서 24시간 이야기를 들어줘요. '
-    +'가까운 사람에게도 꼭 말해 주세요. 게임 고민이었다면 편하게 다시 적어 주세요.'));
+  if(inCrisis(text))return stay(coach(CRISIS_ANSWER));
   const open=s.cases.find(c=>c.id===s.active),{topics,causes}=readMessage(text,open?.problem),top=topics[0];
   const minutes=minutesIn(text);
   if(open&&minutes!==null&&(!top||top.score<SURE||top.kind==='record'))
@@ -104,7 +106,7 @@ export function respond(message:string,s:Situation):Turn{
   if(!top||top.kind==='record'&&top.intent==='unknown')return stay(unknown());
   if(top.kind==='record')switch(top.intent){
     case 'greeting':return stay(coach('안녕하세요. 게임하면서 잘 안되는 점을 편하게 말해 주세요. 원인을 찾고, 훈련 루틴과 테스트를 만들어 드릴게요.',{choices:starterChoices()}));
-    case 'weekly':case 'session':return stay(coach(fromRecords(top.intent,s)));
+    case 'weekly':case 'session':return stay(coach(fromRecords(top.intent==='weekly'?'weekly':'session',s)));
     case 'progress':return stay(open?coach(describeProgress(open),{caseId:open.id}):coach('아직 시작한 고민이 없어요. 하나를 골라 볼까요?',{choices:starterChoices()}));
     case 'performance':case 'plan':return weakest(text,s);
     default:return stay(coach('봇 난이도는 훈련 화면의 훈련 조건에서 바꿀 수 있어요. 봇에게 어떻게 지는지 말해 주시면 원인도 찾아 드릴게요.',{choices:broadById('fights')!.options.map(o=>({...o}))}));

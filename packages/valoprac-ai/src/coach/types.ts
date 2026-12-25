@@ -39,6 +39,8 @@ export interface CoachSession {
   tags?: string[];
   /** Drill id when the host launched this session from a plan block. */
   drillId?: string;
+  /** Mouse sensitivity the session was played at, for "which one suits me". */
+  sensitivity?: number;
   /** Causes of misses found in this session's shot log (analyzeShots), strongest first. */
   shotPatterns?: { id: import('./shots.ts').ShotPatternId; cost: number }[];
 }

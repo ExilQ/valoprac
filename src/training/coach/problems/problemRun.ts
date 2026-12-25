@@ -10,8 +10,12 @@ export const useProblemRun=create<{last:{title:string;run:ProblemRun;startedAt:n
 
 /** Opens a test or a routine step. The player's own settings and weapon come back afterwards. */
 export function startProblemRun(title:string,run:ProblemRun){
-  const app=useApp.getState();
   useProblemRun.setState({last:{title,run,startedAt:Date.now()}});
+  openRun(title,run);
+}
+/** The same without a way back to the problem coach. */
+export function openRun(title:string,run:ProblemRun){
+  const app=useApp.getState();
   if(run.kind==='task'){app.startWeaponTask(run.task);return;}
   const weapon=runWeapon(run),id=`problem:${title}`;
   if(run.kind==='exercise'){
