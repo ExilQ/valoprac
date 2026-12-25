@@ -470,10 +470,10 @@
   "주요 메뉴": "Main menu",
   "연동한 상태에서 훈련 기록을 지우면 구글 계정에 동기화한 기록도 지워지고, 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.": "Deleting your training history while linked also deletes the history synced to your Google account, and linked computers delete theirs at their next sync.",
   "오늘의 도전 순위표": "Leaderboard of today's challenge",
-  "순위표는 아직 열지 않았고, 지금 하는 연습은 서버로 보내지 않습니다. 순위표를 연 뒤 순위 도전을 직접 시작할 때만 아래 내용을 순위 서버에 저장합니다.": "The leaderboard is not open yet, and practice runs are not sent to a server. Once it opens, the following is stored on the ranking server only when you start a ranked run yourself.",
   "닉네임, 점수, 명중률, 시각은 30일 뒤에 지웁니다. 순위표에는 닉네임과 점수, 명중률만 보입니다.": "Your nickname, score, accuracy and the time are deleted after 30 days. The leaderboard shows only the nickname, score and accuracy.",
   "점수를 확인할 때 쓴 리플레이는 7일 뒤에 지웁니다. 하루에 가장 좋은 플레이와 확인이 필요한 플레이만 남깁니다.": "The replay used to check a score is deleted after 7 days. Only your best run of a day and runs that need another look are kept.",
   "인터넷 주소는 그대로 저장하지 않습니다. 횟수 제한에는 하루만 쓰는 값으로 바꾼 주소를 쓰고, 날이 바뀌면 지웁니다. 신고에 남은 값은 30일 안에 지우며, 원래 주소로 되돌릴 수 없습니다.": "Your internet address is never stored as it is. Limits use a scrambled value that lasts one day and is then deleted. The value kept with a report is deleted within 30 days and cannot be turned back into the address.",
   "닉네임을 만든 브라우저에서 오늘의 도전 화면의 ‘내 점수와 닉네임 삭제’를 누르면 바로 모두 지워집니다. 브라우저 데이터를 지웠다면 30일 뒤에 저절로 지워집니다.": "In the browser that made the nickname, “Delete my scores and nickname” on the page of today's challenge deletes everything at once. If you cleared that browser's data, it is deleted by itself after 30 days.",
-  "지우는 작업은 하루에 한 번 하므로 최대 하루 늦을 수 있습니다.": "Deletions run once a day, so they can be up to a day late."
+  "지우는 작업은 하루에 한 번 하므로 최대 하루 늦을 수 있습니다.": "Deletions run once a day, so they can be up to a day late.",
+  "연습은 서버로 보내지 않습니다. 닉네임을 정하고 순위 도전을 직접 시작할 때만 아래 내용을 순위 서버에 저장합니다.": "Practice runs are not sent to a server. The following is stored on the ranking server only when you set a nickname and start a ranked run yourself."
 }

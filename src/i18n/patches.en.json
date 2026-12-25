@@ -1,11 +1,12 @@
 {
   "13.48": {
-    "title": "Today's challenge",
-    "description": "One shared one-minute task a day for everyone.",
+    "title": "Today's challenge and its leaderboard",
+    "description": "One shared one-minute task a day, with a leaderboard of scores the server has checked.",
     "changes": [
       "Everyone gets the same one-minute task in Training, Aim and shooting, Today's challenge. It changes every midnight in Korea.",
       "The task sets the weapon, targets and rules; your sensitivity and crosshair stay your own. You only aim and shoot, standing still.",
-      "The leaderboard is built so that a server works out each run again and lists only scores that match. Until that server opens, the challenge is practice only and nothing is sent."
+      "Pick a nickname and you have three ranked runs a day. A server works out each run again from the start and lists only scores that match.",
+      "Practice has no limit and is not sent. On the leaderboard you can report, hide a name, or delete your own scores."
     ]
   },
   "13.47": {

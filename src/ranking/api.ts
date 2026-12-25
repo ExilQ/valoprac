@@ -3,10 +3,10 @@ import type {ChallengeDay} from './challenge';
 import type {Refusal} from './verify';
 
 /**
- * The service's address, or nothing while there is none: the challenge is then practice only and nothing is sent.
- * Setting it also needs the same address in connect-src of worker/headers.js and public/_headers.
+ * The service's address (server/ranking, on Railway). Without one the challenge is practice only and nothing is sent.
+ * A change also needs the new address in connect-src of worker/headers.js and public/_headers.
  */
-export const RANKING_URL:string=import.meta.env.VITE_RANKING_URL||'';
+export const RANKING_URL:string=import.meta.env.VITE_RANKING_URL||'https://ranking-production-5abade99.up.railway.app';
 
 export interface BoardEntry {rank:number;tag:string;/** null while a reported name is looked at. */name:string|null;score:number;accuracy:number;mine?:true}
 export interface Standing {rank:number;score:number;accuracy:number}

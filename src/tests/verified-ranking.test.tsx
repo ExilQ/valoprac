@@ -126,7 +126,7 @@ describe('the page and the service',()=>{
   const down=fake({board:[new RankingError('offline')],ticket:[new RankingError('offline')]});await down.ranking.getState().load();expect(down.ranking.getState().status).toBe('down');
   down.ranking.getState().practise();expect(down.ranking.getState().run?.ticket).toBeNull();
   const send=vi.fn(async()=>{throw new TypeError('network');});await expect(new RankingApi('https://x.example',send as never).board(null)).rejects.toMatchObject({code:'offline'});
-  expect(useRanking.getState().status).toBe('off');await useRanking.getState().load();expect(useRanking.getState().status).toBe('off');
+  const none=createRanking(null);expect(none.getState().status).toBe('off');await none.getState().load();expect(none.getState().status).toBe('off');
  });
 });
 
