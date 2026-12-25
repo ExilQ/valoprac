@@ -18,6 +18,7 @@ import {DuelHud,VersusResult} from '../ui/DuelReport';
 import type {Settings} from '../engine/types';
 // @ts-expect-error the hosting worker module is plain JavaScript without types.
 import {SECURITY_HEADERS} from '../../worker/headers.js';
+import {RANKING_URL} from '../ranking/api';
 
 // 13.10 content: real-time 1:1. Two players meet in a duel arena through a relay room; each one's
 // simulation shows the other in the duel bot's place. The shooter decides hits, the victim decides
@@ -36,7 +37,7 @@ describe('13.10 versus protocol',()=>{
   expect(versusSocketURL('ABC234')).toBe(`${VERSUS_RELAY_URL}/api/versus?room=ABC234`);
   expect(versusSocketURL('ABC234','ws://localhost:8080/')).toBe('ws://localhost:8080/api/versus?room=ABC234');
   expect(VERSUS_RELAY_URL).toMatch(/^wss:\/\/[a-z0-9.-]+$/);
-  expect(SECURITY_HEADERS['Content-Security-Policy']).toContain(`connect-src 'self' ${VERSUS_RELAY_URL};`);
+  expect(SECURITY_HEADERS['Content-Security-Policy']).toContain(`connect-src 'self' ${VERSUS_RELAY_URL} ${RANKING_URL};`);
  });
  it('lists every weapon the game knows',()=>{expect([...WIRE_WEAPONS].sort()).toEqual(Object.keys(ALL_WEAPONS).sort());});
  it('drops malformed or out-of-range messages',()=>{
