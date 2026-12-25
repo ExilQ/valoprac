@@ -1,4 +1,4 @@
-import {ellipsoid,noise3,polygon2,roundBox,roundCone,smax,smin,smoothstep,sphere,torusY,type Vec3} from './sdf';
+import {clamp,ellipsoid,noise3,polygon2,roundBox,roundCone,smax,smin,smoothstep,sphere,torusY,type Vec3} from './sdf';
 
 /**
  * 13.11 sculpted field-agent body (visual only). One continuous surface in the rig's rest pose, built
@@ -81,61 +81,84 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     bootTop:V(s*.112,.2,-.004),bootLow:V(s*.112,.07,.0),
   }));
   const arm=[-1,1].map(s=>({s,top:V(s*.284,1.36,0),elbow:V(s*.29,.995,.018)}));
-  const neckLow=V(0,1.445,-.012),neckHigh=V(0,1.6,-.008);
-  const jawBack=V(.072,1.625,-.012),jawFront=V(.022,1.572,.078),chinTop=V(0,1.63,.005),chinTip=V(0,1.573,.083),noseTop=V(0,1.703,.122),noseTip=V(0,1.643,.152);
+  const neckLow=V(0,1.445,-.012),neckHigh=V(0,1.61,-.022);
+  // Face landmarks (13.13): eye line 1.689, brow 1.712, nose base 1.636, mouth 1.611, chin 1.58.
+  const jawAngle=V(.066,1.622,-.018),jawFront=V(.024,1.585,.084),cheekIn=V(.044,1.671,.097),cheekOut=V(.072,1.667,.036);
+  const browIn=V(.012,1.709,.111),browOut=V(.058,1.713,.09),noseTop=V(0,1.701,.112),noseTip=V(0,1.645,.13);
+  const neckMuscleTop=V(.058,1.648,-.024),neckMuscleLow=V(.014,1.474,.034);
+  const EYE_X=.032,EYE_Y=1.689,EYE_Z=.095,EYE_R=.0125;
 
   // ---------- head ----------
   function head(x:number,y:number,z:number){
     const ax=Math.abs(x);
-    // Cranium and face mass, jaw and chin.
-    let d=ellipsoid(x,y,z,0,1.708,-.008,.108,.118,.122);
-    d=smin(d,ellipsoid(x,y,z,0,1.668,.036,.086,.1,.096),.03);
-    d=smin(d,roundCone(x,y,z,chinTop,chinTip,.056,.027),.03);
-    d=smin(d,roundCone(ax,y,z,jawBack,jawFront,.019,.015),.02);
-    // Cheekbones, brow ridge, temples.
-    d=smin(d,ellipsoid(ax,y,z,.064,1.66,.086,.03,.022,.028),.02);
-    d=smin(d,ellipsoid(x,y,z,0,1.71,.108,.088,.022,.032),.02);
-    // Eye sockets carved under the brow; eyeballs sit back in them.
-    d=smax(d,-ellipsoid(ax,y,z,.039,1.684,.13,.026,.0135,.022),.008);
-    // Nose: bridge to tip, wings.
-    d=smin(d,roundCone(x,y,z,noseTop,noseTip,.0105,.0145),.012);
-    d=smin(d,ellipsoid(ax,y,z,.0145,1.642,.135,.011,.0095,.011),.007);
-    // Lips and philtrum; a shallow mouth line.
-    d=smin(d,ellipsoid(x,y,z,0,1.617,.122,.024,.0065,.009),.005);
-    d=smin(d,ellipsoid(x,y,z,0,1.605,.119,.02,.0065,.009),.005);
-    d=smax(d,-ellipsoid(x,y,z,0,1.611,.131,.026,.0022,.01),.003);
-    // Ears.
-    d=smin(d,ellipsoid(ax,y,z,.112,1.667,-.008,.016,.03,.02),.006);
+    // Cranium, forehead, the face below the eyes, jaw line and chin.
+    let d=ellipsoid(x,y,z,0,1.716,-.016,.084,.11,.103);
+    d=smin(d,ellipsoid(x,y,z,0,1.736,.034,.07,.066,.077),.03);
+    d=smin(d,ellipsoid(x,y,z,0,1.648,.036,.062,.074,.078),.03);
+    d=smin(d,ellipsoid(x,y,z,0,1.618,.074,.034,.028,.036),.02);
+    d=smin(d,roundCone(ax,y,z,jawAngle,jawFront,.017,.014),.022);
+    d=smin(d,ellipsoid(x,y,z,0,1.587,.095,.023,.019,.016),.014);
+    // Cheeks, cheekbones and the brow ridge.
+    d=smin(d,ellipsoid(ax,y,z,.046,1.657,.066,.023,.02,.025),.018);
+    d=smin(d,roundCone(ax,y,z,cheekIn,cheekOut,.0105,.009),.016);
+    d=smin(d,roundCone(ax,y,z,browIn,browOut,.0088,.0068),.012);
+    // Temples a little hollow; eye sockets carved under the brow.
+    d=smax(d,-ellipsoid(ax,y,z,.079,1.708,.05,.012,.022,.02),.012);
+    d=smax(d,-ellipsoid(ax,y,z,EYE_X,EYE_Y+.001,.108,.018,.0105,.014),.007);
+    // Nose: bridge, tip, wings and nostrils.
+    d=smin(d,roundCone(x,y,z,noseTop,noseTip,.0072,.009),.01);
+    d=smin(d,sphere(x,y,z,0,1.639,.128,.0098),.008);
+    d=smin(d,ellipsoid(ax,y,z,.0132,1.6355,.114,.0082,.0068,.0088),.006);
+    d=smax(d,-ellipsoid(ax,y,z,.0072,1.6312,.122,.0032,.002,.0045),.0015);
+    // Lips with a philtrum above and a fold below; a thin mouth line.
+    const lips=smin(ellipsoid(x,y,z,0,1.6165,.1155,.0205,.0045,.0068),ellipsoid(x,y,z,0,1.6062,.113,.0178,.0054,.007),.003);
+    d=smin(d,lips,.006);
+    d=smax(d,-ellipsoid(x,y,z,0,1.6262,.1235,.0032,.0066,.0035),.002);
+    d=smax(d,-ellipsoid(x,y,z,0,1.6112,.123,.0215,.001,.007),.0018);
+    d=smax(d,-ellipsoid(x,y,z,0,1.5975,.1125,.015,.0024,.006),.004);
+    // Ears: a shell with a rolled rim and a hollow bowl, and the lobe.
+    let ear=ellipsoid(ax,y,z,.0835,1.675,-.008,.0085,.0305,.019);
+    ear=smin(ear,ellipsoid(ax,y,z,.0828,1.646,-.003,.0062,.0095,.0075),.004);
+    ear=smax(ear,-ellipsoid(ax,y,z,.0905,1.67,-.004,.0058,.021,.012),.0022);
+    d=smin(d,ear,.005);
     let finish=F.skin;
-    // Fine skin variation: lighter on cheeks, nose and forehead planes.
-    if(Math.abs(y-1.611)<.0105&&ax<.024&&z>.112)finish=F.lip;
-    // Eyeballs: sclera with a dark iris facing forward.
-    const eye=sphere(ax,y,z,.039,1.684,.106,.019);
-    if(eye<d){d=eye;const dz=z-.106,dy=y-1.684,dx=ax-.037;finish=dz>.0125&&Math.hypot(dx,dy)<.0105?F.iris:F.eye;}
-    // Upper lids overhang the eye.
-    const lid=smin(smax(ellipsoid(ax,y,z,.039,1.6875,.108,.0215,.0185,.0205),1.6905-y,.002),smax(ellipsoid(ax,y,z,.039,1.6805,.108,.0215,.0175,.0198),y-1.6775,.002),.001);
-    if(lid<d){d=smin(d,lid,.002);finish=F.skin;}
-    // Brows: thin dark relief over the ridge.
-    const brow=ellipsoid(ax,y,z,.044,1.708,.124,.025,.0055,.011);
-    if(brow<d+.002){d=Math.min(d,brow);finish=F.brow;}
-    // Hair: a close crop with volume on top swept to one side, hairline over the temples.
-    const crown=ellipsoid(x,y,z,0,1.712,-.01,.118,.128,.132);
-    const top=ellipsoid(x,y,z,-.01,1.785,.02,.092,.05,.106);
-    const hairline=Math.max(1.698+Math.max(z,0)*.42-Math.max(-z-.03,0)*1.1-(ax>.095&&z>-.03&&z<.035?.035:0),1.6);
-    const cut=hairline-y;
-    let hair=smax(smin(crown,top,.03),cut,.008);
-    const strand=Math.sin((x*.35+z*.94)*420+noise3(x*60,y*60,z*60)*1.4);hair-=.0011*strand;
-    if(detail)hair-=.0002*Math.sin((x*.35+z*.94)*1350+noise3(x*140,y*140,z*140)*2.2);
-    if(hair<d+.0005){d=smin(d,hair,.004);finish=strand>.82&&y>1.74?F.hairLight:F.hair;}
-    // Earpiece (right side) with a small signal light.
-    const ear=roundCone(x,y,z,V(.124,1.668,-.004),V(.141,1.668,.0),.019,.016);
-    if(ear<d){d=smin(d,ear,.003);finish=x>.138?F.plate:F.sole;}
-    const light=sphere(x,y,z,.14,1.672,.012,.0045);
+    if(lips<.0012&&z>.106)finish=F.lip;
+    // Eyeballs: sclera with a dark iris looking forward.
+    const eye=sphere(ax,y,z,EYE_X,EYE_Y,EYE_Z,EYE_R);
+    if(eye<d){d=eye;finish=z-EYE_Z>.0098&&Math.hypot(ax-EYE_X+.0008,y-EYE_Y)<.0063?F.iris:F.eye;}
+    // Lids: a thin shell over the eye, open in an almond shape; a crease above the upper lid.
+    const ex=ax-EYE_X,upper=1.6934-ex*ex*40,lower=1.6848+ex*ex*28;
+    const lid=smax(sphere(ax,y,z,EYE_X,EYE_Y,EYE_Z,EYE_R+.0016),Math.min(upper-y,y-lower),.0012);
+    if(lid<d+.002){d=smin(d,lid,.003);if(lid<eye-.0003)finish=F.skin;}
+    d=smax(d,-ellipsoid(ax,y,z,EYE_X+.001,1.7002,.1115,.0145,.0009,.006),.0012);
+    // Brows: tapered arches over the ridge.
+    const browT=clamp((ax-.011)/.05,0,1),browY=1.7125+.0042*Math.sin(browT*2.6),browH=.0052-.003*browT;
+    if(browT>0&&browT<1&&Math.abs(y-browY)<browH&&z>.075&&d<.0015){
+      const stroke=Math.sin((ax*.95-(y-browY)*1.6)*2400+noise3(ax*400,y*400,1)*2);
+      if(stroke>-.55+Math.abs(y-browY)/browH){d-=.0003;finish=F.brow;}}
+    // Hair: a tight fade on the sides and back, length on top swept to the right, shaped hairline.
+    const sides=ellipsoid(x,y,z,0,1.716,-.016,.0885,.1145,.1075);
+    const top=ellipsoid(x,y,z,.006,1.785,.002,.084,.052,.106);
+    const hairline=Math.max(1.756-smoothstep(.02,.055,ax)*.012-smoothstep(.0,-.09,z)*.12,1.63)
+      -(ax>.072&&z>-.035&&z<.028?.068:0)+(ax>.072&&z>.028?.05:0);
+    let hair=smax(smin(sides,top,.024),hairline-y,.005);
+    hair=smax(hair,-ear+.002,.003);
+    const sweep=(x*.42+z*.9)*560+noise3(x*70,y*70,z*70)*1.6,strand=Math.sin(sweep);
+    if(y>1.76)hair-=.0003*strand*smoothstep(1.76,1.79,y);
+    if(detail)hair-=(y>1.76?.00018*Math.sin(sweep*3.1+noise3(x*180,y*180,z*180)*2.4):0)+.00008*noise3(x*700,y*700,z*700);
+    if(hair<d+.0004){d=smin(d,hair,.003);finish=y>1.763+.005*noise3(x*90,z*90,3)||top<.004?F.hair:F.hairLight;}
+    // Earpiece in the right ear with a small signal light.
+    const piece=roundCone(x,y,z,V(.087,1.67,-.004),V(.096,1.671,-.003),.0068,.0076);
+    if(piece<d){d=smin(d,piece,.002);finish=x>.094?F.plate:F.sole;}
+    const light=sphere(x,y,z,.1015,1.6725,.0,.0022);
     if(light<d){d=light;finish=F.signal;}
-    // Neck into the collar.
-    const neck=roundCone(x,y,z,neckLow,neckHigh,.06,.051);
+    // Neck with the side muscles and the throat, into the collar.
+    let neck=roundCone(x,y,z,neckLow,neckHigh,.056,.046);
+    neck=smin(neck,roundCone(ax,y,z,neckMuscleTop,neckMuscleLow,.012,.0095),.014);
+    neck=smin(neck,ellipsoid(x,y,z,0,1.548,.038,.0085,.012,.008),.008);
     if(neck<d){finish=F.skin;}
-    d=smin(d,neck,.02);
+    d=smin(d,neck,.018);
+    if(detail&&(finish===F.skin||finish===F.lip))d+=.00005*noise3(x*1100,y*1100,z*1100)+.0001*noise3(x*260,y*260,z*260);
     return {d,finish};
   }
 
@@ -156,6 +179,9 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
       if(front<-.02&&y>1.09&&y<1.25){const r=((y-1.09)%.04+.04)%.04;d+=seam(r-.0005,x)*.6+seam(r-.0115,x)*.6;}
       for(const [cx,cy] of [[.12,1.09],[.12,1.33]])d+=stud(Math.hypot(ax-cx,y-cy),.0045);}
     if(z<-.02&&back<0)d+=seam(back+.0075,x+y);
+    // Magazine pouch flaps and the radio pouch lid, stitched.
+    if(Math.abs(x)<.09&&y>1.08&&y<1.235&&z>.1)d+=seam(y-1.188,x)*.8+seam(Math.abs(x-Math.round(x/.058)*.058)-.019,y)*.6;
+    if(x<-.03&&x>-.11&&y>1.2&&y<1.34&&z<-.12)d+=seam(y-1.308,x)*.8;
     // Belt: stitched edges and holes past the buckle.
     if(y>.94&&y<.985){d+=seam(y-.9455,x)*.7+seam(y-.9795,x)*.7;
       if(ax>.04&&ax<.1&&z>.04&&((ax%.016)<.004)&&Math.abs(y-.9625)<.003)d+=.0012;}
@@ -196,6 +222,19 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     // Carrier shoulder straps over the yoke.
     const strap=Math.abs(ax-.115-(1.43-y)*.05);
     if(y>1.37&&strap<.028){d-=.008*smoothstep(.028,.02,strap);finish=strap>.021?F.bevel:F.plate;}
+    // 13.13: three magazine pouches on the front panel (flaps, orange pull tabs) and a radio pouch on the back.
+    const mx=Math.abs(x-Math.round(x/.058)*.058);
+    if(Math.abs(x)<.09&&y>1.08&&y<1.235&&z>.05){
+      const mag=roundBox(mx,y,z,0,1.155,.105,.0245,.06,.026,.007);
+      if(mag<d+.001){d=smin(d,mag,.004);finish=y>1.19?F.bevel:F.plate;
+        const tab=roundBox(mx,y,z,0,1.214,.131,.006,.012,.003,.002);if(tab<d){d=tab;finish=F.signal;}}
+    }
+    if(x<-.02&&x>-.13&&y>1.18&&y<1.36&&z<-.05){
+      const radio=roundBox(x,y,z,-.072,1.27,-.121,.032,.058,.013,.007);
+      if(radio<d+.001){d=smin(d,radio,.004);finish=y>1.31?F.bevel:F.plate;}
+      const knob=roundCone(x,y,z,V(-.09,1.32,-.128),V(-.09,1.345,-.13),.006,.005);
+      if(knob<d){d=smin(d,knob,.002);finish=F.sole;}
+    }
     // Side cummerbund between the panels.
     if(ax>.13&&y>1.06&&y<1.15&&Math.abs(z)<.09){d-=.006;finish=F.plate;}
     // Belt with a steel buckle and two pouches.
@@ -240,23 +279,34 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     f=smin(f,ellipsoid(lx,ly,lz,cx+.006,-.045,.012,.047,.06,.044),.025);
     let ff=F.jacket;
     f+=.0012*Math.sin(ly*190)*smoothstep(-.02,-.06,ly)*smoothstep(-.14,-.1,ly);
-    // Glove: cuff, palm, curled fingers with knuckle guard, thumb.
-    const cuff=torusY(lx,ly,lz,cx,-.148,.004,.036,.011);
-    let g=roundBox(lx,ly,lz,cx-.002,-.188,.006,.025,.04,.038,.019);
-    // Four fingers curled round the grip, two segments each, the middle two a little longer.
-    let fingers=Infinity;
+    // Glove (13.13): gauntlet with a wrist strap, shaped palm and back, three-segment fingers with a
+    // knuckle guard, and a jointed thumb. Fingers stay separate (small blends) so they read at close range.
+    const gauntlet=roundCone(lx,ly,lz,V(cx,-.138,.004),V(cx-.001,-.168,.01),.0345,.029);
+    const strap=torusY(lx,ly,lz,cx,-.153,.006,.031,.0055,1,1.12);
+    let g=roundBox(lx,ly,lz,cx-.001,-.184,.014,.0235,.031,.0165,.011);
+    g=smin(g,ellipsoid(lx,ly,lz,cx,-.182,.027,.022,.028,.0095),.008);
+    g=smin(g,gauntlet,.012);
+    let fingers=Infinity,knuckle=Infinity;
     for(let k=0;k<4;k++){
-      const fx=cx-.004+(k-1.5)*.0122,reach=k===1||k===2?1:.92;
-      const knuckle=V(fx,-.197,.045),middle=V(fx,-.197-.026*reach,.057),tip=V(fx,-.197-.04*reach,.035);
-      const finger=smin(roundCone(lx,ly,lz,knuckle,middle,.0088,.0082),roundCone(lx,ly,lz,middle,tip,.0082,.0072),.004);
-      fingers=fingers===Infinity?finger:smin(fingers,finger,.004);
+      const fx=cx-.0025+(k-1.5)*.0118,L=[.9,1,.97,.8][k],r=k===3?.92:1;
+      const mcp=V(fx,-.211,.03),pip=V(fx,-.211-.022*L,.039),dip=V(fx,-.211-.037*L,.033),tip=V(fx,-.211-.046*L,.022);
+      let finger=smin(roundCone(lx,ly,lz,mcp,pip,.0082*r,.0076*r),roundCone(lx,ly,lz,pip,dip,.0076*r,.007*r),.0022);
+      finger=smin(finger,roundCone(lx,ly,lz,dip,tip,.007*r,.0062*r),.002);
+      fingers=fingers===Infinity?finger:smin(fingers,finger,.0028);
+      knuckle=Math.min(knuckle,ellipsoid(lx,ly,lz,fx,-.212-.01*L,.042,.0058,.0085,.0042));
     }
-    g=smin(g,fingers,.009);
-    g=smin(g,roundCone(lx,ly,lz,V(cx-.024,-.16,.028),V(cx-.02,-.196,.05),.013,.011),.008);
-    g=smin(g,cuff,.01);
+    g=smin(g,fingers,.007);
+    const thumb=smin(smin(roundCone(lx,ly,lz,V(cx-.02,-.165,.012),V(cx-.03,-.19,.03),.0108,.0086),
+      roundCone(lx,ly,lz,V(cx-.03,-.19,.03),V(cx-.028,-.207,.043),.0084,.0076),.002),
+      roundCone(lx,ly,lz,V(cx-.028,-.207,.043),V(cx-.022,-.218,.05),.0076,.0066),.002);
+    g=smin(g,thumb,.006);
+    const guard=roundBox(lx,ly,lz,cx-.0025,-.2105,.041,.0255,.0062,.004,.003);
+    g=smin(g,Math.min(guard,knuckle),.0015);
+    g=smin(g,strap,.003);
     let gf=F.leather;
-    if(lz>.048&&ly>-.215&&ly<-.18)gf=F.plate;
-    if(ly>-.16&&cuff<.002)gf=F.sole;
+    if(guard<.0006||knuckle<.0006)gf=F.plate;
+    if(strap<.0008)gf=F.sole;
+    if(strap<.0008&&lz>.03&&Math.abs(lx-cx)<.011)gf=F.bevel;
     if(g<f){ff=gf;}
     f=smin(f,g,.008);
     if(f<d)finish=ff;
@@ -264,7 +314,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     if(detail){
       if(finish===F.jacket||finish===F.shoulder)d+=cloth(x,y,z);
       // Leather grain and knuckle stitching on the glove.
-      if(finish===F.leather)d+=.00018*noise3(x*520,y*520,z*520)+seam(ly+.183,lx);
+      if(finish===F.leather)d+=.0001*noise3(x*820,y*820,z*820)+seam(ly+.183,lx);
     }
     return {d,finish};
   }
@@ -288,8 +338,17 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     const blouse=torusY(x,y,z,g.s*.112,.19,.0,.045,.016);
     if(blouse<d){d=smin(d,blouse,.012);}
     // Cargo pocket on the outer thigh with a flap line.
-    if(sx>.14&&y>.53&&y<.68&&Math.abs(z)<.055){d-=.006*smoothstep(.14,.155,sx);finish=y>.655?F.fold:F.fold;
+    if(s<0&&sx>.14&&y>.53&&y<.68&&Math.abs(z)<.055){d-=.006*smoothstep(.14,.155,sx);finish=F.fold;
       if(Math.abs(y-.655)<.003)d+=.002;}
+    // 13.13: drop-leg holster on the right thigh: two straps, a moulded shell and the pistol grip above it.
+    if(s>0&&y>.52&&y<.79&&sx>.06){
+      for(const sy of [.585,.665])if(Math.abs(y-sy)<.0085){d-=.0035*smoothstep(.0085,.006,Math.abs(y-sy));finish=F.sole;}
+      let holster=roundBox(sx,y,z,.2,.625,.004,.01,.068,.036,.008);
+      holster=smin(holster,roundBox(sx,y,z,.209,.645,.01,.013,.058,.027,.011),.006);
+      const grip=roundBox(sx,y,z,.206,.727,-.006,.011,.03,.015,.006);
+      if(holster<d+.001){d=smin(d,holster,.005);finish=holster>-.0025&&sx>.218?F.bevel:F.plate;}
+      if(grip<d){d=smin(d,grip,.003);finish=F.sole;}
+    }
     // Knee pad and shin guard (plate) on the front.
     const kneePad=ellipsoid(sx,y,z,.112,.45,.06,.055,.058,.02);
     if(kneePad<d+.001){d=smin(d,kneePad,.006);finish=kneePad>-.004?F.bevel:F.plate;}
@@ -310,7 +369,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
       if(finish===F.trousers||finish===F.fold)d+=cloth(x,y,z);
       // Outer and inner leg seams, pocket border, toe-cap seam and sole tread.
       if(y>.2&&y<.86){d+=seam(z+.004,y)*smoothstep(.1,.13,sx);d+=seam(z-.004,y)*smoothstep(.09,.06,sx);}
-      if(sx>.14&&y>.53&&y<.68&&Math.abs(z)<.055)d+=seam(Math.max(Math.abs(z)-.05,Math.abs(y-.605)-.072),y+z);
+      if(s<0&&sx>.14&&y>.53&&y<.68&&Math.abs(z)<.055)d+=seam(Math.max(Math.abs(z)-.05,Math.abs(y-.605)-.072),y+z);
       if(y<.09&&z>.06)d+=seam(z-.075-(y-.04)*.4,sx);
       if(y<.022&&y>.002&&Math.sin((z+sx*.4)*780)>.35)d+=.0009;
       if(finish===F.plate||finish===F.bevel)d+=.00012*noise3(x*300,y*300,z*300);

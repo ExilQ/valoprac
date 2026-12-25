@@ -155,8 +155,8 @@ describe.skipIf(!asset)('13.11 sculpted body',()=>{
       for(let v=0;v<n;v++){const key=`${P.getX(v)},${P.getY(v)},${P.getZ(v)}`;let w=seen.get(key);if(w===undefined){w=v;seen.set(key,w);}weld[v]=w;}
       for(let t=0;t<idx.count;t+=3)for(let k=0;k<3;k++){const a=weld[idx.getX(t+k)],b=weld[idx.getX(t+(k+1)%3)],key=Math.min(a,b)*n+Math.max(a,b);edges.set(key,(edges.get(key)??0)+1);}
       const counts=[...edges.values()];
-      // Fingers and straps touch along a few dozen edges (four faces meet there); no edge is left open.
-      expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(60);
+      // Separate glove fingers, straps and pouches touch along some edges (four faces meet there); no edge is left open.
+      expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(200);
     }
   },60_000);
   // In a deep crouch the hit parts overlap at the knee while the skinned knee keeps its volume, so that
