@@ -32,6 +32,8 @@ jobs:
         run: pnpm test:hosting
       - name: 1:1 relay server tests (Railway)
         run: npm ci --prefix server/versus-relay && npm test --prefix server/versus-relay
+      - name: Ranking service tests (Railway)
+        run: pnpm test:ranking
       - name: Cloudflare build and release metadata
         run: pnpm run build:cloudflare && node scripts/validate-release.mjs
       # The deploy job runs `wrangler deploy` after the same build. A dry run

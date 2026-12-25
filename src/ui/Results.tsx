@@ -5,6 +5,8 @@ import { CoachPanel } from './CoachPanel';
 import { VersusRematch } from './VersusRematch';
 import { DrillOutcome } from './DrillOutcome';
 import { ProblemReturn } from './ProblemReturn';
+import {ChallengeOutcome} from './ChallengeOutcome';
+import {useRanking} from '../ranking/useRanking';
 import { SkillTestOutcome } from './SkillTestOutcome';
 import { WeaponTaskAdvice,WeaponTaskOutcome } from './WeaponTaskOutcome';
 import { sameTask } from '../training/weaponTasks/records';
@@ -23,6 +25,7 @@ export {Trend,ResultDetails} from './ResultDetails';
 import {Trend,ResultDetails} from './ResultDetails';
 export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.start),menu=useApp(x=>x.menu),history=useApp(x=>x.history),notice=useApp(x=>x.notice),startSession=useApp(x=>x.startSession),startDrill=useApp(x=>x.startDrill),
   startWeaponTask=useApp(x=>x.startWeaponTask),startClutch=useApp(x=>x.startClutch),startSite=useApp(x=>x.startSite),startSmoke=useApp(x=>x.startSmoke),welcome=useWelcome(x=>x.session);
+  const challenge=useRanking(x=>!!session&&x.outcome?.session===session.id);
   if(!session)return null;
   const scenario=sessionScenario(session),drill=session.sessionOptions?.coach?.drill,test=session.sessionOptions?.skillTest,task=session.weaponTask;
   const comparison=scenarioComparisonKey(session);
@@ -37,11 +40,11 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
   // The last step of the first visit names one next training, so the coach's own suggestions stay out of it.
   const first=welcome===session.id;
   const best=related.reduce<number|null>((top, record)=>record.tactical?Math.max(top??0,record.tactical.clears):top,null);
-  return <section className="results-page"><button className="back-button" onClick={menu}><ArrowLeft size={16}/> 훈련장으로</button><div className="results-heading"><div><p className="eyebrow"><CheckCircle2 size={14}/> 훈련 완료</p><h1>훈련 결과</h1><p><span data-locale={scenarioTitleIsLiteral(session.sessionOptions)?'literal':undefined}>{sessionTitle(session)}</span> <span>·</span> {Math.round(session.duration)}초 <span>·</span> {ALL_WEAPONS[session.weapon].name}</p></div><div className="scenario-route-actions">{!test&&!session.versus&&<button className="primary-button" onClick={()=>task?startWeaponTask(task.task,{weapon:task.weapon,skill:task.skill??undefined}):drill?startDrill(drill):session.clutch?startClutch(session.clutch.map as PracticeMap,session.clutch.bots):session.site?startSite(session.site.map as PracticeMap,session.site.task,session.site.bots):session.smoke?startSmoke(session.smoke.map as PracticeMap,session.smoke.task,session.smoke.bots):scenario?startSession({scenario},session.weapon):session.sessionOptions?.exercise||session.sessionOptions?.listen?startSession(session.sessionOptions,session.weapon):start()}><RotateCcw size={17}/> 다시 훈련하기</button>}{different&&<button className="secondary-button" onClick={()=>startSession({scenario:different})}>다른 배치로 훈련</button>}</div></div>{notice&&<div className="inline-notice">{notice}</div>}{session.versus&&<VersusRematch/>}
+  return <section className="results-page"><button className="back-button" onClick={menu}><ArrowLeft size={16}/> 훈련장으로</button><div className="results-heading"><div><p className="eyebrow"><CheckCircle2 size={14}/> 훈련 완료</p><h1>훈련 결과</h1><p><span data-locale={scenarioTitleIsLiteral(session.sessionOptions)?'literal':undefined}>{sessionTitle(session)}</span> <span>·</span> {Math.round(session.duration)}초 <span>·</span> {ALL_WEAPONS[session.weapon].name}</p></div><div className="scenario-route-actions">{!test&&!challenge&&!session.versus&&<button className="primary-button" onClick={()=>task?startWeaponTask(task.task,{weapon:task.weapon,skill:task.skill??undefined}):drill?startDrill(drill):session.clutch?startClutch(session.clutch.map as PracticeMap,session.clutch.bots):session.site?startSite(session.site.map as PracticeMap,session.site.task,session.site.bots):session.smoke?startSmoke(session.smoke.map as PracticeMap,session.smoke.task,session.smoke.bots):scenario?startSession({scenario},session.weapon):session.sessionOptions?.exercise||session.sessionOptions?.listen?startSession(session.sessionOptions,session.weapon):start()}><RotateCcw size={17}/> 다시 훈련하기</button>}{different&&<button className="secondary-button" onClick={()=>startSession({scenario:different})}>다른 배치로 훈련</button>}</div></div>{notice&&<div className="inline-notice">{notice}</div>}{session.versus&&<VersusRematch/>}
     {first&&<WelcomeResult session={session}/>}<DailyDone session={session}/>
-    <SkillTestOutcome session={session}/><WeaponTaskOutcome session={session}/>
+    {challenge&&<ChallengeOutcome/>}<SkillTestOutcome session={session}/><WeaponTaskOutcome session={session}/>
     <ProblemReturn session={session}/>{drill&&!first&&<DrillOutcome session={session}/>}
-    {!session.listen&&<div className="review-lab-actions"><ReviewLabLink session={session}/></div>}<ChallengeShare session={session}/>
+    {!session.listen&&<div className="review-lab-actions"><ReviewLabLink session={session}/></div>}{!challenge&&<ChallengeShare session={session}/>}
     {!session.listen&&!first&&<CoachPanel session={session} history={history}/>}{!first&&<WeaponTaskAdvice session={session}/>}<h2 className="results-section-label">상세 분석</h2>
     <MotionComparison session={session} history={history} onStart={scenario=>startSession({scenario})}/><ResultDetails session={session}/>
     {!session.listen&&<section className="data-card"><h3>최근 기록과 비교<span>{scenario||drill||test||task||session.clutch||session.site||session.smoke?'같은 조건':'같은 모드'} · 최근 14회</span></h3>

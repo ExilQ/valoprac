@@ -14,6 +14,8 @@ import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '.
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
+import {challengeSettings,challengeTask} from '../ranking/challenge';
+import {CHALLENGE_DRILL,useRanking} from '../ranking/useRanking';
 import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
 import { drillConditions } from '../training/coach/drillConditions';
 import { matchAllows } from '../versus/active';
@@ -54,6 +56,8 @@ interface AppState {
   startSkillTest:(fresh?:boolean)=>void;
   /** Starts a weapon task. Without a gun or a bot skill it takes the player's own; a gun that does not fit is replaced for the task. */
   startWeaponTask:(task:WeaponTaskId,choice?:{weapon?:GunId;skill?:BotSkill},step?:number|null)=>void;
+  /** 13.48 plays the challenge that useRanking holds: the day's own conditions, without a choice. */
+  startChallenge:()=>void;
   graphics:GraphicsObservation|null;graphicsDismissed:boolean;reportGraphics:(observation:GraphicsObservation)=>void;
   screen:Screen;
   mode:Mode;
@@ -103,6 +107,11 @@ export const useApp=create<AppState>((set,get)=>({
   startSkillTest:(fresh=false)=>{
     const skill=useSkillTest.getState().open(fresh),part=testPart(skill)!;
     get().startBorrowed({id:`test:${skill}`,mode:part.mode,settings:partSettings(part),weapon:TEST_WEAPON,options:{skillTest:{version:TEST_CONDITIONS,part:skill}}});
+  },
+  startChallenge:()=>{
+    const {run}=useRanking.getState(),task=run&&challengeTask(run.task);if(!run||!task)return;
+    get().startBorrowed({id:CHALLENGE_DRILL,mode:'free',weapon:task.weapon,settings:challengeSettings(task,run.seed),options:task.options});
+    set({seedPinned:true});
   },
   startWeaponTask:(task,{weapon:chosen,skill}={},step=null)=>{
     // From the player's own gun and settings, not from what the training before this one borrowed.
@@ -172,6 +181,7 @@ export const useApp=create<AppState>((set,get)=>({
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
     if(drill)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
+    if(drill?.id===CHALLENGE_DRILL)useRanking.getState().complete(session);
     if(session.weaponTask)useWeaponTasks.getState().complete(session);
     useAdaptive.getState().complete(session);
     const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
