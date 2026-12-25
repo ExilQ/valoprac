@@ -1,4 +1,16 @@
 {
+  "13.47": {
+    "title": "Smoke and flash",
+    "description": "Ten rounds with smokes and flashes: hold a smoke's edge, shoot what comes out of one, or dodge a flash and fight.",
+    "changes": [
+      "Choose one of three trainings, one or two bots and the map in Training, under Angles and fights. It works on four maps.",
+      "Smoke hides you from the bots exactly as it hides them from you, at every graphics level. Bullets and sound pass through it.",
+      "Turn at least 100° away from a flash or step behind a wall and it does not blind you. Straight on, it blinds you for about two seconds.",
+      "Settings, Graphics, has a new choice for eye comfort: a flash can darken the screen instead of lighting it up. It covers as much for as long.",
+      "The results show how fast you shot after a bot came into view, bullets wasted, how much of the flash you took, and how fast you shot after it.",
+      "Fixed: replays of trainings in which a bot was heard walking, such as clutch rounds, did not open. Sessions saved earlier open again too."
+    ]
+  },
   "13.46": {
     "title": "Site defence and retake",
     "description": "Ten rounds alone, holding a site against bots or taking one back and switching off its beacon.",

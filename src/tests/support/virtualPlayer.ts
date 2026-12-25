@@ -1,6 +1,7 @@
 import {Vector3} from 'three';
 import {levelFor,standingSpace,visibleBetween} from '../../engine/tactical/levels';
 import type {Simulation} from '../../engine/simulation/Simulation';
+import {smokeBetween} from '../../engine/tactical/smoke';
 import {emptyInput,type InputState} from '../../engine/types';
 import {navGridFor} from '../../training/squad/NavGrid';
 
@@ -142,10 +143,11 @@ export class VirtualClutcher {
   private u(){this.k=this.k*48271%2147483647;return this.k/2147483647;}
   private g(){return Math.sqrt(-2*Math.log(this.u()+1e-12))*Math.cos(2*Math.PI*this.u());}
   private aimAgain(at:number,spread=1){this.fireAt=at;this.ex=this.g()*this.skill.aim*spread;this.ey=this.g()*this.skill.aim*spread;}
+  protected sees(eye:{x:number;y:number;z:number},head:Vector3){return visibleBetween(this.sim.obstacles,eye,head);}
   input():InputState{
     const {sim,skill}=this,input=emptyInput(),m=sim.movement,now=sim.time,eye={x:m.position.x,y:m.position.y+m.eyeHeight,z:m.position.z};
     if(sim.lifeGeneration!==this.life){this.life=sim.lifeGeneration;this.target=-1;this.seenAt=-1;this.look={x:eye.x-Math.sin(sim.yaw)*8,y:eye.y,z:eye.z-Math.cos(sim.yaw)*8};}
-    const heads=sim.targets.filter(t=>t.enabled&&t.active).map(t=>({t,head:t.headPosition(new Vector3())})).filter(b=>visibleBetween(sim.obstacles,eye,b.head));
+    const heads=sim.targets.filter(t=>t.enabled&&t.active).map(t=>({t,head:t.headPosition(new Vector3())})).filter(b=>this.sees(eye,b.head));
     const current=heads.find(b=>b.t.id===this.target)??heads.sort((a,b)=>a.head.distanceTo(eye as Vector3)-b.head.distanceTo(eye as Vector3))[0];
     if(current){
       if(this.target!==current.t.id||this.seenAt<0){this.target=current.t.id;this.seenAt=now;this.aimAgain(now+skill.react*Math.max(.6,1+.18*this.g()),2);}
@@ -184,6 +186,23 @@ export class VirtualSitePlayer extends VirtualClutcher {
     if(now>=this.turnAt){this.turnAt=now+.3;if(Math.hypot(ahead.x-at.x,ahead.z-at.z)>.8)this.look={x:ahead.x,y:at.y+1.6,z:ahead.z};}
     const dx=to.x-at.x,dz=to.z-at.z,d=Math.hypot(dx,dz)||1,s=Math.sin(sim.yaw),c=Math.cos(sim.yaw),forward=(-dx*s-dz*c)/d,side=(dx*c-dz*s)/d;
     input.forward=forward>.38?1:forward<-.38?-1:0;input.strafe=side>.38?1:side<-.38?-1:0;
+    return input;
+  }
+}
+
+/** The same player in smoke and flash rounds: it sees no further than the picture shows, turns its back to a flash it heard in time, and cannot aim while it is blind. */
+export class VirtualSmokePlayer extends VirtualClutcher {
+  private heardAt=-1;private away=false;private home={x:0,y:1.6,z:0};private life2=-1;
+  protected override sees(eye:{x:number;y:number;z:number},head:Vector3){
+    const {smoke}=this.sim;return !(smoke?.smoke&&smokeBetween(smoke.smoke,eye,head))&&(smoke?.blindAt(this.sim.time)??0)<.5&&super.sees(eye,head);
+  }
+  override input():InputState{
+    const {sim}=this,now=sim.time,at=sim.movement.position,flying=!!sim.smoke?.flying(now);
+    if(sim.lifeGeneration!==this.life2){this.life2=sim.lifeGeneration;this.heardAt=-1;this.away=false;this.home={x:at.x-Math.sin(sim.yaw)*8,y:at.y+1.6,z:at.z-Math.cos(sim.yaw)*8};}
+    if(flying&&this.heardAt<0)this.heardAt=now;
+    const input=super.input();
+    if(flying&&now>=this.heardAt+this.skill.react){this.away=true;this.look={x:2*at.x-this.home.x,y:this.home.y,z:2*at.z-this.home.z};this.listenAt=now+.6;}
+    else if(this.away&&!flying){this.away=false;this.look={...this.home};}
     return input;
   }
 }

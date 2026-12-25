@@ -4,6 +4,7 @@ import type {Settings} from '../types';
 import {isDuelMap,isHoldMap} from '../../config/mapCourses';
 import {isClutchMap} from '../../training/clutch/clutchStarts';
 import {isSiteMap} from '../../training/site/siteLayouts';
+import {isSmokeMap} from '../../training/smoke/smokeLanes';
 import {validateSessionOptions} from '../../training/platform/SessionOptions';
 import {LISTEN_MAP} from '../../training/listen/listenTypes';
 import {isMovementAction} from '../../training/movementTools/types';
@@ -68,7 +69,8 @@ function validateHeader(r:ReplayRecording){
  if(options.rangeConsole&&(h.initial.mode!=='free'||h.map!=='range'))fail();
  if(options.clutch&&(h.initial.mode!=='free'||!isClutchMap(h.map)))fail();
  if(options.site&&(h.initial.mode!=='free'||!isSiteMap(h.map)))fail();
- if(options.adaptive&&!options.clutch&&!options.site&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
+ if(options.smoke&&(h.initial.mode!=='free'||!isSmokeMap(h.map)))fail();
+ if(options.adaptive&&!options.clutch&&!options.site&&!options.smoke&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
  if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
  if(options.listen?h.initial.mode!=='free'||h.map!==LISTEN_MAP:h.map===LISTEN_MAP)fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();

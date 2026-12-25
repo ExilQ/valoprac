@@ -18,6 +18,7 @@ import {Movement} from '../movement/Movement';
 import {spreadDirection} from '../weapons/trajectory';
 import {BotAimMotor,resolveBotProfile,resolveDifficultyProfile,wrapAngle,type BotControlProfile,aimArrival} from './BotAimMotor';
 import {visibleBetween,standingSpace} from './levels';
+import {smokeBetween,type Smoke} from './smoke';
 import type {FootstepEvent} from '../footsteps/Footsteps';
 import {Footsteps} from '../footsteps/Footsteps';
 import {resolveGroundSurface} from '../footsteps/surfaceSelection';
@@ -282,6 +283,11 @@ export class DefenderAI {
  private difficulty?:number;
  /** Rounds against several bots that look for the player together. Absent in every other mode: this state is hashed. */
  squad?:SquadMind;
+ /** Smoke of this round: nobody sees through it. Absent in every other mode, as above. */
+ private smoke?:Smoke;
+ setSmoke(smoke:Smoke|null){if(smoke)this.smoke=smoke;else delete this.smoke;}
+ /** Whether a bot could look along this line. Every question about sight goes through here; only sound (hear) passes smoke. */
+ private sight(a:Vec3,b:Vec3){return !(this.smoke&&smokeBetween(this.smoke,a,b))&&visibleBetween(this.obstacles,a,b,this.rules);}
  // holdingPoint is never read here, but it is serialized into the replay
  // checksum (engine/replay/integrity.ts), so it must stay an own property.
  constructor(public targets:Target[],public obstacles:Obstacle[],public settings:Settings,readonly holdingPoint:Vec3,seed=1947,private sectors:readonly DefenderSector[]=[],private readonly policy?:DefenderPolicy){this.seed=seed;
@@ -381,7 +387,7 @@ export class DefenderAI {
   if((dx*m.face.x+dz*m.face.z)/Math.max(.001,d)<Math.cos(80*Math.PI/180))return 0;
   const points=playerVisibilitySamples(p,visibilitySamples);let n=0,selected:Vec3|null=null,best=Infinity;
   for(let i=0;i<points.length;i++){const point=points[i];
-    if(!visibleBetween(this.obstacles,from,point,this.rules))continue;
+    if(!this.sight(from,point))continue;
     n++;
     const score=m.preferHead?Math.abs(point.y-(p.position.y+p.eyeHeight+.04))+Math.abs(i===0?0:point.x-p.position.x)*.1:Math.abs(point.y-(p.position.y+p.eyeHeight*.7));
     if(score<best){best=score;
@@ -451,7 +457,7 @@ export class DefenderAI {
    if(perception)this.detect(t,m,p,time);
    // A cheap current obstruction check invalidates a cached visible observation;
    // it never acquires a new concealed location between perception updates.
-   else if(m.visible>0&&m.aim){t.headPosition(this.head);if(!visibleBetween(this.obstacles,vec(this.head),m.aim,this.rules)){this.loseContact(m,time);}}
+   else if(m.visible>0&&m.aim){t.headPosition(this.head);if(!this.sight(vec(this.head),m.aim)){this.loseContact(m,time);}}
    const seen=m.visible>0;any=Math.max(any,m.visible);
    if(seen){m.exposure+=dt;m.acquired+=dt;}else{m.acquired=Math.max(0,m.acquired-dt*2);m.exposure=this.settings.exposureMode==='continuous'?0:Math.max(0,m.exposure-dt*.65);}
    if(seen&&time>=m.recognizedAt&&time<m.reactionUntil)m.perceptionPhase=time<m.recognizedAt+dt?'recognized':'reacting';
@@ -606,7 +612,7 @@ export class DefenderAI {
     const path=this.route(t.position,p);
     return path?[{p,path}]:[];});
   if(!routes.length)return;
-  const hidden=routes.filter(({p})=>!visibleBetween(this.obstacles,{x:p.x,y:p.y+1.5,z:p.z},{x:m.known!.x,y:m.known!.y+1.4,z:m.known!.z},this.rules));
+  const hidden=routes.filter(({p})=>!this.sight({x:p.x,y:p.y+1.5,z:p.z},{x:m.known!.x,y:m.known!.y+1.4,z:m.known!.z}));
   const list=hidden.length?hidden:routes,selected=list[Math.floor(this.rng.next()*list.length)];
   m.path=selected.path;
   m.pathIndex=0;
@@ -645,7 +651,7 @@ export class DefenderAI {
   feet.step(t,{time,dt,runSpeed:run,pace:pace*t.pace(time)*(gun.ads?gun.profile.adsMoveModifier:1),face:m.holdingFace,aimYaw:m.motor.yaw,known:m.known,seen:m.visible>0,
    reacted:m.aimStartedAt>=0,shotAt:this.shotAt(m),bursting:m.burst>0&&m.burstRemaining>0,reload:gun.reloadingUntil===null?0:Math.max(0,gun.reloadingUntil-time),
    hitAt:t.tag?.at??-100,tactics:m.profile.tactics,deadzone:VALORANT_REFERENCE.deadzone*run,weapon:m.weapon},
-   {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
+   {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>this.sight(a,b)});
   if(this.squad){feet.stay();this.squad.makeRoom(t.id,this.targets,dt,(x,z,y)=>this.ground(x,z,y));return;}
   if(!feet.wantsPost)return;
   // The fight is over and the player is out of sight: sometimes somewhere else is a better place to wait.
@@ -657,12 +663,12 @@ export class DefenderAI {
   if(feet)this.walk(t,m,feet,dt,time);
   else if(m.peek){
    m.peek.step(t,{time,dt,runSpeed:(m.gun.profile.movementSpeed??5.4)*t.pace(time),seen:m.visible>0,shotAt:this.shotAt(m),composure:m.profile.tactics},
-    {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
+    {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>this.sight(a,b)});
   }else if(style){
    const gun=m.gun,run=gun.profile.movementSpeed??5.4;
    style.step(t,{time,dt,runSpeed:run*t.pace(time),rng:m.rng,face:m.holdingFace,known:m.known,seen:m.visible>0,
     wantsShot:m.aimStartedAt>=0&&time>=m.acquisitionUntil&&time>=m.triggerAt&&time>=m.nextShot&&gun.reloadingUntil===null,deadzone:usesReferenceRules(this.rules)?VALORANT_REFERENCE.deadzone*run:.55},
-    {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>visibleBetween(this.obstacles,a,b,this.rules)});
+    {ground:(x,z,y)=>this.ground(x,z,y),standing:p=>standingSpace(this.obstacles,p,.3),clear:(a,b)=>this.sight(a,b)});
   }else if(posture&&!motion){
    const crouch=time>=posture.crouchAt&&time<posture.crouchUntil?1:0;
    t.crouch+=clamp(crouch-t.crouch,-dt*7,dt*7);
@@ -735,7 +741,7 @@ export class DefenderAI {
   if(information!=='visual')m.speculativeShots++;
   else if(!this.sectors[t.id]?.motion&&m.burst===1&&profile.fireMode==='auto'&&m.known&&distance2(t.position,m.known)<22)this.queueCrouch(m,time);
   m.decision=time+.25;
-  const distance=origin.distanceTo(new Vector3(p.position.x,p.position.y+p.eyeHeight,p.position.z)),playerEye={x:p.position.x,y:p.position.y+p.eyeHeight,z:p.position.z},observed=distance<=(m.weapon==='operator'?80:35)||visibleBetween(this.obstacles,playerEye,vec(origin),this.rules);
+  const distance=origin.distanceTo(new Vector3(p.position.x,p.position.y+p.eyeHeight,p.position.z)),playerEye={x:p.position.x,y:p.position.y+p.eyeHeight,z:p.position.z},observed=distance<=(m.weapon==='operator'?80:35)||this.sight(playerEye,vec(origin));
   const damage=detail?damageAt(profile,detail,trace.distance)*trace.damageScale:0;
   const visualContact=m.detectedAt>=0&&m.aimStartedAt>=0;
   const shot:DefenderShot={encounterGeneration:this.epoch,targetGeneration:t.generation,id:++this.sequence,time,bot:t.id,weapon:m.weapon,origin:vec(origin),aim:vec(origin.clone().addScaledVector(direction,Math.max(1,distance))),impact:vec(trace.point),direction:vec(direction),hit:region,hitRegion:detail,observed,recoveryUntil:m.nextShot,
@@ -830,7 +836,7 @@ export class DefenderAI {
      t.headPosition(this.head);
      const delta=this.head.clone().sub(origin);
      if(delta.lengthSq()<1e-8)continue;
-     if(view.dot(delta.normalize())>Math.cos(.025)&&visibleBetween(this.obstacles,vec(origin),vec(this.head),this.rules)){e.acquisitionTime=time-e.started;
+     if(view.dot(delta.normalize())>Math.cos(.025)&&this.sight(vec(origin),vec(this.head))){e.acquisitionTime=time-e.started;
      break;}}}
   }else this.closeEpisode(time,!this.death);
   if(this.death)this.closeEpisode(time,false);

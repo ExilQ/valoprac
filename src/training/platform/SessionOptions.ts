@@ -6,6 +6,7 @@ import {isAdaptiveTraining,readAdaptiveState,type AdaptiveOptions} from '../adap
 import {isListenStage,type ListenOptions} from '../listen/listenTypes';
 import {clutchTraining,isClutchBots,type ClutchOptions} from '../clutch/clutchTypes';
 import {isSiteBots,isSiteTask,siteTraining,type SiteOptions} from '../site/siteTypes';
+import {isSmokeBots,isSmokeTask,smokeTraining,type SmokeOptions} from '../smoke/smokeTypes';
 import {isDrillId,type DrillOptions} from '../coach/drillConditions';
 import {fitsTask,isWeaponTaskId,WEAPON_TASK_VERSION,type WeaponTaskOptions} from '../weaponTasks/conditions';
 import {isTestSkill,TEST_CONDITIONS,type SkillTestOptions} from '../skillTest/conditions';
@@ -33,9 +34,11 @@ export interface SimulationOptions {
  readonly clutch?:ClutchOptions;
  /** 13.46 site rounds: defence or retake, and how many bots. Goes together with `adaptive` as clutch rounds do. */
  readonly site?:SiteOptions;
+ /** 13.47 smoke and flash: which of the three trainings, and how many bots. Goes together with `adaptive` as clutch rounds do. */
+ readonly smoke?:SmokeOptions;
 }
 
-const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest','adaptive','weaponTask','clutch','site'];
+const OPTION_KEYS=['exercise','scenario','rangeConsole','hold','coach','listen','skillTest','adaptive','weaponTask','clutch','site','smoke'];
 const HOLD_KEYS=['version','recent','side','program','level','rounds','cells'];
 const whole=(v:unknown,min:number,max:number)=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
 function object(value:unknown):value is Record<string,unknown>{
@@ -56,6 +59,11 @@ function readClutch(raw:unknown):ClutchOptions{
 
 function readSite(raw:unknown):SiteOptions{
  if(!object(raw)||Object.keys(raw).length!==3||raw.version!==1||!isSiteTask(raw.task)||!isSiteBots(raw.task,raw.bots))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+ return{version:1,task:raw.task,bots:raw.bots};
+}
+
+function readSmoke(raw:unknown):SmokeOptions{
+ if(!object(raw)||Object.keys(raw).length!==3||raw.version!==1||!isSmokeTask(raw.task)||!isSmokeBots(raw.bots))throw new Error('지원하지 않는 훈련 세션 설정입니다.');
  return{version:1,task:raw.task,bots:raw.bots};
 }
 
@@ -86,10 +94,11 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
  if(Object.hasOwn(raw,'adaptive')){
   const adaptive=raw.adaptive,state=object(adaptive)?readAdaptiveState(adaptive.state):null;
   const clutch=Object.hasOwn(raw,'clutch')?readClutch(raw.clutch):undefined;
-  const site=Object.hasOwn(raw,'site')?readSite(raw.site):undefined,training=clutch?clutchTraining(clutch.bots):site?siteTraining(site.task,site.bots):'duel';
-  if(!object(adaptive)||!state||Object.keys(raw).length!==1+Number(!!clutch)+Number(!!site)||clutch&&site||Object.keys(adaptive).length!==3||
+  const site=Object.hasOwn(raw,'site')?readSite(raw.site):undefined,smoke=Object.hasOwn(raw,'smoke')?readSmoke(raw.smoke):undefined,rounds=Number(!!clutch)+Number(!!site)+Number(!!smoke);
+  const training=clutch?clutchTraining(clutch.bots):site?siteTraining(site.task,site.bots):smoke?smokeTraining(smoke.task,smoke.bots):'duel';
+  if(!object(adaptive)||!state||Object.keys(raw).length!==1+rounds||rounds>1||Object.keys(adaptive).length!==3||
    adaptive.version!==1||!isAdaptiveTraining(adaptive.training)||adaptive.training!==training)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
-  return freeze({...(clutch?{clutch}:{}),...(site?{site}:{}),adaptive:{version:1,training:adaptive.training,state}});
+  return freeze({...(clutch?{clutch}:{}),...(site?{site}:{}),...(smoke?{smoke}:{}),adaptive:{version:1,training:adaptive.training,state}});
  }
  if(Object.hasOwn(raw,'clutch')){
   const clutch=readClutch(raw.clutch);
@@ -100,6 +109,11 @@ export function validateSessionOptions(raw:unknown={}):SimulationOptions {
   const site=readSite(raw.site);
   if(Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
   return freeze({site});
+ }
+ if(Object.hasOwn(raw,'smoke')){
+  const smoke=readSmoke(raw.smoke);
+  if(Object.keys(raw).length!==1)throw new Error('지원하지 않는 훈련 세션 설정입니다.');
+  return freeze({smoke});
  }
  if(Object.hasOwn(raw,'skillTest')){
   const test=raw.skillTest;

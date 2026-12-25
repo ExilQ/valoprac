@@ -48,12 +48,12 @@ export function ClutchSetup(){
 
 const RESULT={win:'라운드 성공',loss:'라운드 실패',timeout:'시간 초과'} as const;
 export const clock=(seconds:number)=>{const s=Math.ceil(seconds);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
-export function ClutchHud({live,adaptive}:{live:SquadLive;adaptive?:AdaptiveLive}){
-  return <section className="duel-hud clutch-hud" aria-label="클러치 점수">
+export function ClutchHud({live,adaptive,label='클러치 점수',hurry=15}:{live:SquadLive;adaptive?:AdaptiveLive;label?:string;/** Seconds left from which the clock warns. */hurry?:number}){
+  return <section className="duel-hud clutch-hud" aria-label={label}>
     <span className="duel-score"><b>{live.wins}</b><small>성공</small><i>:</i><small>실패</small><b>{live.losses}</b></span>
     <span className="clutch-bots" role="img" aria-label={`남은 봇 ${live.alive} / ${live.bots}`}>{Array.from({length:live.bots},(_,i)=><i key={i} className={i<live.alive?'up':''}/>)}</span>
     <span className="duel-round" aria-live="polite">{live.last?RESULT[live.last]:`${live.round} / ${live.rounds}라운드`}</span>
-    {!live.last&&<span className={`clutch-clock ${live.left<=15?'late':''}`} aria-label="라운드 남은 시간">{clock(live.left)}</span>}
+    {!live.last&&<span className={`clutch-clock ${live.left<=hurry?'late':''}`} aria-label="라운드 남은 시간">{clock(live.left)}</span>}
     {adaptive&&<AdaptiveHud live={adaptive}/>}
   </section>;
 }

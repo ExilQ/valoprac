@@ -9,6 +9,7 @@ import {synthesizeLanding} from './landingSynthesis';
 import {synthesizeImpactProfile} from './materialImpact';
 import {synthesizeKnife,type KnifeSound} from './knifeSynthesis';
 import {synthesizeTrainingCue} from './trainingCue';
+import {FLASH_SOUNDS,synthesizeFlash} from './flashSound';
 import {BEACON_SOUNDS,synthesizeBeacon} from './beaconSound';
 import {impulseResponse,type Pcm,type SpaceSpec} from './dsp';
 
@@ -48,6 +49,7 @@ export function renderSound(key:string,rate:number):Pcm[]|null{
     case 'impact':return ['wood','metal','masonry','glass'].includes(b)?[synthesizeImpactProfile(b as BulletImpactProfile,rate,c==='true')]:null;
     case 'knife':return [synthesizeKnife(b as KnifeSound,rate) as Pcm];
     case 'training':return b==='cue'?[synthesizeTrainingCue(rate) as Pcm]:null;
+    case 'flash':{const kind=FLASH_SOUNDS.find(k=>k===b);return kind?[synthesizeFlash(kind,rate) as Pcm]:null;}
     case 'beacon':{const kind=BEACON_SOUNDS.find(k=>k===b);return kind?[synthesizeBeacon(kind,rate) as Pcm]:null;}
     case 'ir':return b in SPACES?impulseResponse(rate,SPACES[b as AcousticSpace]):null;
   }
@@ -68,6 +70,6 @@ export function prefetchOrder(weapon:WeaponId,space:AcousticSpace):string[]{
     ...['masonry','metal','wood','glass'].flatMap(k=>[`impact:${k}:false`,`impact:${k}:true`]),
     ...WEAPON_ORDER.filter(g=>g!==first).flatMap(gunKeys),
     ...Array.from({length:KILL_STEPS-1},(_,k)=>`feedback:kill:${k+1}`),
-    ...['slash','stab','hit','wall','equip'].map(k=>`knife:${k}`),'training:cue',...BEACON_SOUNDS.map(k=>`beacon:${k}`)];
+    ...['slash','stab','hit','wall','equip'].map(k=>`knife:${k}`),'training:cue',...BEACON_SOUNDS.map(k=>`beacon:${k}`),...FLASH_SOUNDS.map(k=>`flash:${k}`)];
   return [...new Set(keys)];
 }
