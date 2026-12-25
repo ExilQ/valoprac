@@ -1,5 +1,5 @@
 {
-  "13.48": {
+  "13.49": {
     "title": "Talk to the AI coach",
     "description": "A chat with the AI coach, in the top bar of every page. Tell it what you want in your own words and it does it.",
     "changes": [
@@ -7,9 +7,19 @@
       "Start a practice by describing it: weapon, length, number of targets, distance and movement. Your own settings and weapon come back afterwards.",
       "Name one of the site's trainings to start it: skill test, clutch, site rounds, smoke and flash, listening, weapon tasks and more.",
       "Tell it what goes wrong and the problem coach opens with the likely causes and a routine.",
-      "Ask about your records, today's plan, your last session, or where a setting is. The settings page opens on that control.",
+      "Ask about your records, today's plan, your last session, today's challenge, or where a setting is. The right page opens.",
       "Rounds against bots in angle holding and 1:1 now count toward the coach's advice.",
       "The chat works in Korean and runs entirely in your browser; nothing you type is sent anywhere."
+    ]
+  },
+  "13.48": {
+    "title": "Today's challenge and its leaderboard",
+    "description": "One shared one-minute task a day, with a leaderboard of scores the server has checked.",
+    "changes": [
+      "Everyone gets the same one-minute task in Training, Aim and shooting, Today's challenge. It changes every midnight in Korea.",
+      "The task sets the weapon, targets and rules; your sensitivity and crosshair stay your own. You only aim and shoot, standing still.",
+      "Pick a nickname and you have three ranked runs a day. A server works out each run again from the start and lists only scores that match.",
+      "Practice has no limit and is not sent. On the leaderboard you can report, hide a name, or delete your own scores."
     ]
   },
   "13.47": {

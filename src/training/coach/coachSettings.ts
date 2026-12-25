@@ -5,7 +5,7 @@ import {ALL_WEAPONS} from '../../config/weapons';
 import {SETTINGS_INDEX,type SettingsEntry} from '../../ui/settingsIndex';
 import type {ThemePreference} from '../../ui/theme/theme';
 
-/** 13.48: the settings the chat may read and change, with the words, ranges and steps of the settings screen. */
+/** 13.49: the settings the chat may read and change, with the words, ranges and steps of the settings screen. */
 export type CoachValue=number|boolean|string;
 export interface CoachValues {settings:Settings;weapon:WeaponId;theme:ThemePreference}
 /** What one accepted change does: a settings patch, a weapon or a colour theme. */

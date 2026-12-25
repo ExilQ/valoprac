@@ -1,8 +1,9 @@
 import {NumberInput} from '../components/utility/NumberInput';
 import {ChallengeInvite} from './ChallengeCard';
 import {DailyCard} from './DailyTraining';
+import {useRanking} from '../ranking/useRanking';
 import {ReportNotice} from './ReportNotice';
-import {lazy,Suspense,useState} from 'react';
+import {lazy,Suspense,useEffect,useState} from 'react';
 import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
 import {SearchIntroduction} from './SearchIntroduction';
@@ -10,7 +11,8 @@ import {TacticalControls} from './TacticalControls';
 import {HoldChoices} from './HoldSetup';
 import {TacticalMapSelection} from './TacticalMapSelection';
 import {isFundamental,picksTacticalMap,selectedTraining,trainingChoice} from '../app/trainingNavigation';
-import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,Ear,SlidersHorizontal,ZoomIn,Gauge,Users,Cloud,Flag} from 'lucide-react';
+import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,
+ Target,Ear,SlidersHorizontal,ZoomIn,Gauge,Users,Cloud,Flag,Trophy} from 'lucide-react';
 import {useApp} from '../app/store';
 import {GameStage} from '../components/LazyGameStage';
 import {TrainingMapPlan} from './TrainingMapPlan';
@@ -28,6 +30,7 @@ export const trainingStartLabel=trainingTitle;
 const NAVIGATION_KEY='valoprac-training-navigation-open';
 const ExerciseSetup=lazy(()=>import('./ExerciseTraining').then(m=>({default:m.ExerciseSetup})));
 const SkillTestSetup=lazy(()=>import('./SkillTestPanel').then(m=>({default:m.SkillTestSetup})));
+const TodayChallenge=lazy(()=>import('./TodayChallenge').then(m=>({default:m.TodayChallenge})));
 const WeaponTaskSetup=lazy(()=>import('./WeaponTaskPanel').then(m=>({default:m.WeaponTaskSetup})));
 const ListenSetup=lazy(()=>import('./ListenSetup').then(m=>({default:m.ListenSetup})));
 const ClutchSetup=lazy(()=>import('./ClutchTraining').then(m=>({default:m.ClutchSetup})));
@@ -35,10 +38,11 @@ const SmokeSetup=lazy(()=>import('./SmokeTraining').then(m=>({default:m.SmokeSet
 const SiteSetup=lazy(()=>import('./SiteTraining').then(m=>({default:m.SiteSetup})));
 const MovementToolSetup=lazy(()=>import('./MovementToolSetup').then(m=>({default:m.MovementToolSetup})));
 /** Entries with their own setup instead of the shared task panel. */
-type PanelId=ExerciseKind|'movement'|'listen'|'skill-test'|'weapon-task'|'clutch'|'site'|'smoke';
+type PanelId=ExerciseKind|'challenge'|'movement'|'listen'|'skill-test'|'weapon-task'|'clutch'|'site'|'smoke';
 /** 13.28: every training, grouped by what it trains. An entry is listed once. */
 const TRAINING_ROWS=[
  {id:'free',name:'자유 훈련장',desc:'시간 제한 없는 기본기 연습',category:'조준과 사격',Icon:Infinity},
+ {id:'challenge',name:'오늘의 도전',desc:'모두 같은 1분 과제로 순위 겨루기',category:'조준과 사격',Icon:Trophy},
  {id:'skill-test',name:'실력 측정',desc:'같은 조건으로 여섯 가지 기술 재기',category:'조준과 사격',Icon:Gauge},
  {id:'weapon-task',name:'무기별 과제',desc:'저격총, 소총, 권총, 근거리 무기의 핵심 기술',category:'조준과 사격',Icon:Crosshair},
  {id:'warmup',name:'1분 워밍업',desc:'지나가는 표적 빠르게 제거',category:'조준과 사격',Icon:Flame},
@@ -65,7 +69,8 @@ const TRAINING_ROWS=[
 ] as const;
 type RowId=(typeof TRAINING_ROWS)[number]['id'];
 const CATEGORIES=['조준과 사격','각과 교전','이동'] as const;
-const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test'||id==='weapon-task'||id==='clutch'||id==='site'||id==='smoke';
+const PANELS:ReadonlySet<RowId>=new Set<PanelId>(['warmup','exposure','flash','movement','listen','skill-test','challenge','weapon-task','clutch','site','smoke']);
+const isPanel=(id:RowId):id is PanelId=>PANELS.has(id);
 const BRAKING_DRILLS:readonly Drill[]=['tapAD','tapDA','release','wide','repeat','stopMoving','moving'];
 
 export function MainMenu(){
@@ -73,9 +78,13 @@ export function MainMenu(){
  const [navigationOpen,setNavigationOpen]=useState(()=>{try{return localStorage.getItem(NAVIGATION_KEY)!=='false';}catch{return true;}});
  const [previewOpen,setPreviewOpen]=useState(false);
  const selection=selectedTraining(mode,s),tactical=picksTacticalMap(selection),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode&&!h.listen),title=trainingTitle(mode,s);
- const [panel,setPanel]=useState<PanelId|null>(null),startSession=useApp(x=>x.startSession);
+ const [panel,setPanel]=useState<PanelId|null>(()=>useRanking.getState().shown?'challenge':null),startSession=useApp(x=>x.startSession);
+ // 13.49: the chat can ask for the challenge while this page is open.
+ const challengeShown=useRanking(x=>x.shown);
+ useEffect(()=>{if(challengeShown)setPanel('challenge');},[challengeShown]);
  const current:RowId|'duel'=panel??selection,currentName=TRAINING_ROWS.find(row=>row.id===current)?.name??title;
  const chooseTraining=(id:RowId)=>{
+  useRanking.setState({shown:id==='challenge'});
   if(isPanel(id)){setPanel(id);return;}
   setPanel(null);
   const choice=trainingChoice(id);setMode(choice.mode);update(choice.settings);
@@ -114,7 +123,8 @@ export function MainMenu(){
    </section>
    <div className="utility-session-container"><div className="utility-session-column">
     {panel?<div className="training-panel-slot"><Suspense fallback={<p className="utility-loading" role="status">훈련을 준비합니다…</p>}>
-     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>:panel==='smoke'?<SmokeSetup/>
+     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='challenge'?<TodayChallenge/>
+      :panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>:panel==='smoke'?<SmokeSetup/>
       :<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
     <section className="utility-task-panel" aria-labelledby="selected-training-title">
      <header className="training-brief">

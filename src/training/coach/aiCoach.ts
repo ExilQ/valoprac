@@ -3,7 +3,7 @@
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
-// 13.48: the chat window (coachChat.ts) talks to the same coach and the same records.
+// 13.49: the chat window (coachChat.ts) talks to the same coach and the same records.
 import {DRILLS,HELP_ARTICLES,ValopracAI,analyzeShots,evaluatePlan,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
 import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
 import type {SkillId} from '../../../packages/valoprac-ai/src/coach/types';
@@ -131,7 +131,7 @@ const COACH_MEMORY=200;
 export function learnHistory(ai:ValopracAI,history:readonly SessionData[]):boolean{
   const old=()=>history.filter(coachable).sort((a,b)=>b.createdAt-a.createdAt).slice(0,COACH_MEMORY).reverse();
   if(ai.records.length){
-    // Coaches from before 13.48 know the sessions but not the rounds against bots in them.
+    // Coaches from before 13.49 know the sessions but not the rounds against bots in them.
     if(ai.duelReview()||!history.some(session=>session.hold||session.duel))return false;
     for(const session of old())readIn(ai,session);
     return !!ai.duelReview();

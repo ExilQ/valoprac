@@ -3,7 +3,7 @@ import type {SessionData,Settings} from '../../engine/types';
 import {BOT_SKILL_NAMES} from './coachSettings';
 
 /**
- * 13.48: the bots here are this site's own, with four skill levels in the settings, so the chat answers about
+ * 13.49: the bots here are this site's own, with four skill levels in the settings, so the chat answers about
  * those instead of the AI package's bots.
  */
 type Skill=Settings['defenderSkill'];

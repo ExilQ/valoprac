@@ -9,11 +9,15 @@ import {CRISIS_ANSWER} from './problems/chat';
 import {broadById,problemById} from './problems/catalog';
 import {SURE,inCrisis,readMessage} from './problems/understand';
 
-/** 13.48: pages, trainings and settings only this site has, for the chat to open. */
-type Page=keyof typeof TAB_PATHS;
-const open=(page:Page)=>[{type:'openPage' as const,page:'guide' as const,url:`https://valoprac.trade${TAB_PATHS[page]}`}];
+/** 13.49: pages, trainings and settings only this site has, for the chat to open. */
+type Page=keyof typeof TAB_PATHS|'challenge';
+/** Today's challenge is a panel of the training page, so its address says which one. */
+export const CHALLENGE_PANEL='#challenge';
+const pathOf=(page:Page)=>page==='challenge'?TAB_PATHS.training+CHALLENGE_PANEL:TAB_PATHS[page];
+const open=(page:Page)=>[{type:'openPage' as const,page:'guide' as const,url:`https://valoprac.trade${pathOf(page)}`}];
 const PAGES:readonly [RegExp,Page,string][]=[
   [/1\s*(:|대|vs)\s*1(?!\d)|일대일|결투|대전|친구(랑|와|하고)/i,'versus','1:1 대결 화면을 열게요. 다른 사람과 실시간으로, 또는 봇과 라운드제로 싸울 수 있어요.'],
+  [/오늘의?\s*도전|순위|랭킹|리더보드/,'challenge','오늘의 도전을 열게요. 모두가 같은 1분 과제를 하고, 아래에서 순위표도 볼 수 있어요. 순위 도전은 하루에 세 번이에요.'],
   [/감도\s*(연구실|실험|비교)|정밀\s*감도/,'aim','감도 연구실을 열게요. 후보 감도를 번갈아 쏴 보고 비교할 수 있어요.'],
   [/고민\s*(상담|있|말|적|들어)|잘\s*안\s*되는\s*점/,'coach','AI 코치에게 묻기 화면을 열게요. 잘 안되는 점을 적으면 원인과 루틴을 정리해 드려요.'],
   [/맵\s*(고르|골라|선택|목록|보여|열|바꿔|바꾸|뭐)/,'maps','맵 고르기 화면을 열게요.'],
@@ -24,8 +28,8 @@ const RESULTS=/이겼|이긴|졌|져|승률|기록|몇|왜|어때|어땠|비교�
 /** "열지 마", "안 할래": named, and not wanted. */
 const REFUSED=/지\s*(마|말|않)|(^|\s)안\s*(할|해|열|갈|가|쓸|볼)|필요\s*없|그만/;
 const pages:Ability<number>={
-  id:'site_page',offer:['1:1 대결, 감도 연구실, 맵 화면 열기','친구랑 1:1 하고 싶어'],
-  read({text}){const at=PAGES.findIndex(([said])=>said.test(text));return at<0||RESULTS.test(text)||REFUSED.test(text)?null:{fit:1.35,args:at};},
+  id:'site_page',offer:['1:1 대결, 오늘의 도전, 감도 연구실, 맵 화면 열기','친구랑 1:1 하고 싶어'],
+  read({text}){const at=PAGES.findIndex(([said])=>said.test(text));return at<0||PAGES[at][1]!=='challenge'&&RESULTS.test(text)||REFUSED.test(text)?null:{fit:1.35,args:at};},
   run(at){const [,page,text]=PAGES[at];return{text,actions:open(page)};},
 };
 

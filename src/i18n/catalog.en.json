@@ -22590,6 +22590,541 @@
       "id": "msg_14c47376f768",
       "source": "모서리에서 섬광이 날아온 뒤 봇 2명이 뒤따라 나옵니다. 시선을 돌려 피하고 바로 싸우세요. ",
       "en": "A flash comes round a corner, and two bots follow right behind it. Turn away from the flash, then fight. You have "
+    },
+    {
+      "id": "msg_a0e47b4c90d4",
+      "source": "오늘의 도전",
+      "en": "Today's challenge"
+    },
+    {
+      "id": "msg_7f624a2e01fb",
+      "source": "하루 동안 모두가 같은 1분 과제를 합니다. 보낸 플레이를 서버가 처음부터 다시 계산해서 맞는 점수만 순위에 올립니다.",
+      "en": "Everyone plays the same one-minute task all day. The server works out every run again from the start, and only scores that match go on the board."
+    },
+    {
+      "id": "msg_9e1cc03a4598",
+      "source": "모두 같은 1분 과제로 순위 겨루기",
+      "en": "One shared one-minute task, ranked"
+    },
+    {
+      "id": "msg_acac30adeeb3",
+      "source": "제자리 사격",
+      "en": "Standing still"
+    },
+    {
+      "id": "msg_ee24797bc40d",
+      "source": "시간 뒤 새 과제",
+      "en": "h until the next task"
+    },
+    {
+      "id": "msg_3f89e87775b8",
+      "source": "분 뒤 새 과제",
+      "en": "min until the next task"
+    },
+    {
+      "id": "msg_b8d55dee0b02",
+      "source": "순위 도전 시작",
+      "en": "Start a ranked run"
+    },
+    {
+      "id": "msg_b519ce6003f9",
+      "source": "번 남음",
+      "en": "left"
+    },
+    {
+      "id": "msg_114867b62d86",
+      "source": "시작을 누르면 한 번을 씁니다. 가장 좋은 점수 하나만 순위에 남습니다.",
+      "en": "Pressing start uses up one run. Only your best score stays on the board."
+    },
+    {
+      "id": "msg_e39d18553e2f",
+      "source": "연습하기 · 순위에 올리지 않음",
+      "en": "Practise · not ranked"
+    },
+    {
+      "id": "msg_a6fecd087006",
+      "source": "순위표",
+      "en": "Leaderboard"
+    },
+    {
+      "id": "msg_3bc6235e1d18",
+      "source": "오늘",
+      "en": "Today"
+    },
+    {
+      "id": "msg_79c5ada11647",
+      "source": "어제",
+      "en": "Yesterday"
+    },
+    {
+      "id": "msg_83e222c2fb52",
+      "source": "날짜 선택",
+      "en": "Choose the day"
+    },
+    {
+      "id": "msg_8f363885a3ff",
+      "source": "순위",
+      "en": "Rank"
+    },
+    {
+      "id": "msg_6211d9673bde",
+      "source": "닉네임",
+      "en": "Nickname"
+    },
+    {
+      "id": "msg_bbb56c63d872",
+      "source": "신고",
+      "en": "Report"
+    },
+    {
+      "id": "msg_4b9b281717d0",
+      "source": "명 참여",
+      "en": "players"
+    },
+    {
+      "id": "msg_ee4dee6fc649",
+      "source": "숨긴 이름",
+      "en": "Hidden name"
+    },
+    {
+      "id": "msg_6b1c11d3f18d",
+      "source": "내 순위",
+      "en": "Your rank"
+    },
+    {
+      "id": "msg_83e24d59e922",
+      "source": "내 닉네임",
+      "en": "Your nickname"
+    },
+    {
+      "id": "msg_6bac93ae96ef",
+      "source": "닉네임 바꾸기",
+      "en": "Change nickname"
+    },
+    {
+      "id": "msg_05cbd286c8c3",
+      "source": "내 점수와 닉네임 삭제",
+      "en": "Delete my scores and nickname"
+    },
+    {
+      "id": "msg_bfad5ce34f40",
+      "source": "한 번 더 눌러 모두 삭제",
+      "en": "Press again to delete everything"
+    },
+    {
+      "id": "msg_d374cfa18422",
+      "source": "점수 확인 방식과 한계",
+      "en": "How scores are checked, and the limits"
+    },
+    {
+      "id": "msg_a795f0b428c8",
+      "source": "점수, 입력, 과제를 바꾼 기록과 이미 낸 플레이는 서버가 다시 계산할 때 걸러집니다.",
+      "en": "The server's own calculation turns away files with a changed score, input or task, and runs that were already sent."
+    },
+    {
+      "id": "msg_4e36e4445aa9",
+      "source": "조준을 대신해 주는 프로그램은 완전히 막을 수 없습니다. 사람이 하기 어려운 움직임은 순위에서 잠시 숨기고 운영자가 확인합니다.",
+      "en": "Programs that aim for the player cannot be stopped completely. Movement that is hard for a person to make is hidden for a while until the site's owner has looked at it."
+    },
+    {
+      "id": "msg_8bd7e07c4127",
+      "source": "닉네임과 점수는 30일, 리플레이는 7일 뒤에 지웁니다. 인터넷 주소는 그대로 저장하지 않습니다.",
+      "en": "Nicknames and scores are deleted after 30 days, replays after 7. Your internet address is never stored as it is."
+    },
+    {
+      "id": "msg_e7a3390b6be4",
+      "source": "삭제는 닉네임을 만든 이 브라우저에서만 할 수 있습니다. 브라우저 데이터를 지우면 점수는 30일 뒤에 저절로 지워집니다.",
+      "en": "Only the browser that made the nickname can delete it. If you clear its data, the scores go by themselves after 30 days."
+    },
+    {
+      "id": "msg_a217edd1089a",
+      "source": "순위 서버에 연결하지 못했습니다. 연습은 그대로 할 수 있습니다.",
+      "en": "Could not reach the ranking server. You can still practise."
+    },
+    {
+      "id": "msg_29f778b41dfc",
+      "source": "순위표를 불러오는 중입니다…",
+      "en": "Loading the leaderboard…"
+    },
+    {
+      "id": "msg_e928254abe23",
+      "source": "순위표는 아직 열지 않았습니다. 지금은 같은 과제를 연습할 수 있습니다.",
+      "en": "The leaderboard is not open yet. You can practise the same task for now."
+    },
+    {
+      "id": "msg_d93cd0ed9bec",
+      "source": "순위표에 쓸 닉네임",
+      "en": "Nickname for the leaderboard"
+    },
+    {
+      "id": "msg_523d4224096d",
+      "source": "정하기",
+      "en": "Set"
+    },
+    {
+      "id": "msg_59d39a391292",
+      "source": "바꾸기",
+      "en": "Change"
+    },
+    {
+      "id": "msg_cbe1f2249246",
+      "source": "2~12자. 로그인은 필요 없고, 순위표에는 이 이름과 점수만 보입니다. 실명은 쓰지 마세요.",
+      "en": "2 to 12 characters. No sign-in, and the board shows only this name and your score. Do not use your real name."
+    },
+    {
+      "id": "msg_52e32a601766",
+      "source": "지금 확인을 기다리는 점수가 많습니다. 잠시 뒤에 시작하세요.",
+      "en": "Many scores are waiting to be checked. Start a little later."
+    },
+    {
+      "id": "msg_fce575109dfb",
+      "source": "오늘의 도전을 준비하고 있습니다.",
+      "en": "Today's challenge is being prepared."
+    },
+    {
+      "id": "msg_1dde2ed88eb5",
+      "source": "오늘의 도전을 모두 썼습니다. 연습은 계속할 수 있습니다.",
+      "en": "You have used today's runs. You can go on practising."
+    },
+    {
+      "id": "msg_087b830c4d97",
+      "source": "신고를 받아 다른 사람에게 이름이 보이지 않습니다. 닉네임을 바꾸면 다시 보입니다.",
+      "en": "Your name was reported and others cannot see it. Change your nickname to show it again."
+    },
+    {
+      "id": "msg_5d178a87a2d2",
+      "source": "새 버전이 나왔습니다. 페이지를 새로 고친 뒤 도전하세요.",
+      "en": "There is a new version. Refresh the page before you start."
+    },
+    {
+      "id": "msg_dfade443fe9c",
+      "source": "아직 순위에 오른 사람이 없습니다.",
+      "en": "Nobody is on the board yet."
+    },
+    {
+      "id": "msg_7500b0157bcc",
+      "source": "어제의 순위가 없습니다.",
+      "en": "There is no board for yesterday."
+    },
+    {
+      "id": "msg_1197d99bfd7c",
+      "source": "잠깐 나오는 표적",
+      "en": "Brief targets"
+    },
+    {
+      "id": "msg_ed13811725ec",
+      "source": "표적이 1.1초 동안 나왔다가 사라집니다. 사라지기 전에 머리를 맞히세요.",
+      "en": "Targets appear for 1.1 s and vanish. Hit the head before they go."
+    },
+    {
+      "id": "msg_fde9461e5240",
+      "source": "지나가는 표적",
+      "en": "Crossing targets"
+    },
+    {
+      "id": "msg_6ac586bdcec6",
+      "source": "표적이 멈추거나 되돌아가며 지나갑니다. 빠져나가기 전에 머리를 맞히세요.",
+      "en": "Targets cross, some stopping or turning back. Hit the head before they get away."
+    },
+    {
+      "id": "msg_edbfdd1551e0",
+      "source": "표적이 셋씩 나옵니다. 한 명을 잡으면 바로 다음 표적으로 조준을 옮기세요.",
+      "en": "Targets come in threes. Once one is down, move your aim to the next."
+    },
+    {
+      "id": "msg_d8a221e250bb",
+      "source": "넓게 나오는 표적",
+      "en": "Wide targets"
+    },
+    {
+      "id": "msg_d67706a0260c",
+      "source": "표적이 좌우로 넓게 흩어져 1.3초씩 나옵니다. 크게 돌려 머리를 맞히세요.",
+      "en": "Targets appear far to the left and right for 1.3 s each. Make big turns and hit the head."
+    },
+    {
+      "id": "msg_9e5244cbf57a",
+      "source": "셰리프 한 발",
+      "en": "One Sheriff shot"
+    },
+    {
+      "id": "msg_6c8e4269a0c4",
+      "source": "셰리프로 1.4초 동안 나오는 표적의 머리를 맞히세요. 서두르기보다 한 발씩 정확하게 쏘세요.",
+      "en": "Hit the heads of targets that appear for 1.4 s with the Sheriff. Make each shot exact instead of rushing."
+    },
+    {
+      "id": "msg_2ad8fd8391db",
+      "source": "순위에 올릴 도전",
+      "en": "Ranked run"
+    },
+    {
+      "id": "msg_34cb049f10c4",
+      "source": "제자리에서 조준과 사격만 합니다. 이동 키와 무기 바꾸기는 쓸 수 없습니다.",
+      "en": "You only aim and shoot, standing still. The movement keys and weapon changes are off."
+    },
+    {
+      "id": "msg_6a844c18528e",
+      "source": "10분 안에 끝까지 해야 점수를 보냅니다.",
+      "en": "Finish within 10 minutes for the score to be sent."
+    },
+    {
+      "id": "msg_6999013485d4",
+      "source": "연습 완료",
+      "en": "Practice finished"
+    },
+    {
+      "id": "msg_84054005032b",
+      "source": "연습 점수는 서버로 보내지 않습니다.",
+      "en": "Practice scores are not sent to the server."
+    },
+    {
+      "id": "msg_319f25081909",
+      "source": "순위표로 돌아가기",
+      "en": "Back to the leaderboard"
+    },
+    {
+      "id": "msg_a993cdc2f271",
+      "source": "도전을 끝까지 하지 않았습니다",
+      "en": "The run was not finished"
+    },
+    {
+      "id": "msg_2d493c9e4475",
+      "source": "1분을 다 채운 도전만 순위에 올립니다. 이번 도전은 오늘 횟수에 들어갑니다.",
+      "en": "Only runs that last the full minute are ranked. This one still counts towards today's runs."
+    },
+    {
+      "id": "msg_16b76e888466",
+      "source": "리플레이가 없어 제출하지 못했습니다",
+      "en": "There is no replay to send"
+    },
+    {
+      "id": "msg_588a3a1c686f",
+      "source": "이번 플레이는 다시 계산할 기록이 남지 않았습니다. 훈련 결과는 아래에서 볼 수 있습니다.",
+      "en": "This run left no recording to check. Your training result is below."
+    },
+    {
+      "id": "msg_3ad17a844123",
+      "source": "점수 보내는 중",
+      "en": "Sending the score"
+    },
+    {
+      "id": "msg_5e9598897160",
+      "source": "이 화면을 닫지 말고 잠시 기다려 주세요.",
+      "en": "Please wait a moment and keep this page open."
+    },
+    {
+      "id": "msg_fb771467aa28",
+      "source": "점수 확인 중",
+      "en": "Checking the score"
+    },
+    {
+      "id": "msg_64010f7032b2",
+      "source": "서버가 플레이를 처음부터 다시 계산하고 있습니다. 화면을 나가도 됩니다.",
+      "en": "The server is working out your run again from the start. You can leave this page."
+    },
+    {
+      "id": "msg_79095bfe675f",
+      "source": "점수를 확인했습니다",
+      "en": "Score confirmed"
+    },
+    {
+      "id": "msg_3e20779d5617",
+      "source": "오늘 순위",
+      "en": "Rank today"
+    },
+    {
+      "id": "msg_eb18b414ef86",
+      "source": "확인이 더 필요한 점수입니다",
+      "en": "This score needs another look"
+    },
+    {
+      "id": "msg_f018bf6cc83f",
+      "source": "사람이 하기 어려운 움직임이 있어 운영자가 볼 때까지 순위에서 잠시 숨깁니다. 잘못 고른 것일 수 있습니다.",
+      "en": "Some of the movement is hard for a person to make, so the score is hidden until the site's owner has looked at it. The check can be wrong."
+    },
+    {
+      "id": "msg_c2e3b169dce3",
+      "source": "점수가 순위에 오르지 않았습니다",
+      "en": "The score is not on the board"
+    },
+    {
+      "id": "msg_12a58576cd93",
+      "source": "서버가 리플레이를 읽지 못했습니다.",
+      "en": "The server could not read the replay."
+    },
+    {
+      "id": "msg_b9d8eadbbf11",
+      "source": "게임 버전이 오늘의 도전과 다릅니다. 페이지를 새로 고친 뒤 다시 하세요.",
+      "en": "Your game version differs from today's challenge. Refresh the page and try again."
+    },
+    {
+      "id": "msg_e8ad3c6eb30f",
+      "source": "오늘의 도전과 조건이 다르거나 자리에서 벗어났습니다.",
+      "en": "The conditions differ from today's challenge, or you left your spot."
+    },
+    {
+      "id": "msg_220efeb8b2c6",
+      "source": "1분을 끝까지 하지 않았습니다.",
+      "en": "The run did not last the full minute."
+    },
+    {
+      "id": "msg_95d0598b4187",
+      "source": "서버에서 다시 계산한 결과와 보낸 점수가 다릅니다.",
+      "en": "The score sent differs from the one the server worked out."
+    },
+    {
+      "id": "msg_696c00e8bf9e",
+      "source": "이미 제출된 플레이와 같습니다.",
+      "en": "The same run was already sent."
+    },
+    {
+      "id": "msg_ef7bbd8d3289",
+      "source": "서버가 제한 시간 안에 확인하지 못했습니다.",
+      "en": "The server could not check it in time."
+    },
+    {
+      "id": "msg_0ed15aefa671",
+      "source": "제출할 수 있는 10분이 지났습니다.",
+      "en": "The 10 minutes for sending it have passed."
+    },
+    {
+      "id": "msg_b23f30fceea2",
+      "source": "시작한 뒤 1분이 지나기 전에 보냈습니다.",
+      "en": "It was sent less than a minute after the start."
+    },
+    {
+      "id": "msg_c1d6a4e837c2",
+      "source": "이미 제출한 도전입니다.",
+      "en": "This run was already sent."
+    },
+    {
+      "id": "msg_d7f9eb44c503",
+      "source": "리플레이가 너무 큽니다.",
+      "en": "The replay is too large."
+    },
+    {
+      "id": "msg_679238825a66",
+      "source": "서버가 이 도전을 받지 않았습니다.",
+      "en": "The server did not accept this run."
+    },
+    {
+      "id": "msg_bcc0b8684cb4",
+      "source": "확인이 오래 걸리고 있습니다. 끝나면 순위표에 나타납니다.",
+      "en": "The check is taking long. The score will show on the board when it is done."
+    },
+    {
+      "id": "msg_e751b486654e",
+      "source": "아직 점수를 보내지 못했습니다",
+      "en": "The score has not been sent yet"
+    },
+    {
+      "id": "msg_7451459b5d7a",
+      "source": "순위 서버가 응답하지 않습니다. 시작한 뒤 10분 안에는 다시 보낼 수 있습니다.",
+      "en": "The ranking server does not answer. You can send it again within 10 minutes of the start."
+    },
+    {
+      "id": "msg_b27c841e8147",
+      "source": "다시 보내기",
+      "en": "Send again"
+    },
+    {
+      "id": "msg_e693f74fd649",
+      "source": "이름이 불쾌합니다",
+      "en": "The name is offensive"
+    },
+    {
+      "id": "msg_bd45211b2e77",
+      "source": "점수가 이상합니다",
+      "en": "The score looks wrong"
+    },
+    {
+      "id": "msg_be92879e07fa",
+      "source": "나에게만 숨기기",
+      "en": "Hide it for me only"
+    },
+    {
+      "id": "msg_dd45353c5e35",
+      "source": "이 브라우저에서 이름을 숨겼습니다.",
+      "en": "The name is hidden in this browser."
+    },
+    {
+      "id": "msg_8d3f59f832be",
+      "source": "신고하려면 먼저 닉네임을 정하세요.",
+      "en": "Set a nickname first to report."
+    },
+    {
+      "id": "msg_6f6da785b6a1",
+      "source": "신고를 보내지 못했습니다.",
+      "en": "Could not send the report."
+    },
+    {
+      "id": "msg_499a649a6998",
+      "source": "신고를 보냈습니다.",
+      "en": "Report sent."
+    },
+    {
+      "id": "msg_115ca9f5ba55",
+      "source": "닉네임은 2~12자로 정하세요.",
+      "en": "Use 2 to 12 characters."
+    },
+    {
+      "id": "msg_c7800ed6b116",
+      "source": "한글, 영문, 숫자만 쓸 수 있습니다. 사이에는 빈칸, -, _를 하나씩 넣을 수 있습니다.",
+      "en": "Use Hangul, Latin letters and digits, with single spaces, - or _ between them."
+    },
+    {
+      "id": "msg_26ea4d06730a",
+      "source": "주소나 연락처로 보이는 이름은 쓸 수 없습니다.",
+      "en": "Names that look like a link or contact are not allowed."
+    },
+    {
+      "id": "msg_65f38c458e81",
+      "source": "운영자나 다른 게임으로 오해할 수 있는 이름은 쓸 수 없습니다.",
+      "en": "Names that could be taken for the site's owner or another game are not allowed."
+    },
+    {
+      "id": "msg_f91a37047e02",
+      "source": "다른 사람이 불쾌할 수 있는 이름은 쓸 수 없습니다.",
+      "en": "Names that may offend others are not allowed."
+    },
+    {
+      "id": "msg_53f4f7e5572f",
+      "source": "이미 있거나 거의 똑같아 보이는 이름이 있습니다.",
+      "en": "This name is taken, or looks almost the same as one that is."
+    },
+    {
+      "id": "msg_bd74211cdec1",
+      "source": "닉네임은 하루에 세 번까지 바꿀 수 있습니다.",
+      "en": "You can change your nickname three times a day."
+    },
+    {
+      "id": "msg_1484b1fa76be",
+      "source": "이 인터넷 주소에서 오늘 시작한 도전이 너무 많습니다.",
+      "en": "Too many runs were started from this internet address today."
+    },
+    {
+      "id": "msg_a120486cb8bd",
+      "source": "요청이 너무 잦습니다. 1분 뒤에 다시 하세요.",
+      "en": "Too many requests. Try again in a minute."
+    },
+    {
+      "id": "msg_94d3b1559013",
+      "source": "먼저 닉네임을 정하세요.",
+      "en": "Set a nickname first."
+    },
+    {
+      "id": "msg_85de2ce24ecf",
+      "source": "순위 서버가 요청을 처리하지 못했습니다. 잠시 뒤에 다시 하세요.",
+      "en": "The ranking server could not handle the request. Try again later."
+    },
+    {
+      "id": "msg_b0f39b651973",
+      "source": "이번 점수",
+      "en": "This score"
+    },
+    {
+      "id": "msg_b0493b34947d",
+      "source": "오늘 최고 점수",
+      "en": "Best today"
     }
   ]
 }

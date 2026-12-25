@@ -22,7 +22,7 @@ function Answer({message,last,busy,actions}:{message:Extract<ChatMessage,{from:'
 }
 
 /**
- * 13.48: the conversation with the AI coach. It stays beside the page on a computer and covers it on a phone, where it
+ * 13.49: the conversation with the AI coach. It stays beside the page on a computer and covers it on a phone, where it
  * closes as soon as an answer opened another screen.
  */
 export function AssistantPanel({onClose}:{onClose:()=>void}){

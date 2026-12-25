@@ -15,10 +15,12 @@ import {askCoach,openCoachChat,pressCoachCommand,startCoachDrill} from '../train
 import {fightsOf} from '../training/coach/coachBots';
 import {BOT_SKILL_NAMES,COACH_SETTINGS,PRESET_NAMES,coachChange,coachValues,settingPlace} from '../training/coach/coachSettings';
 import {coachTraining} from '../training/coach/coachTraining';
+import {homeFor,useWelcome} from '../app/welcome';
+import {useRanking} from '../ranking/useRanking';
 import {useProblems} from '../training/coach/problems/useProblems';
 import {cleanDuelDetail} from '../../packages/valoprac-ai/src/coach/duels';
 
-// 13.48: the chat with the AI coach. These go through the real assistant and the real store.
+// 13.49: the chat with the AI coach. These go through the real assistant and the real store.
 const memory=new Map<string,string>();
 vi.stubGlobal('localStorage',{getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}});
 const values={settings:structuredClone(DEFAULT_SETTINGS),weapon:'rifleA' as const,theme:'light' as const};
@@ -139,7 +141,13 @@ describe('trainings',()=>{
 });
 
 describe('pages, bots and fights',()=>{
-  it.each(['감도 연구실 열지 마','친구랑 1:1 하지 마','맵 선택 화면 열지 마','키 지정 설정 열지 마','클러치 훈련 시작하지 마'])('does nothing for %s',async text=>{
+  it.each(['오늘의 도전 열어줘','오늘의 도전 하고 싶어','순위표 보여줘','내 순위 몇 등이야'])('opens the challenge without using up a run for %s',async text=>{
+    useWelcome.setState({seen:false,reopened:true});
+    useRanking.setState({shown:false,run:null});const reply=await askCoach(text);
+    expect(reply.moved).toBe(true);expect(app()).toMatchObject({screen:'menu',activeTab:'training'});expect(useRanking.getState()).toMatchObject({shown:true,run:null});
+    expect(homeFor(useWelcome.getState(),'ready',0)).toBe('menu');
+  });
+  it.each(['오늘의 도전 하지 마','감도 연구실 열지 마','친구랑 1:1 하지 마','맵 선택 화면 열지 마','키 지정 설정 열지 마','클러치 훈련 시작하지 마'])('does nothing for %s',async text=>{
     const reply=await askCoach(text);expect(reply.moved).toBe(false);expect(app()).toMatchObject({screen:'menu',activeTab:'training'});
   });
   it('keeps the share of moving shots in a round longer than the coach remembers',()=>{

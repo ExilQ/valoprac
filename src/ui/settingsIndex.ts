@@ -36,7 +36,7 @@ export function searchSettings(query:string,translate:(text:string)=>string=text
  });
 }
 
-/** 13.48: another part of the site asks the settings page to show one control. */
+/** 13.49: another part of the site asks the settings page to show one control. */
 let wanted:SettingsEntry|null=null;
 const listeners=new Set<()=>void>();
 export function requestSetting(entry:SettingsEntry){wanted=entry;listeners.forEach(listener=>listener());}

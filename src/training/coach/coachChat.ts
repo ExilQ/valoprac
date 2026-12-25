@@ -7,15 +7,18 @@ import {TAB_PATHS} from '../../app/navigation';
 import {REVIEW_LAB_URL} from '../../ui/reviewLabTransfer';
 import {guidePath,learnHistory,loadCoach,readCard,saveCoach,type CoachCard} from './aiCoach';
 import {coachChange,coachValues,settingPlace,type CoachChange,type CoachValues} from './coachSettings';
+import {CHALLENGE_PANEL} from './coachPlaces';
 import {startNamedRun} from './coachRuns';
 import {coachDrill,coachTraining,type CoachStart} from './coachTraining';
 import {useProblems} from './problems/useProblems';
 import {isHoldMap} from '../../config/mapCourses';
+import {useRanking} from '../../ranking/useRanking';
+import {useWelcome} from '../../app/welcome';
 import {holdOptions} from '../hold/holdTypes';
 import {hasMouse} from '../../app/inputDevice';
 
 /**
- * 13.48: what the chat window does with the assistant's answers. The assistant only proposes; every action is checked
+ * 13.49: what the chat window does with the assistant's answers. The assistant only proposes; every action is checked
  * here and carried out through the same store calls as the site's own buttons. Runs in the browser; nothing is sent.
  */
 export interface ChatLink {href:string;label:string}
@@ -81,6 +84,11 @@ function carryOut(action:UiAction,restores=false):Done|null{
       const tab=({home:'training',settings:'settings',history:'history',scenarioEditor:'tools'} as const)[action.page as 'home'];
       if(tab){app.setTab(tab);return done({moved:true});}
       if(action.page==='reviewLab')return done({link:{href:REVIEW_LAB_URL,label:'복기 연구실 열기'}});
+      // Opened, never started: a ranked run uses up one of the day's three.
+      if(action.url?.endsWith(CHALLENGE_PANEL)){
+        // The first visit's steps stand in the training page's place.
+        useWelcome.getState().close();useRanking.setState({shown:true});app.setTab('training');return done({moved:true});
+      }
       const guide=guidePath(action.url),own=Object.entries(TAB_PATHS).find(([,path])=>path===guide)?.[0] as keyof typeof TAB_PATHS|undefined;
       if(own){app.setTab(own);return done({moved:true});}
       return guide?done({link:{href:guide,label:'안내 문서 열기'}}):null;

@@ -54,7 +54,7 @@ function Track({percent,tone:t}:{percent:number;tone:string}){
   return <span className="coach-card-track" aria-hidden="true"><span className={`coach-card-fill coach-fill-${t}`} style={{width:`${percent}%`}}/></span>;
 }
 
-/** 13.48: what the chat window can do with the buttons on a card; the results screen has no chat. */
+/** 13.49: what the chat window can do with the buttons on a card; the results screen has no chat. */
 export interface CoachCardChat {ask:(question:string)=>void;command:(commandId:string)=>void}
 /** Titles that only say who is talking; the chat shows that already. */
 const PLAIN_TITLES=new Set(['VALOPRAC 코치','도움말']);

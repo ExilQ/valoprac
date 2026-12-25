@@ -20,6 +20,8 @@ import { RangeRenderer } from './rendering/RangeRenderer';
 import { BrowserInput } from './input/Input';
 import { TrainingAudio } from './audio/Audio';
 import {spaceForMap} from './audio/soundBank';
+import {standing} from '../ranking/challenge';
+import type {SimulationRulesId} from './simulation/rules';
 import {ReplayRecorder} from './replay/recording';
 import type {ReplayRecording} from './replay/types';
 import {MovementReview} from './rendering/MovementReview';
@@ -98,6 +100,8 @@ export const STILL_REFRESH_MS=5000;
 export const STILL_HUD_MS=500;
 /** How often a still view checks for changes (no rendering unless something changed). */
 export const STILL_POLL_MS=50;
+/** 13.48: a run of today's challenge keeps to the day's ruleset and settings, and is played standing. */
+export interface RuntimeChallenge {rules:SimulationRulesId;settings:Partial<Settings>}
 export class Runtime {
   graphicsReady=false;private preparationEpoch=0;
   private aimCapture:CombatCapture|null=null;
@@ -152,11 +156,11 @@ export class Runtime {
   private disposed=false;
   constructor(host:HTMLElement,mode:Mode,weapon:WeaponId,settings:Settings,preview:boolean,
     private onTelemetry:(t:Telemetry)=>void,private onLock:(locked:boolean)=>void,private onError:(message:string)=>void,private onFinish:(data:SessionData)=>void,
-      private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={}){
+      private onWeapon:(id:WeaponId)=>void=()=>{},private assessment?:CombatAssessmentContext,options:SimulationOptions={},private readonly challenge:RuntimeChallenge|null=null){
     this.preview=preview;if(isPrimary(weapon))this.primary=weapon;if(isSidearm(weapon))this.sidearm=weapon;
     // 13.14: a live free-range session gets the shootable settings console on its boundary ledge.
     const consoleRange=!preview&&mode==='free'&&settings.practiceMap==='range'&&!options.exercise&&!options.scenario&&!options.weaponTask&&!options.rangeConsole;
-    this.simulation=new Simulation(mode,weapon,settings,consoleRange?{...options,rangeConsole:RANGE_CONSOLE_VERSION}:options);
+    this.simulation=new Simulation(mode,weapon,settings,consoleRange?{...options,rangeConsole:RANGE_CONSOLE_VERSION}:options,challenge?.rules);
     this.versusLink=preview?null:activeVersusLink(this.simulation.practiceMap);
       this.renderer=new RangeRenderer(host,this.simulation,settings);
     this.audio.setOcclusionResolver((source,listener)=>!visibleBetween(this.simulation.obstacles,listener,source));
@@ -185,9 +189,10 @@ export class Runtime {
       // The number keys answer the hearing drill instead of changing weapons.
       if(this.simulation.listen){if(this.simulation.answerListen(slot))this.audio.answerCue();this.publishTelemetry();return;}
       const id=weaponForSlot(slot,this.primary,this.sidearm);
-      if(!id||this.disposed||this.preview||this.simulation.options.skillTest||!this.simulation.allowsWeapon(id)||id===this.simulation.weaponId||
+      if(!id||this.disposed||this.preview||this.challenge||this.simulation.options.skillTest||!this.simulation.allowsWeapon(id)||id===this.simulation.weaponId||
         this.versusLink&&!matchAllows(id))return;
       this.switchWeapon(id);this.onWeapon(id);},action=>{this.performMovementAction(action);});
+    if(this.challenge)this.input.adjust=standing;
     this.input.onInspect=()=>this.renderer.inspect();
     this.input.inspectKey=()=>resolveInspectKey(loadInspectKey(),this.simulation.settings);
     this.input.aimKey=()=>resolveAimKey(loadAimKey(),this.simulation.settings);
@@ -306,7 +311,7 @@ export class Runtime {
   }
   /** Keep elapsed simulation time monotonic when a practice action teleports. */
   performMovementAction(action:MovementAction):MovementActionResult {
-    if(this.disposed||this.preview||this.simulation.completed)return{ok:false,message:'진행 중인 훈련에서 이동 도구를 사용하세요.'};
+    if(this.disposed||this.preview||this.challenge||this.simulation.completed)return{ok:false,message:'진행 중인 훈련에서 이동 도구를 사용하세요.'};
     const result=this.simulation.trainingAction(action);
     if(result.ok&&result.restored){this.ghostStartTime=this.simulation.time;
       this.input.reset();
@@ -327,7 +332,7 @@ export class Runtime {
    * and the same course starts again with the equipped weapon. */
   restartSession():boolean {
     // 13.10: a match cannot restart alone (the other player keeps the score).
-    if(this.disposed||this.preview||this.versusLink)return false;
+    if(this.disposed||this.preview||this.versusLink||this.challenge)return false;
     if(document.pointerLockElement===this.renderer.canvas)document.exitPointerLock();
     return this.rebuildSession();
   }
@@ -497,6 +502,8 @@ export class Runtime {
   get sidearmWeapon(){return this.sidearm;}
   get primaryWeapon(){return this.primary;}
   configure(settings:Settings){
+    // The settings screen stays open to the player's own settings; the rest belongs to the challenge.
+    if(this.challenge)settings={...settings,...this.challenge.settings};
     const before=this.simulation.settings;
     const movementChanged=before.movementPhysics!==settings.movementPhysics||before.csMovementPreset!==settings.csMovementPreset||before.jumpBufferMs!==settings.jumpBufferMs||before.wheelJump!==settings.wheelJump;
     if(movementChanged){this.clearMovementReview();this.input.reset();this.clock=new FixedClock();this.previousTime=0;this.latency.clearPending();}

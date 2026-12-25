@@ -1,0 +1,16 @@
+{
+  "name": "valoprac-ranking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Score verification and leaderboard for the VALOPRAC daily challenge, deployed on Railway.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "review": "node review.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

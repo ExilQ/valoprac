@@ -5,7 +5,7 @@ import {isHoldMap} from '../../config/mapCourses';
 import {ALL_WEAPONS} from '../../config/weapons';
 import {drillConditions} from './drillConditions';
 
-/** 13.48: a practice the assistant asked for, as a training this site has. */
+/** 13.49: a practice the assistant asked for, as a training this site has. */
 export type CoachStart=Extract<UiAction,{type:'startDrill'|'startMode'}>;
 export interface CoachTraining {mode:Mode;settings:Partial<Settings>;weapon:WeaponId|null;/** What differs from what was asked, in Korean. */notes:string[]}
 type Condition='duration'|'targetCount'|'targetDistance'|'targetSpeed'|'behavior';

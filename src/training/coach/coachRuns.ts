@@ -13,7 +13,7 @@ import {openRun} from './problems/problemRun';
 import {STEPS,TESTS} from './problems/runs';
 import type {ProblemRun} from './problems/types';
 
-/** 13.48: the site's own trainings, for the chat to start by name. Each starts as its button on the training page does. */
+/** 13.49: the site's own trainings, for the chat to start by name. Each starts as its button on the training page does. */
 interface NamedRun {id:string;said:RegExp;title:string;
   /** What it trains, for "~이 뭐야?". */
   what?:string;
