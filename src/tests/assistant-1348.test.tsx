@@ -14,9 +14,11 @@ import {coachSession,loadCoach,readCard,resetCoachForTests} from '../training/co
 import {askCoach,openCoachChat,pressCoachCommand,startCoachDrill} from '../training/coach/coachChat';
 import {fightsOf} from '../training/coach/coachBots';
 import {BOT_SKILL_NAMES,COACH_SETTINGS,PRESET_NAMES,coachChange,coachValues,settingPlace} from '../training/coach/coachSettings';
-import {coachTraining,markStartedDrill,takeStartedDrill} from '../training/coach/coachTraining';
+import {coachTraining} from '../training/coach/coachTraining';
+import {useProblems} from '../training/coach/problems/useProblems';
+import {cleanDuelDetail} from '../../packages/valoprac-ai/src/coach/duels';
 
-// 13.31: the chat with the AI coach. These go through the real assistant and the real store.
+// 13.48: the chat with the AI coach. These go through the real assistant and the real store.
 const memory=new Map<string,string>();
 vi.stubGlobal('localStorage',{getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}});
 const values={settings:structuredClone(DEFAULT_SETTINGS),weapon:'rifleA' as const,theme:'light' as const};
@@ -61,6 +63,18 @@ describe('settings',()=>{
     await askCoach('그래픽 최고로');expect(app().settings).toMatchObject({...GRAPHICS_PRESETS.ultra,autoGraphics:false});
     await askCoach('되돌려줘');expect(app().settings).toMatchObject({graphicsPreset:'medium',shadowQuality:'off'});
   });
+  it('takes back two graphics presets one after the other',async()=>{
+    app().updateSettings({autoGraphics:false,graphicsPreset:'medium',shadowQuality:'off'});
+    await askCoach('그래픽 높음으로');await askCoach('그래픽 최고로');
+    await askCoach('되돌려줘');expect(app().settings).toMatchObject(GRAPHICS_PRESETS.high);
+    await askCoach('되돌려줘');expect(app().settings).toMatchObject({graphicsPreset:'medium',shadowQuality:'off'});
+  });
+  it('turns automatic bot skill off for a skill chosen by hand, and back on with it',async()=>{
+    app().updateSettings({defenderAuto:true,defenderSkill:'normal'});
+    expect((await askCoach('봇 더 어렵게 해줘')).notes.join()).toContain('자동 조절');expect(app().settings).toMatchObject({defenderAuto:false,defenderSkill:'advanced'});
+    await askCoach('되돌려줘');expect(app().settings).toMatchObject({defenderAuto:true,defenderSkill:'normal'});
+    app().updateSettings({defenderAuto:false});await askCoach('봇 실력 자동으로 해줘');expect(app().settings.defenderAuto).toBe(true);
+  });
   it('turns the music on again when the track was off',async()=>{
     app().updateSettings({musicTrack:'off'});
     await askCoach('음악 켜줘');expect(app().settings.musicTrack).not.toBe('off');expect(app().settings.musicVolume).toBe(.5);
@@ -86,13 +100,35 @@ describe('trainings',()=>{
     expect(map({practiceMap:'hold-mid',targetCount:1},'free').notes).toEqual([]);
   });
   it('gives tracking a moving target',()=>expect(map({},'tracking').settings.behavior).toBe('random'));
-  it('credits a session to the drill that was started, once',()=>{
-    markStartedDrill('hs-core','precision');expect(takeStartedDrill('spray')).toBeUndefined();expect(takeStartedDrill('precision')).toBeUndefined();
-    markStartedDrill('hs-core','precision');expect(takeStartedDrill('precision')).toBe('hs-core');expect(takeStartedDrill('precision')).toBeUndefined();
+  it('gives the player\'s own settings back, and keeps what the chat was told to change',async()=>{
+    const own=structuredClone(app().settings);
+    await askCoach('감도 0.4로 바꾸고 팬텀으로 헤드샷 2분 시작해줘');app().menu();
+    expect(app()).toMatchObject({mode:'free',weapon:'rifleA'});expect(app().settings).toEqual({...own,sensitivity:.4});
   });
-  it('forgets the drill when the training is left without a result',()=>{
-    startCoachDrill('hs-core');useApp.setState({screen:'menu'});expect(takeStartedDrill('precision')).toBeUndefined();
-    startCoachDrill('hs-core');useApp.setState({screen:'results'});useApp.setState({screen:'menu'});expect(takeStartedDrill('precision')).toBe('hs-core');
+  it('runs a coach drill as the results screen does, with what was asked for on top',async()=>{
+    startCoachDrill('hs-core');const plain=structuredClone(app().settings);
+    expect(app()).toMatchObject({screen:'training',drill:{id:'hs-core'},sessionOptions:{coach:{version:1,drill:'hs-core'}}});
+    app().menu();app().startDrill('hs-core');expect(app().settings).toEqual(plain);app().menu();
+  });
+  it.each([['실력 측정 하고 싶어','실력 측정',{skillTest:{}}],['클러치 3명으로 시작해줘','클러치 훈련',{clutch:{bots:3}}],['1대4 연습','클러치 훈련',{clutch:{bots:4}}],['거점 방어 훈련','거점 방어',{site:{task:'defend'}}],
+    ['리테이크 연습할래','거점 탈환',{site:{task:'retake'}}],['연막 연습 시작','연막 가장자리 각 잡기',{smoke:{task:'edge'}}],['섬광 훈련 하자','섬광 피하고 교전',{smoke:{task:'flash'}}],
+    ['플래시 회피 연습','플래시 회피',{exercise:{}}],['소리로 위치 맞히기 시작','소리로 위치 맞히기',{listen:{}}],['저격총 과제 시작해줘','저격총 한 발 끊기',{weaponTask:{task:'sniper'}}],
+    ['워밍업 하자','1분 워밍업',{exercise:{}}]])('starts the site\'s own training for %s',async(text,title,options)=>{
+    const reply=await askCoach(text);expect(reply.text).toContain(title);
+    expect(app().screen).toBe('training');expect(app().sessionOptions).toMatchObject(options);
+  });
+  it('says which wishes a training of its own does not take',async()=>{
+    const reply=await askCoach('팬텀으로 거점 되찾기 5명 3분 시작');
+    expect(reply.text).toContain('2, 3명');expect(reply.text).toContain('팬텀으로 바꿔줘');expect(reply.text).toContain('정해진 대로');
+    expect(app().sessionOptions).toMatchObject({site:{task:'retake',bots:2}});
+  });
+  it('explains a training, then starts it',async()=>{
+    const reply=await askCoach('클러치가 뭐야');expect(reply.text).toContain('한 명씩');expect(app().screen).toBe('menu');
+    await askCoach('그걸로 시작');expect(app().sessionOptions).toMatchObject({clutch:{version:1}});
+  });
+  it('leaves the look of a flash to the settings',async()=>{await askCoach('섬광 표시 바꿔줘');expect(app().screen).toBe('menu');});
+  it.each([['플릭 연습하자','fd-flick'],['플릭 연습 2분','fd-flick'],['프리에임 훈련','fd-preaim'],['수직 각체크 훈련 시작','mid']])('opens the map for %s',async(text,map)=>{
+    await askCoach(text);expect(app().screen).toBe('training');expect(app().settings.practiceMap).toBe(map);
   });
   it('walks through the plan',async()=>{
     expect((await askCoach('오늘 훈련 계획 짜줘')).card?.root.typeName).toBe('Report');
@@ -103,6 +139,17 @@ describe('trainings',()=>{
 });
 
 describe('pages, bots and fights',()=>{
+  it.each(['감도 연구실 열지 마','친구랑 1:1 하지 마','맵 선택 화면 열지 마','키 지정 설정 열지 마','클러치 훈련 시작하지 마'])('does nothing for %s',async text=>{
+    const reply=await askCoach(text);expect(reply.moved).toBe(false);expect(app()).toMatchObject({screen:'menu',activeTab:'training'});
+  });
+  it('keeps the share of moving shots in a round longer than the coach remembers',()=>{
+    const share=(shots:number,moving:number)=>{
+      const round={index:0,result:'loss',shots,hits:3,heads:0},contact={round:0,firstShotDelay:.4,botFirstShotDelay:.3,movingShots:moving};
+      const {shotSpeeds=[],accurateSpeed=0}=cleanDuelDetail(fightsOf({duel:{rounds:[round],contacts:[contact]}} as unknown as SessionData)[0].detail);
+      return shotSpeeds.filter(v=>v>accurateSpeed).length/shotSpeeds.length;
+    };
+    expect(share(100,30)).toBeCloseTo(.3,2);expect(share(100,49)).toBeLessThan(.5);expect(share(100,50)).toBe(.5);expect(share(10,3)).toBe(.3);
+  });
   it.each([['감도 설정 어디 있어','마우스 감도'],['키 지정 바꾸고 싶어','키 지정'],['설정 초기화하고 싶어','기본 설정으로 되돌리기'],['화면 비율 설정 열어줘','화면 비율']])('shows the control for %s',async(text,label)=>{
     expect((await askCoach(text)).moved).toBe(true);expect(app().activeTab).toBe('settings');expect(takeRequestedSetting()?.label).toBe(label);
   });
@@ -135,6 +182,20 @@ describe('pages, bots and fights',()=>{
   it('answers why fights are lost',async()=>{
     coachSession(lost('a',1_700_000_000_000),[]);
     expect((await askCoach('왜 자꾸 져?')).text).toContain('움직이면서 사격');
+  });
+});
+
+describe('problems',()=>{
+  beforeEach(()=>useProblems.setState({cases:[],active:null,messages:[]}));
+  it.each([['각을 잡고 있어도 먼저 죽어요','hold'],['몸만 맞고 머리에 안 맞아','headshot'],['연사하면 총이 튀어서 안 맞아요','spray']])('hands %s to the problem coach',async(text,problem)=>{
+    const reply=await askCoach(text);expect(reply.moved).toBe(true);expect(app().activeTab).toBe('coach');
+    expect(useProblems.getState().messages[0]).toMatchObject({from:'me',text});expect(useProblems.getState().cases[0]?.problem).toBe(problem);
+  });
+  it.each(['마우스가 안 잠겨요','내 약점 분석해줘','지난주 헤드샷 기록 어때','헤드샷 1분 시작해줘'])('keeps %s in the chat',async text=>{
+    await askCoach(text);expect(useProblems.getState().messages).toHaveLength(0);
+  });
+  it('answers a message about more than the game with where to get help',async()=>{
+    const reply=await askCoach('살기 싫어');expect(reply.text).toContain('109');expect(reply.moved).toBe(false);
   });
 });
 

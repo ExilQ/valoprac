@@ -77,6 +77,11 @@ const MESSAGES={
  'score.eliminations':{ko:'{count}개 제거',en:'{count} eliminations'},
  'time.seconds':{ko:'{seconds}초',en:'{seconds} s'},
  'session.duration':{ko:'{title} · {seconds}초',en:'{title} · {seconds} s'},
+ 'match.sawFirst':{ko:'내가 먼저 본 {first}라운드 중 {won}라운드를 이겼습니다.',en:'Rounds you won after seeing your opponent first: {won} of {first}.'},
+ 'match.firedFirst':{ko:'내가 먼저 쏜 {first}라운드 중 {won}라운드를 이겼습니다.',en:'Rounds you won after firing first: {won} of {first}.'},
+ 'match.watchRound':{ko:'{round}라운드 보기',en:'Watch round {round}'},
+ 'match.roundWon':{ko:'{round}라운드 승리',en:'Round {round} won'},
+ 'match.roundLost':{ko:'{round}라운드 패배',en:'Round {round} lost'},
  'locale.loading':{ko:'영어 화면을 불러옵니다…',en:'Loading the English interface…'},
 } as const;
 export function message(id:keyof typeof MESSAGES,values:Record<string,string|number>={}){

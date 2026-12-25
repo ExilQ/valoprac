@@ -23,7 +23,8 @@ export interface MeleeEvent {serial:number;
   impact:{x:number;y:number;z:number}|null;
   lifeGeneration:number;}
 export type KnifeSkinId = 'field'|'tanto'|'karambit'|'kunai'|'aether'|'obsidian';
-export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang';
+export type HoldProgram='learn'|'match'|'fast'|'weak'|'double';
+export type PracticeMap=import('../config/mapCourses').CourseId|'range'|'tactical'|'long'|'garage'|'site'|'mid'|'tower'|'multi'|'complex'|'bunny'|'wallbang'|'listen';
 export type Drill='none'|'tapAD'|'tapDA'|'release'|'wide'|'repeat'|'stopMoving'|'corner'|'vertical'|'mixed'|'moving'|'bunny'|'wallbang';
 export type Behavior = 'stationary' | 'strafe' | 'random' | 'stopGo' | 'crouch' | 'peek' | 'appearing'|'short'|'long'|'reactive'|'wide'|'mixed';
 export type HitZone = 'head' | 'torso' | 'arm' | 'leg' | 'wall' | 'miss';
@@ -43,6 +44,8 @@ export interface InputState { forward: number;
   firePresses?: number;
   scopePresses?:number;
   zoomPresses?:number;
+  /** 13.46: the key that switches the beacon off is down. Only in site rounds. */
+  use?:true;
   scopeHeld?:boolean }
 export const emptyInput = (): InputState => ({forward:0, strafe:0, walk:false, crouch:false, jump:false,jumpHeld:false,jumpPresses:0, fire:false, ads:false, reload:false, firePresses:0,scopePresses:0,
   zoomPresses:0,scopeHeld:false});
@@ -54,11 +57,14 @@ export const BINDING_ACTIONS = ['forward','backward','left','right','walk','crou
 export type Bindings = Record<typeof BINDING_ACTIONS[number],string>;
 export interface WeaponTotals { shots:number; hits:number; heads:number; recoilSquared:number; spreadSum:number }
 export type PeekScenario='free'|'wide'|'shoulder'|'jiggle'|'crouch'|'jump'|'vertical'|'slicing'|'operator'|'mixed';
+export type HudView='focus'|'basic'|'analysis'|'custom';
 export interface Settings {
   movementTools:import('../training/movementTools/types').MovementToolsSettings;
   movementPhysics:'valorant'|'counterStrike';csMovementPreset:'cs2'|'sourceClassic';physicsDiagnostics:boolean;wheelJump:'off'|'up'|'down';
   combatMode:'learning'|'gunfight'|'exposure';
   defenderSkill:'beginner'|'normal'|'advanced'|'expert';
+  /** 13.42: the duel bot follows the player's results instead of the chosen skill. */
+  defenderAuto:boolean;
   defenderAimSpeed:number;
   defenderAimAcceleration:number;
   defenderStability:number;
@@ -117,6 +123,8 @@ export interface Settings {
   infiniteMagazine:boolean;
   botRespawn:boolean;
   botRespawnDelay:number;
+  /** Which readouts the training screen shows (src/ui/hudView.ts). Presentation only. */
+  hudView:HudView;
   practiceHud:boolean;
   recoilAnalysis:boolean;
   analysisWall:boolean;
@@ -140,6 +148,8 @@ export interface Settings {
   aspectFit: AspectFit;
   /** 13.25: the side the hold-practice bot comes from, as the player sees it. */
   holdSide: 'left'|'right';
+  /** Hold practice: how the session is run, how many rounds it has (0: until the player stops), and a bot that follows the player's level. */
+  holdProgram: HoldProgram;holdRounds: number;holdAdaptive: boolean;
 }
 /** 13.25: where one pellet flew, for tracers and impacts (never saved). `burst` marks an air-burst canister up to its detonation. */
 export interface PelletTrace {from:Vec3;to:Vec3;hit:ShotEvent['hit'];segments:import('./collision/Ballistics').PenetrationSegment[];stop?:string;burst?:true;}
@@ -174,9 +184,11 @@ export interface KillEvent {timestamp:number;targetId:number;generation:number;e
 export interface DirectionResponse {targetId:number;changeTime:number;latency:number}
 export interface SessionData {
   /** 13.10 real-time 1:1 against another player (the duel record holds the rounds). */
-  versus?:import('../versus/opponent').VersusReport;
+  versus?:import('../versus/report').VersusReport;
   sessionOptions?:import('../training/platform/SessionOptions').SimulationOptions;
   exercise?:import('../training/exercises/types').ExerciseReport;
+  /** What a weapon task measured. */
+  weaponTask?:import('../training/weaponTasks/WeaponTaskRun').WeaponTaskReport;
   movementPractice?:import('../training/movementTools/types').MovementPracticeSnapshot;
   replay?:import('./replay/types').ReplayRecording;
   replayIssue?:string;
@@ -193,6 +205,16 @@ export interface SessionData {
   duel?:import('../training/duel/duel').DuelRecord;
   /** 13.23 hold practice rounds. */
   hold?:import('../training/hold/holdTypes').HoldRecord;
+  /** 13.45 clutch rounds. */
+  clutch?:import('../training/clutch/clutchTypes').ClutchRecord;
+  /** 13.46 site rounds. */
+  site?:import('../training/site/siteTypes').SiteRecord;
+  /** 13.47 rounds with smoke or flashes. */
+  smoke?:import('../training/smoke/smokeTypes').SmokeRecord;
+  /** 13.38 hearing drill answers. */
+  listen?:import('../training/listen/listenTypes').ListenRecord;
+  /** 13.42 adaptive bot: how its difficulty moved, and where the next session starts. */
+  adaptive?:import('../training/adaptive/adaptive').AdaptiveRecord;
   tactical?:{clears:number;deaths:number;maxExposure:number;lastDeath:import('./tactical/Exposure').ExposureDeath|null};
   drill?:import('../training/modes/TapDrill').DrillStats;
   runtime?:'browser'|'unreal';streamEvidence?:{schema:1;session:string;epoch:number;processedThrough:number;lastSequence:number;lostEvents:number;detailsComplete:boolean;endedNormally:boolean;};

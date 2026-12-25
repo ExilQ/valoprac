@@ -3,14 +3,19 @@
 // reads each finished session and explains it against the player's own recent records.
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
-// 13.31: the chat window (coachChat.ts) talks to the same coach and the same records.
-import {DRILLS,HELP_ARTICLES,ValopracAI,analyzeShots,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
+// 13.48: the chat window (coachChat.ts) talks to the same coach and the same records.
+import {DRILLS,HELP_ARTICLES,ValopracAI,analyzeShots,evaluatePlan,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
 import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
+import type {SkillId} from '../../../packages/valoprac-ai/src/coach/types';
 import type {Mode,SessionData} from '../../engine/types';
 import {BOT_ABILITIES,recordFights} from './coachBots';
 import {PLACE_ABILITIES} from './coachPlaces';
 import {COACH_SETTINGS} from './coachSettings';
-import {takeStartedDrill} from './coachTraining';
+import {duelsOf} from './drillGoal';
+import {composeDaily,type DailyMinutes,type DailyRun} from '../daily/daily';
+import {drillOf} from './drillConditions';
+import type {WeaponTaskId} from '../weaponTasks/conditions';
+import type {Baseline,DrillVerdict,JudgeContext} from './drillGoal';
 
 export const COACH_STORAGE_KEY='valoprac-ai-coach-v1';
 /** A save this version could not read (newer or damaged) is kept here, never overwritten. */
@@ -92,16 +97,14 @@ function storage():Storage|null{try{return typeof localStorage==='undefined'?nul
 
 /** Set while older sessions are read in, so their fights keep their own dates. */
 let clock:number|null=null;
-function readIn(ai:ValopracAI,session:SessionData,drillId?:string){
-  clock=session.createdAt;
-  try{recordFights(ai,session);}finally{clock=null;}
-  return fromValopracSession(session,[],drillId);
-}
-
+/** The stored text `coach` was read from or last written as. */
+let held:string|null=null;
 export function loadCoach():ValopracAI{
-  if(coach)return coach;
   const store=storage();let raw:string|null=null;
   try{raw=store?.getItem(COACH_STORAGE_KEY)??null;}catch{raw=null;}
+  // The account sync or another tab may have stored a newer memory than the one held here.
+  if(coach&&(raw===null||raw===held))return coach;
+  held=raw;
   let saved:unknown;
   try{saved=raw?JSON.parse(raw):undefined;}catch{saved=undefined;}
   const {ai,reset}=ValopracAI.tryRestore(saved,{settings:COACH_SETTINGS,abilities:[...BOT_ABILITIES,...PLACE_ABILITIES],genui:true,
@@ -110,23 +113,35 @@ export function loadCoach():ValopracAI{
   coach=ai;return ai;
 }
 
-export function saveCoach(ai:ValopracAI){try{storage()?.setItem(COACH_STORAGE_KEY,JSON.stringify(ai.snapshot()));}catch{/* storage full or blocked: the coach still answers */}}
+export function saveCoach(ai:ValopracAI){try{const raw=JSON.stringify(ai.snapshot());storage()?.setItem(COACH_STORAGE_KEY,raw);held=raw;}catch{/* storage full or blocked: the coach still answers */}}
 
 /** Sessions the coach can read: browser sessions that fired at least one shot. */
 export function coachable(session:SessionData){return (session.runtime??'browser')==='browser'&&session.summary.shots>0;}
 
+const readSession=(session:SessionData)=>fromValopracSession(session,[],session.sessionOptions?.coach?.drill);
+/** Reads a session in full: its rounds against bots, under its own date, and the session itself. */
+function readIn(ai:ValopracAI,session:SessionData){
+  clock=session.createdAt;
+  try{recordFights(ai,session);}finally{clock=null;}
+  return readSession(session);
+}
+/** The coach keeps at most this many sessions, so it never needs more of the saved history. */
+const COACH_MEMORY=200;
 /** A coach that knows no sessions yet learns from the saved history. Returns whether it did. */
 export function learnHistory(ai:ValopracAI,history:readonly SessionData[]):boolean{
-  const old=history.filter(coachable).sort((a,b)=>a.createdAt-b.createdAt);
+  const old=()=>history.filter(coachable).sort((a,b)=>b.createdAt-a.createdAt).slice(0,COACH_MEMORY).reverse();
   if(ai.records.length){
-    // Coaches from before 13.31 know the sessions but not the rounds against bots in them.
-    if(ai.snapshot().duels||!old.some(session=>session.hold||session.duel))return false;
-    for(const session of old)readIn(ai,session);
-    return true;
+    // Coaches from before 13.48 know the sessions but not the rounds against bots in them.
+    if(ai.duelReview()||!history.some(session=>session.hold||session.duel))return false;
+    for(const session of old())readIn(ai,session);
+    return !!ai.duelReview();
   }
-  for(const session of old)ai.ingestSession(readIn(ai,session));
-  return old.length>0;
+  const sessions=old();
+  for(const session of sessions)ai.ingestSession(readIn(ai,session));
+  return sessions.length>0;
 }
+function taughtCoach(history:readonly SessionData[]):ValopracAI{const ai=loadCoach();learnHistory(ai,history);return ai;}
+const baselineOf=(ai:ValopracAI):Baseline=>Object.fromEntries(ai.diagnosis().estimates.filter(e=>e.confidence!=='insufficient').map(e=>[e.skill,e.estimate]));
 
 /**
  * Runs once a session is finished. On first use the coach learns from the saved
@@ -134,9 +149,8 @@ export function learnHistory(ai:ValopracAI,history:readonly SessionData[]):boole
  */
 export function coachSession(session:SessionData,history:readonly SessionData[]):CoachView|null{
   if(!coachable(session))return null;
-  const ai=loadCoach();
-  learnHistory(ai,history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt));
-  const {diagnosis,achievements,tip}=ai.completeSession(readIn(ai,session,takeStartedDrill(session.mode)));
+  const ai=taughtCoach(history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt));
+  const {diagnosis,achievements,tip}=ai.completeSession(readIn(ai,session));
   saveCoach(ai);
   const explanation=ai.explainSession(session.id);
   if(!explanation||!explanation.metrics.length)return null;
@@ -153,5 +167,26 @@ export function coachSession(session:SessionData,history:readonly SessionData[])
   };
 }
 
+/**
+ * 13.35: did a finished coach drill reach its goal? On its own a drill is judged by this one session
+ * against the player's level before it; in today's training all of the day's sessions of the drill count.
+ */
+export function judgeDrill(session:SessionData,history:readonly SessionData[],context?:JudgeContext):DrillVerdict|null{
+  const drill=drillOf(session.sessionOptions?.coach?.drill);if(!drill)return null;
+  const ai=taughtCoach(history.filter(h=>h.id!==session.id&&h.createdAt<=session.createdAt)),since=context?.since??session.createdAt;
+  const sessions=[...ai.snapshot().sessions.filter(s=>s.id!==session.id&&s.drillId===drill.id&&s.createdAt>=since),readSession(session)];
+  const duels=context?.duels??duelsOf(session);
+  const progress=evaluatePlan({createdAt:since,focus:drill.skill,drillIds:[drill.id],kinds:[context&&context.kind!=='weapon'?context.kind:'focus'],baseline:context?.baseline??baselineOf(ai),
+    duels:{win:duels.win,loss:duels.loss,draw:0}},sessions);
+  return {drill:drill.id,warmup:context?.kind==='warmup',goals:progress.blocks[0]?.goals??[]};
+}
+
+/** 13.35: today's training for this player: the coach's plan, fitted to the chosen minutes. 13.40: `weakest` is what the skill test found, `task` the weapon task that is due, if anything. */
+export function planDaily(minutes:DailyMinutes,history:readonly SessionData[],now=Date.now(),hearing=false,weakest:SkillId|null=null,
+  task:WeaponTaskId|null=null):DailyRun{
+  const ai=taughtCoach(history),plan=ai.plan(weakest);
+  return composeDaily(plan.blocks.map(b=>({kind:b.kind,drill:b.drill.id,skill:b.drill.skill})),plan.focus,baselineOf(ai),minutes,now,hearing,task);
+}
+
 /** Forget the in-memory coach (tests). */
-export function resetCoachForTests(){coach=null;}
+export function resetCoachForTests(){coach=null;held=null;}

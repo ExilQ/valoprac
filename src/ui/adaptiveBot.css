@@ -1,0 +1,8 @@
+:root[data-theme] .adaptive-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:0 0 12px}
+:root[data-theme] .adaptive-line p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0}
+:root[data-theme] .adaptive-line b{font-variant-numeric:tabular-nums}
+:root[data-theme] .adaptive-buttons{display:flex;gap:8px}
+:root[data-theme] .adaptive-buttons button{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme] .adaptive-result h3{justify-content:flex-start;gap:8px}
+:root[data-theme] .adaptive-result h3 span{font-weight:500;color:var(--muted);margin-left:8px}
+:root[data-theme] .adaptive-result .adaptive-line{margin:14px 0 0}

@@ -1,11 +1,11 @@
 {
  "repository": "ExilQ/ai-",
  "package": "valoprac-ai",
- "commit": "99150b1ae4014acd80a9919985328553d77d33ab",
+ "commit": "6ecd808985e4adaf00f4a07218b62beef530f4b3",
  "files": {
   "src/adapters/valoprac.ts": "4f0d2479940703afa0314a0f19f6073741a9bee26e6dc6db11d2fed04dd528af",
   "src/agent/abilities.ts": "2e8c95d501f938884b2c3ef8c1f8ad58c05c1281e90cba91c590af73afeb9556",
-  "src/agent/agent.ts": "631bf33459a69243e0ede8028e826f7a8c61a4da777e8501047a84a3f3763607",
+  "src/agent/agent.ts": "eb8d1fc7c00afe3630c9054329aa3aa61ab23874be2b1d5e51fca08ba1502e70",
   "src/agent/clauses.ts": "42a10b1ed67eec17a8baca81e02fc90c9479cb007458a5ef6c0ecd232d59b471",
   "src/agent/dialogue.ts": "7265017fdd35992003eacc1660f0cd5db08701ec275786ac32dedc561276862f",
   "src/agent/index.ts": "93fba133c7bd0ea94d48e9b55ea94aa217377157cfbf0ac730e0353ffc660cd9",
@@ -26,7 +26,7 @@
   "src/assist/suggest.ts": "0f29a9c9dda24dda4e2c58e9271f9e72cda9058552e5035dc8417fda4b63f0a0",
   "src/assist/tips.ts": "d7cbe4044de0ac691f0c731bcad5660f9433e3a6397c256a8cab667ec61d8c75",
   "src/assist/understand.ts": "df1fb1f04fe56662c9090b8942eaa18df71cf6255a8fc7175230fa1bcd64621f",
-  "src/assist/words.ts": "0e1f4d39e0fa433c563d7687a6d2ea7ab980904f5295d9b9ae79228eb18d0eb8",
+  "src/assist/words.ts": "0c7599b0dc89d9790e8ad6cc1bba815543500f5591ca3daa5db3a02aced52133",
   "src/bot/aim.ts": "1b6146a64d060606ac02090c6b021109b0aba4acb4aef530470256c82a2f9a20",
   "src/bot/belief.ts": "61c8a89f46a999b2be31b945d0eb4dd995f1729665a346286ee440c7c895f394",
   "src/bot/brain.ts": "02a75c1dda37055697b81d45b74e29cb7656aa10da44a0c0c20eb9d1a8e92525",

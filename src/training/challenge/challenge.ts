@@ -59,7 +59,10 @@ export function pickChallengeSettings(source:unknown,reference:Settings):Challen
 }
 
 export function challengeFromSession(session:SessionData):Challenge|null{
- if(session.runtime==='unreal'||!MODES.includes(session.mode))return null;
+ // A link carries the plain mode only, so the targets of a coach drill, a skill test or a weapon task, an adaptive bot, clutch, site and smoke rounds would not reach the friend.
+ if(session.runtime==='unreal'||session.sessionOptions?.coach||session.sessionOptions?.skillTest||session.sessionOptions?.listen||session.sessionOptions?.adaptive||
+  session.sessionOptions?.weaponTask||session.sessionOptions?.clutch||session.sessionOptions?.site||session.sessionOptions?.smoke||
+  !MODES.includes(session.mode))return null;
  const options=session.sessionOptions&&(session.sessionOptions.exercise||session.sessionOptions.scenario)?session.sessionOptions:undefined;
  return {mode:session.mode,weapon:session.weapon,settings:pickChallengeSettings(session.settings,session.settings),...(options?{options}:{}),
   score:{headshotAccuracy:round1(session.summary.headshotAccuracy),eliminations:session.summary.eliminations,duration:Math.round(session.duration)}};
@@ -97,9 +100,19 @@ export function challengeCodeFromHash(hash:string):string|null{
 }
 
 export type ChallengeVerdict='win'|'loss'|'tie'|'different';
-/** Same length of drill: more eliminations wins, then headshot accuracy. */
+/** JSON with sorted keys, so two equal options read the same whatever order they were built in. */
+function canonical(value:unknown){
+ return JSON.stringify(value??null,(_,item)=>plain(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a<b?-1:1)):item);
+}
+/** The same task under the same conditions. The seed is left out: it only places the bots, and a later attempt may draw another. */
+function sameDrill(session:SessionData,challenge:Challenge){
+ const own=challengeFromSession(session);if(!own||own.mode!==challenge.mode)return false;
+ if(canonical(own.options)!==canonical(challenge.options))return false;
+ return CHALLENGE_SETTING_KEYS.every(key=>key==='seed'||challenge.settings[key]===undefined||own.settings[key]===challenge.settings[key]);
+}
+/** Same drill and length: more eliminations wins, then headshot accuracy. */
 export function compareWithChallenge(session:SessionData,challenge:Challenge):ChallengeVerdict{
- if(session.mode!==challenge.mode||Math.abs(Math.round(session.duration)-challenge.score.duration)>1)return 'different';
+ if(!sameDrill(session,challenge)||Math.abs(Math.round(session.duration)-challenge.score.duration)>1)return 'different';
  const mine=session.summary,theirs=challenge.score;
  if(mine.eliminations!==theirs.eliminations)return mine.eliminations>theirs.eliminations?'win':'loss';
  const accuracy=round1(mine.headshotAccuracy);

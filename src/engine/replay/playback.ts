@@ -27,7 +27,9 @@ export class ReplayPlayer {
  /** `math` overrides the recorded math mode (used to emulate Chromium for pre-12.61 files). */
  constructor(readonly recording:ReplayRecording,private readonly math?:MathMode){validateReplay(recording);this.rules=replayRulesFor(recording.header);this.simulation=this.create();}
  private create(){const i=this.recording.header.initial,s=new Simulation(i.mode,i.weapon,structuredClone(i.settings),structuredClone(i.options),this.rules,replayCharacterGeometry(this.recording.header),this.math??replayMath(this.recording.header),replayMapGeometry(this.recording.header));
-   if(i.attached)s.renderedTargets.attach();
+   if(i.attached){s.renderedTargets.attach();
+    // A game with a picture also plays the bots' steps, and they are numbered (and hashed) only while someone listens.
+    if(s.defenders)s.defenders.onFootstep=()=>{};}
    return s;}
  get time(){return this.simulation.time;}
  get ended(){return this.cursor>=this.recording.commands.length;}
@@ -41,6 +43,8 @@ export class ReplayPlayer {
   case 7:s.retryTactical();break;case 8:s.resetTargets();break;case 9:s.resetStatistics();break;case 10:s.clearMovementInput();break;
   case 11:s.running=c[1];s.completed=c[2];break;
   case 12:s.trainingAction(structuredClone(c[1]));break;
+  case 13:s.answerListen(c[1]);break;
+  case 14:s.shiftDifficulty(c[1]);break;
  }}
  private one(){const c=this.recording.commands[this.cursor];this.execute(c);this.cursor++;
   while(this.checkpointCursor<this.recording.checkpoints.length&&this.recording.checkpoints[this.checkpointCursor].command===this.cursor){const expected=this.recording.checkpoints[this.checkpointCursor++],actual=simulationChecksum(this.simulation);

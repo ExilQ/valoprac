@@ -1,4 +1,5 @@
 import {PEEK_KINDS,reviewHold,type HoldReview,type PeekKind} from '@valoprac/ai';
+import {idealGap} from './holdCoach';
 import type {DuelDrill,DuelInsight} from '../duel/duel';
 import {PEEK_NAMES,type HoldRecord} from './holdTypes';
 
@@ -17,8 +18,10 @@ const cm=(m:number)=>`${Math.round(Math.abs(m)*100)}cm`,pct=(v:number)=>`${Math.
 
 export interface HoldAnalysis {review:HoldReview;wins:number;losses:number;draws:number;provisional:boolean;plan:DuelInsight[];kinds:{kind:PeekKind;fought:number;won:number}[];}
 export function analyzeHold(record:HoldRecord):HoldAnalysis{
-  const {rounds}=record,review=reviewHold(rounds.map(r=>r.sample)),count=(result:string)=>rounds.filter(r=>r.result===result).length;
-  const out=`쏠 때쯤 봇 머리는 모서리에서 ${cm(review.bestGap??0)} 나와 있었습니다.`;
+  const {rounds}=record,ideal=idealGap(rounds),
+    // The spot to hold is the measured one (holdCoach), not where one head happened to be: a shown shoulder and a wide swing pull that apart.
+    review=reviewHold(rounds.map(r=>({...r.sample,head:[[0,ideal]] as const}))),count=(result:string)=>rounds.filter(r=>r.result===result).length;
+  const out=`알맞은 자리는 모서리에서 ${cm(ideal)} 떨어진 곳입니다.`;
   // Mostly aiming somewhere else: how far from the corner the few other rounds were says nothing then.
   const elsewhere=review.elsewhere??0,away=elsewhere>.5&&rounds.length>=HOLD_REVIEW_ROUNDS;
   const plan=review.advice.filter(a=>!away||a.id!=='hugging'&&a.id!=='wide').map((a,i):DuelInsight=>{
@@ -27,7 +30,7 @@ export function analyzeHold(record:HoldRecord):HoldAnalysis{
       case 'low':return{...base,title:'조준선이 머리보다 낮음',evidence:`기다릴 때 조준선이 봇 머리보다 ${cm(a.value)} 낮았습니다(중앙값).`,advice:'조준선을 머리 높이까지 올린 채로 기다리세요. 봇이 나온 뒤에 올리면 첫 발이 늦습니다.',drill:ANGLES};
       case 'high':return{...base,title:'조준선이 머리보다 높음',evidence:`기다릴 때 조준선이 봇 머리보다 ${cm(a.value)} 높았습니다(중앙값).`,advice:'조준선을 머리 높이까지 내린 채로 기다리세요.',drill:ANGLES};
       case 'hugging':return{...base,title:'모서리에 너무 붙여 잡음',evidence:out,
-        advice:`조준선을 모서리에서 ${cm(a.value)} 더 떨어뜨리세요. 반응하는 동안 봇이 그만큼 더 나옵니다.`,drill:PREAIM};
+        advice:`조준선을 모서리에서 ${cm(a.value)} 더 떨어뜨리세요. 반응하는 동안 봇은 모서리에서 멀어집니다.`,drill:PREAIM};
       case 'wide':return{...base,title:'모서리에서 너무 멀리 잡음',evidence:out,advice:`조준선을 모서리 쪽으로 ${cm(a.value)} 당기세요.`,drill:PREAIM};
       case 'early':return{...base,title:'보이기 전에 쏨',evidence:`봇이 보이기 전에 쏜 라운드가 ${pct(a.value)}입니다.`,advice:'발소리에 바로 쏘지 말고 머리가 보일 때 누르세요. 먼저 쏘면 반동과 탄창에서 손해를 봅니다.'};
       case 'moving':return{...base,title:'움직이면서 첫 발을 쏨',evidence:`첫 발의 ${pct(a.value)}가 이동 오차를 받았습니다.`,advice:'기다리는 쪽은 서 있는 것이 유리합니다. 자리를 옮겼다면 멈춘 뒤에 쏘세요.',drill:BRAKING};

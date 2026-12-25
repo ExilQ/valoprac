@@ -109,3 +109,13 @@
 .precision-settings .settings-search-results small{flex:none;font-size:12px;color:var(--muted)}
 .precision-settings .settings-search-results p{margin:0;padding:14px;font-size:13px;line-height:1.7;color:var(--muted)}
 .precision-settings .settings-found{outline:2px solid var(--accent);outline-offset:4px}
+
+/* Screen view (focus, basic, analysis, custom) and the switches that only the custom view uses. */
+.precision-settings .hud-view-options{display:grid;gap:8px;margin-bottom:14px}
+.precision-settings .hud-view-options label{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;border:1px solid var(--line);border-radius:3px;cursor:pointer;color:var(--ink)}
+.precision-settings .hud-view-options label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.precision-settings .hud-view-options input{margin:4px 0 0;flex:none;accent-color:var(--accent)}
+.precision-settings .hud-view-options b{display:block;font-size:14px;font-weight:600;line-height:1.6}
+.precision-settings .hud-view-options small{display:block;font-size:12px;line-height:1.6;color:var(--muted)}
+.precision-settings .hud-switches{border:0;margin:0;padding:0;min-width:0}
+.precision-settings .hud-switches:disabled .toggle-field{color:var(--muted);cursor:default}

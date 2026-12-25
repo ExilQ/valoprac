@@ -18,7 +18,7 @@ export function FootstepHUD({simulation:s,settings}:{simulation:Simulation|null;
    if(debug||learning)return true;
    t.headPosition(head);
    const dx=head.x-eye.x,dz=head.z-eye.z,distance=Math.hypot(dx,dz);
-   return (-Math.sin(s.viewYaw)*dx-Math.cos(s.viewYaw)*dz)/Math.max(.0001,distance)>=Math.cos(settings.fov*Math.PI/360)&&visibleBetween(s.obstacles,eye,head);});
+   return (-Math.sin(s.viewYaw)*dx-Math.cos(s.viewYaw)*dz)/Math.max(.0001,distance)>=Math.cos(settings.fov*Math.PI/360)&&(s.smoke?s.playerSees(t):visibleBetween(s.obstacles,eye,head));});
  const percent=Math.round(f.footstepAccumulation*100),risk=!flash&&(f.footstepAccumulation>=p.threshold*.75||f.nextEligibleMeters<.35);
  return <aside className="footstep-hud" aria-label="발소리 훈련 정보">
   {settings.soundMinimap&&<section className="hearing-map">

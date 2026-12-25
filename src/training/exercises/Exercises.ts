@@ -2,14 +2,12 @@ import {SeededRandom} from '../../engine/simulation/random';
 import {EXERCISE_PROTOCOL,EXERCISE_VERSION,EXERCISE_TARGET_SIZES,EXPOSURE_DISTANCES,EXPOSURE_WIDE,WARMUP_DISTANCES,WARMUP_PACES,WARMUP_STOP,WARMUP_REVERSE,WARMUP_CHAIN,WARMUP_MIXED,FLASH_SIDE_CUE_DEGREES,FLASH_ABOVE_CUE_DEGREES,FLASH_BELOW_CUE_DEGREES,FLASH_BELOW_CLEARANCE_METERS,validateExerciseOptions,
  FLASH_BEHIND_HOLD_DEGREES,type ExerciseContext,type ExerciseOptions,type ExerciseReport,type FlashCue} from './types';
 
-import type {Vec3} from '../../engine/types';
-const EPS=1e-9,DEG=180/Math.PI;
-function direction(yaw:number,pitch:number):Vec3{return{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};}
+import {angleDegrees,DEG,direction} from './gaze';
+const EPS=1e-9;
 function cueCopy(cue:FlashCue):FlashCue{
  const copy={...cue,source:{...cue.source},initialDirection:{...cue.initialDirection}};
  if(cue.sourceDirection)copy.sourceDirection={...cue.sourceDirection};
  return copy;}
-const angleDegrees=(a:Vec3,b:Vec3)=>Math.acos(Math.max(-1,Math.min(1,a.x*b.x+a.y*b.y+a.z*b.z)))*DEG;
 const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 
 /** A deterministic task controller around the existing movement, Target.step,

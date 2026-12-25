@@ -1,4 +1,6 @@
-import type {VersusLive,VersusReport} from '../versus/opponent';
+import type {VersusLive} from '../versus/opponent';
+import {versusOutcome,type VersusReport} from '../versus/report';
+import {Latency,ruleLabels,RulesSummary} from './VersusRules';
 import {useState} from 'react';
 import {Swords,Target,TrendingUp,AlertTriangle,Dumbbell} from 'lucide-react';
 import {useApp} from '../app/store';
@@ -7,6 +9,8 @@ import {BOT_MOVEMENT_STYLE_IDS,type BotMovementChoice} from '../engine/tactical/
 import {botStyleName} from './botStyleNames';
 import {analyzeDuel,DUEL_MIN_ROUNDS,type DuelDrill,type DuelInsight,type DuelLive,type DuelRecord} from '../training/duel/duel';
 import {DEFENDER_SKILL_LABELS} from './CombatControls';
+import {AdaptiveHud,AdaptiveSetup,AUTO_SKILL_LABEL} from './AdaptiveBot';
+import type {AdaptiveLive} from '../training/adaptive/adaptive';
 import {DUEL_COURSES,isDuelMap} from '../config/mapCourses';
 
 const pct=(v:number|null)=>v===null?'—':`${Math.round(v*100)}%`;
@@ -37,32 +41,42 @@ export function DuelSetup(){
         <option value="random">매 라운드 무작위</option>
         {BOT_MOVEMENT_STYLE_IDS.map(id=><option key={id} value={id}>{botStyleName(id)}</option>)}
       </select></label>
-      <label className="practice-select">봇 실력<select aria-label="봇 실력" value={s.defenderSkill} onChange={e=>update({defenderSkill:e.target.value as Settings['defenderSkill']})}>
+      <label className="practice-select">봇 실력<select aria-label="봇 실력" value={s.defenderAuto?'auto':s.defenderSkill}
+        onChange={e=>update(e.target.value==='auto'?{defenderAuto:true}:{defenderAuto:false,defenderSkill:e.target.value as Settings['defenderSkill']})}>
+        <option value="auto">{AUTO_SKILL_LABEL}</option>
         {(Object.keys(DEFENDER_SKILL_LABELS) as Settings['defenderSkill'][]).map(k=><option key={k} value={k}>{DEFENDER_SKILL_LABELS[k]}</option>)}
       </select></label>
       <button type="button" className="primary-button" onClick={begin}><Swords size={16} aria-hidden="true"/> 결투 시작</button>
     </div>
+    {s.defenderAuto&&<AdaptiveSetup/>}
     <p className="field-note">라운드는 한쪽이 쓰러지면 끝나고 1.6초 뒤 자동으로 다시 시작합니다. 5라운드 이상 하면 분석이 정확해집니다. Esc로 끝내면 결과에서 분석을 볼 수 있습니다.</p>
   </section>;
 }
 
+const ROUND_RESULT={win:'라운드 승리',loss:'라운드 패배',draw:'동시에 쓰러져 무승부'};
 /** HUD scoreboard during the duel. */
-export function DuelHud({live,versus}:{live:DuelLive;versus?:VersusLive}){
+export function DuelHud({live,versus,adaptive}:{live:DuelLive;versus?:VersusLive;adaptive?:AdaptiveLive}){
   return <section className="duel-hud" aria-label="결투 점수" aria-live="polite">
     <span className="duel-score"><b>{live.wins}</b><small>나</small><i>:</i><small>{versus?'상대':'봇'}</small><b>{live.losses}</b></span>
-    {versus&&(versus.opponentLeft||versus.opponentPaused||versus.waiting)&&<span className="versus-status">
-      {versus.opponentLeft?'상대가 나갔습니다. Esc로 끝내세요':versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
-    <span className="duel-round">{live.between?(live.lastResult==='win'?'라운드 승리':'라운드 패배')+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
+    {versus&&(versus.connectionLost||versus.opponentLeft||versus.opponentPaused||versus.waiting)&&<span className="versus-status">
+      {versus.connectionLost?'연결이 끊겼습니다. Esc로 끝내세요':versus.opponentLeft?'상대가 나갔습니다. Esc로 끝내세요':versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
+    <span className="duel-round">{live.between?(ROUND_RESULT[live.lastResult??'loss'])+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
+    {versus?.setup&&<span className="versus-goal">{ruleLabels(versus.setup).join(' · ')}</span>}
+    {versus&&<Latency ms={versus.latency}/>}
+    {adaptive&&<AdaptiveHud live={adaptive}/>}
   </section>;
 }
 
+const VOID_REASON:Record<NonNullable<VersusReport['reason']>,string>={quit:'끝까지 마치지 않아 무효입니다. 패배로 세지 않습니다.',
+  opponent:'상대가 먼저 나가 무효입니다. 패배로 세지 않습니다.',connection:'연결이 끊겨 무효입니다. 패배로 세지 않습니다.'};
 /** 13.10: the outcome of a real-time 1:1 match (the analysis below reads the same rounds). */
 export function VersusResult({report}:{report:VersusReport}){
-  const won=report.wins>=report.firstTo,lost=report.losses>=report.firstTo;
+  const outcome=versusOutcome(report);
   return <section className="data-card duel-report" aria-label="실시간 1:1 결과">
     <h3><Swords size={18} aria-hidden="true"/> 실시간 1:1 결과<span data-locale="literal">{report.wins} : {report.losses}</span></h3>
-    <p>{won?'승리했습니다!':lost?'이번 대결은 졌습니다. 아래 분석으로 다음 대결을 준비하세요.':'끝까지 마치지 않은 대결입니다.'}</p>
-    <p className="field-note">아래 분석의 ‘봇’은 이번 대결의 상대 플레이어입니다. 동시에 쓰러진 라운드는 양쪽 모두 패배로 기록됩니다.</p>
+    <p>{outcome==='win'?'승리했습니다!':outcome==='loss'?'이번 대결은 졌습니다. 아래 분석으로 다음 대결을 준비하세요.':VOID_REASON[report.reason??'quit']}</p>
+    {report.setup&&<RulesSummary setup={report.setup}/>}
+    <p className="field-note">아래 분석의 ‘봇’은 이번 대결의 상대 플레이어입니다. {report.setup?'동시에 쓰러진 라운드는 세지 않습니다.':'동시에 쓰러진 라운드는 양쪽 모두 패배로 기록됩니다.'}</p>
   </section>;
 }
 
@@ -81,7 +95,7 @@ export function Insight({item,plan=false}:{item:DuelInsight;plan?:boolean}){
 }
 
 /** Results: score, numbers, traits, strengths, problems and the improvement plan. */
-export function DuelReport({record}:{record:DuelRecord}){
+export function DuelReport({record,adaptive=false}:{record:DuelRecord;adaptive?:boolean}){
   const a=analyzeDuel(record),m=a.metrics;
   if(!m.rounds)return <section className="data-card duel-report"><h3><Swords size={18} aria-hidden="true"/> 1:1 결투 분석</h3><p>끝난 라운드가 없어 분석할 수 없습니다. 봇과 한 번 이상 맞붙어 보세요.</p></section>;
   return <section className="data-card duel-report" aria-label="1:1 결투 분석">
@@ -104,6 +118,6 @@ export function DuelReport({record}:{record:DuelRecord}){
     {a.strengths.length>0&&<><h4><TrendingUp size={16} aria-hidden="true"/> 잘하는 점</h4><ul className="duel-insights">{a.strengths.map(i=><Insight key={i.id} item={i}/>)}</ul></>}
     {a.problems.length>0?<><h4><AlertTriangle size={16} aria-hidden="true"/> 문제점</h4><ul className="duel-insights">{a.problems.map(i=><Insight key={i.id} item={i}/>)}</ul>
       <h4><Target size={16} aria-hidden="true"/> 개선 방향 (우선순위)</h4><ol className="duel-insights duel-plan">{a.plan.map(i=><Insight key={i.id} item={i} plan/>)}</ol></>
-      :<p className="duel-clean">기록된 교전에서 뚜렷한 문제점이 보이지 않았습니다. 봇 실력을 한 단계 올려 보세요.</p>}
+      :<p className="duel-clean">기록된 교전에서 뚜렷한 문제점이 보이지 않았습니다. {adaptive?'봇 난도는 이기는 만큼 저절로 올라갑니다.':'봇 실력을 한 단계 올려 보세요.'}</p>}
   </section>;
 }

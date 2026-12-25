@@ -6,6 +6,7 @@ import {DEFAULT_EXPOSURE_OPTIONS,DEFAULT_FLASH_OPTIONS,DEFAULT_WARMUP_OPTIONS,ty
 import {clearExerciseBests,recordExerciseBest} from '../training/exercises/personalBest';
 import {SessionReplay} from './SessionReplay';
 import {EXERCISE_TITLES,SCORE_LABEL} from './exerciseLabels';
+import {ProblemReturn} from './ProblemReturn';
 import './exerciseTraining.css';
 
 const EXERCISE_SUMMARY:Record<ExerciseKind,string>={
@@ -69,7 +70,7 @@ export function ExerciseSetup({kind,onStart}:{kind:ExerciseKind;onStart:(options
    {(Object.keys(SIZE_LABELS) as ExerciseTargetSize[]).map(id=><option value={id} key={id}>{SIZE_LABELS[id]}</option>)}</select></label></div>}
   <Button onClick={()=>onStart(exerciseOptions(kind,{window,turn,exposure,distance,size,cue,spread,pace,motion}),weapon)}>1분 훈련 시작</Button>
   <p className="field-note">입력과 판정은 공통 엔진·리플레이를 사용합니다. 첫 진입에는 그래픽 준비가 필요하며, 완료 후 다시 시작할 때 렌더러를 재사용합니다. 실제 게임의 능력 효과나 반응속도 검사를 그대로 복제한 과제가 아닙니다.</p>
-  <button className="back-button" onClick={()=>setMessage(clearExerciseBests()?'이 브라우저의 1분 과제 최고 기록을 지웠습니다.':'최고 기록을 지우지 못했습니다.')}>1분 과제 최고 기록 지우기</button>{message&&<p role="status">{message}</p>}
+  <button className="back-button" onClick={()=>setMessage(clearExerciseBests()?'1분 과제 최고 기록을 지웠습니다.':'최고 기록을 지우지 못했습니다.')}>1분 과제 최고 기록 지우기</button>{message&&<p role="status">{message}</p>}
  </Panel>;
 }
 /** 13.07: a side cue names its side; the view turns away from it. */
@@ -100,6 +101,7 @@ export function ExerciseResults({session,onRetry,onDetails,onExit}:{session:Sess
   {exposure&&<div className="exercise-result-metrics"><span>제거 <b>{exposure.eliminations}/{exposure.appearances}</b></span>
    <span>평균 제거 시간 <b>{ms(exposure.meanKillSeconds)}</b></span><span>최단 제거 <b>{ms(exposure.fastestKillSeconds)}</b></span><span>명중률 <b>{exposure.hitAccuracy.toFixed(1)}%</b></span></div>}
   {!best.saved&&<p role="status">최고 기록을 저장하지 못했습니다. 현재 결과는 계속 확인할 수 있습니다.</p>}
+  <ProblemReturn session={session} retry={false}/>
   <div className="exercise-result-actions"><Button onClick={onRetry}>같은 설정으로 즉시 재시작</Button>{onDetails&&<button className="secondary-button" onClick={onDetails}>상세 결과</button>}<button className="secondary-button" onClick={onExit}>훈련장으로</button></div><SessionReplay session={session}/>
  </section>;
 }

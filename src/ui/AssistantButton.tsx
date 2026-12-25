@@ -6,7 +6,7 @@ import './assistant.css';
 
 const AssistantPanel=lazy(()=>import('./AssistantPanel').then(m=>({default:m.AssistantPanel})));
 
-/** 13.31: opens the chat with the AI coach. The coach writes Korean only, so the button shows in Korean. */
+/** 13.48: opens the chat with the AI coach. The coach writes Korean only, so the button shows in Korean. */
 export function AssistantButton(){
   const locale=useLocale(),open=useAssistant(x=>x.open),toggle=useAssistant(x=>x.toggle),button=useRef<HTMLButtonElement>(null);
   if(locale!=='ko')return null;

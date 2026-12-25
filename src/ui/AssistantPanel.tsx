@@ -11,7 +11,7 @@ const PHONE='(max-width:700px)';
 interface Actions {ask:(text:string)=>void;command:(commandId:string)=>void;drill:(drillId:string)=>void}
 function Answer({message,last,busy,actions}:{message:Extract<ChatMessage,{from:'coach'}>;last:boolean;busy:boolean;actions:Actions}){
   return <div className="assistant-answer">
-    {message.card?<CoachCard card={message.card} onDrill={(_,drillId)=>actions.drill(drillId)} chat={actions}/>:<p className="assistant-text">{message.text}</p>}
+    {message.card?<CoachCard card={message.card} onDrill={actions.drill} chat={actions}/>:<p className="assistant-text">{message.text}</p>}
     {message.examples&&<ul className="assistant-examples">{message.examples.map(({what,say})=><li key={say}>
       <button type="button" disabled={busy} onClick={()=>actions.ask(say)}><span>{what}</span><b>{say}</b></button></li>)}</ul>}
     {message.notes.map(note=><p className="assistant-note" key={note}>{note}</p>)}
@@ -22,7 +22,7 @@ function Answer({message,last,busy,actions}:{message:Extract<ChatMessage,{from:'
 }
 
 /**
- * 13.31: the conversation with the AI coach. It stays beside the page on a computer and covers it on a phone, where it
+ * 13.48: the conversation with the AI coach. It stays beside the page on a computer and covers it on a phone, where it
  * closes as soon as an answer opened another screen.
  */
 export function AssistantPanel({onClose}:{onClose:()=>void}){

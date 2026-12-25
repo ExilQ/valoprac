@@ -7,10 +7,15 @@ import {TAB_PATHS} from '../../app/navigation';
 import {REVIEW_LAB_URL} from '../../ui/reviewLabTransfer';
 import {guidePath,learnHistory,loadCoach,readCard,saveCoach,type CoachCard} from './aiCoach';
 import {coachChange,coachValues,settingPlace,type CoachChange,type CoachValues} from './coachSettings';
-import {coachTraining,markStartedDrill,type CoachStart} from './coachTraining';
+import {startNamedRun} from './coachRuns';
+import {coachDrill,coachTraining,type CoachStart} from './coachTraining';
+import {useProblems} from './problems/useProblems';
+import {isHoldMap} from '../../config/mapCourses';
+import {holdOptions} from '../hold/holdTypes';
+import {hasMouse} from '../../app/inputDevice';
 
 /**
- * 13.31: what the chat window does with the assistant's answers. The assistant only proposes; every action is checked
+ * 13.48: what the chat window does with the assistant's answers. The assistant only proposes; every action is checked
  * here and carried out through the same store calls as the site's own buttons. Runs in the browser; nothing is sent.
  */
 export interface ChatLink {href:string;label:string}
@@ -29,35 +34,42 @@ async function ready():Promise<ValopracAI>{
   if(learnHistory(ai,useApp.getState().history))saveCoach(ai);
   return ai;
 }
-/** What a graphics preset replaced, so that taking it back also brings back hand-picked values. */
-let replaced:{preset:string;patch:Partial<Settings>}|null=null;
-function applyChange(change:CoachChange,restores=false){
+/** What changes that moved more than one setting replaced, oldest first, so that taking one back also brings back hand-picked values. */
+let replaced:{key:string;value:unknown;patch:Partial<Settings>}[]=[];
+const REPLACED_KEPT=20;
+function applyChange(key:string,change:CoachChange,restores=false){
   const app=useApp.getState();
-  if('patch' in change&&change.patch.graphicsPreset){
-    if(restores&&replaced?.preset===change.patch.graphicsPreset){app.updateSettings(replaced.patch);replaced=null;return;}
-    const {settings}=app;
-    replaced={preset:settings.graphicsPreset,patch:Object.fromEntries(Object.keys(change.patch).map(k=>[k,settings[k as keyof Settings]]))};
-  }
-  if('patch' in change)app.updateSettings(change.patch);
-  else if('weapon' in change)app.setWeapon(change.weapon);
+  if('patch' in change){
+    const {settings}=app,keys=Object.keys(change.patch) as (keyof Settings)[];
+    if(restores){
+      const at=replaced.map(r=>r.key===key&&r.value===change.patch[key as keyof Settings]).lastIndexOf(true);
+      app.updateSettings(at<0?change.patch:replaced[at].patch);
+      if(at>=0)replaced=replaced.slice(0,at);
+      return;
+    }
+    if(keys.length>1)replaced=[...replaced,{key,value:settings[key as keyof Settings],patch:Object.fromEntries(keys.map(k=>[k,settings[k]]))}].slice(-REPLACED_KEPT);
+    app.updateSettings(change.patch);
+  }else if('weapon' in change)app.setWeapon(change.weapon);
   else setThemePreference(change.theme);
 }
-function begin(action:CoachStart):Done{
-  const app=useApp.getState(),training=coachTraining(action,app.settings);
-  app.setMode(training.mode);app.updateSettings(training.settings);
-  if(training.weapon)app.setWeapon(training.weapon);
-  markStartedDrill(action.type==='startDrill'?action.drillId:null,training.mode);
-  useApp.getState().start();
-  // Left without a result: the next session in this mode is not that drill.
-  const stop=useApp.subscribe(({screen})=>{if(screen==='training')return;stop();if(screen==='menu')markStartedDrill(null,training.mode);});
-  return{notes:training.notes,link:null,moved:true};
+/** Every training runs under borrowed conditions: the player's own settings and weapon come back when it ends. */
+function begin(action:CoachStart):Done|null{
+  const app=useApp.getState();
+  if(startNamedRun(action.settings.practiceMap))return{notes:[],link:null,moved:true};
+  const drill=action.type==='startDrill'?action.drillId:null,training=action.type==='startDrill'?coachDrill(action):coachTraining(action,app.settings);
+  if(!training)return null;
+  const {mode,settings,notes}=training,options=drill?{coach:{version:1 as const,drill}}:isHoldMap(settings.practiceMap??'range')?{hold:holdOptions(app.history,{...app.settings,...settings})}:{};
+  app.startBorrowed({id:drill??'chat',mode,settings,options,...(training.weapon?{weapon:training.weapon}:{})});
+  return{notes,link:null,moved:true};
 }
 /** Null when this site has nothing for the action. */
 function carryOut(action:UiAction,restores=false):Done|null{
   const app=useApp.getState(),done=(more:Partial<Done>={}):Done=>({notes:[],link:null,moved:false,...more});
   switch(action.type){
     case 'startDrill':case 'startMode':return begin(action);
-    case 'setSetting':{const change=coachChange(action.key,action.value,now());if(!change)return null;applyChange(change,restores);return done();}
+    case 'setSetting':{const change=coachChange(action.key,action.value,now());if(!change)return null;
+      const manual=!restores&&action.key==='defenderSkill'&&app.settings.defenderAuto;
+      applyChange(action.key,change,restores);return done({notes:manual?['봇 실력 자동 조절은 껐어요.']:[]});}
     case 'openSetting':{
       const place=settingPlace(action.key);
       if(!place){app.setTab('settings');return done({moved:true});}
@@ -93,6 +105,8 @@ const structured=(reply:ChatReply)=>!!reply.ui&&(reply.text.includes('\n')||repl
 export async function askCoach(message:string):Promise<ChatAnswer>{
   const ai=await ready(),reply=await ai.chat(message,{current:coachValues(now())}),done=carryOutAll(reply.actions??[],reply.intent==='followup');
   saveCoach(ai);
+  // The problem coach's own page answers, and keeps the case with its routine and tests.
+  if(reply.intent==='site_problem'||reply.parts?.some(p=>p.intent==='site_problem'))useProblems.getState().say(message,useApp.getState().history);
   if(reply.intent==='abilities')return{text:'이런 걸 할 수 있어요. 눌러 보거나 직접 말해 보세요. “되돌려줘”, “조금 더”, “그걸로 시작”처럼 이어서 말해도 돼요.',card:null,
     examples:ai.agent.abilities.flatMap(a=>a.offer?[{what:a.offer[0],say:a.offer[1]}]:[]),quick:[],...done};
   return{text:reply.text,card:structured(reply)?readCard(reply.ui!.program):null,quick:reply.quick??[],...done};
@@ -111,7 +125,7 @@ export function pressCoachCommand(commandId:string):{ask:string}|Done{
 /** The start button of a practice on a card. */
 export function startCoachDrill(drillId:string):Done{
   const drill=DRILLS.find(d=>d.id===drillId);
-  return drill?begin({type:'startDrill',drillId,mode:drill.mode,settings:{...drill.settings}}):{notes:[],link:null,moved:false};
+  return drill&&begin({type:'startDrill',drillId,mode:drill.mode,settings:{...drill.settings}})||{notes:[],link:null,moved:false};
 }
 
 export interface ChatOpening {text:string;quick:string[]}
@@ -123,5 +137,5 @@ export async function openCoachChat(back=false):Promise<ChatOpening>{
   return ai.records.length
     ?{text:'기록을 보고 답하고, 설정을 바꾸고, 훈련을 열어 드려요. 무엇을 할까요?',
       quick:['방금 판 어땠어?','내 약점 분석해줘','30분 있는데 뭐 연습할까','뭐 할 수 있어?']}
-    :{text:'설정을 바꾸고 훈련을 열어 드려요. 훈련을 한 번 마치면 기록도 분석해요.',quick:['오늘 뭐 연습할까','헤드샷 1분 시작해줘','뭐 할 수 있어?']};
+    :{text:'설정을 바꾸고 훈련을 열어 드려요. 훈련을 한 번 마치면 기록도 분석해요.',quick:['오늘 뭐 연습할까',hasMouse()?'헤드샷 1분 시작해줘':'잘 안되는 점이 있어','뭐 할 수 있어?']};
 }

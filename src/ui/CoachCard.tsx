@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ElementNode} from '@valoprac/ai-genui';
-import type {Mode} from '../engine/types';
+import {DrillConditionsText} from './DrillOutcome';
 import type {CoachCard as CoachCardData} from '../training/coach/aiCoach';
 
 // 13.18: draws the AI coach's OpenUI card (thesysdev/openui format) with the site's own
@@ -54,11 +54,11 @@ function Track({percent,tone:t}:{percent:number;tone:string}){
   return <span className="coach-card-track" aria-hidden="true"><span className={`coach-card-fill coach-fill-${t}`} style={{width:`${percent}%`}}/></span>;
 }
 
-/** 13.31: what the chat window can do with the buttons on a card; the results screen has no chat. */
+/** 13.48: what the chat window can do with the buttons on a card; the results screen has no chat. */
 export interface CoachCardChat {ask:(question:string)=>void;command:(commandId:string)=>void}
 /** Titles that only say who is talking; the chat shows that already. */
 const PLAIN_TITLES=new Set(['VALOPRAC 코치','도움말']);
-interface CardProps {card:CoachCardData;onDrill:(mode:Mode,drillId:string)=>void;chat?:CoachCardChat}
+interface CardProps {card:CoachCardData;onDrill:(drill:string)=>void;chat?:CoachCardChat}
 
 function Block({node,card,onDrill,chat}:CardProps&{node:ElementNode}):ReactNode{
   const p=node.props;
@@ -104,10 +104,11 @@ function Block({node,card,onDrill,chat}:CardProps&{node:ElementNode}):ReactNode{
           <p className="coach-card-eyebrow">다음 연습 · {str(p.minutes)}분</p>
           <p className="coach-card-next-title">{drill.title}</p>
           <p className="coach-card-next-reason">{str(p.reason)}</p>
+          <p className="coach-card-next-reason"><DrillConditionsText drill={str(p.drillId)}/></p>
           <details className="coach-card-how"><summary>방법 보기</summary><p>{drill.instructions}</p>
             {str(p.success)&&<p>성공 기준: {str(p.success)}</p>}</details>
         </div>
-        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(drill.mode,str(p.drillId))}>{chat?'연습 시작':'이 모드로 연습'}</button>
+        <button type="button" className="primary-button coach-card-start" onClick={()=>onDrill(str(p.drillId))}>이 조건으로 시작</button>
       </div>;}
     case 'HelpLink':{const article=card.help?.[str(p.articleId)];if(!article||!chat)return null;
       return <div className="coach-card-group"><p className="coach-card-eyebrow">{article.title}</p>

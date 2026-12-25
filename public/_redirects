@@ -3,20 +3,9 @@
 # serves /guide from guide.html itself and redirects /guide.html to /guide, so a
 # /guide -> /guide.html rewrite looped forever; the response worker falls back
 # from /guide to guide.html on its own. Only the trailing-slash form is aliased.
-/training /training/index.html 200
-/training/ /training/index.html 200
-/settings /settings/index.html 200
-/settings/ /settings/index.html 200
-/statistics /statistics/index.html 200
-/statistics/ /statistics/index.html 200
-/results /results/index.html 200
-/results/ /results/index.html 200
-/weapons /weapons/index.html 200
-/weapons/ /weapons/index.html 200
-/aim /aim/index.html 200
-/aim/ /aim/index.html 200
-/tools /tools/index.html 200
-/tools/ /tools/index.html 200
+# App entries (/settings/ ...) have no rule either: Cloudflare serves
+# settings/index.html at /settings/ and redirects /settings/index.html back to it,
+# so a /settings/ -> /settings/index.html rewrite also looped forever.
 # Removed Unreal engine-status and rendering-migration pages: old links open training.
 /unreal /training/index.html 200
 /unreal/ /training/index.html 200
@@ -29,8 +18,3 @@
 /tactical-guide/ /tactical-guide.html 200
 /aim-methodology/ /aim-methodology.html 200
 /valorant-aim-trainer/ /valorant-aim-trainer.html 200
-
-/versus /versus/index.html 200
-/versus/ /versus/index.html 200
-/maps /maps/index.html 200
-/maps/ /maps/index.html 200

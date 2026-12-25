@@ -42,7 +42,7 @@ export interface DuelRound {
   timeToKill:number|null;style:BotMovementStyleId|null;
 }
 export interface DuelRecord {version:1;weapon:WeaponId;rounds:DuelRound[];contacts:DuelContact[];duration:number;}
-export interface DuelLive {round:number;wins:number;losses:number;between:boolean;lastResult:'win'|'loss'|null;resumeIn:number;}
+export interface DuelLive {round:number;wins:number;losses:number;between:boolean;lastResult:'win'|'loss'|'draw'|null;resumeIn:number;}
 
 /** What the recorder reads each tick (a narrow view of the simulation). */
 export interface DuelWorld {
@@ -72,7 +72,7 @@ export class DuelRecorder {
   private round=0;private roundStart=0;private contact:DuelContact|null=null;private seen=false;
   private roundShots=0;private roundHits=0;private roundHeads=0;private roundContacts=0;private firstShooter:'player'|'bot'|null=null;
   private firstContactAt:number|null=null;private lastBotShot:number|null=null;private lastWorld:DuelWorld|null=null;
-  private wins=0;private losses=0;private betweenUntil:number|null=null;private lastResult:'win'|'loss'|null=null;
+  private wins=0;private losses=0;private betweenUntil:number|null=null;private lastResult:DuelLive['lastResult']=null;
   constructor(weapon:WeaponId){this.record={version:1,weapon,rounds:[],contacts:[],duration:0};}
   get between(){return this.betweenUntil!==null;}
   sample(w:DuelWorld){
@@ -129,6 +129,8 @@ export class DuelRecorder {
       timeToKill:result==='win'&&this.firstContactAt!==null?time-this.firstContactAt:null,style:w?.bot?.style??null});
     if(result==='win')this.wins++;else this.losses++;this.lastResult=result;this.betweenUntil=time+DUEL_ROUND_PAUSE;
   }
+  /** Real-time 1:1: both players fell at once, so the round just lost counts for neither. */
+  drawRound(){if(!this.between||this.lastResult!=='loss')return;this.record.rounds.pop();this.losses--;this.lastResult='draw';}
   live(time:number):DuelLive{return {round:this.round+1,wins:this.wins,losses:this.losses,between:this.betweenUntil!==null,lastResult:this.lastResult,resumeIn:this.betweenUntil===null?0:Math.max(0,this.betweenUntil-time)};}
   snapshot():DuelRecord{return structuredClone(this.record);}
 }

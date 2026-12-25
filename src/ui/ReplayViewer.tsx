@@ -1,9 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {CapsuleGeometry,ConeGeometry,Group,Mesh,MeshBasicMaterial,Plane,SphereGeometry,Vector3} from 'three';
-import {Crosshair} from '../components/Crosshair';
-import {ScopeOverlay} from '../components/ScopeOverlay';
-import {OpticOverlay} from '../components/OpticOverlay';
-import {hasCombatOptic} from '../config/gunplay';
 import {RangeRenderer} from '../engine/rendering/RangeRenderer';
 import {ReplayPlayer} from '../engine/replay/playback';
 import {decodeReplay,encodeReplay} from '../engine/replay/codec';
@@ -14,7 +10,13 @@ import {sanitizeSettings} from '../config/settings';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import {validateReplay} from '../engine/replay/validation';
 import {replayRulesFor} from '../engine/replay/integrity';
+import {ListenMarks} from '../engine/rendering/ListenMarks';
+import {SmokeMarks} from '../engine/rendering/SmokeMarks';
+import {SiteMarks} from '../engine/rendering/SiteMarks';
+import type {ListenLive} from '../training/listen/listenTypes';
+import {ListenHud} from './ListenHud';
 import {ReplaySave} from './ReplaySave';
+import {ReplaySights} from './ReplaySights';
 import type {Simulation} from '../engine/simulation/Simulation';
 import {SessionHighlights} from './SessionHighlights';
 import {trainingTitle} from './trainingPresentation';
@@ -41,7 +43,8 @@ interface ViewerState {time:number;
   scopeZoom:number;
   scopeState:string;
   settings:Settings;
-  bots:ReplayBot[];}
+  bots:ReplayBot[];
+  listen?:ListenLive;}
 interface ReplayBot {id:number;active:boolean;state?:string;}
 /** Course and scenario bots whose eyes a replay can be watched through. */
 export function replayBots(s:Pick<Simulation,'targets'|'defenders'|'angles'>):ReplayBot[]{
@@ -101,7 +104,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
    const s=(t.player as ReplayPlayer).simulation;
    setUi({time:t.time,playing:t.playing,seeking:t.seeking,ready:r.preparationReady,preparation:PHASES[r.preparationStatus.stage]??'그래픽 준비 중',
      score:s.exercise?.snapshot().score??s.stats.eliminations,shots:s.stats.shots,weapon:s.weaponId,ads:s.ads,
-     scopeAmount:s.weaponId==='operator'?s.weapon.scopeAmount:s.adsAmount,scopeZoom:s.scopeZoom,scopeState:s.weapon.operatorState,settings:s.settings,bots:replayBots(s)});};
+     scopeAmount:s.weaponId==='operator'?s.weapon.scopeAmount:s.adsAmount,scopeZoom:s.scopeZoom,scopeState:s.weapon.operatorState,settings:s.settings,bots:replayBots(s),listen:s.listen?.live(s.time)});};
  const seek=async(seconds:number)=>{const t=transport.current;
    if(!t)return;
    setMessage('');
@@ -155,7 +158,9 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     headGeometry.dispose();
     bodyMaterial.dispose();
     return()=>{disposed=true;};}
-  const localRenderer=r,localTransport=t;let bound:Simulation|null=null;
+  const localRenderer=r,localTransport=t,listenMarks=recording.header.initial.options.listen?new ListenMarks():null;if(listenMarks)r.scene.add(listenMarks.root);
+  const {site,smoke}=(localTransport.player as ReplayPlayer).simulation,smokeMarks=smoke?new SmokeMarks():null;if(smokeMarks){r.scene.add(smokeMarks.root);r.veiled=smokeMarks.veiled;}
+  const siteMarks=site?new SiteMarks(site.site):null;if(siteMarks)r.scene.add(siteMarks.root);let bound:Simulation|null=null;
   const bindSimulation=(simulation:Simulation)=>{if(bound===simulation)return;
     if(bound)bound.onShot=null;
     bound=simulation;
@@ -196,6 +201,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
      marker.position.copy(s.movement.position);
      marker.position.y+=.035;
      marker.rotation.y=s.viewYaw;
+     listenMarks?.update(s);siteMarks?.update(s);smokeMarks?.update(s);
      localRenderer.render(localTransport.alpha,elapsed,false,s.ads);
     }
     if(now-lastPublish>=100){lastPublish=now;update();}
@@ -219,6 +225,7 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
     transport.current=null;
     renderer.current=null;
     marker.removeFromParent();
+    listenMarks?.dispose();siteMarks?.dispose();smokeMarks?.dispose();r.veiled=null;
     geometry.dispose();
     material.dispose();
     bodyGeometry.dispose();
@@ -240,12 +247,8 @@ function ReplayViewerContent({recording,initialTime=0,initialCamera='first-perso
  return <section className="replay-viewer" aria-label="훈련 리플레이">
   <header className="replay-heading"><div><h2>훈련 리플레이</h2><p>{trainingTitle(recording.header.initial.mode,recording.header.initial.settings,recording.header.initial.options)} · {recording.header.gameVersion} · 시드 {recording.header.seed}</p></div>{onClose&&<button type="button" onClick={onClose}>닫기</button>}</header>
   <div className="replay-viewport"><div className="replay-canvas-host" ref={host}/><span className="replay-viewport-label">{camera==='bot'?`봇 ${botNumber} 시점 · ${watchedBot?.active===false?'쓰러짐 · 다시 나타날 때까지 대기':BOT_STATE_LABELS[watchedBot?.state??'']??'표적'}`:camera==='first-person'?'1인칭':camera==='third-person'?'3인칭 검토':'위에서 보기'} · 재실행 화면</span>
-   {camera==='first-person'&&ui.weapon==='operator'&&<ScopeOverlay amount={ui.scopeAmount} zoom={ui.scopeZoom} state={ui.scopeState} zoomBinding={ui.settings.operatorZoomBinding}/>}
-   {camera==='first-person'&&ui.weapon!=='operator'&&ui.weapon!=='knife'&&(ALL_WEAPONS[ui.weapon].alt?.scope
-     ?<ScopeOverlay amount={ui.scopeAmount} zoom={ALL_WEAPONS[ui.weapon].adsZoom} fixed={{name:ALL_WEAPONS[ui.weapon].name,zoom:ALL_WEAPONS[ui.weapon].adsZoom}}/>
-     :hasCombatOptic(ui.weapon)&&<OpticOverlay amount={ui.scopeAmount} name={ALL_WEAPONS[ui.weapon].name} zoom={ALL_WEAPONS[ui.weapon].adsZoom}/>)}
-   {camera==='first-person'&&(ui.scopeAmount<.1||ui.weapon!=='operator'&&ui.weapon!=='knife'&&!ALL_WEAPONS[ui.weapon].alt?.scope&&!hasCombatOptic(ui.weapon))
-    &&<Crosshair settings={ui.settings} ads={ui.ads} weapon={ui.weapon}/>}
+   {camera==='first-person'&&<ReplaySights weapon={ui.weapon} ads={ui.ads} amount={ui.scopeAmount} zoom={ui.scopeZoom} state={ui.scopeState} settings={ui.settings}/>}
+   {ui.listen&&<ListenHud live={ui.listen} replayKey={ui.settings.bindings.reload}/>}
    {!ui.ready&&<div className="replay-preparing" role="status">{ui.preparation}</div>}
   </div>
   <div className="replay-controls">

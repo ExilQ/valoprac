@@ -8,7 +8,7 @@ import type {Drill,Settings} from '../engine/types';
 export function TacticalControls({menu=false}:{menu?:boolean}){
  const s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings);
  const choose=(drill:Drill)=>{
-  const patch:Partial<Settings>=drill==='stopMoving'?{behavior:'reactive',practiceMap:'range'}:drill==='moving'?{practiceMap:'range',analysisWall:true,recoilAnalysis:true}:drill==='corner'?{practiceMap:'garage'}:drill==='vertical'?{practiceMap:'mid'}:drill==='mixed'?{practiceMap:'multi'}:drill==='bunny'?{practiceMap:'bunny',combatMode:'learning',exposureEnabled:false}:drill==='wallbang'?{practiceMap:'wallbang',combatMode:'learning',exposureEnabled:false}:{practiceMap:'range',analysisWall:false};
+  const patch:Partial<Settings>=drill==='stopMoving'?{behavior:'reactive',practiceMap:'range'}:drill==='moving'?{practiceMap:'range',analysisWall:true}:drill==='corner'?{practiceMap:'garage'}:drill==='vertical'?{practiceMap:'mid'}:drill==='mixed'?{practiceMap:'multi'}:drill==='bunny'?{practiceMap:'bunny',combatMode:'learning',exposureEnabled:false}:drill==='wallbang'?{practiceMap:'wallbang',combatMode:'learning',exposureEnabled:false}:{practiceMap:'range',analysisWall:false};
   update({drill,...patch});
  };
  return <section className="tactical-controls settings-card"><h3>{menu?'봇과 교전':'과제와 봇'}</h3>

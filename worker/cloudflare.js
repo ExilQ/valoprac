@@ -8,7 +8,7 @@
 //   SHA-256 hashes, computed from the served document, under a strict CSP.
 // - Unknown documents get a real 404 page instead of the SPA shell.
 // - Only the homepage and its English entry (/en/) are indexable; the usage API keeps its route.
-// - /api/account and /api/replays save replays to the player's Google account (worker/account.js).
+// - /api/account, /api/replays and /api/sync save replays, results and preferences to the player's Google account (worker/account.js).
 // - The real-time 1:1 relay runs on Railway (server/versus-relay), not here.
 // - The GPU admission API is NOT served here: it trusts the
 //   oai-authenticated-user-id header, which only ChatGPT Sites sets and
@@ -42,7 +42,7 @@ export default {
  async fetch(request,env){
   const url=new URL(request.url);
   if(url.pathname==='/api/usage'||url.pathname==='/api/usage/session')return handleUsage(request,env);
-  if(/^\/api\/(?:account|replays)(?:\/|$)/.test(url.pathname))return handleAccount(request,env);
+  if(/^\/api\/(?:account|replays|sync)(?:\/|$)/.test(url.pathname))return handleAccount(request,env);
   if(url.pathname==='/api/gpu/grant')return plain(404,'이 주소에서는 제공하지 않는 기능입니다.',request.method);
   let path;try{path=decodeURIComponent(url.pathname);}catch{return plain(400,'잘못된 주소입니다.',request.method);}
   if(!['GET','HEAD'].includes(request.method))return plain(405,'허용하지 않는 요청입니다.',request.method,{Allow:'GET, HEAD'});

@@ -3212,9 +3212,9 @@
       "en": "Independent session retests and retention after 24 hours separate day-to-day variation."
     },
     {
-      "id": "msg_0c1cccbb1ec5",
+      "id": "msg_daeb426baa14",
       "source": "기준 측정",
-      "en": "Baseline measurement"
+      "en": "Baseline check"
     },
     {
       "id": "msg_b8bae0b6b3e7",
@@ -5890,11 +5890,6 @@
       "id": "msg_fe4a214b410b",
       "source": "PERFORMANCE / 개인 훈련 기록",
       "en": "PERFORMANCE / Personal training history"
-    },
-    {
-      "id": "msg_a615efe2cacc",
-      "source": "최근 40회의 결과와 최근 10회의 상세 사격 데이터를 이 브라우저에 보관합니다.",
-      "en": "The latest 40 results and detailed shooting data for the latest 10 sessions are stored in this browser."
     },
     {
       "id": "msg_e227cf324f54",
@@ -11777,9 +11772,9 @@
       "en": "Inputs and hit registration use the common engine and replay system. Graphics preparation is required on first entry; restarting after completion reuses the renderer. This task does not reproduce a native game's ability effect or clinical reaction-time test."
     },
     {
-      "id": "msg_e3af73d1104b",
-      "source": "이 브라우저의 1분 과제 최고 기록을 지웠습니다.",
-      "en": "One-minute task personal records were deleted from this browser."
+      "id": "msg_96d18542e56a",
+      "source": "1분 과제 최고 기록을 지웠습니다.",
+      "en": "One-minute task personal records were deleted."
     },
     {
       "id": "msg_1adbf094fef4",
@@ -13282,11 +13277,6 @@
       "en": "Should I erase all my training records?"
     },
     {
-      "id": "msg_ec00e5b7067b",
-      "source": "이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정은 유지됩니다. 필요한 기록은 먼저 내보내세요.",
-      "en": "Deletes replays associated with training results in this browser. Sensitivity and operating settings are retained. Export the necessary records first."
-    },
-    {
       "id": "msg_1702ed00e32b",
       "source": "기록을 삭제하지 못했습니다. 다시 시도하세요.",
       "en": "Failed to delete history. Please try again."
@@ -14105,11 +14095,6 @@
       "id": "msg_3c6f0af90ed1",
       "source": "데이터 보관",
       "en": "data storage"
-    },
-    {
-      "id": "msg_e266ec0daedf",
-      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다. 계정이나 서버 업로드 없이 사용할 수 있습니다.",
-      "en": "Your settings and training records are saved in this browser. You can use it without an account or server upload."
     },
     {
       "id": "msg_eb3cca51731a",
@@ -16062,9 +16047,9 @@
       "en": "Bot movement"
     },
     {
-      "id": "msg_eeffd583cc3f",
-      "source": "기본 (각 고정 · 재배치)",
-      "en": "Default (hold and reposition)"
+      "id": "msg_0641d5c7a1d0",
+      "source": "기본 (각을 지키다 움직이며 교전)",
+      "en": "Default (holds an angle, fights on the move)"
     },
     {
       "id": "msg_d3c39dcdb7b8",
@@ -16087,14 +16072,14 @@
       "en": " movement styles, peeks from cover and fights. The last-death analysis names the style."
     },
     {
-      "id": "msg_372d408e8f00",
-      "source": "봇이 자리를 지키다 재배치합니다(이전과 같음).",
-      "en": "Bots hold their angle and reposition (as before)."
+      "id": "msg_7a12f1a884ff",
+      "source": "봇이 각을 지키다가 교전이 시작되면 좌우로 움직이고, 멈춰서 쏩니다. 상대를 놓치면 기다리거나 엄폐물에서 다시 나오거나 자리를 옮깁니다.",
+      "en": "Bots hold an angle. In a fight they strafe and stop to shoot. When they lose you they wait, swing out of cover again or move elsewhere."
     },
     {
-      "id": "msg_c44f677e37a7",
-      "source": "봇도 플레이어와 같은 규칙을 따릅니다. 멈춰서 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 정확히 쏩니다. 무빙은 연습을 위해 단순화한 근사입니다.",
-      "en": "Bots follow the player's rules: they shoot accurately only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. The movements are simplified approximations for training."
+      "id": "msg_fb6dacc139ea",
+      "source": "봇도 플레이어와 똑같이 가속하고 반대 키로 멈춥니다. 데드존(달리기 속도의 27.5%) 아래로 느려지거나 앉아서 걸을 때만 쏩니다. 무빙은 연습을 위해 단순화한 근사입니다.",
+      "en": "Bots speed up and counter-strafe exactly like you. They shoot only once slowed below the deadzone (27.5% of run speed) or while crouch-walking. The movements are simplified approximations for training."
     },
     {
       "id": "msg_a87024e39758",
@@ -18352,16 +18337,6 @@
       "en": "Saving to a Google account is not available right now."
     },
     {
-      "id": "msg_19354df636bf",
-      "source": "리플레이가 저장할 수 있는 크기를 넘습니다.",
-      "en": "This replay is too large to save."
-    },
-    {
-      "id": "msg_a5e375fcdbfc",
-      "source": "계정에서 이 리플레이를 찾지 못했습니다.",
-      "en": "This replay was not found in your account."
-    },
-    {
       "id": "msg_b4212c783a9e",
       "source": "구글 드라이브가 응답하지 않습니다. 잠시 뒤 다시 시도하세요.",
       "en": "Google Drive is not responding. Try again in a moment."
@@ -18370,11 +18345,6 @@
       "id": "msg_b6c2548fee0e",
       "source": "서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.",
       "en": "Could not reach the server. Check your internet connection."
-    },
-    {
-      "id": "msg_5cfc5e4f8142",
-      "source": "구글 계정을 연동했습니다. 다음 훈련부터 리플레이가 자동으로 저장됩니다.",
-      "en": "Your Google account is linked. Replays are saved automatically from your next session."
     },
     {
       "id": "msg_642428678b78",
@@ -18417,19 +18387,9 @@
       "en": "Save to your Google account"
     },
     {
-      "id": "msg_b3494724cd9a",
-      "source": "이 브라우저의 연동을 해제했습니다. 저장한 리플레이는 구글 계정에 남아 있으며, 다시 연동하면 보입니다.",
-      "en": "This browser is unlinked. Your saved replays stay in your Google account and show again when you link it."
-    },
-    {
       "id": "msg_42a618b9a6ea",
       "source": "훈련이 끝나면 리플레이를 구글 계정에 자동으로 저장합니다. 다른 컴퓨터에서도 연동하면 바로 볼 수 있습니다.",
       "en": "Replays are saved to your Google account when a session ends. Link it on another computer to watch them there."
-    },
-    {
-      "id": "msg_fc5d37da8f66",
-      "source": "구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
-      "en": "Link a Google account to save every replay automatically and watch it anywhere."
     },
     {
       "id": "msg_1471e18315b8",
@@ -18502,9 +18462,9 @@
       "en": "Replays saved to your Google account are kept."
     },
     {
-      "id": "msg_8525a070c9c2",
-      "source": "구글 계정을 연동하면 리플레이를 그 계정에도 저장합니다.",
-      "en": "If you link a Google account, replays are saved there too."
+      "id": "msg_b3ba5f19585c",
+      "source": "구글 계정을 연동하면 기록과 설정, 리플레이를 그 계정에도 저장합니다.",
+      "en": "If you link a Google account, records, settings and replays are saved there too."
     },
     {
       "id": "msg_b98878ac74e2",
@@ -18835,6 +18795,3801 @@
       "id": "msg_2266c83e73c3",
       "source": "표적 · 탄약",
       "en": "Targets · ammo"
+    },
+    {
+      "id": "msg_dde0bf12acac",
+      "source": "헤드샷 기준 측정",
+      "en": "Headshot baseline"
+    },
+    {
+      "id": "msg_234eb683c6e1",
+      "source": "머리 높이 고정 정밀 사격",
+      "en": "Head-level precision"
+    },
+    {
+      "id": "msg_52a5c436519c",
+      "source": "거리 변화 정밀 사격",
+      "en": "Precision at range"
+    },
+    {
+      "id": "msg_9553a9253ed6",
+      "source": "첫 발 기준 측정",
+      "en": "First-shot baseline"
+    },
+    {
+      "id": "msg_62aa0c7b9dd6",
+      "source": "등장 표적 첫 발",
+      "en": "First shot on appearing targets"
+    },
+    {
+      "id": "msg_c0544b94df62",
+      "source": "전술 맵 각 확인 첫 발",
+      "en": "First shot while clearing angles"
+    },
+    {
+      "id": "msg_4d799a13341b",
+      "source": "제동 타이밍 측정",
+      "en": "Braking baseline"
+    },
+    {
+      "id": "msg_044fb8ffe01f",
+      "source": "멈춘 뒤 쏘기 리듬",
+      "en": "Stop-then-shoot rhythm"
+    },
+    {
+      "id": "msg_21bd6e494d5c",
+      "source": "피킹 후 정지 사격",
+      "en": "Peek, stop, shoot"
+    },
+    {
+      "id": "msg_79c796ede402",
+      "source": "스프레이 기준 측정",
+      "en": "Spray baseline"
+    },
+    {
+      "id": "msg_98b35757be7b",
+      "source": "반동 궤적 따라 내리기",
+      "en": "Follow the recoil path"
+    },
+    {
+      "id": "msg_f8bb107c0bca",
+      "source": "라이플 교대 스프레이",
+      "en": "Spray with the other rifle"
+    },
+    {
+      "id": "msg_de37e9e684ef",
+      "source": "추적 기준 측정",
+      "en": "Tracking baseline"
+    },
+    {
+      "id": "msg_0f5121f13e4f",
+      "source": "방향 전환 추적",
+      "en": "Track direction changes"
+    },
+    {
+      "id": "msg_309781da7868",
+      "source": "멈춤-이동 추적",
+      "en": "Stop-and-go tracking"
+    },
+    {
+      "id": "msg_365aa86d9de9",
+      "source": "반응 기준 측정",
+      "en": "Reaction baseline"
+    },
+    {
+      "id": "msg_136ce4a41256",
+      "source": "좌우 전환 반응",
+      "en": "React to side switches"
+    },
+    {
+      "id": "msg_979fcdecdc36",
+      "source": "공격형 봇 대응",
+      "en": "Hold against aggressive bots"
+    },
+    {
+      "id": "msg_850588722de6",
+      "source": "고정 표적을 평소 속도로 쏘세요. 실력을 재는 회차이므로 무리하게 빠르거나 느리게 하지 마세요.",
+      "en": "Shoot the still targets at your usual pace. This run measures your level, so do not rush or slow down."
+    },
+    {
+      "id": "msg_f218cd977aaa",
+      "source": "조준점을 항상 머리 높이에 두고, 표적 사이를 옮길 때 수직으로 흔들리지 않게 수평으로만 이동하세요. 한 발씩 끊어 쏩니다.",
+      "en": "Keep the crosshair at head height and move it only sideways between targets. Fire single shots."
+    },
+    {
+      "id": "msg_7453eabcc1a4",
+      "source": "앉았다 일어나는 표적의 머리 높이 변화를 읽고 쏘세요. 셰리프는 연사보다 한 발의 정확도가 중요합니다.",
+      "en": "Read the head height of targets that crouch and stand. With the Sheriff, one accurate shot matters more than fast fire."
+    },
+    {
+      "id": "msg_9ae9e547ad13",
+      "source": "나타나는 표적에 첫 발만 집중해서 쏘세요.",
+      "en": "Focus on the first shot at each target that appears."
+    },
+    {
+      "id": "msg_34093ed739c4",
+      "source": "표적이 나올 위치에 조준점을 미리 두고(크로스헤어 배치), 나타나면 작게 보정해 한 발로 끝내세요. 빗나가면 연사하지 말고 다음 표적을 기다리세요.",
+      "en": "Place the crosshair where a target will appear, then make a small correction and finish with one shot. If you miss, do not spray; wait for the next target."
+    },
+    {
+      "id": "msg_67c30fb00808",
+      "source": "전술 맵에서 수비 봇이 지키는 각을 하나씩 열며 첫 발 헤드샷을 노리세요. 각을 넓게 열지 말고 조금씩(슬라이스) 여세요.",
+      "en": "Open the angles held by defender bots one at a time and aim for a first-shot headshot. Slice each angle in small steps instead of swinging wide."
+    },
+    {
+      "id": "msg_da836203392d",
+      "source": "좌우로 움직이다 멈추고 쏘기를 평소처럼 반복하세요.",
+      "en": "Strafe, stop and shoot, the way you usually do."
+    },
+    {
+      "id": "msg_7afccb1663c6",
+      "source": "제동 HUD를 켜고, 속도가 정확도 임계값 아래로 떨어진 뒤에 쏘세요. 키를 떼는 제동과 반대 키 제동을 번갈아 비교해 내 손에 맞는 쪽을 찾으세요.",
+      "en": "Turn on the braking HUD and shoot only after your speed drops below the accuracy threshold. Alternate between releasing the key and tapping the opposite key to find what suits you."
+    },
+    {
+      "id": "msg_a35be33adef6",
+      "source": "모서리에서 빠르게 나와 멈춘 뒤 쏘세요. 봇은 움직이며 쏘는 상대를 놓치지 않습니다. 멈추는 순간을 짧고 확실하게.",
+      "en": "Swing out from the corner, stop, then shoot. Bots punish shots on the move, so make each stop short and complete."
+    },
+    {
+      "id": "msg_c8776d569edb",
+      "source": "벽 중앙에 연사하세요. 보정은 평소처럼.",
+      "en": "Spray at the centre of the wall, compensating as usual."
+    },
+    {
+      "id": "msg_a0772baaddb4",
+      "source": "반동 분석 화면의 궤적을 보고, 처음 5~8발 구간을 먼저 안정시키세요. 끝까지 쏘기보다 앞부분의 일관성이 우선입니다.",
+      "en": "Watch the recoil path and steady the first 5–8 bullets first. A consistent start matters more than emptying the magazine."
+    },
+    {
+      "id": "msg_9ef9aedae469",
+      "source": "다른 라이플로 같은 연습을 하며 패턴 차이에 적응하세요.",
+      "en": "Do the same practice with the other rifle and adapt to its pattern."
+    },
+    {
+      "id": "msg_fd053ee39afe",
+      "source": "좌우로 움직이는 표적의 머리를 따라가세요.",
+      "en": "Follow the head of a target that moves left and right."
+    },
+    {
+      "id": "msg_13f1fe5531bd",
+      "source": "표적의 방향 전환을 예측하지 말고, 바뀐 순간 바로 따라가세요. 손목보다 팔 전체로 부드럽게.",
+      "en": "Do not guess when the target turns; follow the moment it does. Move smoothly with the whole arm rather than the wrist."
+    },
+    {
+      "id": "msg_bdcf5ccd5103",
+      "source": "멈췄다 움직이는 표적에서 멈추는 순간 조준이 앞서 나가지 않게 하세요.",
+      "en": "When a stop-and-go target halts, do not let your aim run ahead of it."
+    },
+    {
+      "id": "msg_404349f8598e",
+      "source": "방향을 바꾸는 표적을 따라가세요.",
+      "en": "Follow targets that change direction."
+    },
+    {
+      "id": "msg_8394ab6fee0b",
+      "source": "표적이 방향을 바꾸는 순간을 화면 가운데에서 보고, 늦게 따라가는 시간을 줄이세요.",
+      "en": "Watch for the turn at the centre of the screen and shorten the time you lag behind."
+    },
+    {
+      "id": "msg_76d666f1447f",
+      "source": "먼저 피킹해 오는 공격형 봇을 각을 지키며 맞이하세요. 조준점은 봇이 나올 머리 높이에.",
+      "en": "Hold your angle against aggressive bots that peek first. Keep the crosshair at the head height where they will appear."
+    },
+    {
+      "id": "msg_1622ed38cad3",
+      "source": "첫 발 정확도",
+      "en": "First-shot accuracy"
+    },
+    {
+      "id": "msg_71ad80d39e5b",
+      "source": "제동 후 사격 타이밍",
+      "en": "Shot timing after braking"
+    },
+    {
+      "id": "msg_bdc6ce2f1f13",
+      "source": "반동(스프레이) 제어",
+      "en": "Recoil (spray) control"
+    },
+    {
+      "id": "msg_fae29bb76f9e",
+      "source": "방향 전환 반응",
+      "en": "Reaction to direction changes"
+    },
+    {
+      "id": "msg_285531fcefcd",
+      "source": "봇 교전 승률",
+      "en": "Win rate against bots"
+    },
+    {
+      "id": "msg_4322b0a63514",
+      "source": "목표 달성",
+      "en": "Goal reached"
+    },
+    {
+      "id": "msg_21da7ff74547",
+      "source": "목표 수치 도달",
+      "en": "Target figure reached"
+    },
+    {
+      "id": "msg_4c9f8388f244",
+      "source": "아직 목표 전",
+      "en": "Below the goal"
+    },
+    {
+      "id": "msg_b5bd38233c00",
+      "source": "기록이 더 필요함",
+      "en": "More data needed"
+    },
+    {
+      "id": "msg_99b298c10734",
+      "source": "첫 기준 기록",
+      "en": "First baseline"
+    },
+    {
+      "id": "msg_b588aa7f942b",
+      "source": "한 번의 기록이라 우연일 수 있습니다. 한두 번 더 해서 유지되면 달성입니다.",
+      "en": "One session can be luck. Hold it for one or two more and the goal is reached."
+    },
+    {
+      "id": "msg_555860e585ee",
+      "source": "비교할 이전 기록이 없어, 이번 기록을 다음 목표의 기준으로 삼습니다.",
+      "en": "There is no earlier record to compare with, so this one becomes the baseline for your next goal."
+    },
+    {
+      "id": "msg_0b8d61dda583",
+      "source": "손풀기는 점수 목표가 없습니다.",
+      "en": "The warm-up has no score goal."
+    },
+    {
+      "id": "msg_3182dd7d3d31",
+      "source": "목표",
+      "en": "Goal"
+    },
+    {
+      "id": "msg_e6e77b83100b",
+      "source": "이상",
+      "en": "or more"
+    },
+    {
+      "id": "msg_1c6e8666efb5",
+      "source": "이하",
+      "en": "or less"
+    },
+    {
+      "id": "msg_e7b2c0752e4d",
+      "source": "코치 훈련 목표",
+      "en": "Coach drill goal"
+    },
+    {
+      "id": "msg_47eeee2d0fd7",
+      "source": "훈련을 위해 바꾼 무기와 설정은 원래대로 되돌렸습니다.",
+      "en": "The weapon and settings changed for this drill are back to yours."
+    },
+    {
+      "id": "msg_e9da3cafac9f",
+      "source": "손풀기",
+      "en": "Warm-up"
+    },
+    {
+      "id": "msg_4dcbffecc68f",
+      "source": "실력 측정",
+      "en": "Skill test"
+    },
+    {
+      "id": "msg_183dd80cca16",
+      "source": "약점 집중",
+      "en": "Weakest skill"
+    },
+    {
+      "id": "msg_ece6a7536533",
+      "source": "실전 적용",
+      "en": "In a fight"
+    },
+    {
+      "id": "msg_82e98f85d774",
+      "source": "오늘의 훈련",
+      "en": "Today’s training"
+    },
+    {
+      "id": "msg_a9fcb5b64afc",
+      "source": "오늘의 훈련 시간",
+      "en": "Length of today’s training"
+    },
+    {
+      "id": "msg_b8d0353081d5",
+      "source": "오늘의 훈련 시작",
+      "en": "Start today’s training"
+    },
+    {
+      "id": "msg_3b84aadd4355",
+      "source": "이어서 하기",
+      "en": "Continue"
+    },
+    {
+      "id": "msg_be90fda96ffa",
+      "source": "한 번 더 하기",
+      "en": "Do it again"
+    },
+    {
+      "id": "msg_2cd35af055d9",
+      "source": "새로 짜기",
+      "en": "Start over"
+    },
+    {
+      "id": "msg_fadc1b45cbfe",
+      "source": "오늘 훈련을 마쳤습니다. 내일 다시 하면 연속 기록이 이어집니다.",
+      "en": "You finished today’s training. Come back tomorrow to keep the streak."
+    },
+    {
+      "id": "msg_60e576d76172",
+      "source": "기록에서 가장 약한 기술을 골라 손풀기, 약점 집중, 실전 적용 순서로 이어서 훈련합니다.",
+      "en": "Picks the weakest skill in your records and runs a warm-up, focused practice and a fight, one after another."
+    },
+    {
+      "id": "msg_a4b36c3d7ad5",
+      "source": "일 연속",
+      "en": "-day streak"
+    },
+    {
+      "id": "msg_f89ae64fea9e",
+      "source": "남은 시간 약",
+      "en": "About"
+    },
+    {
+      "id": "msg_7f1e3f3f6bbf",
+      "source": "분 남음",
+      "en": "min left"
+    },
+    {
+      "id": "msg_375fbf831226",
+      "source": "훈련을 준비하지 못했습니다. 다시 눌러 주세요.",
+      "en": "Could not prepare the training. Press the button again."
+    },
+    {
+      "id": "msg_febb47856418",
+      "source": "방금 끝낸 훈련",
+      "en": "Just finished"
+    },
+    {
+      "id": "msg_4618bdc8e632",
+      "source": "오늘의 훈련 완료",
+      "en": "Today’s training complete"
+    },
+    {
+      "id": "msg_e1b65e405c89",
+      "source": "오늘의 훈련이 남아 있습니다",
+      "en": "Today’s training is not finished"
+    },
+    {
+      "id": "msg_1e0437b1b11b",
+      "source": "훈련 시간의 절반을 채워야 그 단계를 마친 것으로 봅니다.",
+      "en": "A step counts as done after at least half of its time."
+    },
+    {
+      "id": "msg_42169f78859b",
+      "source": "이 조건으로 시작",
+      "en": "Start with these conditions"
+    },
+    {
+      "id": "msg_58273b6e5ad5",
+      "source": "표적 1개",
+      "en": "1 target"
+    },
+    {
+      "id": "msg_0b1c4ccf64fe",
+      "source": "표적 2개",
+      "en": "2 targets"
+    },
+    {
+      "id": "msg_bba7cc874441",
+      "source": "표적 3개",
+      "en": "3 targets"
+    },
+    {
+      "id": "msg_b10075833356",
+      "source": "표적 4개",
+      "en": "4 targets"
+    },
+    {
+      "id": "msg_e79e6ceab552",
+      "source": "표적 5개",
+      "en": "5 targets"
+    },
+    {
+      "id": "msg_b915c77a25f6",
+      "source": "표적 6개",
+      "en": "6 targets"
+    },
+    {
+      "id": "msg_e76871cebcb4",
+      "source": "AI 코치에게 묻기",
+      "en": "Ask the AI coach"
+    },
+    {
+      "id": "msg_9e4bdcd2d280",
+      "source": "AI 코치는 아직 한국어로만 대화할 수 있습니다.",
+      "en": "The AI coach can only talk in Korean for now."
+    },
+    {
+      "id": "msg_167dced1ed79",
+      "source": "AI 코치 훈련",
+      "en": "AI coach training"
+    },
+    {
+      "id": "msg_9eb902583f3b",
+      "source": "결과를 기록했습니다. 코치 화면에서 다음 단계를 확인하세요.",
+      "en": "Your result is saved. See the next step with the coach."
+    },
+    {
+      "id": "msg_5745b65b2791",
+      "source": "끝까지 하지 않아 기록에 넣지 않았습니다.",
+      "en": "Not counted, because it was ended early."
+    },
+    {
+      "id": "msg_00f559f25ecd",
+      "source": "연결이 끊겼습니다. Esc로 끝내세요",
+      "en": "Connection lost. Press Esc to finish"
+    },
+    {
+      "id": "msg_a18f56d3b249",
+      "source": "대결 서버와 연결이 끊겼습니다. 다시 찾거나 방을 새로 만드세요.",
+      "en": "Lost the connection to the match server. Search again or create a new room."
+    },
+    {
+      "id": "msg_e1af175a42b7",
+      "source": "회의 결과와 최근",
+      "en": "results and the detailed shooting data of the latest"
+    },
+    {
+      "id": "msg_7f09c277397a",
+      "source": "회의 상세 사격 데이터를 보관합니다.",
+      "en": "sessions are kept."
+    },
+    {
+      "id": "msg_c5c50d2e51a0",
+      "source": "저장할 수 있는 크기를 넘습니다.",
+      "en": "It is larger than what can be saved."
+    },
+    {
+      "id": "msg_db3a8d4d34fb",
+      "source": "계정에서 파일을 찾지 못했습니다.",
+      "en": "The file was not found in your account."
+    },
+    {
+      "id": "msg_4af1f7378a5e",
+      "source": "구글 계정을 연동했습니다. 이제 기록과 설정을 동기화하고 리플레이를 자동으로 저장합니다.",
+      "en": "Your Google account is linked. Records and settings now sync, and replays are saved automatically."
+    },
+    {
+      "id": "msg_2725999f7225",
+      "source": "위에서 구글 계정을 연동하면 훈련이 끝날 때마다 리플레이를 자동으로 저장하고, 어디서든 바로 볼 수 있습니다.",
+      "en": "Link a Google account above to save every replay automatically and watch it anywhere."
+    },
+    {
+      "id": "msg_697f6317ee02",
+      "source": "이 브라우저의 연동을 해제했습니다. 기록과 설정은 이 브라우저와 구글 계정에 그대로 남아 있습니다.",
+      "en": "This browser is unlinked. Your records and settings stay here and in your Google account."
+    },
+    {
+      "id": "msg_eda5f56c3f54",
+      "source": "구글 계정 동기화",
+      "en": "Google account sync"
+    },
+    {
+      "id": "msg_fc1d3b8f96f3",
+      "source": "훈련 기록, 감도·조준점·키 설정, 리플레이를 내 구글 드라이브에 저장해 어느 컴퓨터에서든 이어서 씁니다. 이 앱 전용 저장 공간만 사용하며 드라이브의 다른 파일은 볼 수 없습니다.",
+      "en": "Saves your records, sensitivity, crosshair, keys and replays in your own Google Drive, so you can carry on at any computer. It uses only this app's own storage and cannot see your other Drive files."
+    },
+    {
+      "id": "msg_fb14209530e1",
+      "source": "동기화 중…",
+      "en": "Syncing…"
+    },
+    {
+      "id": "msg_09526db8df8e",
+      "source": "동기화하지 못했습니다",
+      "en": "Sync failed"
+    },
+    {
+      "id": "msg_18881e245dff",
+      "source": "마지막 동기화",
+      "en": "Last sync"
+    },
+    {
+      "id": "msg_8e2f0cbc8282",
+      "source": "지금 동기화",
+      "en": "Sync now"
+    },
+    {
+      "id": "msg_e6c785617d39",
+      "source": "계정에 저장된 설정이 이 브라우저의 설정과 다릅니다.",
+      "en": "The settings saved in your account differ from those in this browser."
+    },
+    {
+      "id": "msg_ba5af39ebb2d",
+      "source": "어느 쪽을 쓸까요? 훈련 기록은 이미 합쳤습니다.",
+      "en": "Which should be used? Your training records are already combined."
+    },
+    {
+      "id": "msg_77e5d1bd2e11",
+      "source": "계정 설정 가져오기",
+      "en": "Use account settings"
+    },
+    {
+      "id": "msg_6f81a9dd4e96",
+      "source": "이 브라우저 설정 유지",
+      "en": "Keep this browser's settings"
+    },
+    {
+      "id": "msg_2927f9658778",
+      "source": "구글 계정에 동기화한 훈련 기록도 지웁니다. 연동한 다른 컴퓨터의 기록도 다음 동기화 때 지워집니다.",
+      "en": "Records synced to your Google account are deleted too, and linked computers delete theirs at their next sync."
+    },
+    {
+      "id": "msg_7961c2d8e041",
+      "source": "이전 기록 더 보기",
+      "en": "Show earlier records"
+    },
+    {
+      "id": "msg_04ac16c97549",
+      "source": "설정과 훈련 기록은 이 브라우저에 저장됩니다.",
+      "en": "Your settings and training records are saved in this browser."
+    },
+    {
+      "id": "msg_47c2f46b6bbc",
+      "source": "에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.",
+      "en": ": link a Google account there to keep them the same on your other computers."
+    },
+    {
+      "id": "msg_9912cfaad5ba",
+      "source": "설정 파일 저장",
+      "en": "Save settings file"
+    },
+    {
+      "id": "msg_1504bd37a27c",
+      "source": "설정 파일 불러오기",
+      "en": "Load settings file"
+    },
+    {
+      "id": "msg_7ff2be6293bd",
+      "source": "감도, 조준점, 키, 화면 정보, 소리와 저장한 배치를 담습니다. 그래픽 품질과 화면 비율은 컴퓨터마다 달라 담지 않습니다.",
+      "en": "Holds sensitivity, crosshair, keys, on-screen information, sound and saved layouts. Graphics quality and aspect ratio differ by computer and are left out."
+    },
+    {
+      "id": "msg_ce89cc5228ec",
+      "source": "설정 파일을 적용했습니다.",
+      "en": "Settings file applied."
+    },
+    {
+      "id": "msg_f19603481c28",
+      "source": "VALOPRAC 설정 파일이 아닙니다.",
+      "en": "This is not a VALOPRAC settings file."
+    },
+    {
+      "id": "msg_91e44cb4c763",
+      "source": "더 새로운 버전에서 만든 설정입니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "en": "These settings come from a newer version. Reload the page and try again."
+    },
+    {
+      "id": "msg_64ccb1b38995",
+      "source": "화면 구성",
+      "en": "Screen view"
+    },
+    {
+      "id": "msg_636b022e8b33",
+      "source": "직접 선택",
+      "en": "Custom"
+    },
+    {
+      "id": "msg_e92185d109ae",
+      "source": "시간, 점수, 탄약, 체력만 보입니다.",
+      "en": "Shows only time, score, ammo and health."
+    },
+    {
+      "id": "msg_d67bce6499f6",
+      "source": "집중 보기에 지금 하는 훈련에 필요한 정보만 더합니다. 제동 훈련이면 이동 속도, 봇이 소리를 듣는 맵이면 발소리와 지도입니다.",
+      "en": "Adds only what the current training needs: movement speed in braking drills, footsteps and the map where bots can hear you."
+    },
+    {
+      "id": "msg_cafcf2bdfada",
+      "source": "모든 정보와 세부 수치를 보여 줍니다. 원인을 살필 때 좋습니다.",
+      "en": "Shows everything with the detailed numbers. Useful for finding out why something went wrong."
+    },
+    {
+      "id": "msg_eeb059fdca02",
+      "source": "직접 선택할 정보에서 켠 항목만 보입니다.",
+      "en": "Shows only what you turn on under Custom view readouts."
+    },
+    {
+      "id": "msg_e0777d76038c",
+      "source": "직접 선택할 정보",
+      "en": "Custom view readouts"
+    },
+    {
+      "id": "msg_b6ffa3c85100",
+      "source": "화면 구성에서 직접 선택을 고르면 바꿀 수 있습니다.",
+      "en": "Choose Custom under Screen view to change these."
+    },
+    {
+      "id": "msg_5d6b164cecc9",
+      "source": "집중 보기",
+      "en": "Focus view"
+    },
+    {
+      "id": "msg_e407661ce8c7",
+      "source": "기본 보기",
+      "en": "Basic view"
+    },
+    {
+      "id": "msg_bde16b30e5c5",
+      "source": "분석 보기",
+      "en": "Analysis view"
+    },
+    {
+      "id": "msg_34a13beea756",
+      "source": "라운드마다 잡을 각이 벽 모서리, 양쪽이 열린 벽, 문으로 바뀌지만 봇이 나오는 방향은 같습니다. 8라운드 이상 하면 조준선을 어디에 두어야 하는지 알려드립니다. 정한 라운드를 마치거나 Esc로 끝내면 결과에서 분석을 볼 수 있습니다.",
+      "en": "The angle changes every round between a wall corner, a wall open on both sides and a doorway, but the bot always comes out the same way. After 8 rounds you are told where to hold your crosshair. Finish the chosen rounds or press Esc to see the analysis in the results."
+    },
+    {
+      "id": "msg_83895e95fca0",
+      "source": "자리 익히기",
+      "en": "Learn the spot"
+    },
+    {
+      "id": "msg_3862a2b7a702",
+      "source": "실전 대기",
+      "en": "Realistic hold"
+    },
+    {
+      "id": "msg_de412e952b32",
+      "source": "빠른 반복",
+      "en": "Fast reps"
+    },
+    {
+      "id": "msg_199958b0d027",
+      "source": "두 명 연속",
+      "en": "Two in a row"
+    },
+    {
+      "id": "msg_7511170d651b",
+      "source": "조준선을 둘 자리를 화면에 고리로 보여 줍니다. 잘 맞추면 고리가 사라지고, 놓치면 다시 나옵니다.",
+      "en": "A ring shows where to hold your crosshair. It goes away once you hold well and comes back after a miss."
+    },
+    {
+      "id": "msg_bbfc3f37574f",
+      "source": "봇이 언제 나올지 알 수 없습니다. 실전처럼 오래 기다리는 라운드도 있습니다.",
+      "en": "You never know when the bot comes out. As in a match, some rounds make you wait a long time."
+    },
+    {
+      "id": "msg_be070e3e8e84",
+      "source": "기다리는 시간을 줄여 같은 시간에 더 많은 라운드를 합니다.",
+      "en": "Shorter waits, so you play more rounds in the same time."
+    },
+    {
+      "id": "msg_27d622aada4b",
+      "source": "자주 진 각과 방식을 더 자주 냅니다. 진 라운드는 두 라운드 뒤에 다시 나옵니다.",
+      "en": "Angles and peeks that beat you come up more often. A lost round returns two rounds later."
+    },
+    {
+      "id": "msg_361033287eb6",
+      "source": "첫 번째 봇에 이어 두 번째 봇이 나옵니다. 둘 다 잡아야 이깁니다.",
+      "en": "A second bot follows the first. You win only by taking down both."
+    },
+    {
+      "id": "msg_3f8ba40d60d8",
+      "source": "훈련 방식",
+      "en": "Program"
+    },
+    {
+      "id": "msg_bf9ef13043ff",
+      "source": "대기샷 훈련 방식",
+      "en": "Angle holding program"
+    },
+    {
+      "id": "msg_04d2858b4f66",
+      "source": "대기샷 라운드 수",
+      "en": "Angle holding rounds"
+    },
+    {
+      "id": "msg_609fb6b04fde",
+      "source": "라운드 수",
+      "en": "Rounds"
+    },
+    {
+      "id": "msg_31c9e8bdaf13",
+      "source": "직접 끝낼 때까지",
+      "en": "Until I stop"
+    },
+    {
+      "id": "msg_8d627feb6146",
+      "source": "실전 각 모음",
+      "en": "Mixed angles"
+    },
+    {
+      "id": "msg_fefbefdbfd8c",
+      "source": "8~20m, 높낮이",
+      "en": "8–20 m, high and low"
+    },
+    {
+      "id": "msg_4d0bf67969c0",
+      "source": "자동 (내 실력에 맞춤)",
+      "en": "Automatic (matches your level)"
+    },
+    {
+      "id": "msg_7a58cdc3b11c",
+      "source": "거리와 높이가 라운드마다 바뀝니다. 처음 보는 각에서도 머리 높이를 바로 찾는 연습을 합니다.",
+      "en": "Distance and height change every round. Practice finding head height at once, even on an angle you have not seen."
+    },
+    {
+      "id": "msg_e8ce3fe6c554",
+      "source": "좋은 자리였습니다. 그대로 유지하세요",
+      "en": "Good spot. Keep holding there"
+    },
+    {
+      "id": "msg_1d36422c67c2",
+      "source": "봇이 보이기 전에 쐈습니다. 머리가 보일 때 쏘세요",
+      "en": "You fired before the bot was visible. Shoot when you see the head"
+    },
+    {
+      "id": "msg_77bde201dee9",
+      "source": "봇 머리를 보기 전에 끝났습니다. 몸이 덜 드러나는 자리에 서세요",
+      "en": "The round ended before you saw the bot's head. Stand where less of you shows"
+    },
+    {
+      "id": "msg_94a134ab8a2d",
+      "source": "다른 곳을 보고 있었습니다. 봇이 나올 모서리부터 찾으세요",
+      "en": "You were looking elsewhere. Find the corner the bot comes from first"
+    },
+    {
+      "id": "msg_468b48eda91f",
+      "source": "조준선을 ",
+      "en": "Move your crosshair: "
+    },
+    {
+      "id": "msg_75c7ddbd758c",
+      "source": "cm 올리세요",
+      "en": " cm up"
+    },
+    {
+      "id": "msg_10bd70380e47",
+      "source": "cm 내리세요",
+      "en": " cm down"
+    },
+    {
+      "id": "msg_325d9e0db403",
+      "source": "cm 더 떨어뜨리세요",
+      "en": " cm further out"
+    },
+    {
+      "id": "msg_546a9daa33e2",
+      "source": "모서리 쪽으로 ",
+      "en": "Closer to the corner by "
+    },
+    {
+      "id": "msg_bd9475d6f378",
+      "source": "cm 당기세요",
+      "en": " cm"
+    },
+    {
+      "id": "msg_b3ed89648e15",
+      "source": "움직이면서 쐈습니다. 멈춘 채 기다리세요",
+      "en": "You fired while moving. Wait standing still"
+    },
+    {
+      "id": "msg_f9b4ddaf0ab6",
+      "source": "자리는 좋았고 첫 발이 ",
+      "en": "Good spot, but your first shot was late: "
+    },
+    {
+      "id": "msg_227fca0d204d",
+      "source": "초로 늦었습니다",
+      "en": " s"
+    },
+    {
+      "id": "msg_792f044bafde",
+      "source": "봇 단계",
+      "en": "Bot level"
+    },
+    {
+      "id": "msg_df38b8ec7ca5",
+      "source": "봇 단계 ",
+      "en": "Bot level "
+    },
+    {
+      "id": "msg_bf3d5617972b",
+      "source": "좋은 자리 ",
+      "en": "Good spot, "
+    },
+    {
+      "id": "msg_86522b3cf11e",
+      "source": "연속",
+      "en": " in a row"
+    },
+    {
+      "id": "msg_fd382a621a8e",
+      "source": "알맞은 조준 자리",
+      "en": "Right spot to hold"
+    },
+    {
+      "id": "msg_95fb91499922",
+      "source": "알맞은 자리에서 기다린 비율",
+      "en": "Rounds held in the right spot"
+    },
+    {
+      "id": "msg_e79e2056d0ba",
+      "source": "두 번째 봇까지 걸린 시간",
+      "en": "Time to the second bot"
+    },
+    {
+      "id": "msg_55ce06da1ce7",
+      "source": "각과 방식별 승률 (최근 5세트)",
+      "en": "Win rate by angle and peek (last 5 sets)"
+    },
+    {
+      "id": "msg_c23ea12dfb0f",
+      "source": "벽 모서리",
+      "en": "Wall corner"
+    },
+    {
+      "id": "msg_19c30f86d942",
+      "source": "양쪽이 열린 벽",
+      "en": "Wall open on both sides"
+    },
+    {
+      "id": "msg_15802872b87a",
+      "source": "문",
+      "en": "Doorway"
+    },
+    {
+      "id": "msg_a079945aa3cb",
+      "source": "지난 세트와 비교",
+      "en": "Compared with earlier sets"
+    },
+    {
+      "id": "msg_daa0de508557",
+      "source": "측정값",
+      "en": "Measure"
+    },
+    {
+      "id": "msg_3e9b6c058847",
+      "source": "이번",
+      "en": "This set"
+    },
+    {
+      "id": "msg_69bd1c5d180d",
+      "source": "지난 세트",
+      "en": "Last set"
+    },
+    {
+      "id": "msg_cfc40ab36584",
+      "source": "최근 5세트 평균",
+      "en": "Average of last 5"
+    },
+    {
+      "id": "msg_eb9c791e2104",
+      "source": "1분당 라운드",
+      "en": "Rounds per minute"
+    },
+    {
+      "id": "msg_de3301049c77",
+      "source": "이어서 훈련하기",
+      "en": "Train the next set"
+    },
+    {
+      "id": "msg_bb999b5d47e6",
+      "source": "다음 세트: ",
+      "en": "Next set: "
+    },
+    {
+      "id": "msg_69ea40eaf3c1",
+      "source": "조준선이 알맞은 자리에 있던 라운드가 ",
+      "en": "Rounds with your crosshair in the right spot: "
+    },
+    {
+      "id": "msg_f8634a88a8ce",
+      "source": "입니다. 자리를 보면서 먼저 익히세요.",
+      "en": ". Learn the spot with the ring first."
+    },
+    {
+      "id": "msg_9cc3d9bfaae4",
+      "source": "에서 ‘",
+      "en": ", “"
+    },
+    {
+      "id": "msg_cc9071aef7ae",
+      "source": "자리는 잡혔지만 첫 발까지 ",
+      "en": "You hold the right spot, but your first shot takes "
+    },
+    {
+      "id": "msg_505732b90d9c",
+      "source": "초 걸립니다. 짧은 라운드를 많이 반복하세요.",
+      "en": " s. Repeat many short rounds."
+    },
+    {
+      "id": "msg_624a48283489",
+      "source": "같은 거리에서는 안정적입니다. 거리와 높이가 바뀌는 각으로 넘어가세요.",
+      "en": "You are steady at a fixed distance. Move on to angles that change distance and height."
+    },
+    {
+      "id": "msg_6e636188c3f6",
+      "source": "한 명은 잘 잡습니다. 이어서 나오는 두 번째 봇까지 잡아 보세요.",
+      "en": "You handle one bot well. Try to take the second one that follows."
+    },
+    {
+      "id": "msg_b81f82d7740f",
+      "source": "같은 조건으로 한 세트 더 하면서 자리와 첫 발을 굳히세요.",
+      "en": "Play one more set like this to settle your spot and first shot."
+    },
+    {
+      "id": "msg_07e907b10eb7",
+      "source": "알맞은 자리는 모서리에서 ",
+      "en": "The right spot is "
+    },
+    {
+      "id": "msg_526dd4c94f07",
+      "source": "cm 떨어진 곳입니다.",
+      "en": " cm from the corner."
+    },
+    {
+      "id": "msg_425dd8abdd15",
+      "source": "cm 더 떨어뜨리세요. 반응하는 동안 봇은 모서리에서 멀어집니다.",
+      "en": " cm further from the corner. The bot moves away from it while you react."
+    },
+    {
+      "id": "msg_d149cb0b15a6",
+      "source": "문에서 ‘",
+      "en": "Doorway, “"
+    },
+    {
+      "id": "msg_ef9b4b54cfe7",
+      "source": "’에 진 라운드가 ",
+      "en": "”: "
+    },
+    {
+      "id": "msg_c002fb44dfd4",
+      "source": "라운드입니다. 이 조합을 모아서 연습하세요.",
+      "en": " lost. Practice this combination."
+    },
+    {
+      "id": "msg_a8ff62b0d78c",
+      "source": "20라운드",
+      "en": "20 rounds"
+    },
+    {
+      "id": "msg_3a04e995c982",
+      "source": "40라운드",
+      "en": "40 rounds"
+    },
+    {
+      "id": "msg_becc1833a51b",
+      "source": "60라운드",
+      "en": "60 rounds"
+    },
+    {
+      "id": "msg_66b1ab7b48d9",
+      "source": " / 20라운드",
+      "en": " / 20 rounds"
+    },
+    {
+      "id": "msg_dba2db2aee25",
+      "source": " / 40라운드",
+      "en": " / 40 rounds"
+    },
+    {
+      "id": "msg_357f06ae369e",
+      "source": " / 60라운드",
+      "en": " / 60 rounds"
+    },
+    {
+      "id": "msg_cb2586836885",
+      "source": "누구에게나 같은 조건으로 여섯 가지 기술을 차례로 잽니다. 감도와 조준선은 내 설정을 그대로 쓰고, 무기와 표적은 시험이 정합니다.",
+      "en": "Measures six skills one after another, under the same conditions for everyone. Your sensitivity and crosshair stay as you set them; the test sets the gun and the targets."
+    },
+    {
+      "id": "msg_123df325d61f",
+      "source": "나타나는 표적의 머리에 첫 발을 맞히세요. 빗나가도 이어서 쏘지 말고 다음 표적을 노리세요.",
+      "en": "Land the first shot on the head of each target that appears. If you miss, do not follow up; go for the next target."
+    },
+    {
+      "id": "msg_9e56f9d568ea",
+      "source": "좌우로 움직이는 표적의 머리에 조준선을 계속 올려 두세요.",
+      "en": "Keep the crosshair on the heads of targets moving side to side."
+    },
+    {
+      "id": "msg_8c4d0f4990fb",
+      "source": "벽 중앙을 보고 탄창을 비우세요. 탄착이 한곳에 모이도록 반동을 잡으세요.",
+      "en": "Face the middle of the wall and empty the magazine. Control the recoil so the hits stay together."
+    },
+    {
+      "id": "msg_f4013d59c942",
+      "source": "제동",
+      "en": "Braking"
+    },
+    {
+      "id": "msg_1110c2473c9e",
+      "source": "반응",
+      "en": "Reaction"
+    },
+    {
+      "id": "msg_447e9c149ad5",
+      "source": "좌우로 움직이다 멈추고 쏘세요. 완전히 멈춘 뒤에 쏜 비율을 잽니다.",
+      "en": "Move sideways, stop, then shoot. This measures how often you shoot after a complete stop."
+    },
+    {
+      "id": "msg_fd4161c1829b",
+      "source": "표적이 방향을 바꾸는 순간 바로 따라가 머리에 조준선을 올리세요.",
+      "en": "The moment a target changes direction, follow it and put the crosshair back on its head."
+    },
+    {
+      "id": "msg_02c7701c869c",
+      "source": "서 있는 표적의 머리만 노려 한 발씩 쏘세요.",
+      "en": "Shoot at the heads of standing targets, one shot at a time."
+    },
+    {
+      "id": "msg_4e5238740b56",
+      "source": "오늘의 공식 시험",
+      "en": "Today's official test"
+    },
+    {
+      "id": "msg_e5a8c5c832bb",
+      "source": "약 6분 걸립니다. 하루의 첫 시험만 단계에 반영하고, 그다음부터는 연습으로 남깁니다.",
+      "en": "Takes about 6 minutes. Only the first test of a day counts toward your levels; later ones are kept as practice."
+    },
+    {
+      "id": "msg_4f94e35cb649",
+      "source": "측정 결과 보기",
+      "en": "See test results"
+    },
+    {
+      "id": "msg_9580760521a0",
+      "source": "아직 공식 시험이 없습니다. 약 6분이면 여섯 가지 기술의 단계가 나옵니다.",
+      "en": "No official test yet. In about 6 minutes you get a level for six skills."
+    },
+    {
+      "id": "msg_eef46b501cbb",
+      "source": "점수를 읽는 법",
+      "en": "How to read the scores"
+    },
+    {
+      "id": "msg_07d2d8413831",
+      "source": "점수는 코치가 쓰는 하한과 목표를 0점과 100점으로 놓은 이 훈련장의 자체 기준입니다. 다른 사람과 비교한 순위가 아닙니다.",
+      "en": "Scores use this range's own scale: the coach's floor is 0 and its goal is 100. They are not a ranking against other players."
+    },
+    {
+      "id": "msg_2540f9b163fc",
+      "source": "단계는 최근 공식 시험 5번을 모아 정합니다. 시험 한 번은 오차가 커서, 오차보다 뚜렷하게 벗어날 때만 단계를 바꿉니다.",
+      "en": "A level combines your last 5 official tests. A single test has a large error, so a level changes only when the results clearly go beyond it."
+    },
+    {
+      "id": "msg_41c73e0e551c",
+      "source": "시험 조건이 바뀌면 조건 번호도 바뀌며, 번호가 다른 점수는 서로 비교하지 않습니다.",
+      "en": "When the test conditions change, so does their number. Scores with different numbers are never compared."
+    },
+    {
+      "id": "msg_f1d20e14c145",
+      "source": "주간 리포트",
+      "en": "Weekly report"
+    },
+    {
+      "id": "msg_0ae0b8590858",
+      "source": "공식 시험",
+      "en": "Official test"
+    },
+    {
+      "id": "msg_e1e0062a6120",
+      "source": "실력 측정이 남아 있습니다",
+      "en": "Your skill test is not finished"
+    },
+    {
+      "id": "msg_e00d51fcfa2e",
+      "source": "끝까지 하지 않아 이 항목을 기록하지 않았습니다.",
+      "en": "This part was not recorded because it was not played to the end."
+    },
+    {
+      "id": "msg_1a089bbda4ab",
+      "source": "공식 시험에서는 한 항목만 한 번 다시 할 수 있습니다. 더 다시 하면 연습 시험이 됩니다.",
+      "en": "In an official test you can repeat one part once. Any further repeat turns it into a practice test."
+    },
+    {
+      "id": "msg_d40b3346b88e",
+      "source": "이어서 측정하기",
+      "en": "Continue the test"
+    },
+    {
+      "id": "msg_a04086252d43",
+      "source": "시험 도중 무기나 훈련 조건이 바뀌어 이 항목을 기록하지 않았습니다.",
+      "en": "This part was not recorded because the gun or the training conditions changed during the test."
+    },
+    {
+      "id": "msg_854c76f3bcc6",
+      "source": "다음",
+      "en": "Next"
+    },
+    {
+      "id": "msg_d3ce2d28427e",
+      "source": "점",
+      "en": "pts"
+    },
+    {
+      "id": "msg_f38ffd607745",
+      "source": "기록이 모자라 점수를 내지 못했습니다",
+      "en": "Too few samples for a score"
+    },
+    {
+      "id": "msg_8c751c52b045",
+      "source": "점수는 이 훈련장의 자체 기준이며, 다른 사람과 비교한 순위가 아닙니다.",
+      "en": "Scores use this range's own scale and are not a ranking against other players."
+    },
+    {
+      "id": "msg_649464929bad",
+      "source": "단계와 추이 보기",
+      "en": "See levels and trends"
+    },
+    {
+      "id": "msg_6461ba42f0c0",
+      "source": "줄었습니다",
+      "en": "Down"
+    },
+    {
+      "id": "msg_3b47c64046e2",
+      "source": "늘었습니다",
+      "en": "Up"
+    },
+    {
+      "id": "msg_2fb511aefea7",
+      "source": "2주에 한 번 다시 재는 것을 권합니다.",
+      "en": "We suggest testing again every 2 weeks."
+    },
+    {
+      "id": "msg_57e140ea20da",
+      "source": "다음 권장일",
+      "en": "Next suggested date"
+    },
+    {
+      "id": "msg_b44e16cc07cd",
+      "source": "가장 낮은 항목",
+      "en": "Lowest skill"
+    },
+    {
+      "id": "msg_c4e372a9f045",
+      "source": "이 항목 훈련하기",
+      "en": "Train this skill"
+    },
+    {
+      "id": "msg_8591b5c04abe",
+      "source": "모든 시험 기록",
+      "en": "All tests"
+    },
+    {
+      "id": "msg_5caa75a8f14a",
+      "source": "날짜",
+      "en": "Date"
+    },
+    {
+      "id": "msg_af2feed6ce20",
+      "source": "구분",
+      "en": "Type"
+    },
+    {
+      "id": "msg_9e83fc0c83ae",
+      "source": "시험 조건",
+      "en": "Conditions"
+    },
+    {
+      "id": "msg_5e6a11301e04",
+      "source": "공식",
+      "en": "Official"
+    },
+    {
+      "id": "msg_2125bee71d35",
+      "source": "이전 조건으로 본 시험은 단계와 추이에서 뺐습니다.",
+      "en": "Tests taken under earlier conditions are left out of the levels and trends."
+    },
+    {
+      "id": "msg_bef91851280e",
+      "source": "/10단계",
+      "en": "/10"
+    },
+    {
+      "id": "msg_1cd4740a685d",
+      "source": "최근 시험",
+      "en": "Last test"
+    },
+    {
+      "id": "msg_48ea1d5162f0",
+      "source": "점수 추이",
+      "en": "score trend"
+    },
+    {
+      "id": "msg_13db54ba3bc9",
+      "source": "비교할 시험 없음",
+      "en": "No test to compare"
+    },
+    {
+      "id": "msg_adf4f06e3d34",
+      "source": "연습 시험 · 단계에 반영하지 않음",
+      "en": "Practice test · does not count toward levels"
+    },
+    {
+      "id": "msg_822ac17892bd",
+      "source": "마지막 실력 측정이 2주를 넘었습니다.",
+      "en": "Your last skill test was over 2 weeks ago."
+    },
+    {
+      "id": "msg_04472bcd66c8",
+      "source": "마지막 시험이 2주를 넘었습니다. 다시 재면 그동안의 변화를 알 수 있습니다.",
+      "en": "Your last test was over 2 weeks ago. Test again to see what has changed."
+    },
+    {
+      "id": "msg_f11cc6f1e19e",
+      "source": "연습 시험 완료",
+      "en": "Practice test finished"
+    },
+    {
+      "id": "msg_410749226b7f",
+      "source": "연습 시험",
+      "en": "Practice test"
+    },
+    {
+      "id": "msg_466f234ca40f",
+      "source": "실력 측정 완료",
+      "en": "Skill test finished"
+    },
+    {
+      "id": "msg_0b791572725e",
+      "source": "오차 안의 차이",
+      "en": "Within the error"
+    },
+    {
+      "id": "msg_0a78accb69ae",
+      "source": "오늘의 공식 시험은 이미 했으므로 이번 점수는 단계에 반영하지 않습니다.",
+      "en": "You already took today's official test, so this score does not count toward your levels."
+    },
+    {
+      "id": "msg_464a04e25f3b",
+      "source": "연습",
+      "en": "Practice"
+    },
+    {
+      "id": "msg_9fa498c9e1d7",
+      "source": "실력 측정 시작",
+      "en": "Start the skill test"
+    },
+    {
+      "id": "msg_70a8e8568267",
+      "source": "측정 결과를 준비합니다…",
+      "en": "Preparing the test results…"
+    },
+    {
+      "id": "msg_e1a2b7bc9337",
+      "source": "리포트를 준비합니다…",
+      "en": "Preparing the report…"
+    },
+    {
+      "id": "msg_eb9c4490c351",
+      "source": "같은 조건으로 여섯 가지 기술 재기",
+      "en": "Measure six skills under equal conditions"
+    },
+    {
+      "id": "msg_cee4eb92e625",
+      "source": "아직 점수가 없습니다.",
+      "en": "No score yet."
+    },
+    {
+      "id": "msg_f71cb04709e9",
+      "source": "지난주에는 훈련 기록이 없습니다.",
+      "en": "No training was recorded last week."
+    },
+    {
+      "id": "msg_534749725508",
+      "source": "이번 주에 집중할 것",
+      "en": "Focus for this week"
+    },
+    {
+      "id": "msg_ffe455ad357e",
+      "source": "아직 판단하기 이릅니다. 실력 측정을 한 번 하면 가장 낮은 기술을 알 수 있습니다.",
+      "en": "Too early to tell. One skill test shows your weakest skill."
+    },
+    {
+      "id": "msg_f46d341d5fb4",
+      "source": "지난주 훈련 리포트가 나왔습니다.",
+      "en": "Last week's training report is ready."
+    },
+    {
+      "id": "msg_367b87cd804a",
+      "source": "리포트 보기",
+      "en": "See the report"
+    },
+    {
+      "id": "msg_933c102bad7e",
+      "source": "훈련한 날",
+      "en": "Days trained"
+    },
+    {
+      "id": "msg_0a906b5a9e73",
+      "source": "/ 7일",
+      "en": "/ 7 days"
+    },
+    {
+      "id": "msg_c1e5f6d1771f",
+      "source": "그 전주",
+      "en": "Week before"
+    },
+    {
+      "id": "msg_69dbd4edce61",
+      "source": "요일별 훈련 시간",
+      "en": "Training time by weekday"
+    },
+    {
+      "id": "msg_a31b997bdf61",
+      "source": "그 전 4주 기록과 비교합니다. 무기나 훈련 조건이 다른 기록은 서로 비교하지 않습니다.",
+      "en": "Compared with the 4 weeks before. Records with a different gun or training conditions are never compared."
+    },
+    {
+      "id": "msg_12457a56692d",
+      "source": "지난 5주 기록에서 목표와 가장 먼 기술입니다.",
+      "en": "The skill furthest from its goal in the last 5 weeks."
+    },
+    {
+      "id": "msg_d600252c5e54",
+      "source": "이 조건으로 훈련",
+      "en": "Train under these conditions"
+    },
+    {
+      "id": "msg_289425bb8103",
+      "source": "코치에게 묻기",
+      "en": "Ask the coach"
+    },
+    {
+      "id": "msg_d3a4a038da59",
+      "source": "좋아진 점",
+      "en": "Improved"
+    },
+    {
+      "id": "msg_3a8eb515f394",
+      "source": "나빠진 점",
+      "en": "Declined"
+    },
+    {
+      "id": "msg_73530791a48f",
+      "source": "아직 판단하기 이릅니다.",
+      "en": "Too early to tell."
+    },
+    {
+      "id": "msg_c38601311ba7",
+      "source": "평소 흔들리는 폭을 넘는 변화가 없습니다.",
+      "en": "No change beyond your usual variation."
+    },
+    {
+      "id": "msg_bf5e73d507c2",
+      "source": "지난주에 가장 크게 줄어든 기술입니다.",
+      "en": "The skill that dropped the most last week."
+    },
+    {
+      "id": "msg_64b562de5f97",
+      "source": "실력 측정에서 가장 낮은 항목입니다.",
+      "en": "Your lowest skill in the skill test."
+    },
+    {
+      "id": "msg_f5168ce559c0",
+      "source": "오차 ±1단계",
+      "en": "Margin ±1 level"
+    },
+    {
+      "id": "msg_d40e01941bc4",
+      "source": "오차 ±2단계",
+      "en": "Margin ±2 levels"
+    },
+    {
+      "id": "msg_d34681b2ed7d",
+      "source": "오차 ±3단계",
+      "en": "Margin ±3 levels"
+    },
+    {
+      "id": "msg_97efff02986c",
+      "source": "오차 ±4단계",
+      "en": "Margin ±4 levels"
+    },
+    {
+      "id": "msg_689c462fea08",
+      "source": "오차 ±5단계",
+      "en": "Margin ±5 levels"
+    },
+    {
+      "id": "msg_bd6458b9575b",
+      "source": "오차 ±6단계",
+      "en": "Margin ±6 levels"
+    },
+    {
+      "id": "msg_191501db60cd",
+      "source": "오차 ±7단계",
+      "en": "Margin ±7 levels"
+    },
+    {
+      "id": "msg_9612051e9f06",
+      "source": "오차 ±8단계",
+      "en": "Margin ±8 levels"
+    },
+    {
+      "id": "msg_54ff872cc1ec",
+      "source": "오차 ±9단계",
+      "en": "Margin ±9 levels"
+    },
+    {
+      "id": "msg_456a37b9f3a3",
+      "source": "100점 만점",
+      "en": "out of 100"
+    },
+    {
+      "id": "msg_8abe48e6d7a5",
+      "source": "1단계부터 5단계까지 차례로",
+      "en": "Stages 1 to 5 in order"
+    },
+    {
+      "id": "msg_0a38b361dca3",
+      "source": "1단계",
+      "en": "Stage 1"
+    },
+    {
+      "id": "msg_f8dc5efc85ed",
+      "source": "2단계",
+      "en": "Stage 2"
+    },
+    {
+      "id": "msg_01cf320ec336",
+      "source": "3단계",
+      "en": "Stage 3"
+    },
+    {
+      "id": "msg_a57bca95ae60",
+      "source": "4단계",
+      "en": "Stage 4"
+    },
+    {
+      "id": "msg_00b0d2156455",
+      "source": "5단계",
+      "en": "Stage 5"
+    },
+    {
+      "id": "msg_da95d1cead3c",
+      "source": "가까움",
+      "en": "Near"
+    },
+    {
+      "id": "msg_6a7480d87a7f",
+      "source": "멂",
+      "en": "Far"
+    },
+    {
+      "id": "msg_a9de21c8a7ea",
+      "source": "같은 층",
+      "en": "Same floor"
+    },
+    {
+      "id": "msg_1cbb7c370249",
+      "source": "위층",
+      "en": "Floor above"
+    },
+    {
+      "id": "msg_5539ea795488",
+      "source": "아래층",
+      "en": "Floor below"
+    },
+    {
+      "id": "msg_d7c082d8f13c",
+      "source": "거리 구분",
+      "en": "Judging distance"
+    },
+    {
+      "id": "msg_d0cdb7c6a4b4",
+      "source": "위아래 층",
+      "en": "Floors above and below"
+    },
+    {
+      "id": "msg_5f136dd97bb4",
+      "source": "두 명",
+      "en": "Two people"
+    },
+    {
+      "id": "msg_686e1a9ca5b1",
+      "source": "한 명",
+      "en": "One person"
+    },
+    {
+      "id": "msg_d9285a31ce98",
+      "source": "총성이 섞인 상황",
+      "en": "With gunfire"
+    },
+    {
+      "id": "msg_48190d89a4b4",
+      "source": "거리 맞음",
+      "en": "Distance right"
+    },
+    {
+      "id": "msg_489c3123f169",
+      "source": "층 맞음",
+      "en": "Floor right"
+    },
+    {
+      "id": "msg_3104edd74a12",
+      "source": "층 틀림",
+      "en": "Floor wrong"
+    },
+    {
+      "id": "msg_9ecc32134cb5",
+      "source": "거리는 가까움",
+      "en": "It was near"
+    },
+    {
+      "id": "msg_15ed421e2708",
+      "source": "거리는 중간",
+      "en": "It was medium"
+    },
+    {
+      "id": "msg_5b74ac7627bf",
+      "source": "거리는 멂",
+      "en": "It was far"
+    },
+    {
+      "id": "msg_ffa443958133",
+      "source": "거리 정답률",
+      "en": "Distance accuracy"
+    },
+    {
+      "id": "msg_07386f94615a",
+      "source": "층 정답률",
+      "en": "Floor accuracy"
+    },
+    {
+      "id": "msg_a398ca8dbd33",
+      "source": "구분이 안 됨",
+      "en": "Can't tell"
+    },
+    {
+      "id": "msg_389dd9fda73b",
+      "source": "끝난 문제가 없어 결과를 계산할 수 없습니다.",
+      "en": "No question was finished, so there is no result."
+    },
+    {
+      "id": "msg_9522518246d7",
+      "source": "내가 쏜 쪽",
+      "en": "Your shot"
+    },
+    {
+      "id": "msg_d514fe914440",
+      "source": "다른 쪽에서 총성이 나는 동안 발소리를 찾습니다. 총성은 답이 아닙니다.",
+      "en": "Find the footsteps while shots ring out elsewhere. The gunfire is not the answer."
+    },
+    {
+      "id": "msg_56c3819607ca",
+      "source": "다섯 단계를 네 문제씩 풉니다. 뒤로 갈수록 어려워집니다.",
+      "en": "Four questions from each of five stages, getting harder as you go."
+    },
+    {
+      "id": "msg_345e71fe999d",
+      "source": "다시 듣기",
+      "en": "Play again"
+    },
+    {
+      "id": "msg_da154a7c0199",
+      "source": "다시 듣기 1번",
+      "en": "Play again (1 left)"
+    },
+    {
+      "id": "msg_7ac268689eea",
+      "source": "다시 듣기 2번",
+      "en": "Play again (2 left)"
+    },
+    {
+      "id": "msg_4ad7e6b8b6eb",
+      "source": "다시 듣기를 모두 썼습니다",
+      "en": "No replays left"
+    },
+    {
+      "id": "msg_a929b14445bd",
+      "source": "다시 들은 횟수",
+      "en": "Replays used"
+    },
+    {
+      "id": "msg_29ee1bb7ff28",
+      "source": "단계",
+      "en": "Stage"
+    },
+    {
+      "id": "msg_cb28e6c987bb",
+      "source": "단계별 결과",
+      "en": "Results by stage"
+    },
+    {
+      "id": "msg_5fff757535ca",
+      "source": "답한 시간",
+      "en": "Answer time"
+    },
+    {
+      "id": "msg_c65326b2de93",
+      "source": "뒤",
+      "en": "Behind"
+    },
+    {
+      "id": "msg_ec1a6b96ce68",
+      "source": "앞",
+      "en": "Ahead"
+    },
+    {
+      "id": "msg_a607ecf926b6",
+      "source": "오른쪽 앞",
+      "en": "Ahead right"
+    },
+    {
+      "id": "msg_01e66ba3caef",
+      "source": "오른쪽 뒤",
+      "en": "Behind right"
+    },
+    {
+      "id": "msg_541b1f8c4408",
+      "source": "왼쪽 앞",
+      "en": "Ahead left"
+    },
+    {
+      "id": "msg_cb9ed850d5c3",
+      "source": "왼쪽 뒤",
+      "en": "Behind left"
+    },
+    {
+      "id": "msg_bc0fca46ae9a",
+      "source": "문제",
+      "en": "Question"
+    },
+    {
+      "id": "msg_8735cb47a8f2",
+      "source": "20문제 시작",
+      "en": "Start 20 questions"
+    },
+    {
+      "id": "msg_6e25fe911dd7",
+      "source": "20문제",
+      "en": "20 questions"
+    },
+    {
+      "id": "msg_40a7199970ca",
+      "source": "문제별 답 보기",
+      "en": "Show every answer"
+    },
+    {
+      "id": "msg_3015cb389e71",
+      "source": "발소리",
+      "en": "Footsteps"
+    },
+    {
+      "id": "msg_d7895d764766",
+      "source": "방향",
+      "en": "Direction"
+    },
+    {
+      "id": "msg_fc4077a0f1ac",
+      "source": "방향 오차가 큽니다. 1단계만 골라 방향부터 익히세요.",
+      "en": "Your direction is often far off. Pick stage 1 alone and practise direction first."
+    },
+    {
+      "id": "msg_dda53ddb1dba",
+      "source": "방향, 거리, 층을 고르게 맞혔습니다. 각도 오차를 더 줄여 보세요.",
+      "en": "Direction, distance and floor are all solid. Work on a smaller angle error."
+    },
+    {
+      "id": "msg_0ddecd5c1c88",
+      "source": "방향과 거리에 더해 위층, 같은 층, 아래층을 고릅니다.",
+      "en": "Direction and distance, plus the floor: above, same or below."
+    },
+    {
+      "id": "msg_2750ffc948a4",
+      "source": "방향은 괜찮지만 거리를 자주 틀립니다. 2단계에서 가까운 소리와 먼 소리의 크기를 비교해 보세요.",
+      "en": "Direction is fine, but distance is often wrong. Compare the loudness of near and far sounds in stage 2."
+    },
+    {
+      "id": "msg_931ea3036a23",
+      "source": "방향을 쏜 뒤 가까운지, 중간인지, 먼지 고릅니다.",
+      "en": "Shoot the direction, then choose near, medium or far."
+    },
+    {
+      "id": "msg_88a978f83b2d",
+      "source": "1번째 소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the first sound"
+    },
+    {
+      "id": "msg_8ed83259c11f",
+      "source": "2번째 소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the second sound"
+    },
+    {
+      "id": "msg_654cd404ca9b",
+      "source": "벽 너머에서 나는 발소리, 착지, 재장전 소리를 듣고 상대가 어디에 있는지 맞힙니다. 소리가 난 쪽을 조준해 쏘고, 숫자 키로 거리와 층을 고르세요.",
+      "en": "Hear footsteps, landings and reloads through the wall and work out where the opponent is. Aim and shoot toward the sound, then choose the distance and floor with the number keys."
+    },
+    {
+      "id": "msg_cc0eb6987e09",
+      "source": "벽 너머에서 소리가 나면 그쪽을 조준해 쏘세요. 거리와 층은 숫자 키 1, 2, 3으로 고릅니다. 답하면 실제 위치가 벽 너머로 보입니다. 재장전 키로 한 문제에 두 번까지 다시 들을 수 있습니다.",
+      "en": "When you hear a sound through the wall, aim and shoot toward it. Choose the distance and floor with number keys 1, 2 and 3. After you answer, the real position shows through the wall. The reload key plays the sound again, up to twice per question."
+    },
+    {
+      "id": "msg_209cdd3024fe",
+      "source": "사방이 막힌 방 · 벽 너머 소리의 방향, 거리, 층 맞히기",
+      "en": "Closed room · Direction, distance and floor of sounds through the wall"
+    },
+    {
+      "id": "msg_a9d244bc98ea",
+      "source": "벽 너머 소리의 방향·거리·층",
+      "en": "Direction, distance and floor of sounds through walls"
+    },
+    {
+      "id": "msg_c2f6dd8e8145",
+      "source": "서로 다른 곳에서 두 명이 소리를 냅니다. 한 명씩 방향과 거리를 답합니다. 순서는 상관없습니다.",
+      "en": "Two people make sounds in different places. Answer direction and distance for each, in any order."
+    },
+    {
+      "id": "msg_d000c6508b76",
+      "source": "소리 확인 시작",
+      "en": "Start sound check"
+    },
+    {
+      "id": "msg_b4a6dc1d6775",
+      "source": "소리 확인을 마치면 시작할 수 있습니다.",
+      "en": "Finish the sound check to start."
+    },
+    {
+      "id": "msg_645454a5a1af",
+      "source": "소리 훈련 결과",
+      "en": "Hearing drill result"
+    },
+    {
+      "id": "msg_c6268cadd30a",
+      "source": "소리 훈련 단계",
+      "en": "Hearing drill stage"
+    },
+    {
+      "id": "msg_9e2957fcd57b",
+      "source": "소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the sound"
+    },
+    {
+      "id": "msg_6be6f4d42ede",
+      "source": "소리로 위치 맞히기",
+      "en": "Locate by sound"
+    },
+    {
+      "id": "msg_2993b6263569",
+      "source": "소리 듣기",
+      "en": "Listening"
+    },
+    {
+      "id": "msg_a33c0da1c507",
+      "source": "소리를 듣는 중",
+      "en": "Listening"
+    },
+    {
+      "id": "msg_cb2536432631",
+      "source": "소리를 재생하지 못했습니다. 다시 눌러 주세요.",
+      "en": "The sound could not be played. Press again."
+    },
+    {
+      "id": "msg_f725b995b3a2",
+      "source": "시간 안에 답하지 못한 소리",
+      "en": "Sounds not answered in time"
+    },
+    {
+      "id": "msg_28da62a7c85e",
+      "source": "시간 안에 답하지 못함",
+      "en": "Not answered in time"
+    },
+    {
+      "id": "msg_4f11198c588a",
+      "source": "시작 전 소리 확인",
+      "en": "Sound check before you start"
+    },
+    {
+      "id": "msg_9ade0fb01a74",
+      "source": "실제 위치",
+      "en": "Real position"
+    },
+    {
+      "id": "msg_c9aa85fe2d5b",
+      "source": "앞뒤 구분은 귀 모양과 헤드폰에 따라 달라집니다. 그래서 앞뒤를 바꿔 들은 횟수는 총점에 넣지 않고 따로 보여 드립니다.",
+      "en": "Telling front from back depends on your ears and headphones, so front/back mix-ups are shown apart and do not count toward the score."
+    },
+    {
+      "id": "msg_22d7a6f09c35",
+      "source": "앞뒤 바뀜",
+      "en": "Front/back swapped"
+    },
+    {
+      "id": "msg_5ba962cda50e",
+      "source": "앞뒤를 바꿔 들은 답은 앞뒤를 맞게 들었다고 보고 각도 오차를 쟀습니다. 앞뒤 구분은 귀 모양과 헤드폰에 따라 달라지기 때문입니다.",
+      "en": "For answers with front and back swapped, the angle error is measured as if front and back were right, because telling them apart depends on your ears and headphones."
+    },
+    {
+      "id": "msg_a378de66ff25",
+      "source": "앞뒤를 바꿔 들은 횟수 (총점 제외)",
+      "en": "Front/back mix-ups (not in the score)"
+    },
+    {
+      "id": "msg_238fccded5ca",
+      "source": "앞뒤를 바꿔 들음",
+      "en": "Front and back swapped"
+    },
+    {
+      "id": "msg_1a8ad3d9930d",
+      "source": "앞뒤를 자주 바꿔 들었습니다. 소리가 나면 화면을 조금 돌리고 다시 들어 보세요. 소리가 돌린 쪽의 반대 귀로 옮겨 가면 앞이고, 돌린 쪽 귀로 옮겨 가면 뒤입니다.",
+      "en": "You often swapped front and back. After a sound, turn a little and play it again. If it moves to the ear opposite your turn, it is ahead; if it moves to the ear on the side you turned to, it is behind."
+    },
+    {
+      "id": "msg_225ed89de494",
+      "source": "어느 쪽에서 들렸나요?",
+      "en": "Which side did you hear it on?"
+    },
+    {
+      "id": "msg_e235e259fdc8",
+      "source": "어느 층이었나요?",
+      "en": "Which floor was it on?"
+    },
+    {
+      "id": "msg_fd04ba37d094",
+      "source": "얼마나 멀었나요?",
+      "en": "How far away was it?"
+    },
+    {
+      "id": "msg_9f31fdd9cbf1",
+      "source": "왼쪽과 오른쪽이 구분되지 않습니다. 스피커 대신 이어폰이나 헤드폰을 쓰고, 컴퓨터의 모노 소리 설정을 끈 뒤 다시 확인하세요.",
+      "en": "Left and right could not be told apart. Use earphones or headphones instead of speakers, turn off mono audio on your computer, then check again."
+    },
+    {
+      "id": "msg_6e65b3f30f74",
+      "source": "왼쪽과 오른쪽이 맞게 들립니다. 훈련을 시작할 수 있습니다.",
+      "en": "Left and right are correct. You can start the drill."
+    },
+    {
+      "id": "msg_4ddd1ef3d394",
+      "source": "왼쪽과 오른쪽이 반대로 들립니다. 이어폰이나 헤드폰을 바꿔 낀 뒤 다시 확인하세요.",
+      "en": "Left and right are swapped. Put your earphones or headphones on the other way round, then check again."
+    },
+    {
+      "id": "msg_ce3e376f383a",
+      "source": "이 단계는 충분합니다. 다음 단계로 넘어가 보세요.",
+      "en": "You have this stage. Move on to the next one."
+    },
+    {
+      "id": "msg_2343bb979326",
+      "source": "이 컴퓨터에서 일주일 안에 확인을 마쳤습니다. 이어폰을 바꿨다면 다시 확인하세요.",
+      "en": "Checked on this computer within the last week. If you changed earphones, check again."
+    },
+    {
+      "id": "msg_0c2f1df51782",
+      "source": "지난번",
+      "en": "Last time"
+    },
+    {
+      "id": "msg_109688a30e63",
+      "source": "지난번과 비교",
+      "en": "Compared with last time"
+    },
+    {
+      "id": "msg_9b44148dd9af",
+      "source": "이어폰이나 헤드폰을 끼고 확인하세요. 소리를 네 번 들려드리면 왼쪽인지 오른쪽인지 고르면 됩니다.",
+      "en": "Put on earphones or headphones. You will hear four sounds; choose left or right for each."
+    },
+    {
+      "id": "msg_240f40e8fbc5",
+      "source": "잠시 뒤 소리가 납니다",
+      "en": "A sound is coming"
+    },
+    {
+      "id": "msg_5fdf7d804efd",
+      "source": "전체 음량이나 발소리 음량이 0입니다. 설정의 사운드에서 올린 뒤 확인하세요.",
+      "en": "Master or footstep volume is 0. Raise it under Sound in the settings, then check."
+    },
+    {
+      "id": "msg_276516218c1c",
+      "source": "점수",
+      "en": "Score"
+    },
+    {
+      "id": "msg_740d6a6ee18b",
+      "source": "총점",
+      "en": "Total score"
+    },
+    {
+      "id": "msg_6d00bca82b91",
+      "source": "청음 훈련동",
+      "en": "Hearing room"
+    },
+    {
+      "id": "msg_e39889d98614",
+      "source": "청음실",
+      "en": "Hearing room"
+    },
+    {
+      "id": "msg_49e814f953cd",
+      "source": "초 남음",
+      "en": " s left"
+    },
+    {
+      "id": "msg_6e7497deb353",
+      "source": "총성 말고 발소리가 난 쪽을 쏘세요",
+      "en": "Shoot toward the footsteps, not the gunfire"
+    },
+    {
+      "id": "msg_3a10b4894faa",
+      "source": "층을 구분하기 어려워합니다. 3단계에서 위와 아래 소리를 번갈아 들어 보세요.",
+      "en": "Floors are hard for you to tell apart. Compare sounds from above and below in stage 3."
+    },
+    {
+      "id": "msg_62bac0072242",
+      "source": "한 명이 내는 소리입니다. 소리가 난 쪽을 쏘면 됩니다.",
+      "en": "One person makes the sound. Just shoot toward it."
+    },
+    {
+      "id": "msg_f2c10bf5d512",
+      "source": "확인됨",
+      "en": "Checked"
+    },
+    {
+      "id": "msg_3b2e1e0f4b58",
+      "source": "거리와 층 고르기",
+      "en": "Choose distance and floor"
+    },
+    {
+      "id": "msg_a1278ae87d0d",
+      "source": "왼쪽과 오른쪽 소리 확인",
+      "en": "Left and right sound check"
+    },
+    {
+      "id": "msg_48a308a37aea",
+      "source": "이번 결과",
+      "en": "This result"
+    },
+    {
+      "id": "msg_6249f3e930c3",
+      "source": "라운드 선승",
+      "en": "rounds to win"
+    },
+    {
+      "id": "msg_3e52c38d2580",
+      "source": "자유 무기",
+      "en": "Any weapon"
+    },
+    {
+      "id": "msg_adeabafc3e39",
+      "source": "같은 무기",
+      "en": "Same weapon"
+    },
+    {
+      "id": "msg_29554e0639f1",
+      "source": "권총전",
+      "en": "Sidearms only"
+    },
+    {
+      "id": "msg_18f21c9daead",
+      "source": "헤드샷만 인정",
+      "en": "Headshots only count"
+    },
+    {
+      "id": "msg_691f9de33ff8",
+      "source": "대결 규칙",
+      "en": "Match rules"
+    },
+    {
+      "id": "msg_26a15340c3bc",
+      "source": "선승",
+      "en": "Rounds to win"
+    },
+    {
+      "id": "msg_fbbf381568bd",
+      "source": "함께 쓸 무기",
+      "en": "Weapon for both"
+    },
+    {
+      "id": "msg_3225f2063b3f",
+      "source": "· 연결이 느립니다",
+      "en": "· slow connection"
+    },
+    {
+      "id": "msg_b1c21ded73e8",
+      "source": "지연",
+      "en": "Latency"
+    },
+    {
+      "id": "msg_8b94b58f2484",
+      "source": "다시 붙기",
+      "en": "Rematch"
+    },
+    {
+      "id": "msg_6620ca96cc21",
+      "source": "상대가 나갔습니다. 이 방에서는 더 할 수 없습니다.",
+      "en": "Your opponent left. You cannot play again in this room."
+    },
+    {
+      "id": "msg_bbb429145bcc",
+      "source": "대결 서버와 연결이 끊겨 방이 닫혔습니다.",
+      "en": "The connection to the match server was lost, so the room closed."
+    },
+    {
+      "id": "msg_873f383c90d7",
+      "source": "방이 닫혔습니다.",
+      "en": "The room is closed."
+    },
+    {
+      "id": "msg_e28cac6154ed",
+      "source": "상대가 방을 나갔습니다. 방 코드로 다시 들어올 수 있습니다.",
+      "en": "Your opponent left the room. They can come back with the room code."
+    },
+    {
+      "id": "msg_b66799b6447a",
+      "source": "상대와 연결을 확인하는 중…",
+      "en": "Checking the connection to your opponent…"
+    },
+    {
+      "id": "msg_3aa721a39a85",
+      "source": "상대가 누르기를 기다리는 중입니다.",
+      "en": "Waiting for your opponent to press it too."
+    },
+    {
+      "id": "msg_4d3dc462424a",
+      "source": "상대가 다시 붙기를 눌렀습니다.",
+      "en": "Your opponent wants a rematch."
+    },
+    {
+      "id": "msg_dd1935e1c8e9",
+      "source": "둘 다 누르면 바로 시작합니다.",
+      "en": "It starts as soon as both of you press it."
+    },
+    {
+      "id": "msg_eae9f17cbf09",
+      "source": "이 방에서",
+      "en": "In this room"
+    },
+    {
+      "id": "msg_54760f423921",
+      "source": "같은 규칙으로 하고, 결투장은 무작위로 고릅니다.",
+      "en": "Same rules, on a random arena."
+    },
+    {
+      "id": "msg_9f445a8f0420",
+      "source": "규칙 바꾸기",
+      "en": "Change the rules"
+    },
+    {
+      "id": "msg_51ea21f78287",
+      "source": "방 나가기",
+      "en": "Leave room"
+    },
+    {
+      "id": "msg_586eecc9d5e6",
+      "source": "1:1 대결로 가기",
+      "en": "Go to 1v1"
+    },
+    {
+      "id": "msg_d1e0db27a527",
+      "source": "무효",
+      "en": "Void"
+    },
+    {
+      "id": "msg_bd14a3f0fc50",
+      "source": "내 최근 전적",
+      "en": "My recent matches"
+    },
+    {
+      "id": "msg_5ba0bbb19dea",
+      "source": "아직 끝낸 실시간 대결이 없습니다.",
+      "en": "No finished live matches yet."
+    },
+    {
+      "id": "msg_f9c6ad1f2e9c",
+      "source": "이전 경기 보기",
+      "en": "Show earlier matches"
+    },
+    {
+      "id": "msg_e56314e9a18b",
+      "source": "경기",
+      "en": "matches"
+    },
+    {
+      "id": "msg_2bf101c67562",
+      "source": "경기까지 셉니다. 끝까지 하지 못한 경기는 무효이고 패배로 세지 않습니다. 상대가 누구였는지는 남기지 않습니다.",
+      "en": "matches are counted. A match that was not finished is void and does not count as a loss. Who you played is never saved."
+    },
+    {
+      "id": "msg_70917fde7e35",
+      "source": "자동찾기 규칙 ·",
+      "en": "Quick match rules ·"
+    },
+    {
+      "id": "msg_4dc64a30d356",
+      "source": "· 결투장 무작위",
+      "en": "· random arena"
+    },
+    {
+      "id": "msg_324d924267fb",
+      "source": "친구와 같은 결투장에서 실시간으로 맞붙습니다. 친구 방에서는 라운드 수와 무기 규칙을 고를 수 있습니다.",
+      "en": "Face a friend live in the same duel arena. In a friend room you can choose the rounds and weapon rules."
+    },
+    {
+      "id": "msg_f78d9b0101ff",
+      "source": "상대가 준비했습니다. 시작하세요.",
+      "en": "Your opponent is ready. Start the match."
+    },
+    {
+      "id": "msg_20cb095db7eb",
+      "source": "상대가 들어왔습니다. 규칙을 고르면 상대가 보고 준비합니다.",
+      "en": "Your opponent is here. Pick the rules; they see them and press Ready."
+    },
+    {
+      "id": "msg_95c4749f37a8",
+      "source": "방장이 고른 규칙입니다. 확인하고 준비하기를 누르세요.",
+      "en": "These are the rules the host picked. Check them and press Ready."
+    },
+    {
+      "id": "msg_070cb31e2b43",
+      "source": "준비하기",
+      "en": "Ready"
+    },
+    {
+      "id": "msg_ceec210e5cc1",
+      "source": "준비 취소",
+      "en": "Not ready"
+    },
+    {
+      "id": "msg_ee267f6cf030",
+      "source": "감도는 각자 쓰던 그대로이고, 맞았는지는 쏜 사람 화면을 기준으로 판정합니다.",
+      "en": "Each player keeps their own sensitivity. Hits are decided on the shooter’s screen."
+    },
+    {
+      "id": "msg_cf5ab4dbb399",
+      "source": "동시에 쓰러져 무승부",
+      "en": "Both fell at once: draw"
+    },
+    {
+      "id": "msg_25618c86c789",
+      "source": "동시에 쓰러진 라운드는 세지 않습니다.",
+      "en": "A round where both players fell at once is not counted."
+    },
+    {
+      "id": "msg_f6b604acb0eb",
+      "source": "아래 분석의 ‘봇’은 이번 대결의 상대 플레이어입니다.",
+      "en": "In the analysis below, “bot” means your opponent in this match."
+    },
+    {
+      "id": "msg_d45fc2145628",
+      "source": "동시에 쓰러진 라운드는 양쪽 모두 패배로 기록됩니다.",
+      "en": "A round where both players fell at once counts as a loss for both."
+    },
+    {
+      "id": "msg_d5a163baaf6b",
+      "source": "끝까지 마치지 않아 무효입니다. 패배로 세지 않습니다.",
+      "en": "The match was not finished, so it is void. It does not count as a loss."
+    },
+    {
+      "id": "msg_e634fc5a8fc2",
+      "source": "상대가 먼저 나가 무효입니다. 패배로 세지 않습니다.",
+      "en": "Your opponent left early, so the match is void. It does not count as a loss."
+    },
+    {
+      "id": "msg_fc32cab949ae",
+      "source": "연결이 끊겨 무효입니다. 패배로 세지 않습니다.",
+      "en": "The connection broke, so the match is void. It does not count as a loss."
+    },
+    {
+      "id": "msg_b0d90ee781b6",
+      "source": "새 버전이 나왔습니다. 이 화면을 새로고침해 주세요.",
+      "en": "A new version is out. Please refresh this page."
+    },
+    {
+      "id": "msg_f913ee28a4cc",
+      "source": "상대가 이전 버전 화면을 열어 두었습니다. 상대에게 새로고침해 달라고 한 뒤 방을 새로 만드세요.",
+      "en": "Your opponent has an older version open. Ask them to refresh, then create a new room."
+    },
+    {
+      "id": "msg_7a02a123897e",
+      "source": "상대와 서로 엄폐 뒤에서 시작해 라운드제로 싸웁니다. 먼저",
+      "en": "Both players start behind cover and fight in rounds. The first to win"
+    },
+    {
+      "id": "msg_198c9b979297",
+      "source": "라운드를 이기면 승리합니다. 상대가 들어올 때까지 시작 위치에서 기다립니다.",
+      "en": "rounds wins the match. You wait at your start until your opponent arrives."
+    },
+    {
+      "id": "msg_62b66e24e3b9",
+      "source": "1분이면 첫 훈련이 끝납니다",
+      "en": "Your first training takes one minute"
+    },
+    {
+      "id": "msg_4f6c8b6d87d6",
+      "source": "설치와 가입 없이 내 감도로 바로 쏴 보세요.",
+      "en": "Shoot with your own sensitivity right away. No install, no sign-up."
+    },
+    {
+      "id": "msg_88130ab9ba71",
+      "source": "건너뛰기",
+      "en": "Skip"
+    },
+    {
+      "id": "msg_497f415c4a35",
+      "source": "내 감도 맞추기",
+      "en": "Set your sensitivity"
+    },
+    {
+      "id": "msg_43b39f725722",
+      "source": "이 안내는 설정의 일반·진단에서 다시 볼 수 있습니다.",
+      "en": "You can open this guide again in Settings, under General & diagnostics."
+    },
+    {
+      "id": "msg_f0a8073d0651",
+      "source": "감도 맞추기",
+      "en": "Sensitivity"
+    },
+    {
+      "id": "msg_07e667b6cd12",
+      "source": "1분 체험",
+      "en": "One-minute trial"
+    },
+    {
+      "id": "msg_3bc83f49cae5",
+      "source": "결과와 다음 훈련",
+      "en": "Result and next training"
+    },
+    {
+      "id": "msg_99d4baf2dff4",
+      "source": "첫 방문 안내 단계",
+      "en": "First-visit guide steps"
+    },
+    {
+      "id": "msg_0eb55b551e05",
+      "source": "발로란트에서 쓰는 감도를 그대로 넣으면 게임과 같은 느낌으로 조준할 수 있습니다.",
+      "en": "Enter the sensitivity you use in Valorant and aiming will feel like it does in the game."
+    },
+    {
+      "id": "msg_9e0c68def76d",
+      "source": "한 바퀴 도는 거리",
+      "en": "Distance for a full turn"
+    },
+    {
+      "id": "msg_dd6110f6e5e0",
+      "source": "발로란트 설정 파일에서 가져오기",
+      "en": "Import from a Valorant settings file"
+    },
+    {
+      "id": "msg_da598264abba",
+      "source": "이 감도로 계속",
+      "en": "Continue with this sensitivity"
+    },
+    {
+      "id": "msg_4b8f811c2066",
+      "source": "잘 모르겠어요, 기본값으로 계속",
+      "en": "Not sure, use the defaults"
+    },
+    {
+      "id": "msg_cd09aecb8626",
+      "source": "서 있는 표적 다섯 개의 머리를 60초 동안 쏩니다. 맞힌 표적은 다시 나타납니다. 빠르기보다 정확하게 쏘세요.",
+      "en": "Shoot the heads of five still targets for 60 seconds. Targets come back after you hit them. Go for accuracy, not speed."
+    },
+    {
+      "id": "msg_272e644acdb2",
+      "source": "조준",
+      "en": "Aim"
+    },
+    {
+      "id": "msg_ecbdaa2abf83",
+      "source": "1분 체험 시작",
+      "en": "Start the one-minute trial"
+    },
+    {
+      "id": "msg_91a4e33c6bbb",
+      "source": "감도 다시 맞추기",
+      "en": "Change sensitivity"
+    },
+    {
+      "id": "msg_bf650460be10",
+      "source": "첫 방문 안내",
+      "en": "First-visit guide"
+    },
+    {
+      "id": "msg_930aa24fdc1a",
+      "source": "안내 다시 보기",
+      "en": "Open the guide again"
+    },
+    {
+      "id": "msg_205d7571ccf7",
+      "source": "감도를 맞추고 1분 체험을 한 뒤 다음 훈련을 추천받는 세 단계 안내입니다.",
+      "en": "Three steps: set your sensitivity, play a one-minute trial and get a next training."
+    },
+    {
+      "id": "msg_effe9ac31164",
+      "source": "훈련을 마친 뒤 설정 메뉴에서 다시 볼 수 있습니다.",
+      "en": "After this training you can open it from the Settings menu."
+    },
+    {
+      "id": "msg_3248a2c4b264",
+      "source": "첫 훈련을 마쳤습니다",
+      "en": "First training complete"
+    },
+    {
+      "id": "msg_af8d5c2a36ff",
+      "source": "잘한 점",
+      "en": "What went well"
+    },
+    {
+      "id": "msg_c427201d4053",
+      "source": "머리를 잘 맞힙니다",
+      "en": "You hit heads well"
+    },
+    {
+      "id": "msg_d475eb11baa6",
+      "source": "쏜 총알이 머리에 맞은 비율입니다.",
+      "en": "The share of your bullets that hit the head."
+    },
+    {
+      "id": "msg_745ac82d2eab",
+      "source": "다음 훈련",
+      "en": "Next training"
+    },
+    {
+      "id": "msg_87a0b2361c98",
+      "source": "오늘의 훈련에 넣어 두었습니다. 손풀기부터 실전 적용까지 차례로 이어집니다.",
+      "en": "It is part of today's training, which runs from a warm-up to a real fight."
+    },
+    {
+      "id": "msg_daeb6fcbfc87",
+      "source": "다른 훈련 둘러보기",
+      "en": "Browse other trainings"
+    },
+    {
+      "id": "msg_865fadff1374",
+      "source": "표적을 놓치지 않습니다",
+      "en": "You rarely miss the target"
+    },
+    {
+      "id": "msg_536064814b5f",
+      "source": "쏜 총알이 표적에 맞은 비율입니다.",
+      "en": "The share of your bullets that hit a target."
+    },
+    {
+      "id": "msg_53fe2798daed",
+      "source": "첫 발이 정확합니다",
+      "en": "Your first shots are accurate"
+    },
+    {
+      "id": "msg_df6ba278dde3",
+      "source": "새 표적에 쏜 첫 발이 머리에 맞은 비율입니다.",
+      "en": "The share of first shots at a new target that hit the head."
+    },
+    {
+      "id": "msg_f550138e8bcb",
+      "source": "첫 기록을 남겼습니다",
+      "en": "Your first record is in"
+    },
+    {
+      "id": "msg_07b8adb374c3",
+      "source": "다음 훈련부터 이 기록과 비교해 드립니다.",
+      "en": "Your next trainings will be compared with it."
+    },
+    {
+      "id": "msg_516088a0f440",
+      "source": "아직 맞힌 표적이 없습니다",
+      "en": "No target hit yet"
+    },
+    {
+      "id": "msg_0137ac3ae440",
+      "source": "표적의 머리에 조준점을 올리고 왼쪽 버튼을 누르세요. 한 번 더 하면 결과를 보여 드립니다.",
+      "en": "Put the crosshair on a target's head and press the left button. Try once more to see your result."
+    },
+    {
+      "id": "msg_e89578d7459d",
+      "source": "1분 체험 다시 하기",
+      "en": "Repeat the one-minute trial"
+    },
+    {
+      "id": "msg_95a7d5e84e0c",
+      "source": "훈련장으로 가기",
+      "en": "Go to the training menu"
+    },
+    {
+      "id": "msg_cc1fb2ac5485",
+      "source": "훈련은 PC에서 시작하세요",
+      "en": "Start training on a computer"
+    },
+    {
+      "id": "msg_cbc1940fa62d",
+      "source": "마우스로 조준하는 훈련이라 휴대폰에서는 할 수 없습니다. 주소를 PC로 보내면 설치 없이 바로 시작합니다.",
+      "en": "You aim with a mouse, so training does not work on a phone. Send the address to your computer and start there, with nothing to install."
+    },
+    {
+      "id": "msg_2d76af9e55d2",
+      "source": "휴대폰에서 할 수 있는 것",
+      "en": "What you can do on a phone"
+    },
+    {
+      "id": "msg_ab4989d26aab",
+      "source": "결과와 점수 추이 보기",
+      "en": "See results and score trends"
+    },
+    {
+      "id": "msg_5292177189cf",
+      "source": "지난 훈련 다시 보기",
+      "en": "Watch past trainings"
+    },
+    {
+      "id": "msg_2204f0844cab",
+      "source": "안 되는 점을 적고 원인과 훈련법 받기",
+      "en": "Describe a problem and get causes and drills"
+    },
+    {
+      "id": "msg_35b33911e45d",
+      "source": "조준선 만들기",
+      "en": "Design a crosshair"
+    },
+    {
+      "id": "msg_f639d8c40a40",
+      "source": "만든 조준선은 코드로 복사해 PC로 옮기기",
+      "en": "Copy it as a code and paste it on your computer"
+    },
+    {
+      "id": "msg_a8eb6ca541d5",
+      "source": "구글 계정을 연동하지 않으면 기록과 설정은 기기마다 따로 저장됩니다.",
+      "en": "Without a linked Google account, records and settings are stored separately on each device."
+    },
+    {
+      "id": "msg_01660a17e1e1",
+      "source": "링크 복사",
+      "en": "Copy link"
+    },
+    {
+      "id": "msg_a651d8bd46e3",
+      "source": "PC로 보내기",
+      "en": "Send to computer"
+    },
+    {
+      "id": "msg_f0d2d0dda718",
+      "source": "마우스가 있는 컴퓨터에서 시작하세요",
+      "en": "Start on a computer with a mouse"
+    },
+    {
+      "id": "msg_fd6aa91bd857",
+      "source": "태블릿이라면 마우스를 연결해 움직여 보세요.",
+      "en": "On a tablet, connect a mouse and move it."
+    },
+    {
+      "id": "msg_a6c33e00d0f5",
+      "source": "1:1 대결은 마우스로 조준합니다. 이 주소를 PC로 보내면 같은 화면에서 이어집니다.",
+      "en": "You aim with a mouse in 1:1. Send this address to your computer to continue on the same page."
+    },
+    {
+      "id": "msg_033be924e00e",
+      "source": "휴대폰에서 할 수 있는 것 보기",
+      "en": "See what you can do on a phone"
+    },
+    {
+      "id": "msg_17ca99e23e13",
+      "source": "훈련은 마우스로 조준합니다. 주소를 PC로 보내 거기서 시작하세요.",
+      "en": "You aim with a mouse in training. Send the address to your computer and start there."
+    },
+    {
+      "id": "msg_12238f08fbd2",
+      "source": "마우스가 있는 컴퓨터에서 다시 볼 수 있습니다.",
+      "en": "You can open it again on a computer with a mouse."
+    },
+    {
+      "id": "msg_30ab34ae0e41",
+      "source": "도전은 마우스가 있는 컴퓨터에서 할 수 있습니다. 이 도전장을 PC로 보내세요.",
+      "en": "You need a computer with a mouse for a challenge. Send this one to your computer."
+    },
+    {
+      "id": "msg_c372715b658a",
+      "source": "링크를 복사했습니다. PC에서 열 수 있는 곳에 붙여 넣으세요.",
+      "en": "Link copied. Paste it somewhere you can open on your computer."
+    },
+    {
+      "id": "msg_ac3a0f0e822b",
+      "source": "복사하지 못했습니다. 아래 주소를 길게 눌러 복사하세요.",
+      "en": "Could not copy. Press and hold the address below to copy it."
+    },
+    {
+      "id": "msg_37c7f6c17b1c",
+      "source": "지난주에 좋아진 점과 집중할 것 보기",
+      "en": "See last week's gain and what to focus on"
+    },
+    {
+      "id": "msg_cfc8700150ce",
+      "source": "봇 난도",
+      "en": "Bot difficulty"
+    },
+    {
+      "id": "msg_ab9fd53c746a",
+      "source": "봇 난도 직접 조절",
+      "en": "Adjust bot difficulty"
+    },
+    {
+      "id": "msg_155af248a2c0",
+      "source": "더 쉽게",
+      "en": "Easier"
+    },
+    {
+      "id": "msg_f8c4a0fcdc68",
+      "source": "더 어렵게",
+      "en": "Harder"
+    },
+    {
+      "id": "msg_983e4a9cf078",
+      "source": "봇 난도 측정 중",
+      "en": "Measuring bot difficulty"
+    },
+    {
+      "id": "msg_f26c7f865276",
+      "source": "목표 승률",
+      "en": "Target win rate"
+    },
+    {
+      "id": "msg_8dbcec7f5275",
+      "source": "자동 난도는 전투 방식이 교전 훈련일 때만 움직입니다. 지금은 고른 실력으로 시작합니다.",
+      "en": "The automatic difficulty only works when the combat mode is Gunfight. For now the duel starts with the skill you chose."
+    },
+    {
+      "id": "msg_80bb08d7be14",
+      "source": "자동 난도를 꺼 두었습니다. 이 라운드는 난도 계산에 넣지 않습니다.",
+      "en": "The automatic difficulty is off. This round does not count towards it."
+    },
+    {
+      "id": "msg_01fb8b70bc50",
+      "source": "지난번과의 차이",
+      "en": "Change since last time"
+    },
+    {
+      "id": "msg_d5252d2a3858",
+      "source": "첫 측정",
+      "en": "First measurement"
+    },
+    {
+      "id": "msg_82f499a9308a",
+      "source": "그대로",
+      "en": "No change"
+    },
+    {
+      "id": "msg_be0add72ccfd",
+      "source": "난도에 반영한 라운드",
+      "en": "Rounds counted"
+    },
+    {
+      "id": "msg_3c90164f1a28",
+      "source": "이번 승률",
+      "en": "Win rate this time"
+    },
+    {
+      "id": "msg_bf0d187db6ac",
+      "source": "가장 쉬운 봇입니다. 승률이 목표보다 낮아도 더 쉬워지지 않습니다.",
+      "en": "This is the easiest bot. It gets no easier even when you win less than the target."
+    },
+    {
+      "id": "msg_da20872652df",
+      "source": "가장 어려운 봇입니다. 승률이 목표보다 높아도 더 어려워지지 않습니다.",
+      "en": "This is the hardest bot. It gets no harder even when you win more than the target."
+    },
+    {
+      "id": "msg_afae5640a6a9",
+      "source": "다음 봇 난도",
+      "en": "Next bot difficulty"
+    },
+    {
+      "id": "msg_eee68dfcf625",
+      "source": "봇 난도는 이기는 만큼 저절로 올라갑니다.",
+      "en": "The bot gets harder by itself as you win."
+    },
+    {
+      "id": "msg_e86be4fe0b44",
+      "source": "오늘의 봇 난도",
+      "en": "Today's bot difficulty"
+    },
+    {
+      "id": "msg_97f3d1b9f6ac",
+      "source": "내 시점",
+      "en": "My view"
+    },
+    {
+      "id": "msg_99e46fc7afe9",
+      "source": "상대 시점",
+      "en": "Opponent's view"
+    },
+    {
+      "id": "msg_29e3f0dfe514",
+      "source": "거의 동시",
+      "en": "About the same time"
+    },
+    {
+      "id": "msg_51f1fbccb967",
+      "source": "내 사격 명중",
+      "en": "My shot hit"
+    },
+    {
+      "id": "msg_062fdfab282e",
+      "source": "상대 사격 명중",
+      "en": "Opponent's shot hit"
+    },
+    {
+      "id": "msg_a2bb96cc872f",
+      "source": "내 체력",
+      "en": "My health"
+    },
+    {
+      "id": "msg_3b215f896412",
+      "source": "일시정지 중",
+      "en": "Paused"
+    },
+    {
+      "id": "msg_cd725969dd64",
+      "source": "상대의 움직임은 내 컴퓨터에 도착한 그대로입니다. 지연 때문에 상대가 본 화면과 조금 다를 수 있습니다. 먼저 본 쪽도 이 위치와 시야로 계산한 값입니다.",
+      "en": "Your opponent's movement is shown as it reached your computer. Because of latency it can differ slightly from what your opponent saw. Who saw first is also worked out from these positions and views."
+    },
+    {
+      "id": "msg_b6591bb67ddc",
+      "source": "라운드별 분석",
+      "en": "Round by round"
+    },
+    {
+      "id": "msg_109383e344db",
+      "source": "결과",
+      "en": "Result"
+    },
+    {
+      "id": "msg_6290bf2a7ce6",
+      "source": "먼저 본 쪽",
+      "en": "Saw first"
+    },
+    {
+      "id": "msg_ac5b575fff0f",
+      "source": "보기",
+      "en": "Watch"
+    },
+    {
+      "id": "msg_3474bd279731",
+      "source": "숫자는 그 라운드에 내가 쓰러진 위치입니다.",
+      "en": "Each number marks where you went down in that round."
+    },
+    {
+      "id": "msg_a699bb36377a",
+      "source": "이 경기의 리플레이를 저장하지 못했습니다. 결과는 그대로 남습니다.",
+      "en": "The replay of this match could not be saved. The result is kept."
+    },
+    {
+      "id": "msg_cfdb3ad84990",
+      "source": "리플레이를 저장하는 중입니다…",
+      "en": "Saving the replay…"
+    },
+    {
+      "id": "msg_049ae95862f1",
+      "source": "1:1 리플레이 파일이 손상됐거나 지원하는 형식이 아닙니다.",
+      "en": "This 1:1 replay file is damaged or not in a supported format."
+    },
+    {
+      "id": "msg_29dccf434d14",
+      "source": "1:1 대결 리플레이",
+      "en": "1:1 duel replay"
+    },
+    {
+      "id": "msg_cad7da5afff2",
+      "source": "다른 사람과 한 최근",
+      "en": "Your last"
+    },
+    {
+      "id": "msg_c5cc85829920",
+      "source": "경기를 이 기기에만 보관합니다. 서버나 구글 계정에는 올리지 않습니다.",
+      "en": "matches against other people are kept on this device only. They are never uploaded to a server or your Google account."
+    },
+    {
+      "id": "msg_e076f3550115",
+      "source": "내 시점, 상대 시점, 위에서 보기로 다시 보고, 라운드마다 누가 먼저 보고 쏘았는지 확인합니다. 최근",
+      "en": "Watch again through your eyes, your opponent's eyes or from above, and see who saw and shot first in each round. The last"
+    },
+    {
+      "id": "msg_4f6f4b43f195",
+      "source": "경기를 이 기기에만 보관하고 서버에는 올리지 않습니다.",
+      "en": "matches are kept on this device only and never uploaded."
+    },
+    {
+      "id": "msg_d08cdb394755",
+      "source": "이 브라우저의 훈련 결과와 연결된 리플레이를 삭제합니다. 감도와 조작 설정, 실력 측정의 점수와 단계, 무기별 과제의 최고 기록은 유지됩니다. 필요한 기록은 먼저 내보내세요.",
+      "en": "Deletes the training results in this browser and their linked replays. Sensitivity and control settings, your skill test scores and levels, and your weapon task records are kept. Export any records you need first."
+    },
+    {
+      "id": "msg_19bc7e29ebc9",
+      "source": "무기별 과제",
+      "en": "Weapon tasks"
+    },
+    {
+      "id": "msg_59491b0b9da5",
+      "source": "무기 과제",
+      "en": "Weapon task"
+    },
+    {
+      "id": "msg_ecd513e8dfb3",
+      "source": "무기별 과제 선택",
+      "en": "Choose a weapon task"
+    },
+    {
+      "id": "msg_692e01ca9d8a",
+      "source": "과제에 쓸 무기",
+      "en": "Gun for the task"
+    },
+    {
+      "id": "msg_0e6e9b45b7d4",
+      "source": "과제 봇 실력",
+      "en": "Bot skill for the task"
+    },
+    {
+      "id": "msg_882ee0780320",
+      "source": "과제 시작",
+      "en": "Start task"
+    },
+    {
+      "id": "msg_3dcb98c4a405",
+      "source": "저격총, 소총, 권총, 근거리 무기의 핵심 기술",
+      "en": "The key skill of snipers, rifles, pistols and close-range guns"
+    },
+    {
+      "id": "msg_4a5039ca9f57",
+      "source": "무기마다 꼭 필요한 기술 하나를 따로 연습하고 잽니다. 무기와 훈련 조건은 과제 동안만 바뀌고, 끝나면 원래대로 돌아옵니다.",
+      "en": "Practise and measure the one skill each gun really needs. Your gun and training conditions change only for the task and come back afterwards."
+    },
+    {
+      "id": "msg_9491ee3665a6",
+      "source": "저격총 한 발 끊기",
+      "en": "One clean sniper shot"
+    },
+    {
+      "id": "msg_c2c7da7d8036",
+      "source": "소총 조준 옮기기",
+      "en": "Rifle target transfers"
+    },
+    {
+      "id": "msg_ad0c9be6d1de",
+      "source": "권총으로 소총 상대하기",
+      "en": "Pistol against a rifle"
+    },
+    {
+      "id": "msg_d1e1dd34908c",
+      "source": "근거리 움직이며 싸우기",
+      "en": "Close fights on the move"
+    },
+    {
+      "id": "msg_697e57ee7977",
+      "source": "산탄총 · 기관단총",
+      "en": "Shotgun · SMG"
+    },
+    {
+      "id": "msg_913dc56aff7b",
+      "source": "깔끔한 저격",
+      "en": "Clean shots"
+    },
+    {
+      "id": "msg_ac9b30562dc3",
+      "source": "표적이 나오면 스코프를 켜고 바로 쏜 뒤, 1초 안에 다른 무기로 바꾸세요. 저격총을 다시 들고 스코프를 끈 채 기다리면 다음 표적이 나옵니다.",
+      "en": "When a target appears, scope in and fire at once, then switch to another weapon within 1 second. Take the sniper rifle back out and wait unscoped for the next target."
+    },
+    {
+      "id": "msg_985f4dfc24c9",
+      "source": "표적이 셋씩 나옵니다. 한 명을 잡으면 바로 다음 표적으로 조준을 옮기세요. 옮기는 동안에는 쏘지 마세요.",
+      "en": "Targets come in threes. As soon as one is down, move your aim to the next. Do not fire on the way."
+    },
+    {
+      "id": "msg_3858ac8df4bd",
+      "source": "소총을 든 봇과 10라운드를 싸웁니다. 엄폐를 끼고 가까이 붙은 뒤, 첫 발을 정확하게 쏘세요.",
+      "en": "Fight 10 rounds against a bot with a rifle. Use cover to get close, then make the first shot count."
+    },
+    {
+      "id": "msg_0bd3bb4d0aa4",
+      "source": "달려드는 봇과 가까운 거리에서 10라운드를 싸웁니다. 멈춰 서지 말고 좌우로 움직이면서 쏘세요.",
+      "en": "Fight 10 rounds at close range against a bot that rushes you. Do not stand still: strafe while you fire."
+    },
+    {
+      "id": "msg_4bcc595721a9",
+      "source": "무기 과제에 맞지 않는 훈련장입니다.",
+      "en": "This map does not fit the weapon task."
+    },
+    {
+      "id": "msg_3575b8af69c5",
+      "source": "최고 기록",
+      "en": "Best"
+    },
+    {
+      "id": "msg_5f0df351811d",
+      "source": "이전 최고 기록",
+      "en": "Previous best"
+    },
+    {
+      "id": "msg_ea254b18045f",
+      "source": "아직 없음",
+      "en": "None yet"
+    },
+    {
+      "id": "msg_5a67e4300eab",
+      "source": "첫 기록에 도전",
+      "en": "Set your first record"
+    },
+    {
+      "id": "msg_c30f6fd96044",
+      "source": "최근 점수",
+      "en": "Recent scores"
+    },
+    {
+      "id": "msg_571c167d3699",
+      "source": "최고 기록은 무기마다, 봇이 있는 과제는 봇 실력마다 따로 남습니다.",
+      "en": "Each gun keeps its own record, and tasks with a bot keep one for each bot skill."
+    },
+    {
+      "id": "msg_11bc8f486b40",
+      "source": "평균 노출",
+      "en": "Mean exposure"
+    },
+    {
+      "id": "msg_be3296e02f0d",
+      "source": "평균 옮기기",
+      "en": "Mean transfer"
+    },
+    {
+      "id": "msg_d942fd6b9bc4",
+      "source": "이길 때까지",
+      "en": "Time to win"
+    },
+    {
+      "id": "msg_147c5c2ee4b2",
+      "source": "맞은 횟수",
+      "en": "Hits taken"
+    },
+    {
+      "id": "msg_32f0ca473e4e",
+      "source": "켠 뒤 발사까지",
+      "en": "Scope to shot"
+    },
+    {
+      "id": "msg_0b4daf74c3b5",
+      "source": "짧을수록 스코프를 켜 둔 채 기다리지 않은 것입니다.",
+      "en": "Shorter means you did not wait with the scope up."
+    },
+    {
+      "id": "msg_afb685248b83",
+      "source": "표적이 나온 뒤 다른 무기로 바꿀 때까지의 평균입니다.",
+      "en": "Mean time from the target appearing to switching weapons."
+    },
+    {
+      "id": "msg_88c625057441",
+      "source": "조준 옮기는 시간",
+      "en": "Transfer time"
+    },
+    {
+      "id": "msg_6214242b62c0",
+      "source": "한 명을 잡은 뒤 다음 적을 처음 맞힐 때까지의 평균입니다.",
+      "en": "Mean time from a kill to the first hit on another target."
+    },
+    {
+      "id": "msg_5b46e5b561c3",
+      "source": "낭비한 총알",
+      "en": "Wasted bullets"
+    },
+    {
+      "id": "msg_79a450efc541",
+      "source": "싸운 거리",
+      "en": "Fight distance"
+    },
+    {
+      "id": "msg_283bfe1f68c6",
+      "source": "라운드가 끝난 순간의 평균 거리입니다.",
+      "en": "Mean distance at the moment a round ended."
+    },
+    {
+      "id": "msg_4f57b635fc50",
+      "source": "첫 발 명중",
+      "en": "First-shot hits"
+    },
+    {
+      "id": "msg_2a27bdf90c1a",
+      "source": "적게 맞을수록 잘 움직인 것입니다.",
+      "en": "Fewer hits mean better movement."
+    },
+    {
+      "id": "msg_36f26f39db19",
+      "source": "이동 중 명중률",
+      "en": "Accuracy on the move"
+    },
+    {
+      "id": "msg_f919b9104eec",
+      "source": "첫 기록입니다. 다음부터 이 기록과 비교합니다.",
+      "en": "Your first record. The next runs are compared with it."
+    },
+    {
+      "id": "msg_16700a13d5ab",
+      "source": "최고 기록을 새로 세웠습니다.",
+      "en": "New best."
+    },
+    {
+      "id": "msg_7ed1b615959c",
+      "source": "최고 기록에는 못 미쳤습니다.",
+      "en": "Below your best."
+    },
+    {
+      "id": "msg_a9c14f08098d",
+      "source": "도중에 훈련 조건이 바뀌어 기록에 넣지 않았습니다.",
+      "en": "Not recorded, because the training conditions changed on the way."
+    },
+    {
+      "id": "msg_97dd8a11bd9d",
+      "source": "이 무기에 필요한 기술",
+      "en": "The skill this gun needs"
+    },
+    {
+      "id": "msg_5dafdd5107a9",
+      "source": "한 번 더 재서 지난 기록과 비교해 보세요.",
+      "en": "Run it again and compare with your last record."
+    },
+    {
+      "id": "msg_a635f7058355",
+      "source": "아직 재 보지 않은 과제입니다.",
+      "en": "You have not tried this task yet."
+    },
+    {
+      "id": "msg_b8b393d552d9",
+      "source": "시작 자리로 돌아오면 다음 표적이 나옵니다",
+      "en": "Return to the start for the next target"
+    },
+    {
+      "id": "msg_7dd0c14c34e6",
+      "source": "저격총을 다시 드세요",
+      "en": "Take the sniper rifle back out"
+    },
+    {
+      "id": "msg_3baa0da0ebdb",
+      "source": "스코프를 끄고 기다리세요",
+      "en": "Unscope and wait"
+    },
+    {
+      "id": "msg_0136266ce4a5",
+      "source": "클러치 훈련",
+      "en": "Clutch rounds"
+    },
+    {
+      "id": "msg_9fa4e1f66b1e",
+      "source": "혼자서 봇 2~4명을 한 명씩 잡기",
+      "en": "Alone against 2 to 4 bots, one at a time"
+    },
+    {
+      "id": "msg_65c530d338d8",
+      "source": "혼자 남은 상황에서 여러 봇을 한 명씩 끊어 싸웁니다. 봇은 서로 다른 곳에서 출발해 나를 찾아다니고, 보거나 들은 것을 0.6초 뒤 동료에게 알립니다.",
+      "en": "You are the last one left and take several bots one at a time. They set off from different places to look for you, and tell each other what they see or hear 0.6 s later."
+    },
+    {
+      "id": "msg_eb0c28448547",
+      "source": "봇 수",
+      "en": "Bots"
+    },
+    {
+      "id": "msg_f77fe135f86f",
+      "source": "1대2",
+      "en": "1v2"
+    },
+    {
+      "id": "msg_43dc65e03926",
+      "source": "1대3",
+      "en": "1v3"
+    },
+    {
+      "id": "msg_1a54395796fc",
+      "source": "1대4",
+      "en": "1v4"
+    },
+    {
+      "id": "msg_ad8e38ee000a",
+      "source": "클러치 맵",
+      "en": "Clutch map"
+    },
+    {
+      "id": "msg_1c71a65f4b91",
+      "source": "라운드 시작",
+      "en": " rounds: start"
+    },
+    {
+      "id": "msg_40edbfe48d2c",
+      "source": "한 라운드는 ",
+      "en": "A round lasts "
+    },
+    {
+      "id": "msg_3d2e5ec201f9",
+      "source": "초입니다. 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다. 시작 위치는 라운드마다 바뀝니다.",
+      "en": " s. Take out every bot to win it; you lose it when you fall or the time runs out. The starting place changes every round."
+    },
+    {
+      "id": "msg_0cbe8a809359",
+      "source": "쉬운 봇은 한 명씩, 어려운 봇은 두 명이 함께 나옵니다.",
+      "en": "Easier bots come one at a time, harder ones in pairs."
+    },
+    {
+      "id": "msg_711d35a8bce7",
+      "source": "라운드 성공",
+      "en": "Round won"
+    },
+    {
+      "id": "msg_642ad1ce561e",
+      "source": "라운드 실패",
+      "en": "Round lost"
+    },
+    {
+      "id": "msg_05b8656d7824",
+      "source": "클러치 점수",
+      "en": "Clutch score"
+    },
+    {
+      "id": "msg_23b6441130d2",
+      "source": "성공",
+      "en": "Won"
+    },
+    {
+      "id": "msg_732fe33ab164",
+      "source": "실패",
+      "en": "Lost"
+    },
+    {
+      "id": "msg_b7755857dbeb",
+      "source": "남은 봇",
+      "en": "Bots left"
+    },
+    {
+      "id": "msg_1ebf7fe7a734",
+      "source": "라운드 남은 시간",
+      "en": "Time left in the round"
+    },
+    {
+      "id": "msg_e2d00f107e31",
+      "source": "혼자서 봇 ",
+      "en": "Alone against "
+    },
+    {
+      "id": "msg_228ff38a183b",
+      "source": "명을 상대합니다. 봇은 서로 다른 곳에서 나를 찾아옵니다. 한 명씩 끊어 싸우고, 한 명을 잡으면 자리를 옮기세요. 모두 잡으면 성공이고, 쓰러지거나 90초가 지나면 실패입니다.",
+      "en": " bots. They come looking for you from different places. Fight them one at a time and change your place after each kill. Take out every bot to win the round; you lose it when you fall or after 90 s."
+    },
+    {
+      "id": "msg_7cdaee3bca9f",
+      "source": "두 명에게 동시에 보이는 싸움이 많았습니다",
+      "en": "Many of your fights were in view of two bots"
+    },
+    {
+      "id": "msg_29daedf71de0",
+      "source": "모서리에 붙어 한 각만 열어 두세요. 두 번째 봇이 보이면 바로 엄폐로 돌아가 다시 한 명씩 싸우세요.",
+      "en": "Stay at a corner and keep only one angle open. When a second bot shows, go straight back to cover and fight them one at a time again."
+    },
+    {
+      "id": "msg_1d4289222fd5",
+      "source": "한 명을 잡은 뒤 그 자리에 남아 있었습니다",
+      "en": "You stayed where you were after a kill"
+    },
+    {
+      "id": "msg_c214b8a7f031",
+      "source": "총소리로 위치가 알려집니다. 한 명을 잡으면 바로 다른 엄폐로 옮겨 다음 봇이 다른 각에서 나를 찾게 하세요.",
+      "en": "Your shots tell them where you are. Move to other cover right after a kill, so the next bot looks for you at the wrong angle."
+    },
+    {
+      "id": "msg_7f7adceab065",
+      "source": "같은 자리에서 자주 쓰러졌습니다",
+      "en": "You often fell at the same place"
+    },
+    {
+      "id": "msg_d60c85a409d5",
+      "source": "아래 평면도에 표시한 자리입니다. 그 자리로 들어오는 길이 여러 개인지 살피고, 등을 벽에 둘 수 있는 자리로 바꿔 보세요.",
+      "en": "It is marked on the plan below. Check how many ways lead there, and try a place with a wall behind you."
+    },
+    {
+      "id": "msg_bcb80ca80e14",
+      "source": "시간이 모자란 라운드가 있었습니다",
+      "en": "You ran out of time in some rounds"
+    },
+    {
+      "id": "msg_ea020a977462",
+      "source": "기다리기만 하면 봇을 다 만나지 못할 수 있습니다. 30초가 남으면 발소리가 난 쪽으로 먼저 움직이세요.",
+      "en": "If you only wait, you may not meet every bot. With 30 s left, move toward the last footsteps you heard."
+    },
+    {
+      "id": "msg_64fc964afd65",
+      "source": "첫 봇을 잡기 전에 쓰러진 라운드가 많았습니다",
+      "en": "You often fell before taking out the first bot"
+    },
+    {
+      "id": "msg_eb262a905570",
+      "source": "시작하면 먼저 엄폐를 찾고, 발소리가 들리는 쪽 모서리에 조준선을 미리 두세요.",
+      "en": "Find cover first, then hold your crosshair on the corner the footsteps come from."
+    },
+    {
+      "id": "msg_106e50908651",
+      "source": "봇을 잡은 자리와 쓰러진 자리",
+      "en": "Where you took bots out and where you fell"
+    },
+    {
+      "id": "msg_9bf333a5360e",
+      "source": "이 근처에서 ",
+      "en": "Fallen near here: "
+    },
+    {
+      "id": "msg_845734c939b6",
+      "source": "번 쓰러졌습니다",
+      "en": " times"
+    },
+    {
+      "id": "msg_8b402273bc21",
+      "source": "봇을 잡을 때 내 자리",
+      "en": "Where you stood for a kill"
+    },
+    {
+      "id": "msg_7588a94e446b",
+      "source": "쓰러진 자리",
+      "en": "Where you fell"
+    },
+    {
+      "id": "msg_82d792377886",
+      "source": "자주 쓰러진 자리",
+      "en": "Where you fell often"
+    },
+    {
+      "id": "msg_e2e9cbeb9ccb",
+      "source": "클러치 분석",
+      "en": "Clutch analysis"
+    },
+    {
+      "id": "msg_312a27e83f32",
+      "source": "번 성공 ",
+      "en": " won, "
+    },
+    {
+      "id": "msg_30082c7a26dd",
+      "source": "번 실패",
+      "en": " lost"
+    },
+    {
+      "id": "msg_f6400ba78210",
+      "source": "끝난 라운드가 없어 분석할 수 없습니다. 한 라운드를 끝까지 해 보세요.",
+      "en": "No round was finished, so there is nothing to analyse. Play one round to its end."
+    },
+    {
+      "id": "msg_912cc0fe0997",
+      "source": "한 명씩 싸운 비율",
+      "en": "Fights against one bot at a time"
+    },
+    {
+      "id": "msg_a5dd5744f5a5",
+      "source": "두 명 이상에게 동시에 보인 시간 (라운드 평균)",
+      "en": "Time in view of two or more bots (per round)"
+    },
+    {
+      "id": "msg_bfb8ce46bb88",
+      "source": "한 명을 잡은 뒤 자리를 옮긴 비율",
+      "en": "Moved away after a kill"
+    },
+    {
+      "id": "msg_b63c4713f574",
+      "source": "라운드마다 잡은 봇",
+      "en": "Bots taken out per round"
+    },
+    {
+      "id": "msg_3b6cbc00f724",
+      "source": "다음에 고칠 점",
+      "en": "What to fix next"
+    },
+    {
+      "id": "msg_b9ff4a38f621",
+      "source": "싸운 자리",
+      "en": "Where you fought"
+    },
+    {
+      "id": "msg_4b7429a300ec",
+      "source": "자리와 싸우는 순서에서 뚜렷한 문제가 보이지 않았습니다. 봇 수나 실력을 한 단계 올려 보세요.",
+      "en": "Nothing stood out in where and in which order you fought. Try one more bot or a harder skill."
+    },
+    {
+      "id": "msg_0fcfc48cd380",
+      "source": "자동은 교전 훈련의 1:1 봇 결투, 클러치 훈련, 거점 훈련, 연막과 섬광 훈련에서 라운드가 끝날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
+      "en": "Automatic sets the difficulty after every round of the 1:1 bot duel, clutch rounds, site rounds and smoke and flash in Gunfight, and does not use the aim and reaction values below. Turned on during training, it takes effect in the next one."
+    },
+    {
+      "id": "msg_a2eed9961e04",
+      "source": "이 맵에서는 클러치 훈련을 할 수 없습니다.",
+      "en": "Clutch rounds are not available on this map."
+    },
+    {
+      "id": "msg_80ff203ea4d2",
+      "source": "거점 방어",
+      "en": "Site defence"
+    },
+    {
+      "id": "msg_3c6f70742e0e",
+      "source": "거점 탈환",
+      "en": "Site retake"
+    },
+    {
+      "id": "msg_3d2ad86c360e",
+      "source": "거점 훈련",
+      "en": "Site rounds"
+    },
+    {
+      "id": "msg_b6e404e95299",
+      "source": "들어오는 봇 막기 · 빼앗긴 거점 되찾기",
+      "en": "Stop bots coming in · take a site back"
+    },
+    {
+      "id": "msg_0f3b6310081c",
+      "source": "봇이 두 진입로 가운데 하나로 들어와 신호기를 설치하려 합니다. 어느 쪽인지 먼저 알아차리고 막으세요.",
+      "en": "The bots come in one of two ways to set up a beacon. Find out which way it is and stop them."
+    },
+    {
+      "id": "msg_6d396e0991d2",
+      "source": "봇이 거점을 차지하고 신호기를 켜 두었습니다. 들어가서 정리하고 시간 안에 신호기를 끄세요.",
+      "en": "The bots hold the site and have switched a beacon on. Go in, clear it, and switch the beacon off in time."
+    },
+    {
+      "id": "msg_3237bcdbe8f2",
+      "source": "거점 맵",
+      "en": "Site map"
+    },
+    {
+      "id": "msg_d6dc3a7b3000",
+      "source": "의 거점과 두 진입로",
+      "en": ": the site and its two ways in"
+    },
+    {
+      "id": "msg_017549c519a4",
+      "source": "색칠한 곳이 거점이고, 1과 2가 두 진입로입니다.",
+      "en": "The coloured area is the site; 1 and 2 are the two ways in."
+    },
+    {
+      "id": "msg_e4381e643032",
+      "source": "60초를 버티거나 모두 잡으면 성공입니다. 쓰러지거나 봇이 4초 동안의 설치를 끝내면 실패입니다.",
+      "en": "Hold for 60 seconds or take everyone out to win. You lose if you fall or a bot finishes the 4-second set-up."
+    },
+    {
+      "id": "msg_cca076f861ce",
+      "source": "신호기 옆에서 ",
+      "en": "Next to the beacon, hold "
+    },
+    {
+      "id": "msg_766778016a22",
+      "source": " 키를 7초 동안 누르면 해제됩니다. 절반을 넘기면 손을 떼어도 거기부터 이어집니다. 한 라운드는 35초이고, 키는 설정에서 바꿀 수 있습니다.",
+      "en": " for 7 seconds to switch it off. Once you pass half, you can let go and carry on from there. A round lasts 35 seconds, and you can change the key in Settings."
+    },
+    {
+      "id": "msg_d9d243d3ec4d",
+      "source": "어려운 봇은 한쪽에서 소리를 내고 다른 쪽으로 들어옵니다.",
+      "en": "Harder bots make noise on one side and come in on the other."
+    },
+    {
+      "id": "msg_6ac8a0021c09",
+      "source": "어려운 봇은 해제 소리를 들으면 나옵니다.",
+      "en": "Harder bots come out when they hear the beacon being switched off."
+    },
+    {
+      "id": "msg_2c4b368fd828",
+      "source": "모두 잡음 · 성공",
+      "en": "All down · won"
+    },
+    {
+      "id": "msg_17c741b3c80e",
+      "source": "끝까지 버팀 · 성공",
+      "en": "Held to the end · won"
+    },
+    {
+      "id": "msg_e62447c2dbf3",
+      "source": "설치 완료 · 실패",
+      "en": "Beacon set up · lost"
+    },
+    {
+      "id": "msg_681f191c5740",
+      "source": "해제 완료 · 성공",
+      "en": "Switched off · won"
+    },
+    {
+      "id": "msg_9c2b3fc1f456",
+      "source": "시간 초과 · 실패",
+      "en": "Out of time · lost"
+    },
+    {
+      "id": "msg_df75b5739a00",
+      "source": "쓰러짐 · 실패",
+      "en": "You fell · lost"
+    },
+    {
+      "id": "msg_c4ffa9ac5846",
+      "source": "거점 훈련 점수",
+      "en": "Site rounds score"
+    },
+    {
+      "id": "msg_1e21849551e6",
+      "source": "봇이 설치하는 중",
+      "en": "A bot is setting up"
+    },
+    {
+      "id": "msg_e04fc6486524",
+      "source": "해제하는 중",
+      "en": "Switching off"
+    },
+    {
+      "id": "msg_445b75a4b0c4",
+      "source": "여기부터 이어집니다",
+      "en": "Carries on from here"
+    },
+    {
+      "id": "msg_2afe8405904d",
+      "source": "신호기",
+      "en": "Beacon"
+    },
+    {
+      "id": "msg_0fdbfef029b3",
+      "source": "길게 눌러 해제",
+      "en": "Hold to switch off"
+    },
+    {
+      "id": "msg_01c32517b263",
+      "source": "신호기 해제",
+      "en": "Switch beacon off"
+    },
+    {
+      "id": "msg_8f172900821a",
+      "source": "신호기 해제 키",
+      "en": "Key to switch the beacon off"
+    },
+    {
+      "id": "msg_faca6cf0865e",
+      "source": "해제 키에는 영문 문자 키 하나를 지정하세요.",
+      "en": "Choose one letter key for switching the beacon off."
+    },
+    {
+      "id": "msg_e62d09e51147",
+      "source": "진입로를 늦게 알아차린 라운드가 많았습니다",
+      "en": "You often noticed the way in too late"
+    },
+    {
+      "id": "msg_78cf2db83ac0",
+      "source": "두 진입로를 번갈아 살피고, 발소리가 난 쪽을 먼저 보세요. 두 진입로가 한 번에 보이는 자리를 찾으면 더 쉽습니다.",
+      "en": "Look at both ways in by turns, and first at the one where you hear steps. It is easier from a spot where you see both at once."
+    },
+    {
+      "id": "msg_711aa19d882c",
+      "source": "반대쪽 소리에 속은 라운드가 많았습니다",
+      "en": "Noise on the other side often fooled you"
+    },
+    {
+      "id": "msg_2885c155a76c",
+      "source": "발소리 하나만 나면 속임수일 수 있습니다. 소리 쪽을 잠깐 확인한 뒤 바로 반대쪽 진입로도 살피세요.",
+      "en": "Steps of only one bot can be a trick. Check that side briefly, then look at the other way in at once."
+    },
+    {
+      "id": "msg_8fb91e1eef0c",
+      "source": "설치를 막지 못한 라운드가 있었습니다",
+      "en": "In some rounds the beacon was set up"
+    },
+    {
+      "id": "msg_78be503248e4",
+      "source": "설치 소리가 나면 4초 안에 끊어야 합니다. 설치하는 봇은 총을 쏘지 못하므로, 소리가 들리면 바로 각을 열어 쏘세요.",
+      "en": "Once you hear the set-up you have 4 seconds to stop it. A bot that is setting up cannot shoot, so open the angle and shoot as soon as you hear it."
+    },
+    {
+      "id": "msg_851720eeec98",
+      "source": "해제할 시간이 모자랐습니다",
+      "en": "You ran out of time to switch it off"
+    },
+    {
+      "id": "msg_76c177b15f94",
+      "source": "해제에 7초가 걸립니다. 남은 시간이 15초쯤이면 정리가 덜 됐더라도 신호기로 가서 절반을 먼저 해제해 두세요.",
+      "en": "Switching off takes 7 seconds. With about 15 seconds left, go to the beacon and do the first half, even if the site is not clear yet."
+    },
+    {
+      "id": "msg_a10da419b691",
+      "source": "해제를 자주 끊겼습니다",
+      "en": "You often had to let go of the beacon"
+    },
+    {
+      "id": "msg_ee5e8cbe795c",
+      "source": "해제를 시작하기 전에 신호기가 보이는 자리를 하나씩 확인하세요. 절반만 넘기면 손을 떼어도 거기부터 이어집니다.",
+      "en": "Before you start, check the spots that see the beacon one by one. Once you pass half, you can let go and carry on from there."
+    },
+    {
+      "id": "msg_630083d56488",
+      "source": "다 잡은 뒤 해제까지 오래 걸렸습니다",
+      "en": "It took you long to start after the last bot"
+    },
+    {
+      "id": "msg_de7d9d70706a",
+      "source": "마지막 봇을 잡으면 바로 신호기로 달려가세요. 싸우면서 신호기 쪽으로 자리를 옮겨 두면 시간을 아낄 수 있습니다.",
+      "en": "Run to the beacon as soon as the last bot is down. Moving toward it while you fight saves time."
+    },
+    {
+      "id": "msg_6f14a3077659",
+      "source": "아래 평면도에 표시한 자리입니다. 그 자리가 어느 쪽에서 보이는지 살피고, 한쪽만 열리는 자리로 바꿔 보세요.",
+      "en": "It is marked on the plan below. See from where that spot is in view, and try one that is open to one side only."
+    },
+    {
+      "id": "msg_33131db28eb9",
+      "source": "거점 분석",
+      "en": "Site review"
+    },
+    {
+      "id": "msg_47bcde239ad3",
+      "source": "첫 교전까지 걸린 시간",
+      "en": "Time to the first fight"
+    },
+    {
+      "id": "msg_2cbb3bbcfbce",
+      "source": "진입로를 알아차린 시간",
+      "en": "Time to notice the way in"
+    },
+    {
+      "id": "msg_1bcf90e71cdc",
+      "source": "진입로를 보지 못한 라운드",
+      "en": "Rounds you never saw the way in"
+    },
+    {
+      "id": "msg_baeaabc20f9a",
+      "source": "설치를 끊은 횟수",
+      "en": "Set-ups you stopped"
+    },
+    {
+      "id": "msg_a33aa6fff620",
+      "source": "설치를 막지 못한 라운드",
+      "en": "Rounds lost to the set-up"
+    },
+    {
+      "id": "msg_625a767f5815",
+      "source": "성공했을 때 남은 시간",
+      "en": "Time left when you won"
+    },
+    {
+      "id": "msg_5124d2e18359",
+      "source": "다 잡은 뒤 해제를 시작하기까지",
+      "en": "From the last bot down to the beacon"
+    },
+    {
+      "id": "msg_d0383c3ae047",
+      "source": "해제를 끊긴 횟수",
+      "en": "Times you had to let go"
+    },
+    {
+      "id": "msg_9e0b4be22644",
+      "source": "봇이 1번 진입로로 ",
+      "en": "The bots came in way 1 "
+    },
+    {
+      "id": "msg_9e103f48ab85",
+      "source": "번, 2번 진입로로 ",
+      "en": " times and way 2 "
+    },
+    {
+      "id": "msg_1dcdffee537c",
+      "source": "번 들어왔습니다.",
+      "en": " times."
+    },
+    {
+      "id": "msg_fdf571c45f03",
+      "source": "반대쪽에서 소리를 낸 라운드는 ",
+      "en": "They made noise on the other side in "
+    },
+    {
+      "id": "msg_ea8f7d95f27c",
+      "source": "번이고, 그중 ",
+      "en": " rounds; you won "
+    },
+    {
+      "id": "msg_4d31d71a427f",
+      "source": "번 막았습니다.",
+      "en": " of those."
+    },
+    {
+      "id": "msg_8f3a1feff841",
+      "source": "구역 안에서 봇 ",
+      "en": "Hold the site against "
+    },
+    {
+      "id": "msg_6a5fab9710ca",
+      "source": "명을 막습니다. 봇은 두 진입로 가운데 하나로 들어와 신호기를 설치합니다. 60초를 버티거나 모두 잡으면 성공이고, 쓰러지거나 4초 동안의 설치가 끝나면 실패입니다.",
+      "en": " bots. They come in one of two ways to set up a beacon. Hold for 60 seconds or take everyone out to win. You lose if you fall or the 4-second set-up is finished."
+    },
+    {
+      "id": "msg_eaca6c951938",
+      "source": "명이 켜진 신호기를 지키고 있습니다. 35초 안에 구역을 정리하고 7초 동안 해제하면 성공입니다. 절반을 넘기면 손을 떼어도 거기부터 이어집니다.",
+      "en": " bots guard a beacon that is switched on. Clear the site and hold the key for 7 seconds, all within 35 seconds. Once you pass half, you can let go and carry on from there."
+    },
+    {
+      "id": "msg_2820457d1035",
+      "source": "이 맵에서는 거점 훈련을 할 수 없습니다.",
+      "en": "Site rounds are not available on this map."
+    },
+    {
+      "id": "msg_bf2cbb2973da",
+      "source": "연막과 섬광 훈련",
+      "en": "Smoke and flash"
+    },
+    {
+      "id": "msg_a1515f63b0bc",
+      "source": "연막 가장자리와 섬광 뒤의 교전",
+      "en": "Fights at the edge of a smoke and after a flash"
+    },
+    {
+      "id": "msg_6c3a8ae832d1",
+      "source": "연막 가장자리 각 잡기",
+      "en": "Hold a smoke edge"
+    },
+    {
+      "id": "msg_499964b7c6ba",
+      "source": "연막에서 나오는 적 쏘기",
+      "en": "Shoot out of the smoke"
+    },
+    {
+      "id": "msg_c92bdf71fcae",
+      "source": "섬광 피하고 교전",
+      "en": "Dodge a flash and fight"
+    },
+    {
+      "id": "msg_9aa439fb0e02",
+      "source": "모서리에서 섬광이 날아옵니다. 시선을 돌려 피하고, 바로 뒤따라 나오는 봇과 싸우세요.",
+      "en": "A flash comes round a corner. Turn away from it, then fight the bots that follow right behind."
+    },
+    {
+      "id": "msg_c450d06cd541",
+      "source": "봇이 연막 옆으로 돌아 나옵니다. 연막 가장자리에 조준선을 두고 기다리세요.",
+      "en": "The bots come round the side of a smoke. Keep your crosshair at its edge and wait."
+    },
+    {
+      "id": "msg_6261ade43ebe",
+      "source": "봇이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요.",
+      "en": "The bots push through a smoke. Shoot the moment you see one."
+    },
+    {
+      "id": "msg_f0f198b26907",
+      "source": "연막과 섬광 맵",
+      "en": "Smoke and flash map"
+    },
+    {
+      "id": "msg_271a17b9beb2",
+      "source": "의 시작 자리와 연막",
+      "en": ": starting places and smokes"
+    },
+    {
+      "id": "msg_5e043d1b1110",
+      "source": "삼각형이 시작 자리와 처음 보는 방향입니다.",
+      "en": "The triangles are the starting places, pointing the way you look first."
+    },
+    {
+      "id": "msg_ff0444ab8c69",
+      "source": "삼각형이 시작 자리, 동그라미가 연막입니다. 한 라운드에 하나만 나옵니다.",
+      "en": "The triangles are the starting places, the circles the smokes. A round has only one of them."
+    },
+    {
+      "id": "msg_6af97014d415",
+      "source": "초입니다. 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다.",
+      "en": " s. Take out every bot to win it; you lose it when you fall or the time runs out."
+    },
+    {
+      "id": "msg_218e165a99f8",
+      "source": "시선이 섬광에서 100도 넘게 벗어나거나 벽 뒤에 있으면 눈부시지 않습니다.",
+      "en": "A flash does nothing when you look more than 100 degrees away from it or stand behind a wall."
+    },
+    {
+      "id": "msg_ea7bccba39d5",
+      "source": "어느 쪽 가장자리로 나올지는 라운드마다 다릅니다.",
+      "en": "Which edge they come round changes from round to round."
+    },
+    {
+      "id": "msg_6efb6ec81428",
+      "source": "총알은 연막을 지나갑니다. 보지 않고 쏘면 헛되이 쏜 총알로 기록됩니다.",
+      "en": "Bullets pass through smoke. Shots that hit nobody are counted as wasted."
+    },
+    {
+      "id": "msg_d5d9fff9504c",
+      "source": "눈이 부시면 화면이 어두워지는 방식으로 바꿀 수 있습니다. 설정의 그래픽 탭에서 섬광 표시를 고르세요.",
+      "en": "If flashes are hard on your eyes, the screen can go dark instead of bright: see Flash display on the Graphics tab of Settings."
+    },
+    {
+      "id": "msg_42aad9edb01c",
+      "source": "봇도 연막 너머를 보지 못합니다. 소리는 연막을 지나갑니다.",
+      "en": "The bots cannot see through the smoke either. Sound passes through it."
+    },
+    {
+      "id": "msg_783cf5d6e924",
+      "source": "초 안에 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다.",
+      "en": " s to take out every bot; you lose the round when you fall or the time runs out."
+    },
+    {
+      "id": "msg_04a31bdeb175",
+      "source": "연막과 섬광 점수",
+      "en": "Smoke and flash score"
+    },
+    {
+      "id": "msg_661f2dc0d72c",
+      "source": "발견 뒤 ",
+      "en": "First shot "
+    },
+    {
+      "id": "msg_b33f04fcfc25",
+      "source": "초에 첫 발",
+      "en": " s after seeing the bot"
+    },
+    {
+      "id": "msg_7d6a7cca7a8d",
+      "source": "헛되이 쏜 총알",
+      "en": "Wasted shots"
+    },
+    {
+      "id": "msg_c3c2de9b5649",
+      "source": "헛되이 쏜 총알 ",
+      "en": "Wasted shots: "
+    },
+    {
+      "id": "msg_c423f5c76ed5",
+      "source": "지난 라운드",
+      "en": "Last round"
+    },
+    {
+      "id": "msg_8f8f46af7f59",
+      "source": "봇이 보였지만 쏘지 못함",
+      "en": "Saw the bot but did not shoot"
+    },
+    {
+      "id": "msg_a62a3e43d6a3",
+      "source": "섬광 노출 ",
+      "en": "Flash taken: "
+    },
+    {
+      "id": "msg_0e8c0c1f3ba8",
+      "source": "섬광이 터지고 ",
+      "en": "First shot at a bot "
+    },
+    {
+      "id": "msg_fe391c43a5ac",
+      "source": "초 뒤 첫 발",
+      "en": " s after the flash"
+    },
+    {
+      "id": "msg_21712bc14b6b",
+      "source": "연막과 섬광 분석",
+      "en": "Smoke and flash analysis"
+    },
+    {
+      "id": "msg_48d47376ed17",
+      "source": "봇이 보인 뒤 쏘기까지 걸린 시간",
+      "en": "Time from seeing a bot to the shot"
+    },
+    {
+      "id": "msg_9bc6b6278b51",
+      "source": "봇이 보였지만 쏘지 못한 라운드",
+      "en": "Rounds with a bot in view and no shot"
+    },
+    {
+      "id": "msg_707a56760ec6",
+      "source": "보지 않고 쏜 총알",
+      "en": "Shots fired with no bot in view"
+    },
+    {
+      "id": "msg_ca6666d16938",
+      "source": "피한 섬광",
+      "en": "Flashes dodged"
+    },
+    {
+      "id": "msg_94a83a0f7bd3",
+      "source": "섬광에 노출된 정도 (평균)",
+      "en": "Flash taken (average)"
+    },
+    {
+      "id": "msg_56eb1f83547d",
+      "source": "섬광 뒤 첫 발까지 걸린 시간",
+      "en": "Time from the flash to the first shot at a bot"
+    },
+    {
+      "id": "msg_5e24d277a454",
+      "source": "봇이 보인 뒤 늦게 쏜 라운드가 많았습니다",
+      "en": "You often shot late after a bot came into view"
+    },
+    {
+      "id": "msg_986746a73a30",
+      "source": "봇이 나올 가장자리의 머리 높이에 조준선을 미리 두세요. 가장자리에서 조금 떨어뜨려 두면 나오는 순간에 맞춰 쏘기 쉽습니다.",
+      "en": "Put your crosshair at head height at the edge the bot will come out of. A little space between the two makes it easier to shoot the moment it appears."
+    },
+    {
+      "id": "msg_ce1c45486d7b",
+      "source": "보지 않고 쏜 총알이 많았습니다",
+      "en": "You fired many shots with no bot in view"
+    },
+    {
+      "id": "msg_8814a610a8dd",
+      "source": "연막에 대고 쏘면 위치만 알려집니다. 발소리가 연막 바로 뒤에서 날 때만 짧게 쏘고, 나머지는 보일 때까지 아끼세요.",
+      "en": "Firing into the smoke mostly tells them where you are. Fire a short burst only when the footsteps are right behind it, and save the rest until you see someone."
+    },
+    {
+      "id": "msg_ce3fddcb8924",
+      "source": "봇이 보일 때 빗나간 총알이 많았습니다",
+      "en": "Many shots missed with a bot in view"
+    },
+    {
+      "id": "msg_20529d358c56",
+      "source": "멈춘 뒤에 짧게 끊어 쏘세요. 첫 발이 빗나가면 계속 누르지 말고 다시 겨누세요.",
+      "en": "Stop first, then fire short bursts. When the first shot misses, aim again instead of holding the trigger."
+    },
+    {
+      "id": "msg_3cd5805cb8b6",
+      "source": "섬광을 자주 그대로 보았습니다",
+      "en": "You often looked straight into the flash"
+    },
+    {
+      "id": "msg_44a946de2d03",
+      "source": "섬광이 날아오는 소리가 나면 바로 등을 돌리세요. 100도 넘게 돌리면 눈부시지 않습니다. 벽 뒤로 들어가도 됩니다.",
+      "en": "Turn your back as soon as you hear the flash fly. More than 100 degrees away it does nothing. Stepping behind a wall works too."
+    },
+    {
+      "id": "msg_16efeb2c4b27",
+      "source": "섬광을 피한 뒤 첫 발이 늦었습니다",
+      "en": "The first shot after the flash came late"
+    },
+    {
+      "id": "msg_44eedf3aeac8",
+      "source": "터지는 소리가 나면 바로 원래 보던 곳으로 돌아오세요. 돌기 전에 어느 모서리를 보고 있었는지 기억해 두면 빨라집니다.",
+      "en": "Turn back as soon as you hear it go off. It is quicker when you remember which corner you were watching."
+    },
+    {
+      "id": "msg_f0271166ee1e",
+      "source": "이 맵에서는 연막과 섬광 훈련을 할 수 없습니다.",
+      "en": "Smoke and flash is not available on this map."
+    },
+    {
+      "id": "msg_f286bd9212b5",
+      "source": "눈 보호",
+      "en": "Eye protection"
+    },
+    {
+      "id": "msg_cf21e0cb0b63",
+      "source": "섬광 표시",
+      "en": "Flash display"
+    },
+    {
+      "id": "msg_eafc4a2a5f72",
+      "source": "밝게",
+      "en": "Bright"
+    },
+    {
+      "id": "msg_caabf7e702fc",
+      "source": "어둡게 (눈 보호)",
+      "en": "Dark (easier on the eyes)"
+    },
+    {
+      "id": "msg_e74e25014c79",
+      "source": "연막과 섬광 훈련에서 눈이 부실 때 화면이 밝아질지 어두워질지 고릅니다. 가려지는 정도와 시간은 같습니다. 섬광은 한 라운드에 한 번만 터집니다.",
+      "en": "Whether the screen turns bright or dark when a flash blinds you in Smoke and flash. It covers as much for as long either way. A round has only one flash."
+    },
+    {
+      "id": "msg_912a2a69654e",
+      "source": "봇 1명이 연막 옆으로 돌아 나옵니다. 가장자리에 조준선을 두고 기다리세요. ",
+      "en": "One bot comes round the side of a smoke. Keep your crosshair at its edge and wait. You have "
+    },
+    {
+      "id": "msg_686abe8c6c3d",
+      "source": "봇 1명이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요. ",
+      "en": "One bot pushes through a smoke. Shoot the moment you see one. You have "
+    },
+    {
+      "id": "msg_52d7fc2fceff",
+      "source": "모서리에서 섬광이 날아온 뒤 봇 1명이 뒤따라 나옵니다. 시선을 돌려 피하고 바로 싸우세요. ",
+      "en": "A flash comes round a corner, and one bot follows right behind it. Turn away from the flash, then fight. You have "
+    },
+    {
+      "id": "msg_f12909a4c99c",
+      "source": "봇 2명이 연막 옆으로 돌아 나옵니다. 가장자리에 조준선을 두고 기다리세요. ",
+      "en": "Two bots come round the side of a smoke. Keep your crosshair at its edge and wait. You have "
+    },
+    {
+      "id": "msg_56ee8492d33c",
+      "source": "봇 2명이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요. ",
+      "en": "Two bots push through a smoke. Shoot the moment you see one. You have "
+    },
+    {
+      "id": "msg_14c47376f768",
+      "source": "모서리에서 섬광이 날아온 뒤 봇 2명이 뒤따라 나옵니다. 시선을 돌려 피하고 바로 싸우세요. ",
+      "en": "A flash comes round a corner, and two bots follow right behind it. Turn away from the flash, then fight. You have "
     }
   ]
 }

@@ -15,9 +15,15 @@
  * the relay pairs it with another player (status searching, then paired). A
  * quick-match room ends when either player leaves (status left), and the relay
  * gives up after a while when nobody comes (status timeout).
+ *
+ * Version 2: once both players are in the room they greet each other with their
+ * protocol version. The host offers rules, both say they are ready, and the host
+ * starts match after match in the same room. The link also measures the round
+ * trip between the players once a second and notices when the other falls silent.
  */
-import {parsePeerMessage,parseRelayMessage,STATE_RATE,VERSUS_PROTOCOL,type DiedMessage,type GoMessage,type PeerMessage,type Role,type ShotMessage,type StateMessage,
-  type VersusMap} from './protocol';
+import {parsePeerMessage,parseRelayMessage,STATE_RATE,VERSUS_PROTOCOL,type DiedMessage,type GoMessage,type PeerMessage,type Role,type RulesMessage,
+  type ShotMessage,type StateMessage,type VersusMap} from './protocol';
+import {DEFAULT_SETUP,quickSetup,sameSetup,type MatchSetup} from './rules';
 import type {Vec3,WeaponId} from '../engine/types';
 
 /** How far in the past the other player is shown at first (ms). */
@@ -35,18 +41,37 @@ const EXTRAPOLATION_LIMIT=100;
 /** The other player counts as present while its states keep arriving. */
 export const PRESENCE_TIMEOUT=1500;
 const BUFFER=24;
+/** How often the round trip is measured (ms), and how many of the last measurements count (their median). */
+export const PING_INTERVAL=1000;
+const PING_SAMPLES=5;
+/** Above this round trip (ms) the player is warned. */
+export const LATENCY_WARNING=150;
+/** Nothing at all from the other player for this long ends the match (ms). */
+export const SILENCE_LIMIT=10_000;
+/** A page on version 1 never greets: how long to wait for the greeting (ms). */
+export const GREETING_LIMIT=6000;
+/** Most messages of a kind taken per second, and in one burst; the rest are dropped. */
+const RATE_LIMITS:Partial<Record<PeerMessage['t'],[rate:number,burst:number]>>={h:[1,4],u:[10,20],r:[5,10],go:[2,5],e:[2,5],p:[3,6],q:[3,6]};
 
-export type LinkStatus='connecting'|'searching'|'waiting'|'paired'|'full'|'left'|'timeout'|'closed'|'error';
+export type LinkStatus='connecting'|'searching'|'waiting'|'paired'|'full'|'left'|'timeout'|'closed'|'error'|'outdated';
 /** Statuses that end a link for good: the lobby offers a new room or search. */
-export const ENDED_STATUSES:readonly LinkStatus[]=['full','left','timeout','closed','error'];
+export const ENDED_STATUSES:readonly LinkStatus[]=['full','left','timeout','closed','error','outdated'];
+/** Why a match stopped before its last round: the other player left it, or a connection broke. */
+export type EndReason='opponent'|'connection';
 export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;
   /** Off the ground: the sender's flag, or (an older peer) a fast vertical speed. */
   air:boolean;}
 /** What the simulation side of a match reads from the link. */
-export interface VersusFeed {readonly role:Role;sample(now:number):RemoteSample|null;present(now:number):boolean;
+export interface VersusFeed {readonly role:Role;readonly setup?:MatchSetup;sample(now:number):RemoteSample|null;present(now:number):boolean;
   /** Quick match: the other player left and cannot come back. */
-  gone?():boolean;}
-export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;}
+  gone?():boolean;
+  /** This player's own connection to the relay ended. */
+  lost?():boolean;
+  /** Round trip to the other player (ms), or null before the first measurement. */
+  latency?(now:number):number|null;}
+export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;
+  /** The match cannot go on, or the other player finished it. */
+  over?:(reason:EndReason)=>void;}
 interface Received {at:number;state:StateMessage}
 type SocketLike=Pick<WebSocket,'send'|'close'|'readyState'>&{onopen:((e:Event)=>void)|null;onmessage:((e:MessageEvent)=>void)|null;onclose:((e:CloseEvent)=>void)|null;
   onerror:((e:Event)=>void)|null};
@@ -68,14 +93,29 @@ export function versusQueueURL(base:string=VERSUS_RELAY_URL){
 
 export class VersusLink implements VersusFeed {
   status:LinkStatus='connecting';role:Role='host';peer=false;
-  /** Set when the host started the match (both sides). */
+  /** Set when the host started the match (both sides); cleared when this player's match ends. */
   started:VersusMap|null=null;
+  /** The rules on offer, and those of the match once it started. */
+  setup:MatchSetup={...DEFAULT_SETUP};
+  /** Matches started in this room. */
+  match=0;
+  /** Each player's word that it wants the next match under the current rules. */
+  ready=false;peerReady=false;
+  /** The other player greeted with this version. */
+  compatible=false;
+  /** Whose page is old when the versions differ. */
+  outdated:'self'|'peer'|null=null;
+  /** Why the running match stopped, once it did. */
+  ended:EndReason|null=null;
   handlers:LinkHandlers={};
   /** Returns this player's state to send, or null to send nothing. */
   provider:(()=>StateMessage|null)|null=null;
   onChange:(()=>void)|null=null;onGo:((m:GoMessage)=>void)|null=null;
   private states:Received[]=[];
   private interval=1000/STATE_RATE;private jitter=0;private delay=INTERPOLATION_DELAY;
+  private revision=0;private offered:RulesMessage|null=null;private greeting:ReturnType<typeof setTimeout>|null=null;
+  private heardAt=0;private pingAt=-Infinity;private pingId=0;private readonly pings=new Map<number,number>();private trips:number[]=[];
+  private readonly budgets=new Map<PeerMessage['t'],{left:number;at:number}>();
   private lastArrival:number|null=null;private lastSample:number|null=null;
   private timer:ReturnType<typeof setInterval>|null=null;private socket:SocketLike;
   /** Quick match: no room code; the relay picks the other player. */
@@ -85,35 +125,124 @@ export class VersusLink implements VersusFeed {
     this.socket=socket??new WebSocket(code===null?versusQueueURL():versusSocketURL(code));
     this.socket.onopen=()=>{this.timer??=setInterval(()=>this.tick(),1000/STATE_RATE);};
     this.socket.onmessage=e=>this.receive(e.data);
-    this.socket.onclose=()=>{if(this.status!=='full'&&this.status!=='left'&&this.status!=='timeout')this.set('closed');this.stopTimer();};
+    // A browser follows a failed connection's error with a close: the error is the one to show.
+    this.socket.onclose=()=>{this.stopTimer();this.end('connection');if(!ENDED_STATUSES.includes(this.status))this.set('closed');};
     this.socket.onerror=()=>{if(this.status==='connecting')this.set('error');};
   }
   receive(data:unknown){
     const relay=parseRelayMessage(data);
     if(relay){if(relay.t==='queued')this.set('searching');
       else if(relay.t==='timeout')this.set('timeout');
-      else if(relay.t==='hello'){this.role=relay.role;this.peer=relay.peer;this.set(relay.peer?'paired':'waiting');}
-      else if(relay.t==='peer'){this.peer=relay.present;if(!relay.present){this.states=[];this.lastArrival=null;}
+      else if(relay.t==='hello'){this.role=relay.role;this.peer=relay.peer;if(relay.peer)this.greet();this.set(relay.peer?'paired':'waiting');}
+      else if(relay.t==='peer'){this.peer=relay.present;if(!relay.present){this.clearStates();this.forgetPeer();this.end('opponent');}
         // A quick-match room cannot be rejoined: the match is over.
         if(!relay.present&&this.quick){this.set('left');return;}
-        // A guest who reopens the invite during a match goes straight to the arena.
-        if(relay.present&&this.role==='host'&&this.started)this.send({t:'go',map:this.started,v:VERSUS_PROTOCOL});
+        if(relay.present)this.greet();
         this.set(relay.present?'paired':'waiting');}
       else this.set('full');
       return;}
-    const m=parsePeerMessage(data);if(!m)return;
-    this.handle(m);
+    const m=parsePeerMessage(data);if(!m||!this.within(m.t))return;
+    this.heardAt=this.now();this.handle(m);
+  }
+  /** Spends one message of kind `t`; false when the other player sends too many. */
+  private within(t:PeerMessage['t']){
+    const limit=RATE_LIMITS[t];if(!limit)return true;
+    const at=this.now(),b=this.budgets.get(t)??{left:limit[1],at};
+    b.left=Math.min(limit[1],b.left+Math.max(0,at-b.at)/1000*limit[0]);b.at=at;this.budgets.set(t,b);
+    if(b.left<1)return false;b.left--;return true;
   }
   private handle(m:PeerMessage){
-    if(m.t==='s'){const at=this.now();this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();}
-    else if(m.t==='f')this.handlers.shot?.(m);
-    else if(m.t==='k')this.handlers.died?.(m);
-    else if(m.t==='go'&&this.role==='guest'){this.started=m.map;this.onGo?.(m);this.onChange?.();}
+    switch(m.t){
+      case 's':{const at=this.now();this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();return;}
+      case 'f':this.handlers.shot?.(m);return;
+      case 'k':this.handlers.died?.(m);return;
+      case 'p':this.send({t:'q',i:m.i});return;
+      case 'q':this.echoed(m.i);return;
+      case 'h':this.greeted(m.v);return;
+      case 'u':if(this.role!=='guest'||this.quick)return;
+        // The host may be done with a match this player is still in.
+        if(this.started)this.offered=m;else this.adopt(m);return;
+      case 'r':if(m.n!==this.match+1||m.k!==this.revision)return;this.peerReady=m.y===1;this.onChange?.();return;
+      case 'e':if(m.n===this.match)this.end('opponent');return;
+      case 'go':this.follow(m);
+    }
   }
-  /** Host: start the match on `map` for both players. */
-  go(map:VersusMap){if(this.role!=='host'||!this.peer)return false;this.started=map;this.send({t:'go',map,v:VERSUS_PROTOCOL});this.onChange?.();return true;}
+  private adopt(m:RulesMessage){
+    this.setup=m.setup;this.revision=m.k;this.match=m.n;this.ready=this.peerReady=false;this.onChange?.();
+  }
+  /** Both players are in the room: say which version this page speaks, and offer the rules. */
+  private greet(){
+    this.forgetPeer();this.heardAt=this.now();
+    this.send({t:'h',v:VERSUS_PROTOCOL});this.offer();
+    this.greeting=setTimeout(()=>this.greeted(1),GREETING_LIMIT);
+  }
+  private greeted(version:number){
+    this.stopGreeting();
+    if(version===VERSUS_PROTOCOL){if(!this.compatible){this.compatible=true;this.onChange?.();}return;}
+    this.outdated=version>VERSUS_PROTOCOL?'self':'peer';this.end('connection');this.stopTimer();this.set('outdated');
+    try{this.socket.close(1000,'version');}catch{/* already closed */}
+  }
+  private stopGreeting(){if(this.greeting){clearTimeout(this.greeting);this.greeting=null;}}
+  /** What was agreed with or measured against a player who is gone, or new. */
+  private forgetPeer(){this.stopGreeting();this.compatible=this.ready=this.peerReady=false;this.offered=null;this.pings.clear();this.trips=[];this.pingAt=-Infinity;}
+  private clearStates(){this.states=[];this.lastArrival=null;}
+  private offer(){if(this.role==='host'&&!this.quick&&this.peer)this.send({t:'u',k:this.revision,n:this.match,setup:this.setup});}
+  /** Host of a friend's room: change the rules. Both players have to say again that they are ready. */
+  propose(setup:MatchSetup){
+    if(this.role!=='host'||this.quick||this.started||sameSetup(setup,this.setup))return false;
+    this.setup=setup;this.revision++;this.ready=this.peerReady=false;this.offer();this.onChange?.();return true;
+  }
+  /** This player wants the next match under the current rules, or no longer does. */
+  setReady(ready:boolean){
+    if(!this.peer||!this.compatible||this.started||this.ready===ready)return false;
+    this.ready=ready;this.send({t:'r',n:this.match+1,k:this.revision,y:ready?1:0});this.onChange?.();return true;
+  }
+  /** Whether the host may start: the first quick match starts by itself, any other once the guest is ready. */
+  canStart(){return this.role==='host'&&this.peer&&this.compatible&&!this.started&&(this.peerReady||this.quick&&this.match===0);}
+  /** Host: start the next match for both players; a quick match may name its arena. */
+  go(map?:VersusMap){
+    if(!this.canStart())return false;
+    if(this.quick)this.setup=quickSetup(map??this.setup.map);
+    if(!this.send({t:'go',v:VERSUS_PROTOCOL,n:this.match+1,setup:this.setup}))return false;
+    this.begin();this.onChange?.();return true;
+  }
+  /** Guest: enter the match only under the rules this player agreed to. */
+  private follow(m:GoMessage){
+    if(this.role!=='guest'||this.started||m.n!==this.match+1)return;
+    const agreed=this.quick?sameSetup(m.setup,quickSetup(m.setup.map))&&(this.match===0||this.ready):this.ready&&sameSetup(m.setup,this.setup);
+    // Not agreed (or taken back just now): the host must not wait in the arena alone.
+    if(!this.compatible||!agreed){this.send({t:'e',n:m.n,w:0,l:0});return;}
+    this.setup=m.setup;this.begin();this.onChange?.();this.onGo?.(m);
+  }
+  private begin(){this.started=this.setup.map;this.match++;this.ended=null;this.ready=this.peerReady=false;this.heardAt=this.now();this.clearStates();}
+  /** This player's match is over, at this score; the room stays open for the next one. */
+  finish(wins:number,losses:number){
+    if(!this.started)return;
+    this.started=null;this.send({t:'e',n:this.match,w:wins,l:losses});
+    const offered=this.offered;this.offered=null;if(offered)this.adopt(offered);else this.onChange?.();
+  }
+  private end(reason:EndReason){if(!this.started||this.ended)return;this.ended=reason;this.handlers.over?.(reason);}
   send(m:PeerMessage){if(this.socket.readyState!==1)return false;try{this.socket.send(JSON.stringify(m));return true;}catch{return false;}}
-  tick(){const state=this.provider?.();if(state)this.send(state);}
+  tick(){
+    const state=this.provider?.();if(state)this.send(state);
+    if(!this.peer||!this.compatible)return;
+    const now=this.now();
+    if(now-this.pingAt>=PING_INTERVAL){this.pingAt=now;const i=this.pingId=(this.pingId+1)%1e6;this.pings.set(i,now);
+      if(this.pings.size>10)this.pings.delete(this.pings.keys().next().value!);this.send({t:'p',i});}
+    if(this.started&&now-this.heardAt>SILENCE_LIMIT)this.end('connection');
+  }
+  private echoed(i:number){
+    const sent=this.pings.get(i);if(sent===undefined)return;
+    // Echoes arrive in order, so earlier probes without one are lost.
+    for(const id of this.pings.keys()){this.pings.delete(id);if(id===i)break;}
+    this.trips.push(this.now()-sent);if(this.trips.length>PING_SAMPLES)this.trips.shift();this.onChange?.();
+  }
+  /** Round trip to the other player (ms): the middle of the last few, or the wait for an echo once that is longer. */
+  latency(now=this.now()):number|null{
+    if(!this.trips.length)return null;
+    const middle=[...this.trips].sort((a,b)=>a-b)[this.trips.length>>1],oldest=this.pings.values().next().value;
+    return Math.round(oldest===undefined?middle:Math.max(middle,now-oldest));
+  }
   /** How far in the past the other player is shown now (ms). */
   get interpolationDelay(){return this.delay;}
   /** The delay the link is gliding toward (ms). */
@@ -134,6 +263,7 @@ export class VersusLink implements VersusFeed {
     this.delay=this.delay<target?Math.min(target,this.delay+step):Math.max(target,this.delay-step);
   }
   gone(){return this.status==='left';}
+  lost(){return this.status==='closed'||this.status==='error';}
   present(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1;}
   sample(now=this.now()):RemoteSample|null{
     const list=this.states;if(!this.peer||!list.length)return null;
@@ -146,7 +276,7 @@ export class VersusLink implements VersusFeed {
     const s=b.state,ahead=Math.max(0,Math.min(EXTRAPOLATION_LIMIT,t-b.at))/1000,moving=s.a===1;
     return {...toSample(s),position:{x:s.p[0]+(moving?s.v[0]*ahead:0),y:s.p[1],z:s.p[2]+(moving?s.v[2]*ahead:0)}};
   }
-  close(){this.provider=null;this.handlers={};this.stopTimer();try{this.socket.close(1000,'left');}catch{/* already closed */}this.set('closed');}
+  close(){this.provider=null;this.handlers={};this.stopTimer();this.stopGreeting();try{this.socket.close(1000,'left');}catch{/* already closed */}this.set('closed');}
   private stopTimer(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
   private set(status:LinkStatus){this.status=status;this.onChange?.();}
 }

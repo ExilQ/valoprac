@@ -2,7 +2,7 @@ import {create} from 'zustand';
 import {useApp} from '../app/store';
 import type {ChatAnswer} from '../training/coach/coachChat';
 
-/** 13.31: the conversation, kept while screens change and trainings run. The assistant itself loads on first use. */
+/** 13.48: the conversation, kept while screens change and trainings run. The assistant itself loads on first use. */
 export type ChatMessage={id:number;from:'player';text:string}|({id:number;from:'coach'}&ChatAnswer);
 /** `busy`: an answer is on its way. `greeting`: the first words are; a question asked meanwhile takes their place. */
 interface AssistantState {open:boolean;busy:boolean;greeting:boolean;messages:ChatMessage[];

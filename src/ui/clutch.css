@@ -1,0 +1,29 @@
+/* 13.45 clutch rounds: setup card, training screen and result. */
+.clutch-choices{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin:16px 0 12px}
+.clutch-choices .control-label{display:block;margin-bottom:6px}
+.clutch-choices .duration-options button{white-space:nowrap;min-width:56px;padding-inline:8px}
+:root[data-theme] .clutch-choices .practice-select{display:grid;gap:6px;margin:0;padding:0;min-height:0}
+:root[data-theme] .clutch-choices .practice-select select{margin:0}
+.clutch-map{margin:4px 0 16px}
+.clutch-map .utility-map-plan{height:220px}
+.clutch-bots{display:inline-flex;gap:6px}
+.clutch-bots i{width:10px;height:10px;border:1.5px solid currentColor;border-radius:50%;opacity:.5}
+.clutch-bots i.up{background:var(--accent);border-color:var(--accent);opacity:1}
+.clutch-clock{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.clutch-clock.late{color:#ffd08a}
+.clutch-plan{margin:10px 0 0}
+.clutch-plan .utility-map-plan{height:320px;max-width:640px}
+.clutch-down{fill:var(--ink);stroke:var(--surface);stroke-width:.2}
+.clutch-fall{fill:none;stroke:var(--accent);stroke-width:.6;stroke-linecap:round}
+.clutch-place{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:.25;stroke-dasharray:1 .7}
+.clutch-plan figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;color:var(--muted);font-size:13px}
+.clutch-plan figcaption span{display:inline-flex;align-items:center;gap:6px}
+.clutch-key{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.clutch-key.fall{height:3px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.clutch-key.place{background:none;border:1.5px dashed var(--accent)}
+/* Two columns: the clock stays in view on a short screen too. */
+:root[data-theme] .clutch-hud{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:4px 14px}
+.clutch-hud .duel-score{grid-column:1/-1}
+.clutch-hud .duel-round:last-child,.clutch-hud .clutch-clock~*{grid-column:1/-1}
+.clutch-hud .duel-round{order:1}
+.clutch-hud .clutch-clock~*{order:2}

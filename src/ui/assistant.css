@@ -1,4 +1,4 @@
-/* 13.31 chat with the AI coach: a top-bar button and a panel beside the page (the whole screen on a phone). */
+/* 13.48 chat with the AI coach: a top-bar button and a panel beside the page (the whole screen on a phone). */
 .assistant-button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--accent);border-radius:var(--radius-control);background:var(--accent-soft);
   color:var(--accent);font:inherit;font-size:13px;font-weight:600;letter-spacing:normal;white-space:nowrap;cursor:pointer}
 .assistant-button:hover,.assistant-button[aria-expanded="true"]{background:var(--accent);color:var(--on-accent)}

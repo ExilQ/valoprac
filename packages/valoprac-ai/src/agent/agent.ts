@@ -159,7 +159,11 @@ export class Agent {
       if (!('title' in first) && first.type === 'setSetting') { d.setting = { label: this.ai.commands.setting(first.key)?.label ?? first.key, up: true }; d.about = 'setting'; }
     }
     if (outcome.offers?.length) d.offered = { starts: outcome.offers, turn: d.turn };
-    if (outcome.start) { d.practice = outcome.start; d.about = 'practice'; }
+    if (outcome.start) {
+      d.practice = outcome.start; d.about = 'practice';
+      // Another practice than the ones recommended: "그걸로 시작" means this one now.
+      if (!d.offered?.starts.includes(outcome.start)) d.offered = null;
+    }
     if (outcome.data && id !== 'command') d.about = 'answer';
     return { id, outcome };
   }

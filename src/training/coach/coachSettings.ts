@@ -5,7 +5,7 @@ import {ALL_WEAPONS} from '../../config/weapons';
 import {SETTINGS_INDEX,type SettingsEntry} from '../../ui/settingsIndex';
 import type {ThemePreference} from '../../ui/theme/theme';
 
-/** 13.31: the settings the chat may read and change, with the words, ranges and steps of the settings screen. */
+/** 13.48: the settings the chat may read and change, with the words, ranges and steps of the settings screen. */
 export type CoachValue=number|boolean|string;
 export interface CoachValues {settings:Settings;weapon:WeaponId;theme:ThemePreference}
 /** What one accepted change does: a settings patch, a weapon or a colour theme. */
@@ -73,7 +73,10 @@ const SETTINGS:readonly SiteSetting[]=[
   toggle('showHeadshotConfirmation','명중·헤드샷 확인 표시','명중·헤드샷 확인 표시',['명중 표시','헤드샷 표시','히트마커']),
   toggle('showControlHints','하단 조작 도움말 표시','조작 도움말 표시',['조작 안내','조작 힌트']),
   toggle('infiniteMagazine','training','탄창 무한',['무한 탄창','탄약 무한','무한 탄약']),
-  choice('defenderSkill','training','봇 실력',['봇 난이도','수비수 실력','적 실력'],Object.entries(BOT_SKILL_NAMES).map(([value,label])=>({value,label})),true),
+  choice('defenderSkill','training','봇 실력',['봇 난이도','수비수 실력','적 실력'],Object.entries(BOT_SKILL_NAMES).map(([value,label])=>({value,label})),true,
+    // As on the training page: a skill chosen by hand is not adjusted.
+    ()=>({defenderAuto:false})),
+  toggle('defenderAuto','training','봇 실력 자동 조절',['봇 자동 조절','봇 난이도 자동','자동 난이도']),
   choice('adsMode','소총 정조준 방식','소총 정조준 방식',['정조준 방식','조준 방식'],HOLD_OR_TOGGLE),
   choice('crouchMode','앉기 방식','앉기 방식',['웅크리기 방식'],HOLD_OR_TOGGLE),
   {spec:{key:'weapon',label:'무기',aliases:['총'],kind:'enum',options:Object.values(ALL_WEAPONS).map(w=>({value:w.id,label:w.name,...(w.id==='knife'?{aliases:['칼','나이프']}:{})}))},place:'weapons',

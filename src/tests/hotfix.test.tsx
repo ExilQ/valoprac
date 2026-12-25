@@ -24,11 +24,14 @@ describe('Explicit no-bloom movement cone endpoints',()=>{
  it('uses real deceleration after release and independent firing bloom',()=>{const m=new Movement(),w=new Weapon(WEAPONS.rifleA,7);m.speed=5.4;const run=w.calculateSpread(m,false,false).total;m.speed=2;const brake=w.calculateSpread(m,false,false).total;expect(brake).toBeLessThan(run);expect(brake).toBeGreaterThan(w.profile.firstSpread);w.bloom=1;expect(w.calculateSpread(m,false,false).total).toBeCloseTo(brake+1);});
 });
 describe('Shared HUD flow structure',()=>{
- it('renders real footstep and braking widgets in the same left dock',()=>{const s=new Simulation('free','rifleA',DEFAULT_SETTINGS),input={diagnostics:{snapshot:()=>({})}};const html=renderToString(<GameHUD runtime={{simulation:s,input} as never} settings={DEFAULT_SETTINGS} telemetry={INITIAL_TELEMETRY} mode="free" weapon="rifleA"/>);const left=html.slice(html.indexOf('hud-left-dock'),html.indexOf('hud-top-center'));expect(left).toContain('발소리 누적 게이지');expect(left).toContain('이동과 정확도');expect(left).not.toContain('ammo-hud');});
+ it('renders real footstep and braking widgets in the same left dock',()=>{const s=new Simulation('free','rifleA',DEFAULT_SETTINGS),input={diagnostics:{snapshot:()=>({})}};const html=renderToString(<GameHUD runtime={{simulation:s,input} as never} settings={{...DEFAULT_SETTINGS,hudView:'custom'}} telemetry={INITIAL_TELEMETRY} mode="free" weapon="rifleA"/>);const left=html.slice(html.indexOf('hud-left-dock'),html.indexOf('hud-top-center'));expect(left).toContain('발소리 누적 게이지');expect(left).toContain('이동과 정확도');expect(left).not.toContain('ammo-hud');});
 });
 
 describe('Player guidance and independent branding',()=>{
  it('shows a usable sensitivity instruction and keeps advanced gain separate',async()=>{const {SettingsPanel}=await import('../ui/SettingsPanel');const html=renderToString(<SettingsPanel initialTab="sensitivity"/>);expect(html).toContain('게임 감도를 그대로 입력하세요');expect(html).toContain('0.07');expect(html).toContain('고급 입력 보정');expect(html).not.toContain('기본 계수는 임시값');});
  it('labels original weapon audio without premium collection names',async()=>{const {WeaponSelection}=await import('../ui/WeaponSelection');const html=renderToString(<WeaponSelection/>);expect(html).toContain('자체 제작 대체음');expect(html).not.toContain('챔피언스');expect(html).not.toContain('아이온');});
- it('keeps inactive streaming out of ordinary navigation and displays the Riot notice',async()=>{const {App}=await import('../app/App'),{useApp}=await import('../app/store');useApp.setState({screen:'menu',activeTab:'training'});const html=renderToString(<App/>);expect(html).not.toContain('엔진 연결 상태');expect(html).toContain('라이엇 게임즈의 승인이나 후원을 받지 않는');expect(html).toContain('실전 속도');});
+ it('keeps inactive streaming out of ordinary navigation and displays the Riot notice',async()=>{const {App}=await import('../app/App'),{useApp}=await import('../app/store');useApp.setState({screen:'menu',activeTab:'training'});
+  // A returning player: a first visit opens the guide instead of the menu.
+  const {useWelcome}=await import('../app/welcome');Object.assign(useWelcome.getInitialState(),{seen:true});
+  const html=renderToString(<App/>);expect(html).not.toContain('엔진 연결 상태');expect(html).toContain('라이엇 게임즈의 승인이나 후원을 받지 않는');expect(html).toContain('실전 속도');});
 });

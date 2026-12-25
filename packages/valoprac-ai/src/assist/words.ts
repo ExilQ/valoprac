@@ -121,7 +121,7 @@ export class Calendar {
 const RANGES: readonly [RegExp, (m: RegExpExecArray, c: Calendar) => Range | null][] = [
   [/(최근|마지막|지난)\s*(?:(\d+)\s*(?:판|세션|번|게임|회)|판|세션|게임)/g, (m) => ({ label: m[2] ? `최근 ${m[2]}세션` : '마지막 세션', from: -Infinity, to: Infinity, last: Math.max(1, Number(m[2] ?? 1)), unit: 'other' })],
   [/(\d+)\s*월\s*(\d+)\s*일/g, (m, c) => {
-    const { y } = c.date(c.now), at = (yy: number) => c.day(Date.UTC(yy, Number(m[1]) - 1, Number(m[2])) + DAY / 2 - 540 * 60_000);
+    const { y } = c.date(c.now), at = (yy: number) => Date.UTC(yy, Number(m[1]) - 1, Number(m[2])) / DAY; // days are counted in the player's own zone
     const day = at(y) > c.day(c.now) ? at(y - 1) : at(y);
     return c.days(`${m[1]}월 ${m[2]}일`, day, day, 'day');
   }],

@@ -1,4 +1,7 @@
+import {NumberInput} from '../components/utility/NumberInput';
 import {ChallengeInvite} from './ChallengeCard';
+import {DailyCard} from './DailyTraining';
+import {ReportNotice} from './ReportNotice';
 import {lazy,Suspense,useState} from 'react';
 import {TAB_PATHS,shouldNavigateLocally} from '../app/navigation';
 import {localeTag} from '../i18n/locale';
@@ -7,7 +10,7 @@ import {TacticalControls} from './TacticalControls';
 import {HoldChoices} from './HoldSetup';
 import {TacticalMapSelection} from './TacticalMapSelection';
 import {isFundamental,picksTacticalMap,selectedTraining,trainingChoice} from '../app/trainingNavigation';
-import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,SlidersHorizontal,ZoomIn} from 'lucide-react';
+import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,ScanLine,Layers3,Crosshair,Eye,EyeOff,Flame,Repeat,Swords,Target,Ear,SlidersHorizontal,ZoomIn,Gauge,Users,Cloud,Flag} from 'lucide-react';
 import {useApp} from '../app/store';
 import {GameStage} from '../components/LazyGameStage';
 import {TrainingMapPlan} from './TrainingMapPlan';
@@ -24,12 +27,20 @@ import './trainingBrief.css';
 export const trainingStartLabel=trainingTitle;
 const NAVIGATION_KEY='valoprac-training-navigation-open';
 const ExerciseSetup=lazy(()=>import('./ExerciseTraining').then(m=>({default:m.ExerciseSetup})));
+const SkillTestSetup=lazy(()=>import('./SkillTestPanel').then(m=>({default:m.SkillTestSetup})));
+const WeaponTaskSetup=lazy(()=>import('./WeaponTaskPanel').then(m=>({default:m.WeaponTaskSetup})));
+const ListenSetup=lazy(()=>import('./ListenSetup').then(m=>({default:m.ListenSetup})));
+const ClutchSetup=lazy(()=>import('./ClutchTraining').then(m=>({default:m.ClutchSetup})));
+const SmokeSetup=lazy(()=>import('./SmokeTraining').then(m=>({default:m.SmokeSetup})));
+const SiteSetup=lazy(()=>import('./SiteTraining').then(m=>({default:m.SiteSetup})));
 const MovementToolSetup=lazy(()=>import('./MovementToolSetup').then(m=>({default:m.MovementToolSetup})));
 /** Entries with their own setup instead of the shared task panel. */
-type PanelId=ExerciseKind|'movement';
+type PanelId=ExerciseKind|'movement'|'listen'|'skill-test'|'weapon-task'|'clutch'|'site'|'smoke';
 /** 13.28: every training, grouped by what it trains. An entry is listed once. */
 const TRAINING_ROWS=[
  {id:'free',name:'자유 훈련장',desc:'시간 제한 없는 기본기 연습',category:'조준과 사격',Icon:Infinity},
+ {id:'skill-test',name:'실력 측정',desc:'같은 조건으로 여섯 가지 기술 재기',category:'조준과 사격',Icon:Gauge},
+ {id:'weapon-task',name:'무기별 과제',desc:'저격총, 소총, 권총, 근거리 무기의 핵심 기술',category:'조준과 사격',Icon:Crosshair},
  {id:'warmup',name:'1분 워밍업',desc:'지나가는 표적 빠르게 제거',category:'조준과 사격',Icon:Flame},
  {id:'timed',name:'시간제 훈련',desc:'첫 발 정밀도와 표적 추적',category:'조준과 사격',Icon:Timer},
  {id:'spray',name:'반동 연습',desc:'연사 탄착군과 보정 궤적',category:'조준과 사격',Icon:Activity},
@@ -41,6 +52,10 @@ const TRAINING_ROWS=[
  {id:'vertical',name:'수직 각체크 훈련',desc:'계단과 고저차의 머리 높이',category:'각과 교전',Icon:Layers3},
  {id:'mixed',name:'복합 전술 훈련',desc:'고저차와 여러 진입로를 한 번에',category:'각과 교전',Icon:Layers3},
  {id:'hold',name:'대기샷 훈련',desc:'각을 잡고 나오는 봇 먼저 쏘기',category:'각과 교전',Icon:Target},
+ {id:'clutch',name:'클러치 훈련',desc:'혼자서 봇 2~4명을 한 명씩 잡기',category:'각과 교전',Icon:Users},
+ {id:'site',name:'거점 훈련',desc:'들어오는 봇 막기 · 빼앗긴 거점 되찾기',category:'각과 교전',Icon:Flag},
+ {id:'smoke',name:'연막과 섬광 훈련',desc:'연막 가장자리와 섬광 뒤의 교전',category:'각과 교전',Icon:Cloud},
+ {id:'listen',name:'소리로 위치 맞히기',desc:'벽 너머 소리의 방향·거리·층',category:'각과 교전',Icon:Ear},
  {id:'exposure',name:'노출 반응',desc:'잠깐 나타나는 표적 맞히기',category:'각과 교전',Icon:Eye},
  {id:'flash',name:'플래시 회피',desc:'신호를 보고 시야 돌리기',category:'각과 교전',Icon:EyeOff},
  {id:'wallbang',name:'월샷 훈련',desc:'재질과 두께에 따른 관통',category:'각과 교전',Icon:Crosshair},
@@ -50,14 +65,14 @@ const TRAINING_ROWS=[
 ] as const;
 type RowId=(typeof TRAINING_ROWS)[number]['id'];
 const CATEGORIES=['조준과 사격','각과 교전','이동'] as const;
-const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement';
+const isPanel=(id:RowId):id is PanelId=>id==='warmup'||id==='exposure'||id==='flash'||id==='movement'||id==='listen'||id==='skill-test'||id==='weapon-task'||id==='clutch'||id==='site'||id==='smoke';
 const BRAKING_DRILLS:readonly Drill[]=['tapAD','tapDA','release','wide','repeat','stopMoving','moving'];
 
 export function MainMenu(){
  const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),setMode=useApp(s=>s.setMode),start=useApp(s=>s.start),s=useApp(x=>x.settings),update=useApp(x=>x.updateSettings),setTab=useApp(x=>x.setTab),history=useApp(s=>s.history);
  const [navigationOpen,setNavigationOpen]=useState(()=>{try{return localStorage.getItem(NAVIGATION_KEY)!=='false';}catch{return true;}});
  const [previewOpen,setPreviewOpen]=useState(false);
- const selection=selectedTraining(mode,s),tactical=picksTacticalMap(selection),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode),title=trainingTitle(mode,s);
+ const selection=selectedTraining(mode,s),tactical=picksTacticalMap(selection),timed=trainingTimed(mode,s),recent=history.find(h=>h.mode===mode&&!h.listen),title=trainingTitle(mode,s);
  const [panel,setPanel]=useState<PanelId|null>(null),startSession=useApp(x=>x.startSession);
  const current:RowId|'duel'=panel??selection,currentName=TRAINING_ROWS.find(row=>row.id===current)?.name??title;
  const chooseTraining=(id:RowId)=>{
@@ -71,6 +86,8 @@ export function MainMenu(){
  const chooseSector=(scenario:PeekScenario)=>update({peekScenario:scenario,targetCount:Math.min(12,activeAngleCount(scenario)),eliminationRule:'damage',analysisWall:false});
  return <section className="training-home precision-home">
   <header className="utility-page-heading"><h1>훈련</h1></header>
+  <DailyCard/>
+  <ReportNotice/>
   <TrainingViews current="training"/>
   <ChallengeInvite/>
   <div className="home-workspace utility-training-workspace">
@@ -97,24 +114,24 @@ export function MainMenu(){
    </section>
    <div className="utility-session-container"><div className="utility-session-column">
     {panel?<div className="training-panel-slot"><Suspense fallback={<p className="utility-loading" role="status">훈련을 준비합니다…</p>}>
-     {panel==='movement'?<MovementToolSetup/>:<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
+     {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>:panel==='smoke'?<SmokeSetup/>
+      :<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
     <section className="utility-task-panel" aria-labelledby="selected-training-title">
      <header className="training-brief">
       <h2 className="training-brief-title" id="selected-training-title">{title}</h2>
       <p className="training-brief-description">{trainingDescription(mode,s)}</p>
      </header>
      {['precision','tracking'].includes(mode)&&<div className="timed-submodes" aria-label="시간제 세부 훈련"><button aria-pressed={mode==='precision'} onClick={()=>setMode('precision')}>헤드샷 정밀도</button><button aria-pressed={mode==='tracking'} onClick={()=>setMode('tracking')}>이동 표적 추적</button></div>}
-     <div className="session-config"><div><span className="control-label">훈련 시간</span><div className="duration-options">{!timed?<span className="unlimited-label"><Infinity size={15}/>직접 종료할 때까지</span>:[30,60,120].map(n=><button key={n} aria-pressed={s.duration===n} className={s.duration===n?'active':''} onClick={()=>update({duration:n})}>{n}초</button>)}</div></div><button className="weapon-quick-select" onClick={()=>setTab('weapons')}><span className="control-label">장착 무기</span><strong>{ALL_WEAPONS[weapon].name}<ArrowUpRight size={14}/></strong></button></div>
-     {mode==='free'&&s.practiceMap==='range'&&<div className="utility-quick-targets"><label htmlFor="home-target-count">표적 수</label><input id="home-target-count" aria-label="빠른 표적 수" type="number" min="1" max="12" step="1" value={s.targetCount} onChange={event=>{const n=Number(event.target.value);
-       if(Number.isFinite(n)&&n>=1&&n<=12)update({targetCount:Math.round(n)});}}/><span>개</span><span className="utility-target-rule">{s.eliminationRule==='head'?'헤드샷만':s.eliminationRule==='any'?'모든 부위 한 발':'체력 150 · 피해량 누적'}</span></div>}
+     <div className="session-config"><div><span className="control-label">훈련 시간</span><div className="duration-options">{!timed?<span className="unlimited-label">{selection==='hold'&&s.holdRounds?`${s.holdRounds}라운드`:<><Infinity size={15}/>직접 종료할 때까지</>}</span>:[30,60,120].map(n=><button key={n} aria-pressed={s.duration===n} className={s.duration===n?'active':''} onClick={()=>update({duration:n})}>{n}초</button>)}</div></div><button className="weapon-quick-select" onClick={()=>setTab('weapons')}><span className="control-label">장착 무기</span><strong>{ALL_WEAPONS[weapon].name}<ArrowUpRight size={14}/></strong></button></div>
+     {mode==='free'&&s.practiceMap==='range'&&<div className="utility-quick-targets"><label htmlFor="home-target-count">표적 수</label><NumberInput id="home-target-count" label="빠른 표적 수" min={1} max={12} step={1} value={s.targetCount} onValue={n=>update({targetCount:Math.round(n)})}/><span>개</span><span className="utility-target-rule">{s.eliminationRule==='head'?'헤드샷만':s.eliminationRule==='any'?'모든 부위 한 발':'체력 150 · 피해량 누적'}</span></div>}
      {selection==='braking'&&<label className="practice-select">세부 과제<select aria-label="세부 과제" value={s.drill} onChange={e=>{
       const drill=e.target.value as Drill;
-      update({drill,analysisWall:drill==='moving',...(drill==='moving'?{recoilAnalysis:true}:drill==='stopMoving'?{behavior:'reactive'}:{})});}}>
+      update({drill,analysisWall:drill==='moving',...(drill==='stopMoving'?{behavior:'reactive'}:{})});}}>
       {!BRAKING_DRILLS.includes(s.drill)&&<option value={s.drill}>{DRILL_LABELS[s.drill]}</option>}
       {BRAKING_DRILLS.map(id=><option key={id} value={id}>{DRILL_LABELS[id]}</option>)}</select></label>}
      {selection==='hold'&&<HoldChoices arena={s.practiceMap} onArena={practiceMap=>update({practiceMap})}/>}
      {s.practiceMap==='complex'&&mode==='free'&&<label className="practice-select utility-sector-select">훈련 구역<select aria-label="빠른 피킹 구역" value={s.peekScenario} onChange={e=>chooseSector(e.target.value as PeekScenario)}><option value="free">전체 전술 맵 · 자유 탐색</option>{PEEK_ZONE_SUMMARY.map(zone=><option key={zone.id} value={zone.scenario}>{zone.name}</option>)}<option value="operator">오퍼레이터 대응</option></select></label>}
-     <button className="start-button" onClick={start}><span><strong>훈련 시작</strong><small>{trainingStartLabel(mode,s)} · {!timed?'시간 무제한':`${s.duration}초`}</small></span><Play size={18} fill="currentColor" aria-hidden="true"/></button><p className="start-note">훈련 중 <kbd>Esc</kbd>를 누르면 일시정지합니다.</p>
+     <button className="start-button" onClick={start}><span><strong>훈련 시작</strong><small>{trainingStartLabel(mode,s)} · {selection==='hold'&&s.holdRounds?`${s.holdRounds}라운드`:!timed?'시간 무제한':`${s.duration}초`}</small></span><Play size={18} fill="currentColor" aria-hidden="true"/></button><p className="start-note">훈련 중 <kbd>Esc</kbd>를 누르면 일시정지합니다.</p>
     </section>
     <div className="home-aside utility-preview-panel"><div className="range-card"><div className="range-card-header"><h3>{trainingMapTitle(s)}</h3><a href={TAB_PATHS.maps} onClick={event=>{if(shouldNavigateLocally(event)){event.preventDefault();
       setTab('maps');}}}>맵 변경</a></div><div className="utility-space-preview" id="training-space-preview">{previewOpen?<GameStage preview key={`${mode}-${s.practiceMap}-${s.peekScenario}`}/>:<TrainingMapPlan map={s.practiceMap}/>}</div><button className="utility-preview-toggle" aria-expanded={previewOpen} aria-controls="training-space-preview" onClick={()=>setPreviewOpen(open=>!open)}>{previewOpen?'3D 미리보기 끄기':'3D 미리보기 켜기'}</button></div></div>

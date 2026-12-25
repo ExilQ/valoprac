@@ -55,10 +55,11 @@ describe('13.25 hold practice: a set direction',()=>{
 describe('13.25 hold practice: choosing the direction',()=>{
   afterEach(()=>{vi.unstubAllGlobals();useApp.setState({settings:DEFAULT_SETTINGS,sessionOptions:{},screen:'menu'});});
   it('is a saved setting that the session starts with',()=>{
+    const plain={holdRounds:0,holdAdaptive:false};
     expect(DEFAULT_SETTINGS.holdSide).toBe('left');expect(sanitizeSettings({holdSide:'right'}).holdSide).toBe('right');expect(sanitizeSettings({holdSide:'up'}).holdSide).toBe('left');
     expect([holdDirection('left'),holdDirection('right')]).toEqual([1,-1]);expect(holdMemory([],-1)).toEqual({version:1,recent:'',side:-1});
     for(const [holdSide,side] of [['left',1],['right',-1]] as const){
-      useApp.setState({mode:'free',settings:sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'hold-mid',holdSide})});useApp.getState().start();
+      useApp.setState({mode:'free',settings:sanitizeSettings({...DEFAULT_SETTINGS,practiceMap:'hold-mid',holdSide,...plain})});useApp.getState().start();
       expect(useApp.getState().sessionOptions.hold).toEqual({version:1,recent:'',side});
     }
   });

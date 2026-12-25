@@ -2,11 +2,13 @@ import {SURFACES} from '../../config/surfaces';
 import type {PenetrationSegment} from '../collision/Ballistics';
 import type {KnifeSound} from './knifeSynthesis';
 import type {LandingSoundEvent} from '../footsteps/Landings';
-import type {FootstepEvent} from '../footsteps/Footsteps';
+import type {FootstepEvent,FootstepMaterial} from '../footsteps/Footsteps';
 import { AUDIO_PROFILES, AUDIO_ACTIONS, type AudioAction } from '../../config/audio';
 import { readAudioAssets } from '../../storage/audioAssets';
 import { ALL_WEAPONS, WEAPON_ORDER } from '../../config/weapons';
 import {FIRE_VARIANTS} from './synthesis';
+import type {FlashSound} from '../../training/smoke/smokeTypes';
+import type {SiteSound} from '../../training/site/siteTypes';
 import {KILL_STEPS,STEP_VARIANTS,THIRD_PERSON_VARIANTS,gunSoundKeys,prefetchOrder,renderSound,type AcousticSpace} from './soundBank';
 import type {Pcm} from './dsp';
 import {listenerForward,spatialCue,type ListenerPose} from './spatial';
@@ -289,6 +291,11 @@ export class TrainingAudio {
     this.botSteps.set(bot,e.id);
     this.botFootstepEvents++;
     this.playKey(`step:${e.surfaceId?SURFACES[e.surfaceId].footstepSoundProfile:e.material??'concrete'}:${e.id%STEP_VARIANTS}`,'footsteps',e.timestamp,.7,e.position);}
+  /** 13.38: someone else's landing or reload, on the channel and roll-off of footsteps so that all three carry alike. */
+  enemyLanding(material:FootstepMaterial,position:Vec3,time:number){this.playKey(`land:${material}`,'footsteps',time,.85,position);}
+  enemyReload(gun:GunId,position:Vec3,time:number){this.playKey(`${gun}:reload`,'footsteps',time,AUDIO_PROFILES[gun].gain,position);}
+  /** 13.38: the hearing drill took an answer. */
+  answerCue(){this.playKey('feedback:body','feedback',undefined,.5);}
   resetBotSteps(){this.botSteps.clear();}
   surfaceImpact(surface:import('../../config/surfaces').SurfaceId,point:Vec3,time?:number,scale=1,emitter='player-floor-impact'){
     const buffer=this.buffer(`impact:${SURFACES[surface].bulletImpactProfile}:false`);if(buffer)this.playBuffer(buffer,'feedback',time,.38*scale,point,emitter);
@@ -308,6 +315,10 @@ export class TrainingAudio {
     if(e.hit==='wall')this.knifeSound('wall','feedback',e.timestamp,.55,e.impact??undefined);else if(e.hit!=='miss')this.knifeSound('hit','feedback',e.timestamp,e.killed?.95:.75);}
   private knifeSound(sound:KnifeSound,channel:Channel,time?:number,scale=1,position?:Vec3){this.playKey(`knife:${sound}`,channel,time,scale,position,`knife:${sound}`);}
   trainingCue(source:Vec3,time:number){if(!Number.isFinite(time))return;this.playKey('training:cue','feedback',time,.55,source);}
+  /** 13.46 site rounds: the beacon, heard from where it stands. */
+  beacon({kind,position,time}:SiteSound){this.playKey(`beacon:${kind}`,'feedback',time,kind==='signal'?.5:.8,position);}
+  /** 13.47 smoke and flash: thrown round its corner, and going off. */
+  flash({kind,position,time}:FlashSound){this.playKey(`flash:${kind}`,'feedback',time,.8,position);}
   private playKey(key:string,channel:Channel,time?:number,scale=1,position?:Vec3,emitter?:string){
     const b=this.buffer(key);if(b)this.playBuffer(b,channel,time,scale,position,emitter);
   }
