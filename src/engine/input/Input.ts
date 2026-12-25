@@ -1,3 +1,4 @@
+import type {InputState} from '../types';
 import {movementActionForKey,type MovementAction,type MovementActionResult} from '../../training/movementTools/types';
 import { emptyInput, type WeaponId } from '../types';
 import {ALL_WEAPONS} from '../../config/weapons';
@@ -35,6 +36,8 @@ export class BrowserInput {
   aimKey:()=>string|null=()=>null;
   /** 13.46: the key held to switch the beacon off; null outside site rounds, whose input stays as it was. */
   useKey:()=>string|null=()=>null;
+  /** 13.48: changes a step's input on its way to the simulation. */
+  adjust:((input:InputState)=>InputState)|null=null;
   rawMode:'requested'|'fallback'|'unknown'='unknown';observer:InputObserver|null=null;
   /** 13.10: called when Y is pressed with the knife out (cosmetic inspection). */
   onKnifeInspect:(()=>void)|null=null;
@@ -95,7 +98,7 @@ export class BrowserInput {
     this.state.jumpPresses=sample.jumpTimes.length;
     this.state.jump=sample.jumpTimes.length>0;
     if(sample.jumpTimes.length)this.state.jumpRequestedAt=this.movementSimulation+sample.jumpTimes[sample.jumpTimes.length-1]-this.movementWall;else delete this.state.jumpRequestedAt;
-    return this.state;
+    return this.adjust?this.adjust(this.state):this.state;
   }
   private recordAxes(event:Event){const now=performance.now();
     this.movementCommands.setAxes(monotonicEventTime(event.timeStamp,now)/1000,{forward:this.state.forward,strafe:this.state.strafe,walk:this.state.walk,crouch:this.state.crouch,

@@ -30,6 +30,9 @@ import { Crosshair } from './Crosshair';
 import {BuyMenu} from '../ui/BuyMenu';
 import {DailyBrief} from '../ui/DailyTraining';
 import {WeaponTaskBrief,WeaponTaskHint} from '../ui/WeaponTaskOutcome';
+import {ChallengeBrief} from '../ui/ChallengeOutcome';
+import {CHALLENGE_DRILL,useRanking} from '../ranking/useRanking';
+import {challengeSettings,challengeTask} from '../ranking/challenge';
 import {SkillTestBrief} from '../ui/SkillTestOutcome';
 import {DrillConditionsText} from '../ui/DrillOutcome';
 import {PauseMenu} from '../ui/PauseMenu';
@@ -44,6 +47,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
   const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),primaryWeapon=useApp(s=>s.primaryWeapon),secondaryWeapon=useApp(s=>s.secondaryWeapon),settings=useApp(s=>s.settings),
     locked=useApp(s=>s.locked);
   const menu=useApp(s=>s.menu),finish=useApp(s=>s.finish),options=useApp(s=>s.sessionOptions),result=useApp(s=>s.result),update=useApp(s=>s.updateSettings);
+  // 13.48: today's challenge, the same for everyone: nothing on this screen may change it.
+  const challenge=useApp(s=>!preview&&s.drill?.id===CHALLENGE_DRILL);
   useEffect(()=>{
     if(!host.current)return;
     let r:Runtime;
@@ -51,26 +56,30 @@ export function GameStage({preview=false}:{preview?:boolean}){
     // paths. Free sessions draw a new seed (recorded in the replay header);
     // exercises, scenarios, challenges and the seed setting keep their own.
     const reseed=!preview&&!options.exercise&&!options.scenario&&!useApp.getState().seedPinned?freshSeed:undefined;
+    const run=challenge?useRanking.getState().run:null,task=run&&challengeTask(run.task);
     try{r=new Runtime(host.current,mode,weapon,reseed&&settings.randomSeed?{...settings,seed:reseed()}:settings,preview,setTelemetry,locked=>{
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
-    },setError,data=>{void finish(data,!preview&&!!options.exercise);},id=>useApp.getState().setWeapon(id),undefined,preview?{}:options);runtime.current=r;r.reseed=reseed;
-      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);r.onShop=()=>{if(!options.skillTest&&!options.listen&&!options.weaponTask)setShop(true);};
+    },setError,data=>{void finish(data,!preview&&!!options.exercise&&!challenge);},
+      id=>useApp.getState().setWeapon(id),undefined,preview?{}:options,
+      run&&task?{rules:run.rules,settings:challengeSettings(task,run.seed)}:null);runtime.current=r;r.reseed=reseed;
+      r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);
+      r.onShop=()=>{if(!challenge&&!options.skillTest&&!options.listen&&!options.weaponTask)setShop(true);};
       r.onRangeConsole=patch=>useApp.getState().updateSettings(patch);useApp.getState().reportGraphics(r.renderer.capabilities);}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
     return ()=>{runtime.current=null;r.dispose();};
-  },[mode,preview,finish,preview?settings.practiceMap:null,preview?null:options]);
+  },[mode,preview,finish,preview?settings.practiceMap:null,preview?null:options,challenge]);
   useEffect(()=>{runtime.current?.configure(settings);},[settings]);
   useEffect(()=>{runtime.current?.switchWeapon(weapon);},[weapon]);
   useEffect(()=>{if(locked){setInspectHud(false);setShop(false);}},[locked]);
   // B opens the shop from the pause menu too (the runtime handles it while playing).
-  useEffect(()=>{if(preview||locked||shop||options.skillTest||options.weaponTask)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
+  useEffect(()=>{if(preview||locked||shop||challenge||options.skillTest||options.weaponTask)return;const open=(event:KeyboardEvent)=>{const t=event.target as HTMLElement|null;
     if(event.repeat||event.code!==settings.bindings.weapons||t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;event.preventDefault();setShop(true);};document.addEventListener('keydown',open);
-      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons,options.skillTest,options.weaponTask]);
+      return()=>document.removeEventListener('keydown',open);},[preview,locked,shop,settings.bindings.weapons,options.skillTest,options.weaponTask,challenge]);
   useEffect(()=>{if(!inspectHud)return;const leave=(event:KeyboardEvent)=>{if(event.code==='Escape'){event.preventDefault();setInspectHud(false);}};document.addEventListener('keydown',leave);
     return()=>document.removeEventListener('keydown',leave);},[inspectHud]);
   // 13.40: a skill test or a weapon task sets the gun, the targets and the rules, so nothing here offers to change them.
-  const fixed=!preview&&!!(options.skillTest||options.weaponTask);
+  const fixed=!preview&&!!(challenge||options.skillTest||options.weaponTask);
   const exerciseResult=!preview&&options.exercise&&result?.exercise?result:null;
   const retryExercise=()=>{const r=runtime.current;if(r?.restartExercise()){setReview(null);useApp.setState({result:null,locked:false,paused:true});void r.resume();}};
   const death=runtime.current?.simulation.exposure.death;
@@ -121,7 +130,8 @@ export function GameStage({preview=false}:{preview?:boolean}){
       {inspectHud&&!locked&&<aside className="hud-inspection-controls" role="toolbar" aria-label="훈련 정보 검토"><span>훈련 일시정지 · 정보를 펼쳐 확인하세요</span><button className="secondary-button"
         onClick={()=>setInspectHud(false)}>설정으로 돌아가기</button><button className="primary-button" disabled={telemetry.graphicsReady===false} onClick={()=>resume()}>훈련 계속하기</button></aside>}
       {shop&&!locked&&<BuyMenu weapon={weapon} primary={primaryWeapon} secondary={secondaryWeapon} shopKey={settings.bindings.weapons} onBuy={id=>useApp.getState().setWeapon(id)} onClose={again=>{setShop(false);if(again)resume();}}/>}
-      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu fixed={fixed} restart={!options.skillTest} title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
+      {!locked&&!inspectHud&&!shop&&started&&!death&&!exerciseResult&&<PauseMenu fixed={fixed}
+        restart={!options.skillTest&&!challenge} title={trainingTitle(mode,settings,options)} subtitle={trainingMapTitle(settings)}
         hint={options.listen&&<><kbd>Esc</kbd> 메뉴 · <kbd>1 2 3</kbd> 거리와 층 고르기 · <kbd>{trainingKeyLabel(settings.bindings.reload)}</kbd> 다시 듣기</>} shopKey={settings.bindings.weapons}
         ready={telemetry.graphicsReady!==false}
         facts={[['장착 무기',ALL_WEAPONS[weapon].name],['1 주무기',ALL_WEAPONS[primaryWeapon].name],['2 보조 무기',ALL_WEAPONS[secondaryWeapon].name],['훈련 시간',trainingTimed(mode,settings,
@@ -133,7 +143,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
         overview={<div className="pause-view-panel">
           {telemetry.adaptive&&<AdaptivePause live={telemetry.adaptive} onShift={direction=>runtime.current?.shiftDifficulty(direction)}/>}
           <GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
-          {!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
+          {!challenge&&!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
             onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>}
@@ -146,7 +156,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
         onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
         <header className="training-brief">
           <div className="training-brief-language"><LanguageSelect/></div>
-          {!started&&<><DailyBrief/><SkillTestBrief/><WeaponTaskBrief/></>}
+          {!started&&<><DailyBrief/><SkillTestBrief/><ChallengeBrief/><WeaponTaskBrief/></>}
           <p className="training-brief-state">
             {started?<Pause size={15} aria-hidden="true"/>:<CrosshairIcon size={17} aria-hidden="true"/>}
             {death?'훈련 실패':started?'훈련 일시정지':'훈련 준비 완료'}
@@ -170,13 +180,14 @@ export function GameStage({preview=false}:{preview?:boolean}){
         <GraphicsNotice/><EnvironmentCheck runtime={runtime.current}
           telemetry={telemetry}/><div className="pause-keys">{options.listen?<><span><kbd>마우스</kbd> 조준 · 사격</span><span><kbd>1 2 3</kbd> 거리와 층 고르기</span>
               <span><kbd>{trainingKeyLabel(keys.reload)}</kbd> 다시 듣기</span></>
+            :challenge?<span><kbd>마우스</kbd> 조준 · 사격</span>
             :<><span><kbd>{movementKeys}</kbd> 이동</span><span><kbd>마우스</kbd> 조준 · 사격</span><span><kbd>{trainingKeyLabel(keys.jump)}</kbd> 점프</span></>}</div>{error&&<div className="inline-notice"><AlertCircle size={16}/>{error}</div>}{telemetry.graphicsReady===false&&telemetry.graphicsPreparation&&<p className="field-note"
             role="status">그래픽 준비 · {({idle:'대기',compiling:'셰이더 컴파일',warming:'렌더링 경로 예열',gpu:'그래픽 처리 완료 대기',ready:'시작 화면 준비',failed:'다시 준비 필요',
               disposed:'종료'})[telemetry.graphicsPreparation.stage]} · {(telemetry.graphicsPreparation.elapsedMs/1000).toFixed(1)}초{telemetry.graphicsPreparation.completedPrograms!==null&&telemetry.graphicsPreparation.totalPrograms>0?` · ${telemetry.graphicsPreparation.completedPrograms}/${telemetry.graphicsPreparation.totalPrograms} 프로그램`:''}</p>}<button ref={launch} className="primary-button training-launch"
                 disabled={telemetry.graphicsReady===false} onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume();}}><Play size={17}
                   fill="currentColor"/>{telemetry.graphicsReady===false?'훈련 그래픽 준비 중…':death?'같은 맵에서 즉시 재시도':started?'훈련 계속하기':'클릭하여 훈련 시작'}</button>{error&&telemetry.graphicsReady===false&&<button className="secondary-button"
                     onClick={()=>{setError('');
-                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div>{!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings}
+                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div>{!challenge&&!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings}
                         snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
                           onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
                             ghostError={telemetry.ghostError}

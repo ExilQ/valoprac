@@ -1,4 +1,13 @@
 {
+  "13.48": {
+    "title": "Today's challenge",
+    "description": "One shared one-minute task a day for everyone.",
+    "changes": [
+      "Everyone gets the same one-minute task in Training, Aim and shooting, Today's challenge. It changes every midnight in Korea.",
+      "The task sets the weapon, targets and rules; your sensitivity and crosshair stay your own. You only aim and shoot, standing still.",
+      "The leaderboard is built so that a server works out each run again and lists only scores that match. Until that server opens, the challenge is practice only and nothing is sent."
+    ]
+  },
   "13.47": {
     "title": "Smoke and flash",
     "description": "Ten rounds with smokes and flashes: hold a smoke's edge, shoot what comes out of one, or dodge a flash and fight.",
