@@ -110,11 +110,13 @@ export function arenaBackdrop(kind:BackdropKind,options:BackdropOptions):BufferG
   const far=edge+BACKDROP_REACH,ridgePaint=new Color(theme.ridgeTint);
   ridge(far,theme.ridge,ridgePaint,0);
   if(kind!=='coast')ridge(far-24,theme.ridge*.62,ridgePaint.clone().multiplyScalar(.86),1.7);
-  // A ground skirt closes the gap between the outer walls and the scenery.
+  // A ground skirt closes the gap between the outer walls and the scenery. It starts under the map's floor,
+  // so no sky shows beside the straight walls of a map narrower than its circle.
+  const under=Math.min(bw,bd)*.45;
   const ground=kind==='coast'?new Color(0x4f8fa6):kind==='alpine'?new Color(0xc9d3da):ridgePaint.clone().lerp(new Color(theme.walls[0]??theme.ridgeTint),.4);
   for(let i=0;i<40;i++){const a=i/40*Math.PI*2,b=(i+1)/40*Math.PI*2;
     const at=(r:number,angle:number):P=>[cx+Math.cos(angle)*r,-1.5,cz+Math.sin(angle)*r];
-    for(const [r0,r1] of [[edge+4,near],[near,near+40],[near+40,far]] as const)face([at(r0,b),at(r0,a),at(r1,a),at(r1,b)],ground);}
+    for(const [r0,r1] of [[under,near],[near,near+40],[near+40,far]] as const)face([at(r1,b),at(r1,a),at(r0,a),at(r0,b)],ground);}
 
   const tree=(at:Place,h:number,conifer:boolean)=>{
     if(conifer){const green=new Color(0x4d6458).multiplyScalar(.8+rnd()*.4);

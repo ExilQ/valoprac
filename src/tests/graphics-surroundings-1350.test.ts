@@ -28,6 +28,12 @@ describe('13.50 distant scenery',()=>{
       for(let i=0;i<c.count;i++)expect(luminance(c.getX(i),c.getY(i),c.getZ(i))).toBeGreaterThan(.18);
       g.dispose();}
   });
+  it('turns the ground up toward the camera, so back-face culling keeps it',()=>{
+    for(const kind of KINDS){const g=arenaBackdrop(kind,options),p=g.getAttribute('position'),v=[0,1,2].map(()=>new T.Vector3());let ground=0;
+      for(let i=0;i<p.count;i+=3){v.forEach((q,k)=>q.fromBufferAttribute(p,i+k));if(v.some(q=>q.y!==-1.5))continue;
+        ground++;expect(v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).y).toBeGreaterThan(0);}
+      expect(ground).toBe(240);g.dispose();}
+  });
   it('is the same every time for a map',()=>{
     const a=arenaBackdrop('city',options),b=arenaBackdrop('city',options);
     expect(a.getAttribute('position').array).toEqual(b.getAttribute('position').array);
