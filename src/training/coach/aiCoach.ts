@@ -4,7 +4,7 @@
 // It runs in the browser from template text; nothing is sent anywhere. coachHook.ts
 // loads this module lazily so the coach stays out of the first page load.
 // 13.49: the chat window (coachChat.ts) talks to the same coach and the same records.
-import {DRILLS,HELP_ARTICLES,ValopracAI,analyzeShots,evaluatePlan,fromValopracSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
+import {DRILLS,HELP_ARTICLES,ValopracAI,analyzeShots,evaluatePlan,fromValopracSession,readCoachSession,renderAchievement,shotsFromValopracSession} from '@valoprac/ai';
 import {RESULTS_SHOT_COST,parse,resultsCardUI,serialize,walk,type ElementNode} from '@valoprac/ai-genui';
 import type {SkillId} from '../../../packages/valoprac-ai/src/coach/types';
 import type {Mode,SessionData} from '../../engine/types';
@@ -118,7 +118,9 @@ export function saveCoach(ai:ValopracAI){try{const raw=JSON.stringify(ai.snapsho
 /** Sessions the coach can read: browser sessions that fired at least one shot. */
 export function coachable(session:SessionData){return (session.runtime??'browser')==='browser'&&session.summary.shots>0;}
 
-const readSession=(session:SessionData)=>fromValopracSession(session,[],session.sessionOptions?.coach?.drill);
+/** 13.50: read through the AI's data contract 1, which drops a malformed field instead of passing it on.
+ * A record it cannot read at all still reaches the coach the old way, as before 13.50. */
+const readSession=(session:SessionData)=>readCoachSession(session).value??fromValopracSession(session,[],session.sessionOptions?.coach?.drill);
 /** Reads a session in full: its rounds against bots, under its own date, and the session itself. */
 function readIn(ai:ValopracAI,session:SessionData){
   clock=session.createdAt;

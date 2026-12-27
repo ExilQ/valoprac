@@ -1,4 +1,4 @@
-import type {Ability,DuelDetail,ValopracAI} from '@valoprac/ai';
+import {readFight,type Ability,type FightV1,type ValopracAI} from '@valoprac/ai';
 import type {SessionData,Settings} from '../../engine/types';
 import {BOT_SKILL_NAMES} from './coachSettings';
 
@@ -41,26 +41,25 @@ const auto:Ability<null>={
 };
 export const BOT_ABILITIES:readonly Ability[]=[shift('bot_harder'),shift('bot_easier'),status,auto];
 
-/** The coach keeps this many speeds of a round; a longer round is scaled down to it, so its share of moving shots stays. */
-const SPEEDS_KEPT=60;
-/** Rounds fought against bots (hold practice and 1:1 with a bot), for "why do I keep losing". */
-export function fightsOf(session:SessionData):{outcome:'win'|'loss'|'draw';detail:DuelDetail}[]{
+/** Rounds fought against bots (hold practice and 1:1 with a bot), for "why do I keep losing". 13.50: in the AI's
+ * data contract 1 (FightV1), with the bot named as this site's own and its level, and the moving shots counted. */
+export function fightsOf(session:SessionData):FightV1[]{
   if(session.versus)return[]; // another person, not a bot
-  const holds=(session.hold?.rounds??[]).map(({result,sample})=>({outcome:result,
+  const skill=session.settings?.defenderSkill;
+  const opponent:FightV1['opponent']={engine:'site-defender',...(isSkill(skill)?{skill}:{}),difficulty:isSkill(skill)?DIFFICULTY[skill]:.45};
+  const holds=(session.hold?.rounds??[]).map(({result,sample}):FightV1=>({outcome:result,opponent,
     // A first shot off the head may still have hit the body: the record does not say. Its speed is over .65 when it was fired moving.
     detail:{playerFirstShotAt:sample.shot?.after??null,...(sample.shot?.head?{firstShot:'head' as const}:{}),...(sample.shot?{shotSpeeds:[sample.shot.speed],accurateSpeed:.65}:{})}}));
-  const duels=(session.duel?.rounds??[]).map(round=>{
+  const duels=(session.duel?.rounds??[]).map((round):FightV1=>{
     const contacts=session.duel!.contacts.filter(c=>c.round===round.index),open=contacts.find(c=>c.firstShotDelay!==null)??contacts[0];
-    const share=round.shots?contacts.reduce((sum,c)=>sum+c.movingShots,0)/round.shots:0,kept=Math.min(round.shots,SPEEDS_KEPT);
-    // Rounded away from one half, where the coach draws the line.
-    const moving=share<.5?Math.floor(share*kept):Math.ceil(share*kept);
-    return{outcome:round.result,detail:{...(open?{playerFirstShotAt:open.firstShotDelay,botFirstShotAt:open.botFirstShotDelay}:{}),
+    const moving=Math.min(round.shots,contacts.reduce((sum,c)=>sum+c.movingShots,0));
+    return{outcome:round.result,opponent,detail:{...(open?{playerFirstShotAt:open.firstShotDelay,botFirstShotAt:open.botFirstShotDelay}:{}),
       ...(open?.firstShot?{firstShot:open.firstShot}:{}),playerShots:round.shots,playerHits:round.hits,playerHeadHits:round.heads,
-      // The record keeps how many shots were fired while moving, not each speed: 1 for moving, 0 for still.
-      ...(round.shots?{shotSpeeds:Array.from({length:kept},(_,i)=>i<moving?1:0),accurateSpeed:.5}:{})}};
+      // The record keeps how many shots were fired while moving, not each speed.
+      ...(round.shots?{movingShots:moving}:{})}};
   });
   return[...holds,...duels];
 }
 export function recordFights(ai:ValopracAI,session:SessionData){
-  for(const fight of fightsOf(session))ai.recordEngagement(fight.outcome,fight.detail,{difficulty:DIFFICULTY[session.settings.defenderSkill]??.45});
+  for(const fight of fightsOf(session)){const read=readFight(fight).value;if(read)ai.recordFight(read);}
 }
