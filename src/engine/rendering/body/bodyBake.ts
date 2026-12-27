@@ -19,13 +19,13 @@ import type {Vec3} from './sdf';
  * character, the meshes carry the silhouette and the small relief lives in baked maps (bodyTextures.ts), one
  * atlas per textured level. The files are served as static assets on Cloudflare (25 MiB per file); the
  * ChatGPT Sites response Worker leaves /models/ out. */
-export const BAKE={cell:.0034,lods:[80000,30000,10000,3000],
+export const BAKE={cell:.003,lods:[110000,36000,10000,3000],
   /** Atlas side (texels) of each level's maps. */
-  textures:[2048,1024,512,256],
+  textures:[4096,2048,1024,256],
   /** Texels between atlas charts per level (filled by dilation, so mip levels do not bleed). */
-  gutters:[8,8,6,4],
+  gutters:[12,8,6,4],
   /** Passes of neighbour averaging over the skin weights (about 1.5 cm of blending at this cell size). */
-  weightSmoothing:24} as const;
+  weightSmoothing:31} as const;
 
 export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;region:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
   /** For each vertex, its index in the level before (every level is cut down from the one before it). */
