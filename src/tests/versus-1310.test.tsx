@@ -176,11 +176,12 @@ describe('13.10 versus lobby',()=>{
   useVersus.getState().create();const link=useVersus.getState().link!;
   link.receive('{"t":"hello","role":"host","peer":false}');html.push(lobby());
   link.receive('{"t":"peer","present":true}');html.push(lobby());
-  link.receive('{"t":"full"}');html.push(lobby());
+  // 13.50: a room that is full says so instead of greeting; once greeted, a "full" is not believed.
+  useVersus.getState().leave();useVersus.getState().create();useVersus.getState().link!.receive('{"t":"full"}');html.push(lobby());
   html.push(renderToStaticMarkup(h(DuelHud,{live:{round:2,wins:1,losses:0,between:false,lastResult:null,resumeIn:0},versus:{waiting:true,opponentPaused:false}})));
   html.push(renderToStaticMarkup(h(VersusResult,{report:{role:'host',wins:5,losses:3,firstTo:5,complete:true}})));
   expect(missingTranslations()).toEqual([]);
   expect(html[1]).toContain('Waiting for an opponent');expect(html[2]).toContain('Checking the connection');expect(html[3]).toContain('already has two players');
-  expect(sockets).toHaveLength(1);useVersus.getState().leave();expect(sockets[0].readyState).toBe(3);
+  expect(sockets).toHaveLength(2);useVersus.getState().leave();expect(sockets[0].readyState).toBe(3);expect(sockets[1].readyState).toBe(3);
  });
 });
