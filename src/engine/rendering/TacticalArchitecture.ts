@@ -14,13 +14,15 @@ import {VISUAL_MATERIALS,type VisualMaterialId} from '../../config/materials';
 import {SURFACES} from '../../config/surfaces';
 import {baseGroundSurface} from '../footsteps/surfaceSelection';
 import {buildCourseKit} from './CourseKit';
+import {writeWindowUV} from './WindowGlass';
 
 type Theme=PeekZone['theme'];
 const OLD_THEMES:Record<string,Theme>={tactical:'facility',garage:'facility',long:'courtyard',site:'courtyard',mid:'urban',tower:'urban',multi:'research',bunny:'facility',wallbang:'research'};
 
 /** Original, meter-scale architectural kit. Finishes stay against existing solids;
  * silhouette landmarks and roofs stay above the character/jump visibility band. */
-export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.BufferGeometry)=>T.BufferGeometry,m:(a:T.Material)=>T.Material,texture:(a:T.Texture)=>T.Texture=a=>a,surfaceLibrary?:SurfaceMaterialLibrary,patterns:ArenaPatternPreferences=loadArenaPatterns()){
+export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.BufferGeometry)=>T.BufferGeometry,m:(a:T.Material)=>T.Material,texture:(a:T.Texture)=>T.Texture=a=>a,surfaceLibrary?:SurfaceMaterialLibrary,patterns:ArenaPatternPreferences=loadArenaPatterns(),
+ windowGlass?:T.Material){
  const root=new T.Group();root.name='VALOPRAC original tactical architecture';
  const surfaces=surfaceLibrary??new SurfaceMaterialLibrary(),registered=new Set<T.Texture>();
  const surface=(id:VisualMaterialId,color:number,roughness?:number,pattern:ArenaPatternSpec={})=>{
@@ -35,11 +37,13 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   const colors=map==='complex'?arenaPalette('complex',key as Theme):style;
   return [key,surface(colors.wallFamily,colors.coverPanel)];
  })) as Record<Theme,T.Material>;
- const metal=surface('painted-metal',style.trim),shadow=surface('composite',style.cover,.92),warm=surface('wood',style.accent),glass=surface('glass',0x7d9daa,.28),light=m(new T.MeshBasicMaterial({color:style.accent}));
+ const metal=surface('painted-metal',style.trim),shadow=surface('composite',style.cover,.92),warm=surface('wood',style.accent),skylight=surface('glass',0x7d9daa,.28),glass=windowGlass??skylight,light=m(new T.MeshBasicMaterial({color:style.accent}));
  if(!surfaceLibrary)root.userData.disposeSurfaceMaterials=()=>surfaces.dispose();
  let detail=0,chunk='campus';
  const finishUV=(o:T.Mesh)=>{
-  o.updateMatrix();const mat=Array.isArray(o.material)?o.material[0]:o.material,family=mat.userData.visualMaterialId as VisualMaterialId|undefined;
+  o.updateMatrix();const mat=Array.isArray(o.material)?o.material[0]:o.material;
+  if(mat.userData.windowGlass){writeWindowUV(o.geometry,o.position.x,o.position.y,o.position.z);return;}
+  const family=mat.userData.visualMaterialId as VisualMaterialId|undefined;
   writeWorldScaleUV(o.geometry,family?(mat.userData.surfaceMetersPerTile??VISUAL_MATERIALS[family].metersPerTile):1,o.matrix);
  };
  const mesh=(geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number)=>{const o=new T.Mesh(g(geo),mat);
@@ -160,7 +164,7 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
      }break;
     case 'research':
      profile([[-w*.48,0],[-w*.42,.44],[w*.34,.44],[w*.48,0]],d*.82,cx,4.8+lift,cz,metal);
-     block(w*.48,.21,d*.33,cx,5.34+lift,cz,glass);break;
+     block(w*.48,.21,d*.33,cx,5.34+lift,cz,skylight);break;
    }
   }
   if(level.architecture){
@@ -169,8 +173,8 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
    buildCourseKit(obstacles,level.architecture,level.bounds,{
     mesh:(geo,mat,px,py,pz)=>mesh(geo,mat,px,py,pz),
     detail:level=>{detail=level;},
-    materials:{wall:cap,trim:metal,dark:kitSurface('rubber',0x2b3336,.9),glass:surface('glass',0x5f7d88,.2),light,wood:kitSurface('wood',0xa98455),woodDark:kitSurface('wood',0x6e5236),
-     steel:kitSurface('steel',0x7d8b90),paint:kitSurface('painted-metal',style.accent,.6),hazard:kitSurface('painted-metal',0xd9a63a,.55),fabric:kitSurface('fabric',0x8f8566),
+    materials:{wall:cap,trim:metal,dark:kitSurface('rubber',0x2b3336,.9),glass:windowGlass??surface('glass',0x5f7d88,.2),light,wood:kitSurface('wood',0xa98455),woodDark:kitSurface('wood',0x6e5236),
+     steel:kitSurface('painted-metal',0x7d8b90,.46),paint:kitSurface('painted-metal',style.accent,.6),hazard:kitSurface('painted-metal',0xd9a63a,.55),fabric:kitSurface('fabric',0x8f8566),
      seam:kitSurface('fabric',0x5b5440),stone:kitSurface('stone',0xc9bca0),mortar:kitSurface('raw-concrete',0x7c776c),concrete:kitSurface('raw-concrete',0x9a9a92),
      plant:kitSurface('fabric',0x4f6b3a,.95),soil:kitSurface('raw-concrete',0x4a3d2e)},
    });
@@ -280,7 +284,7 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
  root.updateMatrixWorld(true);const sourceMeshes=root.children.length;
  const batches=new Map<string,{material:T.Material;meshes:T.Mesh[];detail:number;chunk:string}>(),batchMaterials=new Map<string,T.Material>();
  const materialKey=(mat:T.Material)=>{const standard=mat as T.MeshStandardMaterial;
-   return JSON.stringify([mat.type,standard.roughness,standard.metalness,standard.map?.uuid,standard.normalMap?.uuid,standard.normalScale?.toArray(),standard.emissive?.getHex(),standard.emissiveIntensity,mat.transparent,mat.opacity,mat.side,mat.depthWrite,mat.depthTest,mat.polygonOffset,mat.polygonOffsetFactor,mat.polygonOffsetUnits]);};
+   return JSON.stringify([mat.type,!!mat.userData.windowGlass,standard.roughness,standard.metalness,standard.map?.uuid,standard.normalMap?.uuid,standard.normalScale?.toArray(),standard.emissive?.getHex(),standard.emissiveIntensity,mat.transparent,mat.opacity,mat.side,mat.depthWrite,mat.depthTest,mat.polygonOffset,mat.polygonOffsetFactor,mat.polygonOffsetUnits]);};
  for(const child of root.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)){
   // Palette tints become constant linear vertex colors. Materials with identical
   // PBR/texture state can then share a draw while retaining every authored color.
@@ -290,7 +294,8 @@ export function tacticalArchitecture(map:string,obstacles:Obstacle[],g:(a:T.Buff
   let material=batchMaterials.get(signature);
   if(!material){
    const original=child.material as T.MeshStandardMaterial,family=original.userData.visualMaterialId as VisualMaterialId|undefined;
-   if(family)material=m(surfaces.material(family,{tint:0xffffff,vertexColors:true,roughness:original.roughness,metalness:original.metalness,normalStrength:original.normalScale.x,surfacePattern:original.userData.surfacePattern,metersPerTile:original.userData.surfaceMetersPerTile}));
+   if(original.userData.windowGlass)material=original;
+   else if(family)material=m(surfaces.material(family,{tint:0xffffff,vertexColors:true,roughness:original.roughness,metalness:original.metalness,normalStrength:original.normalScale.x,surfacePattern:original.userData.surfacePattern,metersPerTile:original.userData.surfaceMetersPerTile}));
    else {const cloned=child.material.clone() as T.MeshStandardMaterial;cloned.color.setHex(0xffffff);cloned.vertexColors=true;material=m(cloned);}
    batchMaterials.set(signature,material);
   }

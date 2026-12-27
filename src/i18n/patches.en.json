@@ -1,4 +1,15 @@
 {
+  "13.50": {
+    "title": "Maps with a place around them",
+    "description": "Windows, sky and the view beyond the walls are redrawn, so the training maps look like real places.",
+    "changes": [
+      "Windows are glass instead of flat plates: you can see into a room behind them, and the sky reflects in them as you move.",
+      "Every map has distant scenery beyond its walls, in seven kinds: city, old town, desert, snowy mountains, jungle, coast and industrial.",
+      "Clouds are clearly shaped. High and Ultra also draw the sky at twice the resolution.",
+      "Steel cover, vents and pipes in the shade keep their colour and shape instead of turning black.",
+      "The scenery is pale and low in contrast, so it does not hide opponents. Collision, sight and hits are unchanged, and the Minimum preset leaves the scenery out."
+    ]
+  },
   "13.49": {
     "title": "Talk to the AI coach",
     "description": "A chat with the AI coach, in the top bar of every page. Tell it what you want in your own words and it does it.",
