@@ -41,7 +41,7 @@ export interface SessionExplanation {
 const MEANING: Record<SkillId, string> = {
   headshot: '쏜 총알 중 머리에 맞은 비율이에요.',
   firstShot: '표적마다 첫 발이 머리에 맞은 비율이에요.',
-  braking: '속도가 정확 사격 기준(0.65 m/s) 아래로 떨어지기 전에 쏜 비율이에요. 낮을수록 좋아요.',
+  braking: '속도가 정확 사격 기준 아래로 떨어지기 전에 쏜 비율이에요. 낮을수록 좋아요.',
   spray: '연사한 탄착의 평균 반경이에요. 작을수록 좋아요.',
   tracking: '움직이는 표적의 머리를 따라간 비율이에요.',
   reaction: '표적이 방향을 바꾼 뒤 다시 머리를 잡기까지 걸린 시간(중앙값)이에요. 짧을수록 좋아요.',

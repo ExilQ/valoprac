@@ -3,6 +3,7 @@ export * from './coach/index.ts';
 export * from './analysis/index.ts';
 export * from './integrated/index.ts';
 export * from './assist/index.ts';
+export * from './agent/index.ts';
 export * from './llm/index.ts';
 export * from './adapters/valoprac.ts';
 export { SeededRandom } from './shared/rng.ts';

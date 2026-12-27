@@ -6,9 +6,11 @@ export type ValopracMode = 'precision' | 'braking' | 'spray' | 'tracking' | 'fre
 export type ValopracBehavior = 'stationary' | 'strafe' | 'random' | 'stopGo' | 'crouch' | 'peek' | 'appearing';
 
 export interface DrillSettings {
-  weapon?: 'rifleA' | 'rifleB' | 'sheriff';
+  weapon?: 'rifleA' | 'rifleB' | 'sheriff' | 'operator' | 'classic' | 'shorty' | 'frenzy' | 'ghost' | 'bandit' | 'stinger' | 'spectre' | 'bucky' | 'judge'
+    | 'bulldog' | 'guardian' | 'warden' | 'marshal' | 'outlaw' | 'ares' | 'odin';
   behavior?: ValopracBehavior;
-  practiceMap?: 'range' | 'tactical';
+  /** The hold, bunny and wallbang maps are practices of their own: the host adds their usual defaults. */
+  practiceMap?: 'range' | 'tactical' | 'hold-close' | 'hold-mid' | 'hold-long' | 'bunny' | 'wallbang';
   targetCount?: number;
   targetSpeed?: number;
   targetDistance?: number;
@@ -86,7 +88,7 @@ export const DRILLS: readonly Drill[] = [
     bot: { style: 'anchor', difficultyOffset: -0.2 } },
   { id: 'br-core', skill: 'braking', level: 'core', title: '멈춘 뒤 쏘기 리듬', mode: 'braking', minutes: 6,
     settings: { weapon: 'rifleA', behavior: 'stationary', duration: 120 },
-    instructions: '제동 HUD를 켜고, 속도가 정확도 임계값(0.65 m/s) 아래로 떨어진 뒤에 쏘세요. 키를 떼는 제동과 반대 키 제동을 번갈아 비교해 내 손에 맞는 쪽을 찾으세요.',
+    instructions: '제동 HUD를 켜고, 속도가 정확도 임계값 아래로 떨어진 뒤에 쏘세요. 키를 떼는 제동과 반대 키 제동을 번갈아 비교해 내 손에 맞는 쪽을 찾으세요.',
     success: '이른 사격 비율 20% 이하', goals: [{ kind: 'reach', skill: 'braking', value: 20 }],
     bot: { style: 'anchor', difficultyOffset: -0.1 } },
   { id: 'br-adv', skill: 'braking', level: 'advanced', title: '피킹 후 정지 사격', mode: 'free', minutes: 5,

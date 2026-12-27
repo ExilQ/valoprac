@@ -16,6 +16,7 @@ const WORD_FINAL: Record<string, number> = { b: 17, c: 1, k: 1, p: 17, t: 19, m:
 
 function latinFinal(word: string): number {
   const run = /[A-Za-z]+$/.exec(word)?.[0] ?? '';
+  if (/\d\s*(c|m|k)?m$/.test(word)) return 0; // a length: 미터
   const last = run.at(-1)!.toLowerCase();
   // Short all-caps runs are spelled out letter by letter.
   if (run.length <= 4 && run === run.toUpperCase()) return LETTER_NAME_FINAL[last] ?? 0;

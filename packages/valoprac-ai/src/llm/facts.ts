@@ -19,7 +19,8 @@ export interface GroundedFacts {
 
 export const LIMITS = { message: 500, draft: 4000, text: 600, findings: 5, plan: 6, help: 3, evidence: 4, bodyBytes: 16_384 } as const;
 
-const INTENTS: readonly Intent[] = ['bot_harder', 'bot_easier', 'bot_status', 'duels', 'weekly', 'session', 'progress', 'plan', 'performance', 'help', 'greeting', 'unknown'];
+/** The built-in abilities whose answers a model may rewrite. The Worker is public, so anything else is refused. */
+const REWRITABLE: readonly Intent[] = ['bot_harder', 'bot_easier', 'bot_status', 'duels', 'weekly', 'session', 'progress', 'plan', 'performance', 'records', 'help'];
 
 type Result = { ok: true; facts: GroundedFacts } | { ok: false; error: string };
 
@@ -32,7 +33,7 @@ const onlyKeys = (o: Record<string, unknown>, keys: readonly string[]) => Object
 export function validateFacts(input: unknown): Result {
   if (!isObj(input)) return { ok: false, error: 'body must be an object' };
   if (!onlyKeys(input, ['intent', 'message', 'draft', 'findings', 'plan', 'progress', 'help', 'bot'])) return { ok: false, error: 'unknown field' };
-  if (!INTENTS.includes(input.intent as Intent)) return { ok: false, error: 'invalid intent' };
+  if (!REWRITABLE.includes(input.intent as Intent)) return { ok: false, error: 'invalid intent' };
   if (!str(input.message, LIMITS.message) || !input.message.trim()) return { ok: false, error: 'invalid message' };
   if (!str(input.draft, LIMITS.draft)) return { ok: false, error: 'invalid draft' };
 

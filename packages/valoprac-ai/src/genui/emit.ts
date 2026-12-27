@@ -1,4 +1,5 @@
-import { defaultCommands } from '../assist/catalog.ts';
+import { defaultCommands, type Command } from '../assist/catalog.ts';
+import type { SearchHit } from '../assist/understand.ts';
 import { formatMetric } from '../coach/diagnose.ts';
 import type { DuelReview } from '../coach/duels.ts';
 import type { SessionExplanation } from '../coach/explain.ts';
@@ -11,7 +12,7 @@ import type { Achievement } from '../coach/milestones.ts';
 import { SKILLS } from '../coach/skills.ts';
 import type { Diagnosis, Finding } from '../coach/types.ts';
 import type { WeeklySummary } from '../coach/weekly.ts';
-import type { ChatReply } from '../integrated/orchestrator.ts';
+import type { RecordAnswer } from '../agent/records.ts';
 import { blockSuccess, type TrainingPlan } from '../integrated/planner.ts';
 import type { PlanProgress } from '../integrated/progress.ts';
 import type { GroundedFacts } from '../llm/facts.ts';
@@ -213,32 +214,47 @@ export function resultsCardUI(input: ResultsCardInput): ElementNode {
   ], downs > ups ? 'warn' : ups > 0 ? 'good' : undefined);
 }
 
-/**
- * The coach's chat reply as a layout. Intents without structured data fall
- * back to the reply text in paragraphs, so every reply has a UI.
- */
-export function replyUI(reply: ChatReply, extra: { bot?: GroundedFacts['bot'] } = {}): ElementNode {
-  switch (reply.intent) {
-    case 'performance': if (reply.diagnosis) return diagnosisUI(reply.diagnosis); break;
-    case 'plan': if (reply.plan) return planUI(reply.plan); break;
-    case 'progress': return progressUI(reply.progress ?? null);
-    case 'weekly': if (reply.weekly) return weeklyUI(reply.weekly); break;
-    case 'duels': return duelsUI(reply.duels ?? null);
-    case 'session': if (reply.session) return sessionUI(reply.session); break;
-    case 'bot_status': case 'bot_harder': case 'bot_easier':
-      if (extra.bot) return botUI(extra.bot, reply.intent === 'bot_status' ? undefined : reply.text);
-      break;
-    case 'help':
-      if (reply.help?.length)
-        return report('도움말', [...reply.help.slice(0, 3).map((h) => el('HelpLink', { articleId: h.article.id }))]);
-      break;
-    case 'command':
-      return report(reply.command ? cut(reply.command.command.title, 80) : '실행', [text(reply.text)]);
-    default: {
-      const choices = (reply.choices ?? []).map((c) => command(cut(c.title, 40), c.id)).filter((b): b is ElementNode => b !== null);
-      const body = reply.choices?.length ? reply.text.split('\n\n혹시')[0]! : reply.text;
-      return report('VALOPRAC 코치', [...paragraphs(body), choices.length ? buttons(choices) : buttons([ask('내 약점 분석', '내 약점 분석해줘'), ask('오늘 뭐 연습할까', '오늘 뭐 연습할까?')])]);
-    }
-  }
-  return report('VALOPRAC 코치', paragraphs(reply.text));
+/** A command's confirmation, with answers as buttons when it is a question. */
+export function commandUI(title: string, body: string, question: boolean): ElementNode {
+  return report(title, [text(body), question ? buttons([ask('응', '응'), ask('아니', '아니')]) : null]);
+}
+
+/** The article that answers, and the ones nearly as close as questions to ask next (as in the text). */
+export function helpUI(hits: readonly SearchHit[]): ElementNode {
+  const [top, ...rest] = hits;
+  if (!top) return paragraphsUI('');
+  const near = rest[0] && rest[0].score > top.score * 0.6 ? rest.slice(0, 2) : [];
+  return report('도움말', [el('HelpLink', { articleId: top.article.id }), near.length ? el('Buttons', { items: near.map((h) => ask(cut(h.article.title, 40), cut(h.article.asks[0] ?? h.article.title, 200))) }) : null]);
+}
+
+/** An answer from the player's records: one figure, or bars side by side. */
+export function recordsUI(a: RecordAnswer): ElementNode {
+  const [first] = a.rows, max = Math.max(...a.rows.map((r) => r.value), 0), lines = a.text.split('\n');
+  if (!first) return report(a.title, [text(a.text)]);
+  if (a.rows.length === 1) return report(a.title, [stats([stat(a.title, first.display, `${first.sessions}세션`)]), text(a.text)]);
+  const said = lines.filter((l) => l && !l.startsWith('·')).slice(1).join('\n');
+  return report(a.title, [
+    el('Bars', { title: cut(lines[0]!, 80), items: a.rows.slice(0, 8).map((r) => el('Bar', { label: cut(r.label, 60), value: r.value, max: max || 1, display: `${r.display} · ${r.sessions}세션` })) }),
+    said ? text(said) : null,
+  ]);
+}
+
+/** Any answer without a layout of its own, in paragraphs. */
+export const paragraphsUI = (body: string): ElementNode => report('VALOPRAC 코치', paragraphs(body));
+
+export function unknownUI(body: string, found: readonly Command[]): ElementNode {
+  const choices = found.map((c) => command(cut(c.title, 40), c.id)).filter((b): b is ElementNode => b !== null);
+  return report('VALOPRAC 코치', [...paragraphs(found.length ? body.split('\n\n혹시')[0]! : body), buttons(choices.length ? choices : [ask('내 약점 분석', '내 약점 분석해줘'), ask('오늘 뭐 연습할까', '오늘 뭐 연습할까?')])]);
+}
+
+/** Several answers to one message on one card, each under its own title. */
+export function joinCards(cards: readonly ElementNode[], after?: string): ElementNode {
+  if (cards.length === 1) return cards[0]!;
+  const inner = (c: ElementNode) => c.props.children as ElementNode[], room = Math.max(2, Math.floor((after ? 11 : 12) / cards.length));
+  return report(cards.map((c) => c.props.title as string).join(' · '), [
+    // Only plain text fits inside a section (layouts nest eight deep at most);
+    // cards with blocks of their own put them side by side.
+    ...cards.flatMap((c) => (inner(c).every((x) => x.typeName === 'Text') ? [el('Section', { title: c.props.title, children: inner(c).slice(0, 10) })] : inner(c).slice(0, room))),
+    after ? text(after) : null,
+  ]);
 }

@@ -6,3 +6,5 @@ export * from './interpret.ts';
 export * from './suggest.ts';
 export * from './tips.ts';
 export * from './understand.ts';
+export * from './words.ts';
+export * from './practice.ts';

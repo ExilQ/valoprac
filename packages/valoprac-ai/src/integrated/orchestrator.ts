@@ -1,16 +1,18 @@
-import type { Command, SettingSpec, UiAction } from '../assist/catalog.ts';
-import { repairLayout } from '../assist/hangul.ts';
-import { Understanding, type Intent, type SearchHit } from '../assist/understand.ts';
-import { explainSession, renderSessionExplanation, type SessionExplanation } from '../coach/explain.ts';
-import { advanceMilestones, renderAchievement, type Achievement, type MilestoneState } from '../coach/milestones.ts';
-import { interpret, isImperative, type InterpretContext, type Interpretation } from '../assist/interpret.ts';
+import { Agent } from '../agent/agent.ts';
+import type { Ability, Findings } from '../agent/types.ts';
+import type { SettingSpec, UiAction } from '../assist/catalog.ts';
+import type { Intent, Understanding } from '../assist/understand.ts';
+import { explainSession, type SessionExplanation } from '../coach/explain.ts';
+import { advanceMilestones, type Achievement, type MilestoneState } from '../coach/milestones.ts';
+import { interpret, type InterpretContext, type Interpretation } from '../assist/interpret.ts';
 import { CommandIndex, UsageLog, type CommandHit, type UsageState } from '../assist/search.ts';
+import type { PracticeLimits } from '../assist/practice.ts';
 import { suggestNext, type Suggestion } from '../assist/suggest.ts';
 import { TipMonitor, type Tip, type TipOptions, type TipState } from '../assist/tips.ts';
 import { detectFatigue, renderFatigue } from '../coach/fatigue.ts';
-import { renderWeekly, weeklySummary, type WeeklySummary } from '../coach/weekly.ts';
+import { weeklySummary, type WeeklySummary } from '../coach/weekly.ts';
 import { skillOutlooks, type SkillOutlook } from '../coach/outlook.ts';
-import { cleanDuelDetail, renderDuelReview, reviewDuels, type DuelDetail, type DuelRecord, type DuelReview } from '../coach/duels.ts';
+import { cleanDuelDetail, reviewDuels, type DuelDetail, type DuelRecord, type DuelReview } from '../coach/duels.ts';
 import { BotBrain } from '../bot/brain.ts';
 import { PlayerHabits, type HabitSnapshot } from '../bot/habits.ts';
 import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
@@ -19,22 +21,15 @@ import { Matchmaker, strengthOf, type EngagementOutcome, type MatchmakerState } 
 import { nearestTier, profileForDifficulty, STYLES, type BotStyleId } from '../bot/profiles.ts';
 import type { Anchor, BotWorld } from '../bot/types.ts';
 import { diagnose } from '../coach/diagnose.ts';
-import { SKILLS } from '../coach/skills.ts';
 import type { CoachSession, Diagnosis, SkillId } from '../coach/types.ts';
-import { ungroundedNumbers, type GroundedFacts } from '../llm/facts.ts';
-import { replyUI } from '../genui/emit.ts';
-import { guardProgram } from '../genui/guard.ts';
-import { serialize } from '../genui/lang.ts';
+import type { GroundedFacts } from '../llm/facts.ts';
 import type { Writer } from '../llm/remote.ts';
-import { josa } from '../shared/korean.ts';
 import { clamp } from '../shared/math.ts';
 import { SeededRandom } from '../shared/rng.ts';
-import { blockSuccess, buildPlan, type TrainingPlan } from './planner.ts';
+import { buildPlan, type TrainingPlan } from './planner.ts';
 import { sanitizeSnapshot } from './sanitize.ts';
 import { evaluatePlan, startPlan, type ActivePlanState, type PlanProgress } from './progress.ts';
-import {
-  renderBotStatus, renderDiagnosis, renderDifficultyChange, renderGreeting, renderHelp, renderPlan, renderProgress, renderUnknown, TIER_KO,
-} from './render.ts';
+import { TIER_KO } from './render.ts';
 
 export const STATE_VERSION = 3;
 const MAX_SESSIONS = 200;
@@ -52,6 +47,8 @@ export interface ValopracAIOptions {
   /** Settings the host lets the assistant search and change. */
   settings?: readonly SettingSpec[];
   tips?: TipOptions;
+  /** What the host's practices accept, where it is narrower than the defaults: described practices stay inside and say so. */
+  practiceLimits?: Partial<PracticeLimits>;
   /** Player's time zone as minutes east of UTC, for day boundaries in summaries (default 540, KST). */
   utcOffsetMinutes?: number;
   /**
@@ -59,6 +56,8 @@ export interface ValopracAIOptions {
    * same analysis as the text, offline. Default false.
    */
   genui?: boolean;
+  /** Things only the host can do, understood and run like the built-in ones. */
+  abilities?: readonly Ability[];
 }
 
 export interface ValopracAISnapshot {
@@ -86,22 +85,22 @@ export interface ValopracAISnapshot {
 /** A snapshot after sanitizing: sections that could not be read are absent. */
 export type RestorableState = Omit<ValopracAISnapshot, 'match'> & Partial<Pick<ValopracAISnapshot, 'match'>>;
 
-export interface ChatReply {
+export interface ChatReply extends Findings {
+  /** The ability that answered (the first, when the message asked for several things). */
   intent: Intent;
   text: string;
   source: 'template' | 'llm';
-  diagnosis?: Diagnosis;
-  plan?: TrainingPlan;
-  progress?: PlanProgress;
-  session?: SessionExplanation;
-  duels?: DuelReview;
-  weekly?: WeeklySummary;
-  help?: SearchHit[];
-  /** For intent 'command': what to do. The host runs it (after asking, when `command.needsConfirm`). */
+  /** Each answer on its own, when the message asked for several things. */
+  parts?: { intent: Intent; text: string }[];
+  /** Carry these out now, in order. */
   actions?: UiAction[];
-  command?: Interpretation;
-  /** "Did you mean" shortcuts when the request was not understood. */
-  choices?: Command[];
+  /**
+   * `text` asks before doing the first of these (the others are what else it
+   * may have meant). Pass the player's answer to `chat`: "응" returns it in `actions`.
+   */
+  ask?: UiAction[];
+  /** Short answers that fit now ("응", "되돌려줘", "다음"), for buttons. */
+  quick?: string[];
   /** The Hangul the message was read as, when it was typed with the English layout. */
   repairedFrom?: string;
   /** The answer as an OpenUI Lang program (see `valoprac-ai/genui`), when `genui` is on. */
@@ -133,7 +132,9 @@ export class ValopracAI {
   /** One estimate of the player's strength; picks the bots' level. */
   readonly match: Matchmaker;
   /** Reads what a message asks for: one index over the coach's abilities and the help articles. */
-  get understanding(): Understanding { return Understanding.shared; }
+  get understanding(): Understanding { return this.agent.understanding; }
+  /** Reads messages and chooses what to do; holds the conversation. */
+  readonly agent: Agent;
   /** Command palette: fuzzy search over modes, drills, pages, settings and help. */
   readonly commands: CommandIndex;
   /** Friction detector that offers occasional tips. */
@@ -158,8 +159,6 @@ export class ValopracAI {
   private readonly rng: SeededRandom;
   private readonly seed: number;
   private readonly now: () => number;
-  private readonly writer: Writer | undefined;
-  private readonly genui: boolean;
   private readonly utcOffset: number;
 
   /** `state` may lack `match` (a restore that had to drop it): it starts fresh, from the coach's measurements. */
@@ -167,12 +166,11 @@ export class ValopracAI {
     this.seed = state?.seed ?? options.seed ?? 1;
     this.rng = new SeededRandom(this.seed);
     this.now = options.now ?? Date.now;
-    this.writer = options.writer;
-    this.genui = options.genui === true;
     this.utcOffset = options.utcOffsetMinutes ?? 540;
+    this.agent = new Agent(this, { genui: options.genui === true, utcOffsetMinutes: this.utcOffset, ...(options.writer ? { writer: options.writer } : {}), ...(options.abilities ? { abilities: options.abilities } : {}) });
     this.habits = PlayerHabits.restore(state?.habits);
     this.peeks = PeekPlanner.restore(state?.peeks);
-    this.commands = new CommandIndex(undefined, new UsageLog(state?.assist?.usage));
+    this.commands = new CommandIndex(undefined, new UsageLog(state?.assist?.usage), options.practiceLimits);
     if (options.settings) this.commands.registerSettings(options.settings);
     this.tips = new TipMonitor(state?.assist?.tips, options.tips);
     this.match = new Matchmaker({ targetWinRate: options.targetWinRate ?? 0.6 }, state?.match);
@@ -299,13 +297,13 @@ export class ValopracAI {
   }
 
   /** A plan for the current diagnosis. Pure: it does not change what is being tracked. */
-  plan(focus: SkillId | null = null): TrainingPlan {
-    return buildPlan(this.diagnosis(), this.match.difficulty, { focus, now: this.now() });
+  plan(focus: SkillId | null = null, minutes?: number): TrainingPlan {
+    return buildPlan(this.diagnosis(), this.match.difficulty, { focus, now: this.now(), ...(minutes === undefined ? {} : { minutes }) });
   }
 
-  /** Builds a plan and starts tracking progress against it (replacing any earlier plan). */
-  startPlan(focus: SkillId | null = null): TrainingPlan {
-    const plan = this.plan(focus);
+  /** Builds a plan (to fit `minutes`, when given) and starts tracking progress against it (replacing any earlier plan). */
+  startPlan(focus: SkillId | null = null, minutes?: number): TrainingPlan {
+    const plan = this.plan(focus, minutes);
     this.active = plan.blocks.length ? { ...startPlan(plan, this.diagnosis()), rating: this.match.rating } : null;
     if (this.active) this.active.duels.expected = 0;
     return plan;
@@ -325,6 +323,9 @@ export class ValopracAI {
     if (reached.length) e.achievements = reached;
     return e;
   }
+
+  /** Every session kept, oldest first. */
+  get records(): readonly CoachSession[] { return this.sessions; }
 
   /** Milestone rungs reached, newest first. */
   achievements(limit = 10): Achievement[] {
@@ -353,10 +354,12 @@ export class ValopracAI {
 
   /** "What next" shortcuts for the home or results screen. */
   suggestions(limit = 4): Suggestion[] {
-    return suggestNext({
+    const next = this.agent.dialogue.queue[0];
+    const asked: Suggestion[] = next ? [{ id: 'chat:next', title: `다음 순서: ${next.title}`, reason: '아까 이어서 하기로 한 연습이에요.', action: next.action, score: 1 }] : [];
+    return [...asked, ...suggestNext({
       now: this.now(), sessions: this.sessions, diagnosis: this.diagnosis(), progress: this.progress(),
       usage: this.commands.usage, command: (id) => this.commands.get(id), fatigue: detectFatigue(this.sessions, this.now()),
-    }, limit);
+    }, limit)].slice(0, limit);
   }
 
   /** A bot whose skill suits the player and whose decisions follow the requested style. */
@@ -380,146 +383,16 @@ export class ValopracAI {
   }
 
   /**
-   * `options.current` are the host's current setting values, so relative
-   * requests in chat ("소리 줄여줘", "감도 반으로") can be carried out; without
-   * them such requests open the setting instead of guessing.
+   * One message in the conversation. It can ask for several things, lean on
+   * what was said before ("조금 더", "되돌려줘", "이번 주는?") or answer a
+   * question. The host carries out `actions` in order and shows `text`.
+   *
+   * `options.current` are the host's current setting values. With them,
+   * relative requests ("소리 줄여줘") and undo work; without them such
+   * requests open the setting instead of guessing.
    */
-  async chat(message: string, options: { current?: InterpretContext['current'] } = {}): Promise<ChatReply> {
-    let text = message.slice(0, 500);
-    const meaning = this.understanding.read(text);
-    const { skill, hits } = meaning;
-    let intent: Intent = meaning.intent;
-
-    // Typed with the keyboard left in English? Meaning is read from the keys, so
-    // it is the same either way; only the words shown and parsed below change.
-    let repairedFrom: string | undefined;
-    const repaired = repairLayout(text);
-    if (repaired && (meaning.korean || (isImperative(repaired) && this.interpret(repaired)))) {
-      repairedFrom = text;
-      text = repaired;
-    }
-
-    // Requests to do something ("헤드샷 2분 시작", "감도 0.4로 바꿔") become UI
-    // actions, unless they plainly ask the coach ("스프레이 연습 추천해줘").
-    let interpretation: Interpretation | null = null;
-    const asksCoach = intent !== 'help' && intent !== 'unknown' && intent !== 'greeting';
-    if (isImperative(text) && !(asksCoach && meaning.score >= 0.8)) {
-      interpretation = this.interpret(text, options.current);
-      if (!interpretation || (asksCoach && interpretation.confidence < meaning.score)) interpretation = null;
-      else if (interpretation.action.type === 'askAI') { if (!asksCoach) intent = interpretation.action.intent; interpretation = null; }
-      else intent = 'command';
-    }
-
-    const reply: ChatReply = { intent, text: '', source: 'template' };
-    if (repairedFrom !== undefined) reply.repairedFrom = repairedFrom;
-    const facts: GroundedFacts = { intent, message: text, draft: '' };
-
-    switch (intent) {
-      case 'performance': {
-        const d = this.diagnosis();
-        reply.diagnosis = d;
-        reply.text = renderDiagnosis(d);
-        facts.findings = d.findings.slice(0, 5).map((f) => ({ label: SKILLS[f.skill].label, headline: f.headline, evidence: f.evidence.slice(0, 4) }));
-        break;
-      }
-      case 'plan': {
-        const p = this.startPlan(skill);
-        reply.plan = p;
-        reply.text = renderPlan(p);
-        facts.plan = p.blocks.map((b) => ({ title: b.drill.title, minutes: b.minutes, reason: b.reason, instructions: b.drill.instructions, success: blockSuccess(b) }));
-        break;
-      }
-      case 'session': {
-        const e = this.explainSession();
-        if (e) {
-          reply.session = e;
-          reply.text = renderSessionExplanation(e);
-          const reached = (e.achievements ?? []).map((a) => ({ label: '단계 달성', headline: renderAchievement(a), evidence: [] }));
-          facts.findings = [...reached, ...e.metrics.map((m) => ({
-            label: m.label, headline: m.usual ? `${m.value} (평소 ${m.usual})` : m.value,
-            evidence: [{ metric: m.label, value: m.value, detail: `${m.meaning} ${m.reference}${m.caution ? ` ${m.caution}` : ''}`.slice(0, 300) }],
-          }))].slice(0, 5);
-        } else reply.text = '아직 기록된 세션이 없어요. 아무 모드나 한 세션을 마치면 결과를 풀어서 설명해 드릴게요.';
-        break;
-      }
-      case 'progress': {
-        const p = this.progress();
-        if (p) reply.progress = p;
-        reply.text = renderProgress(p);
-        if (p) facts.progress = p.blocks.slice(0, 6).map((b) => ({ title: b.title, status: b.status, goals: b.goals.slice(0, 3).map((g) => g.text) }));
-        break;
-      }
-      case 'bot_harder':
-      case 'bot_easier': {
-        this.match.shiftTarget(intent === 'bot_harder' ? 'harder' : 'easier');
-        reply.text = renderDifficultyChange(intent === 'bot_harder' ? 'harder' : 'easier', this.match);
-        facts.bot = this.botFacts();
-        break;
-      }
-      case 'weekly': {
-        const w = this.weekly();
-        reply.weekly = w;
-        reply.text = renderWeekly(w);
-        facts.findings = w.changes.slice(0, 5).map((c) => ({
-          label: c.label, headline: `${c.before} → ${c.now} (${c.direction === 'better' ? '좋아짐' : '주춤'})`,
-          evidence: [{ metric: '이번 주', value: `${w.sessions}세션, ${w.minutes}분`, detail: '본인의 이전 4주 중앙값과 비교' }],
-        }));
-        break;
-      }
-      case 'duels': {
-        const r = this.duelReview();
-        if (r) reply.duels = r;
-        reply.text = renderDuelReview(r);
-        if (r) facts.findings = r.causes.slice(0, 5).map((c) => ({
-          label: c.label, headline: `진 교전 ${r.explained}회 중 ${c.count}회`,
-          evidence: [{ metric: '관련 기술', value: SKILLS[c.skill].label, detail: c.advice }],
-        }));
-        break;
-      }
-      case 'bot_status':
-        reply.text = renderBotStatus(this.match, this.habits.readability(), this.habits.delayWindow());
-        facts.bot = this.botFacts();
-        break;
-      case 'help':
-        reply.help = hits;
-        reply.text = renderHelp(hits);
-        facts.help = hits.slice(0, 3).map((h) => ({ title: h.article.title, body: h.article.body, ...(h.article.link ? { link: h.article.link } : {}) }));
-        break;
-      case 'command':
-        reply.command = interpretation!;
-        reply.actions = [interpretation!.action];
-        reply.text = [interpretation!.text, ...interpretation!.notes].join(' ');
-        break;
-      case 'greeting':
-        reply.text = renderGreeting();
-        break;
-      default: {
-        const choices = this.search(text, 3).filter((h) => h.score >= 0.5).map((h) => h.command);
-        reply.text = renderUnknown();
-        if (choices.length) {
-          reply.choices = choices;
-          reply.text += `\n\n혹시 이걸 찾으셨나요? ${choices.map((c) => `「${c.title}」`).join(' · ')}`;
-        }
-      }
-    }
-    if (repairedFrom !== undefined) reply.text = `(한/영 전환을 잊으신 것 같아 ${josa(`“${text}”`, '으로/로')} 읽었어요.)\n${reply.text}`;
-
-    facts.draft = reply.text.slice(0, 4000);
-    const card = this.genui ? serialize(replyUI(reply, facts.bot ? { bot: facts.bot } : {})) : undefined;
-    if (card) reply.ui = { program: card, source: 'template' };
-    if (!this.writer || intent === 'greeting' || intent === 'unknown' || intent === 'command') return reply;
-
-    const written = await this.writer.write(facts, card).catch(() => null);
-    if (!written) return reply;
-    // Checked here too, not only on the server: an answer with a number the analysis never produced is not shown.
-    if (card) {
-      const checked = guardProgram(written, facts, card);
-      if (checked.ok) reply.ui = { program: checked.program, source: 'llm' };
-    } else if (ungroundedNumbers(written, facts).length === 0) {
-      reply.text = written;
-      reply.source = 'llm';
-    }
-    return reply;
+  chat(message: string, options: { current?: InterpretContext['current'] } = {}): Promise<ChatReply> {
+    return this.agent.reply(message, this.now(), options.current);
   }
 
   private readabilityFact(): { readability?: number } {
@@ -527,7 +400,8 @@ export class ValopracAI {
     return r && r.entries >= 2 ? { readability: Math.round(r.share * 100) / 100 } : {};
   }
 
-  private botFacts(): NonNullable<GroundedFacts['bot']> {
+  /** The bots' level as numbers, for answers about it. */
+  botFacts(): NonNullable<GroundedFacts['bot']> {
     const s = this.match;
     return {
       difficulty: Math.round(s.difficulty * 100) / 100,

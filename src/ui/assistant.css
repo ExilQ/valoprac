@@ -1,0 +1,47 @@
+/* 13.49 chat with the AI coach: a top-bar button and a panel beside the page (the whole screen on a phone). */
+.assistant-button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--accent);border-radius:var(--radius-control);background:var(--accent-soft);
+  color:var(--accent);font:inherit;font-size:13px;font-weight:600;letter-spacing:normal;white-space:nowrap;cursor:pointer}
+.assistant-button:hover,.assistant-button[aria-expanded="true"]{background:var(--accent);color:var(--on-accent)}
+.assistant-panel{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;flex-direction:column;width:min(430px,calc(100vw - 48px));height:min(680px,calc(100dvh - 110px));overflow:hidden;
+  border:1px solid var(--control-border);border-radius:var(--radius-panel);background:var(--surface);color:var(--ink);box-shadow:0 12px 40px #14262a33;font-family:var(--font-body)}
+.assistant-panel>header{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line)}
+.assistant-panel>header h2{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:650}
+.assistant-panel .assistant-close{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--control-border);border-radius:var(--radius-control);
+  background:var(--surface);color:var(--ink);cursor:pointer}
+.assistant-panel .assistant-close:hover{border-color:var(--accent);color:var(--accent)}
+.assistant-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:18px;padding:18px}
+.assistant-log:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.assistant-question{align-self:flex-end;max-width:86%;margin:0;padding:9px 13px;border-radius:var(--radius-panel);background:var(--accent-soft);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.assistant-answer{display:grid;gap:10px;min-width:0}
+.assistant-text{margin:0;font-size:14px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
+.assistant-note{margin:0;padding-left:10px;border-left:2px solid var(--line);color:var(--muted);font-size:13px;line-height:1.6}
+.assistant-quick,.coach-card .coach-card-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.assistant-quick button,.assistant-panel .coach-card-buttons .secondary-button{min-height:36px;padding:6px 12px;
+  border:1px solid var(--control-border);border-radius:var(--radius-control);background:var(--surface);
+  color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.assistant-quick button:hover,.assistant-panel .coach-card-buttons .secondary-button:hover{border-color:var(--accent);background:var(--surface-raised)}
+.assistant-examples{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.assistant-examples li{border-bottom:1px solid var(--line)}
+.assistant-examples button{display:grid;gap:2px;width:100%;min-height:44px;padding:9px 4px;border:0;background:none;color:var(--muted);
+  font:inherit;font-size:12px;line-height:1.5;text-align:left;cursor:pointer}
+.assistant-examples b{color:var(--ink);font-size:14px;font-weight:600}.assistant-examples button:hover:not(:disabled) b{color:var(--accent)}
+.coach-card-link{width:max-content;max-width:100%;color:var(--accent);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.assistant-panel form{display:flex;gap:8px;padding:12px 18px 6px;border-top:1px solid var(--line)}
+.assistant-panel form input{flex:1;min-width:0;min-height:42px;padding:8px 12px;
+  border:1px solid var(--control-border);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.assistant-panel form input::placeholder{color:var(--subtle)}
+.assistant-panel form .primary-button{display:inline-grid;place-items:center;width:42px;min-height:42px;padding:0;border-radius:var(--radius-control);cursor:pointer}
+.assistant-panel form .primary-button:disabled{opacity:.45;cursor:default}
+.assistant-foot{margin:0;padding:0 18px 12px;color:var(--subtle);font-size:12px}
+.assistant-panel :is(button,input,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* The panel is narrower than the results screen: a bar goes under its label, and text rows may wrap. */
+.assistant-panel .coach-card{gap:16px}.assistant-panel .coach-card-text{white-space:pre-line;overflow-wrap:anywhere}
+.assistant-panel .coach-card-row{grid-template-columns:minmax(0,1fr) auto auto}.assistant-panel .coach-card-label{white-space:normal}
+.assistant-panel .coach-card-bar-row{grid-template-columns:minmax(0,1fr) auto auto;row-gap:4px}.assistant-panel .coach-card-bar-row>.coach-card-track{grid-column:1/-1;grid-row:2}
+.assistant-panel .coach-card-detail{white-space:normal}
+@media(max-width:700px){
+  .assistant-panel{inset:0;width:100%;height:100dvh;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
+  .assistant-panel .assistant-close{width:44px;height:44px}.assistant-panel form input{font-size:16px;min-height:44px}.assistant-panel form .primary-button{width:44px;min-height:44px}
+  .assistant-quick button,.assistant-panel .coach-card-buttons .secondary-button{min-height:44px}
+}
+@media(max-width:590px){.assistant-button{width:44px;min-height:44px;padding:0;justify-content:center}.assistant-button span{display:none}}

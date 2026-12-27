@@ -1,4 +1,17 @@
 {
+  "13.49": {
+    "title": "Talk to the AI coach",
+    "description": "A chat with the AI coach, in the top bar of every page. Tell it what you want in your own words and it does it.",
+    "changes": [
+      "Change settings by saying so, several at once if you like, and take changes back one after the other.",
+      "Start a practice by describing it: weapon, length, number of targets, distance and movement. Your own settings and weapon come back afterwards.",
+      "Name one of the site's trainings to start it: skill test, clutch, site rounds, smoke and flash, listening, weapon tasks and more.",
+      "Tell it what goes wrong and the problem coach opens with the likely causes and a routine.",
+      "Ask about your records, today's plan, your last session, today's challenge, or where a setting is. The right page opens.",
+      "Rounds against bots in angle holding and 1:1 now count toward the coach's advice.",
+      "The chat works in Korean and runs entirely in your browser; nothing you type is sent anywhere."
+    ]
+  },
   "13.48": {
     "title": "Today's challenge and its leaderboard",
     "description": "One shared one-minute task a day, with a leaderboard of scores the server has checked.",

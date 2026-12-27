@@ -59,6 +59,7 @@ function cleanSession(v: unknown): CoachSession | null {
   if (fin(v.firstShots) && v.firstShots >= 0) s.firstShots = v.firstShots;
   if (Array.isArray(v.tags)) s.tags = v.tags.filter((t): t is string => str(t, 60)).slice(0, 20);
   if (str(v.drillId, 60)) s.drillId = v.drillId;
+  if (fin(v.sensitivity) && v.sensitivity > 0) s.sensitivity = v.sensitivity;
   if (Array.isArray(v.shotPatterns)) {
     const kept = v.shotPatterns.filter((p): p is { id: ShotPatternId; cost: number } =>
       !!p && typeof p === 'object' && SHOT_PATTERN_IDS.includes((p as { id: ShotPatternId }).id) && fin((p as { cost: number }).cost)).slice(0, 4).map((p) => ({ id: p.id, cost: p.cost }));

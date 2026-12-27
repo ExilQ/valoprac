@@ -61,13 +61,32 @@ function setup(drill: Drill, difficulty: number): BotSetup {
   return { difficulty: d, tier: nearestTier(d), style: drill.bot.style };
 }
 
+const total = (blocks: readonly PlanBlock[]) => blocks.reduce((a, b) => a + b.minutes, 0);
+/** A block shorter than this is not worth setting up. */
+const MIN_BLOCK = 3;
+/** What to give up first when time is short. */
+const KEEP: readonly PlanBlock['kind'][] = ['focus', 'transfer', 'warmup', 'measure'];
+
+/** The blocks that fit the time, in their order, with lengths that add up to it. */
+function fitMinutes(blocks: readonly PlanBlock[], wanted: number): PlanBlock[] {
+  const minutes = Math.round(clamp(wanted, MIN_BLOCK, 120)), room = Math.max(1, Math.floor(minutes / MIN_BLOCK));
+  const kept = blocks.map((b, i) => ({ b, i })).sort((x, y) => KEEP.indexOf(x.b.kind) - KEEP.indexOf(y.b.kind) || x.i - y.i).slice(0, room).sort((x, y) => x.i - y.i).map((x) => x.b);
+  const spare = minutes - MIN_BLOCK * kept.length, weight = total(kept);
+  let left = minutes;
+  return kept.map((b, i) => {
+    const share = i === kept.length - 1 ? left : MIN_BLOCK + Math.floor((spare * b.minutes) / weight);
+    left -= share;
+    return { ...b, minutes: share };
+  });
+}
+
 /**
  * One session: warm up on a strength, work the top weakness at reduced bot
  * load, then transfer it into bot fights at the matchmaker's current level.
  * Unmeasured skills get a short measurement block instead of guesses.
  */
-export function buildPlan(diagnosis: Diagnosis, difficulty: number, options: { focus?: SkillId | null; now?: number } = {}): TrainingPlan {
-  const blocks: PlanBlock[] = [];
+export function buildPlan(diagnosis: Diagnosis, difficulty: number, options: { focus?: SkillId | null; now?: number; /** Time the player has. */ minutes?: number } = {}): TrainingPlan {
+  let blocks: PlanBlock[] = [];
   const sufficient = diagnosis.estimates.filter((e) => e.confidence !== 'insufficient');
   const requested = options.focus ?? null;
 
@@ -108,5 +127,15 @@ export function buildPlan(diagnosis: Diagnosis, difficulty: number, options: { f
     blocks.push({ kind: 'measure', drill, minutes: drill.minutes, bot: setup(drill, difficulty), reason: `${SKILLS[extra].label} 기록을 모아 다음 진단에 반영합니다.` });
   }
 
-  return { createdAt: options.now ?? Date.now(), focus, blocks, totalMinutes: blocks.reduce((a, b) => a + b.minutes, 0) };
+  if (options.minutes !== undefined) {
+    // Time to spare goes to the second weakness first, then to longer blocks.
+    const second = diagnosis.findings.find((f) => f.skill !== focus);
+    if (second && options.minutes >= 1.5 * total(blocks)) {
+      const drill = pick(second.skill, 'core');
+      blocks.push({ kind: 'focus', drill, minutes: drill.minutes, bot: setup(drill, difficulty), reason: `우선순위 2: ${second.headline}` });
+    }
+    blocks = fitMinutes(blocks, options.minutes);
+  }
+
+  return { createdAt: options.now ?? Date.now(), focus, blocks, totalMinutes: total(blocks) };
 }
