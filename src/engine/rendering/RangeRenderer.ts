@@ -158,9 +158,9 @@ export class RangeRenderer {
   private targetMatrices:THREE.Matrix4[][]=[];
   private renderedTargetPositions:THREE.Vector3[]=[];
   private groundContacts!:GroundContacts;
-  /** 13.52: dust, sparks and flashes in the world (ImpactField), and what each bullet hole looks like (BulletHoles). */
+  /** 13.53: dust, sparks and flashes in the world (ImpactField), and what each bullet hole looks like (BulletHoles). */
   private impactField:ImpactField|null=null;private holeLook:THREE.InstancedBufferAttribute|null=null;private burstSeed=0;
-  /** 13.52: where each bot's gun ends in the world, as last drawn. */
+  /** 13.53: where each bot's gun ends in the world, as last drawn. */
   private readonly heldMuzzles=new Map<number,HeldMuzzle>();
   private impacts:Impact[]=[];
   private impactIndex=0;
@@ -190,7 +190,7 @@ export class RangeRenderer {
   private captureTarget:THREE.WebGLRenderTarget|null=null;private captureSize=0;private captureEnergy=1;private captureDynamic:THREE.Object3D[]|null=null;
   private baseExposure=1;private baseEnvironmentIntensity=1;private baseSunIntensity=1;private baseSkyIntensity=1;private baseFillIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
-  /** 13.52: a casing shaped like the round it held (ShellCasings). */
+  /** 13.53: a casing shaped like the round it held (ShellCasings). */
   private casings:Partial<Record<CasingKind,{geometry:THREE.BufferGeometry;material:THREE.Material[]}>>={};
   private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number;floor:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
@@ -706,7 +706,7 @@ export class RangeRenderer {
         const [pitch,yaw]=defenderAim(memory);
         this.placeHeldWeapon(batch,id,equipped++,t,(memory as {pose?:number}).pose??.35,pitch,yaw,alpha);
       }
-      // 13.52: a dead bot's gun falls to the floor and stays there as long as the body does.
+      // 13.53: a dead bot's gun falls to the floor and stays there as long as the body does.
       for(const t of this.simulation.targets){const held=this.heldMuzzles.get(t.id),age=this.simulation.time-t.deadAt;
         if(!held||held.weapon!==id||!t.enabled||t.active||age<0||age>=DROP_SECONDS||equipped>=this.simulation.targets.length)continue;
         batch.setMatrixAt(equipped++,droppedWeapon(held.matrix,age,t.position.y,this.heldMatrix));}
@@ -1160,7 +1160,7 @@ export class RangeRenderer {
           // 13.51: the scenery outside the map takes no part: at its distance the pass only finds depth noise.
           const occlude=ao.render.bind(ao);
           ao.render=(...args:Parameters<GTAOPass['render']>)=>{
-            // 13.52: nor do the effects: the pass would draw their quads with its own material, at the middle of the map.
+            // 13.53: nor do the effects: the pass would draw their quads with its own material, at the middle of the map.
             const left=[this.backdrop,this.impactField?.mesh,this.tracerField.mesh].filter(mesh=>mesh?.visible);
             for(const mesh of left)mesh!.visible=false;
             try{occlude(...args);}finally{for(const mesh of left)mesh!.visible=true;}};
@@ -1292,7 +1292,7 @@ export class RangeRenderer {
     this.penetrationEffects(shot.segments??[]);
     const floor=floorImpactSurfaceAt(this.simulation.practiceMap,shot.impact,this.simulation.rules);
     if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
-    // 13.52: the round leaves the gun you see, with a flash there; until now its tracer left the bot's head.
+    // 13.53: the round leaves the gun you see, with a flash there; until now its tracer left the bot's head.
     const gun=muzzleOf(this.heldMuzzles,shot,this.simulation.time);
     if(gun&&this.impactField&&this.settings.effectsQuality!=='low')
       muzzleBurst(this.impactField,gun.at,gun.weapon==='rifleB',this.burstSeed=(this.burstSeed+1)%997,this.simulation.time);

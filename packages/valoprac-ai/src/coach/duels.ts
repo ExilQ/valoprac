@@ -24,7 +24,16 @@ export interface DuelDetail {
   shotSpeeds?: readonly number[];
   /** Speed below which shots are accurate (the host's movement setting). */
   accurateSpeed?: number;
+  /**
+   * How many of `playerShots` were fired faster than accurate speed, when the host counts
+   * moving shots instead of keeping each speed (contract FightV1). Read only with `playerShots`.
+   */
+  movingShots?: number;
 }
+
+/** Which bot the player fought: the site's own defender, or this package's bot brain. */
+export type OpponentEngine = 'site-defender' | 'ai-brain';
+export const OPPONENT_ENGINES: readonly OpponentEngine[] = ['site-defender', 'ai-brain'];
 
 export type DuelOutcome = 'win' | 'loss' | 'draw';
 
@@ -34,6 +43,8 @@ export interface DuelRecord extends DuelDetail {
   at: number;
   /** Bot difficulty fought (0..1). */
   difficulty: number;
+  /** Which bot it was; absent in records made before contract 1. */
+  opponent?: OpponentEngine;
 }
 
 export type LossCause = 'late' | 'moving' | 'firstMiss' | 'noHeads';
@@ -63,6 +74,7 @@ export function cleanDuelDetail(d: DuelDetail): DuelDetail {
   for (const k of ['playerShots', 'playerHits', 'playerHeadHits'] as const) if (Number.isInteger(d[k]) && d[k]! >= 0) out[k] = d[k]!;
   if (Array.isArray(d.shotSpeeds)) out.shotSpeeds = d.shotSpeeds.filter((v) => Number.isFinite(v) && v >= 0).slice(0, 60);
   if (typeof d.accurateSpeed === 'number' && Number.isFinite(d.accurateSpeed) && d.accurateSpeed > 0) out.accurateSpeed = d.accurateSpeed;
+  if (out.playerShots !== undefined && Number.isInteger(d.movingShots) && d.movingShots! >= 0 && d.movingShots! <= out.playerShots) out.movingShots = d.movingShots!;
   return out;
 }
 
@@ -79,6 +91,8 @@ function flagsOf(d: DuelRecord): LossCause[] {
   if (d.shotSpeeds?.length && typeof d.accurateSpeed === 'number') {
     const fast = d.shotSpeeds.filter((v) => v > d.accurateSpeed!).length;
     if (fast / d.shotSpeeds.length >= 0.5) out.push('moving');
+  } else if (typeof d.movingShots === 'number' && d.playerShots) {
+    if (d.movingShots / d.playerShots >= 0.5) out.push('moving');
   }
   if (d.firstShot === 'miss') out.push('firstMiss');
   if ((d.playerShots ?? 0) >= 4 && d.playerHeadHits === 0) out.push('noHeads');

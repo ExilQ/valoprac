@@ -18,7 +18,7 @@ import {coachTraining} from '../training/coach/coachTraining';
 import {homeFor,useWelcome} from '../app/welcome';
 import {useRanking} from '../ranking/useRanking';
 import {useProblems} from '../training/coach/problems/useProblems';
-import {cleanDuelDetail} from '../../packages/valoprac-ai/src/coach/duels';
+import {lossCauses,readFight} from '@valoprac/ai';
 
 // 13.49: the chat with the AI coach. These go through the real assistant and the real store.
 const memory=new Map<string,string>();
@@ -150,13 +150,15 @@ describe('pages, bots and fights',()=>{
   it.each(['오늘의 도전 하지 마','감도 연구실 열지 마','친구랑 1:1 하지 마','맵 선택 화면 열지 마','키 지정 설정 열지 마','클러치 훈련 시작하지 마'])('does nothing for %s',async text=>{
     const reply=await askCoach(text);expect(reply.moved).toBe(false);expect(app()).toMatchObject({screen:'menu',activeTab:'training'});
   });
-  it('keeps the share of moving shots in a round longer than the coach remembers',()=>{
-    const share=(shots:number,moving:number)=>{
+  it('counts the moving shots of a round and names the site\'s own bot (13.50: data contract 1)',()=>{
+    const fight=(shots:number,moving:number)=>{
       const round={index:0,result:'loss',shots,hits:3,heads:0},contact={round:0,firstShotDelay:.4,botFirstShotDelay:.3,movingShots:moving};
-      const {shotSpeeds=[],accurateSpeed=0}=cleanDuelDetail(fightsOf({duel:{rounds:[round],contacts:[contact]}} as unknown as SessionData)[0].detail);
-      return shotSpeeds.filter(v=>v>accurateSpeed).length/shotSpeeds.length;
+      return fightsOf({duel:{rounds:[round],contacts:[contact]},settings:{defenderSkill:'advanced'}} as unknown as SessionData)[0]!;
     };
-    expect(share(100,30)).toBeCloseTo(.3,2);expect(share(100,49)).toBeLessThan(.5);expect(share(100,50)).toBe(.5);expect(share(10,3)).toBe(.3);
+    expect(fight(100,30)).toMatchObject({outcome:'loss',opponent:{engine:'site-defender',skill:'advanced',difficulty:.7},detail:{playerShots:100,movingShots:30}});
+    const causes=(shots:number,moving:number)=>{const {value,issues}=readFight(fight(shots,moving));expect(issues).toEqual([]);
+      return lossCauses({...value!.detail,outcome:'loss',at:1,difficulty:.7});};
+    expect(causes(100,50)).toContain('moving');expect(causes(100,49)).not.toContain('moving');expect(causes(10,3)).not.toContain('moving');
   });
   it.each([['감도 설정 어디 있어','마우스 감도'],['키 지정 바꾸고 싶어','키 지정'],['설정 초기화하고 싶어','기본 설정으로 되돌리기'],['화면 비율 설정 열어줘','화면 비율']])('shows the control for %s',async(text,label)=>{
     expect((await askCoach(text)).moved).toBe(true);expect(app().activeTab).toBe('settings');expect(takeRequestedSetting()?.label).toBe(label);

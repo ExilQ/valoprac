@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type {Vec3} from '../types';
 
 /**
- * 13.52 dust, sparks and flashes in the world, all in one instanced draw. Every particle is a quad whose whole flight
+ * 13.53 dust, sparks and flashes in the world, all in one instanced draw. Every particle is a quad whose whole flight
  * is worked out in the shader from its birth time, so a frame costs one uniform and no buffer write.
  *
  *  - puff: a soft ball of dust that leaves the surface, slows down and thins out;

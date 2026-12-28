@@ -1,5 +1,5 @@
 {
-  "13.52": {
+  "13.53": {
     "title": "Hits you can see",
     "description": "Bullet holes, hit effects and the training bots are redrawn.",
     "changes": [
@@ -8,6 +8,15 @@
       "A bot's gun flashes when it fires, and its tracer leaves the gun instead of the bot's head.",
       "Training bots wear a dark visor with a lit line at eye height, and the enemy outline is thinner up close, so their clothes keep their colour.",
       "A defeated bot drops its gun and breaks up where it lies, and casings bounce and come to rest. Collision, sight and hits are unchanged."
+    ]
+  },
+  "13.52": {
+    "title": "The AI coach reads records more carefully",
+    "description": "The AI coach checks training records and bot fights against a fixed format as it reads them. Nothing on screen changes.",
+    "changes": [
+      "A wrong value in a record is left out and the coach advises from the rest. Before, a wrong value could find its way into the advice.",
+      "Bot fight records now keep which bot and which skill level you fought.",
+      "In 1:1 against a bot, shots fired while moving are counted as they are. A loss with half or more of its shots fired moving still counts as a moving-shot loss."
     ]
   },
   "13.51": {

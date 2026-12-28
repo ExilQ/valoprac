@@ -1,7 +1,7 @@
 import type {Matrix4,Vector3} from 'three';
 import type {Vec3,WeaponId} from '../types';
 
-/** 13.52: a gun as last drawn in a bot's hands: where it ends, and where the bot holding it stands. */
+/** 13.53: a gun as last drawn in a bot's hands: where it ends, and where the bot holding it stands. */
 export interface HeldMuzzle{at:Vector3;holder:Vector3;matrix:Matrix4;weapon:WeaponId;time:number;}
 /**
  * The gun a shot came from. A bot's shot names its bot. The other player's shot in a 1:1 names nobody, so the holder standing

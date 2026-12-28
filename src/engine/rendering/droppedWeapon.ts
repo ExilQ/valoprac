@@ -1,6 +1,6 @@
 import {Matrix4,Quaternion,Vector3} from 'three';
 
-/** 13.52 a dead bot's gun falls out of its hands and lies on its side; before, it vanished with the kill. Visual only. */
+/** 13.53 a dead bot's gun falls out of its hands and lies on its side; before, it vanished with the kill. Visual only. */
 export const DROP_SECONDS=1.15;
 const at=new Vector3(),turn=new Quaternion(),flat=new Quaternion(),size=new Vector3(),forward=new Vector3(),side=new Vector3(),up=new Vector3(0,1,0),basis=new Matrix4();
 /** Where a gun last held at `held` is `age` seconds after the kill, over a floor at height `ground`. */

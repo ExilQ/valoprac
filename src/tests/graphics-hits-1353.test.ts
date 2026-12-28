@@ -18,7 +18,7 @@ const values=(f:ImpactField,name:string)=>f.mesh.geometry.getAttribute(name).arr
 const kinds=(f:ImpactField)=>{const life=values(f,'aLife'),look=values(f,'aLook'),out:number[]=[];
   for(let i=0;i<f.capacity;i++)if(life[i*4]>=0)out.push(look[i*4+3]);return out;};
 
-describe('13.52 dust, sparks and flashes',()=>{
+describe('13.53 dust, sparks and flashes',()=>{
  it('draws everything in one mesh that is on screen only while something is in the air',()=>{
   const f=new ImpactField();expect(f.mesh.visible).toBe(false);
   surfaceBurst(f,'masonry-dust',at,n,3,10,1);expect(f.mesh.visible).toBe(true);
@@ -43,7 +43,7 @@ describe('13.52 dust, sparks and flashes',()=>{
  it('reuses its pool instead of growing',()=>{const f=new ImpactField(16);for(let i=0;i<100;i++)muzzleBurst(f,at,false,i,i);expect(kinds(f)).toHaveLength(16);});
 });
 
-describe('13.52 bullet holes',()=>{
+describe('13.53 bullet holes',()=>{
  it('keeps the dark middle the size of the old dot, with a look of its own for each material',()=>{
   expect(HOLE_HALF*HOLE_CORE).toBeCloseTo(.025,2);expect(new Set(Object.values(HOLE_KIND)).size).toBe(4);
   const {geometry,look}=bulletHoleGeometry(96);expect(look.count).toBe(96);geometry.dispose();
@@ -53,7 +53,7 @@ describe('13.52 bullet holes',()=>{
  });
 });
 
-describe('13.52 casings',()=>{
+describe('13.53 casings',()=>{
  it('matches the casing to the round',()=>{
   expect([casingKind('sheriff'),casingKind('rifleA'),casingKind('bucky'),casingKind('ghost')]).toEqual(['pistol','rifle','shotgun','pistol']);
   for(const kind of ['pistol','rifle','shotgun'] as const){const g=casingGeometry(kind);expect(g.groups).toHaveLength(2);
@@ -67,7 +67,7 @@ describe('13.52 casings',()=>{
  });
 });
 
-describe('13.52 casing floor',()=>{
+describe('13.53 casing floor',()=>{
  it('is the ground under the casing, not the height of a jumping player',()=>{
   const platform={box:new Box3(new Vector3(-2,0,-2),new Vector3(2,1,2)),color:0,kind:'cover' as const},wall={box:new Box3(new Vector3(-9,0,-9),new Vector3(9,6,9)),color:0,kind:'wall' as const};
   const still={x:0,y:0,z:0};
@@ -76,7 +76,7 @@ describe('13.52 casing floor',()=>{
  });
 });
 
-describe('13.52 bots',()=>{
+describe('13.53 bots',()=>{
  it('fires from the gun of the bot that shot, also when a neighbour\'s muzzle is nearer to its eye',()=>{
   const held=(x:number,z:number,mx:number,mz:number):HeldMuzzle=>({at:new Vector3(mx,1.3,mz),holder:new Vector3(x,0,z),matrix:new Matrix4(),weapon:'rifleA',time:5});
   // Bot 1 stands behind bot 0; its muzzle ends beside bot 0's head.

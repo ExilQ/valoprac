@@ -1,7 +1,7 @@
 import type {MeshStandardMaterial} from 'three';
 
 /**
- * 13.52 the training bot's visor (visual only). The bot shares the field agent's head, and a grey human face with
+ * 13.53 the training bot's visor (visual only). The bot shares the field agent's head, and a grey human face with
  * painted eyes looked uncanny up close. A dark glossy band now runs round the front of the head with one lit line at eye
  * height, where the bright eyes were, so the head is as easy to find as before. It is drawn from the body's rest pose, so
  * it needs no new texture and fits any sculpt of the same head. Head material only, after useBodyFade (vBodyRest); part meshes sharing it are

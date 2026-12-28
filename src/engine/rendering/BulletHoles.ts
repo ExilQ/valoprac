@@ -2,7 +2,7 @@ import {InstancedBufferAttribute,DynamicDrawUsage,MeshBasicMaterial,PlaneGeometr
 import type {SurfaceDust} from './ImpactField';
 
 /**
- * 13.52 bullet holes. Until now a mark was a flat eight-sided dot of one colour. The same instanced quad now draws a hole
+ * 13.53 bullet holes. Until now a mark was a flat eight-sided dot of one colour. The same instanced quad now draws a hole
  * with the damage its material shows: a chipped crater in masonry, a dented bright rim in metal, splinters along the
  * grain in wood, cracks in glass. The dark middle keeps the size of the old dot, so a spray reads as before.
  */

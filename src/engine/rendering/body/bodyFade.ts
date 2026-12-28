@@ -2,7 +2,7 @@ import type {Bone,MeshStandardMaterial} from 'three';
 import {DEATH_VISUAL_SECONDS} from '../deathPose';
 
 /**
- * 13.52 how a dead bot leaves (visual only): it lies where it fell and breaks up along a thin glowing edge, instead of
+ * 13.53 how a dead bot leaves (visual only): it lies where it fell and breaks up along a thin glowing edge, instead of
  * sinking through the floor. All bots share their materials, so each body's own share travels in the bone texture it
  * already uploads: one spare bone, moved by nothing, whose first number says how much of the body is gone.
  */

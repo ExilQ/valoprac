@@ -5,7 +5,7 @@ import {surfaceHeight,type Obstacle} from '../collision/environment';
 import type {Vec3,WeaponId} from '../types';
 
 /**
- * 13.52 ejected casings, appearance only. A casing was a plain six-sided rod that fell through the floor. It now has the
+ * 13.53 ejected casings, appearance only. A casing was a plain six-sided rod that fell through the floor. It now has the
  * shape of its round (straight pistol case, necked rifle case, shotgun hull with a brass base), and it lands: one or two
  * bounces, then it lies still until it disappears.
  */

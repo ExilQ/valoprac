@@ -12,7 +12,8 @@ import { TipMonitor, type Tip, type TipOptions, type TipState } from '../assist/
 import { detectFatigue, renderFatigue } from '../coach/fatigue.ts';
 import { weeklySummary, type WeeklySummary } from '../coach/weekly.ts';
 import { skillOutlooks, type SkillOutlook } from '../coach/outlook.ts';
-import { cleanDuelDetail, reviewDuels, type DuelDetail, type DuelRecord, type DuelReview } from '../coach/duels.ts';
+import { OPPONENT_ENGINES, cleanDuelDetail, reviewDuels, type DuelDetail, type DuelRecord, type DuelReview, type OpponentEngine } from '../coach/duels.ts';
+import type { FightV1 } from '../contracts/fight.ts';
 import { BotBrain } from '../bot/brain.ts';
 import { PlayerHabits, type HabitSnapshot } from '../bot/habits.ts';
 import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
@@ -262,7 +263,7 @@ export class ValopracAI {
    * After each fight. `detail` (all optional: first-shot times, first-shot
    * result, speeds at shots…) lets the coach explain recurring losses.
    */
-  recordEngagement(outcome: EngagementOutcome, detail: DuelDetail = {}, options: { difficulty?: number } = {}): { difficulty: number; rating: number } {
+  recordEngagement(outcome: EngagementOutcome, detail: DuelDetail = {}, options: { difficulty?: number; opponent?: OpponentEngine } = {}): { difficulty: number; rating: number } {
     // The bot's own difficulty, not the suggested one: plan blocks fight easier or harder bots.
     const given = options.difficulty;
     const fought = typeof given === 'number' && Number.isFinite(given) ? clamp(given, 0, 1)
@@ -271,7 +272,9 @@ export class ValopracAI {
     this.spawned = [];
     if (outcome !== 'draw') for (const b of this.fielded) if (b.peekedAs) this.peeks.record(b.peekedAs, outcome === 'loss');
     this.fielded = [];
-    this.duels = [...this.duels, { ...cleanDuelDetail(detail), outcome, at: this.now(), difficulty: fought }].slice(-MAX_DUELS);
+    const record: DuelRecord = { ...cleanDuelDetail(detail), outcome, at: this.now(), difficulty: fought };
+    if (options.opponent && OPPONENT_ENGINES.includes(options.opponent)) record.opponent = options.opponent;
+    this.duels = [...this.duels, record].slice(-MAX_DUELS);
     this.cached = null; // any fight can move the review window that the diagnosis reads
     if (this.active) {
       this.active.duels[outcome]++;
@@ -279,6 +282,13 @@ export class ValopracAI {
       if (this.active.duels.expected !== undefined) this.active.duels.expected += this.match.winChance(fought, this.active.rating === undefined ? undefined : strengthOf(this.active.rating));
     }
     return { difficulty: this.match.record(outcome, fought), rating: this.match.rating };
+  }
+
+  /** Records a fight read with `readFight` (contract FightV1): its opponent goes with it. */
+  recordFight(fight: FightV1): { difficulty: number; rating: number } {
+    const options: { difficulty?: number; opponent: OpponentEngine } = { opponent: fight.opponent.engine };
+    if (fight.opponent.difficulty !== undefined) options.difficulty = fight.opponent.difficulty;
+    return this.recordEngagement(fight.outcome, fight.detail ?? {}, options);
   }
 
   /** The last 7 days against the player's own previous weeks. */

@@ -2,7 +2,7 @@ import type { TipState } from '../assist/tips.ts';
 import { Matchmaker, type MatchmakerState } from '../bot/matchmaker.ts';
 import type { HabitSnapshot } from '../bot/habits.ts';
 import { PeekPlanner, type PeekPlannerSnapshot } from '../bot/peek.ts';
-import { cleanDuelDetail, type DuelRecord } from '../coach/duels.ts';
+import { OPPONENT_ENGINES, cleanDuelDetail, type DuelRecord, type OpponentEngine } from '../coach/duels.ts';
 import { MILESTONE_STEPS, type Achievement, type MilestoneState } from '../coach/milestones.ts';
 import { SKILL_ORDER } from '../coach/skills.ts';
 import { SHOT_PATTERN_IDS, type ShotPatternId } from '../coach/shots.ts';
@@ -141,7 +141,11 @@ function cleanDuels(v: unknown): DuelRecord[] | null {
   if (!Array.isArray(v)) return null;
   return v
     .filter((d): d is Obj => isObj(d) && (d.outcome === 'win' || d.outcome === 'loss' || d.outcome === 'draw') && fin(d.at) && inRange(d.difficulty, 0, 1))
-    .map((d) => ({ ...cleanDuelDetail(d as never), outcome: d.outcome as DuelRecord['outcome'], at: d.at as number, difficulty: d.difficulty as number }))
+    .map((d) => {
+      const record: DuelRecord = { ...cleanDuelDetail(d as never), outcome: d.outcome as DuelRecord['outcome'], at: d.at as number, difficulty: d.difficulty as number };
+      if (OPPONENT_ENGINES.includes(d.opponent as OpponentEngine)) record.opponent = d.opponent as OpponentEngine;
+      return record;
+    })
     .slice(-60);
 }
 
