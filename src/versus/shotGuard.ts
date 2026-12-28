@@ -4,7 +4,9 @@
  * damage at any rate. The guard refuses a shot whose damage is more than its
  * weapon can deal in one shot, that comes faster than the weapon fires, or whose
  * impact is nowhere near this player, and a hit the match rules do not count
- * (another weapon, or not to the head). It cannot stop aim assistance; only a
+ * (another weapon, or not to the head). 13.50: every weapon spends one shared fire
+ * budget, so switching between weapons cannot add their fire rates up (a real
+ * switch takes far longer than one shot's share of the budget). It cannot stop aim assistance; only a
  * match server that simulates every shot itself could.
  */
 import {ALL_WEAPONS,KNIFE_ATTACKS} from '../config/weapons';
@@ -38,14 +40,15 @@ export class ShotGuard {
   /** Shots refused so far. */
   refused=0;
   private readonly limits=new Map<WeaponId,ShotLimit>();
-  private readonly buckets=new Map<WeaponId,{credit:number;at:number}>();
+  /** 13.50: one budget for every weapon (it was one per weapon, which weapon cycling could multiply). */
+  private bucket:{credit:number;at:number}|null=null;
   private readonly now:()=>number;
   constructor(now:()=>number=()=>performance.now()/1000,private readonly setup:MatchSetup=DEFAULT_SETUP){this.now=now;}
   private limit(id:WeaponId){let l=this.limits.get(id);if(!l){l=shotLimit(id);this.limits.set(id,l);}return l;}
   /** Spends fire time for every shot, misses included; false when it comes too fast. */
   private paced(id:WeaponId){
     const cost=RATE_SLACK/this.limit(id).rate,cap=Math.max(1,cost),t=this.now();
-    const b=this.buckets.get(id)??{credit:cap,at:t};b.credit=Math.min(cap,b.credit+Math.max(0,t-b.at));b.at=t;this.buckets.set(id,b);
+    const b=this.bucket??={credit:cap,at:t};b.credit=Math.min(cap,b.credit+Math.max(0,t-b.at));b.at=t;
     if(b.credit+1e-9<cost)return false;b.credit-=cost;return true;
   }
   /** True when the shot may count; `eye` is this player's eye position. */

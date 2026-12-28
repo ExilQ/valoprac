@@ -1,7 +1,7 @@
 import {BufferGeometry,Color,Float32BufferAttribute} from 'three';
 
 /**
- * 13.50 distant scenery outside the training maps.
+ * 13.51 distant scenery outside the training maps.
  *
  * Before: nothing stood behind the outer walls, so every map ended at a bare sky.
  * This builds one vertex-coloured mesh per map (one draw call, no textures, no

@@ -139,7 +139,7 @@ export class RangeRenderer {
    * shades every pixel before any geometry; a clear colour costs nothing). */
   private readonly dynamicResolution=new DynamicResolution({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/60});
   private skyTexture:THREE.Texture|null=null;private skyWidth=0;
-  /** 13.50: scenery outside the map, and the glass of every window (see ArenaBackdrop, WindowGlass). */
+  /** 13.51: scenery outside the map, and the glass of every window (see ArenaBackdrop, WindowGlass). */
   private backdrop:THREE.Mesh|null=null;private glass:ReturnType<typeof createWindowGlass>|null=null;
   private get windowGlass(){return this.glass??=createWindowGlass();}
   private readonly flatSky=new THREE.Color();
@@ -521,7 +521,7 @@ export class RangeRenderer {
     this.materials.add(painted);
     return this.box(w,h,d,x,y,z,painted,finishes);
   }
-  /** 13.50: added after the shadow fit, the static batches and the capture list, so it changes none of them. */
+  /** 13.51: added after the shadow fit, the static batches and the capture list, so it changes none of them. */
   private buildBackdrop(){
     const map=this.simulation.practiceMap,light=arenaLight(map),bounds=map==='range'?[-12,-30,24,40]:this.simulation.level?.bounds??[-24,-24,48,48];
     const sun=this.sun.position.clone().sub(this.sun.target.position);
@@ -933,7 +933,7 @@ export class RangeRenderer {
   }
   /** 12.63 painted sky with the sun where the shadows say it is (ArenaAtmosphere.ts). */
   private paintedSky(){
-    // 13.50: High and Ultra paint the sky at twice the resolution; Low and Medium keep the smaller one.
+    // 13.51: High and Ultra paint the sky at twice the resolution; Low and Medium keep the smaller one.
     const width=this.settings.graphicsPreset==='high'||this.settings.graphicsPreset==='ultra'?2048:1024;
     if(this.skyTexture&&this.skyWidth===width)return this.skyTexture;
     if(this.skyTexture){this.textures.delete(this.skyTexture);this.skyTexture.dispose();}
@@ -1135,7 +1135,7 @@ export class RangeRenderer {
           ao.updateGtaoMaterial({radius:deep?.9:.6,distanceExponent:1.5,thickness:1,scale:1,samples:deep?12:8});
           ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});
           ao.blendIntensity=deep?1:.85;
-          // 13.50: the scenery outside the map takes no part: at its distance the pass only finds depth noise.
+          // 13.51: the scenery outside the map takes no part: at its distance the pass only finds depth noise.
           const occlude=ao.render.bind(ao);
           ao.render=(...args:Parameters<GTAOPass['render']>)=>{const scenery=this.backdrop,shown=!!scenery?.visible;if(scenery)scenery.visible=false;
             try{occlude(...args);}finally{if(scenery)scenery.visible=shown;}};

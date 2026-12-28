@@ -88,7 +88,7 @@ function paintSky(zenith:number,horizon:number,options:SkyOptions,width:number,h
  if(options.sun){const l=Math.hypot(options.sun.x,options.sun.y,options.sun.z);if(l>0){sx=options.sun.x/l;sy=options.sun.y/l;sz=options.sun.z/l;hasSun=true;}}
  // Sun direction on the cloud plane, for the lit-edge offset.
  const sunPlane=Math.hypot(sx,sz)||1,lx=sx/sunPlane*.06,lz=sz/sunPlane*.06;
- // 13.50: a narrower edge and one more octave give the clouds a shape; before, a wide
+ // 13.51: a narrower edge and one more octave give the clouds a shape; before, a wide
  // edge over four octaves left them as soft smears.
  const threshold=.64-cover*.32;
  const cosA=new Float32Array(width),sinA=new Float32Array(width);

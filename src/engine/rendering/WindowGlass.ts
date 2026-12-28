@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 /**
- * 13.50 window glass with a room behind it.
+ * 13.51 window glass with a room behind it.
  *
  * Before: every window was one opaque teal plate, so each facade read as painted
  * panels. Now the fragment shader follows the view ray into a room behind the

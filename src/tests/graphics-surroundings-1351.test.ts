@@ -14,7 +14,7 @@ const KINDS:BackdropKind[]=['city','old-town','desert','alpine','jungle','coast'
 const options={bounds:[-30,-40,60,70],seed:9,horizon:0xd2e5ee,sunColor:0xfff0d8,sun:{x:-8,y:14,z:24}};
 const luminance=(r:number,g:number,b:number)=>.2126*r+.7152*g+.0722*b;
 
-describe('13.50 distant scenery',()=>{
+describe('13.51 distant scenery',()=>{
   it.each(KINDS)('keeps %s outside the map, inside the camera range and small',kind=>{
     const g=arenaBackdrop(kind,options),p=g.getAttribute('position'),edge=Math.hypot(60,70)/2;let near=Infinity,far=0;
     for(let i=0;i<p.count;i++){const r=Math.hypot(p.getX(i),p.getZ(i)+5);if(p.getY(i)>0)near=Math.min(near,r);far=Math.max(far,r);}
@@ -41,7 +41,7 @@ describe('13.50 distant scenery',()=>{
   });
 });
 
-describe('13.50 window glass',()=>{
+describe('13.51 window glass',()=>{
   it('writes metres on the pane, left to right from outside, on every side of a building',()=>{
     for(const [w,d,nx,nz] of [[2,.02,0,1],[2,.02,0,-1],[.02,2,1,0],[.02,2,-1,0]]){
       const g=new T.BoxGeometry(w,1.5,d);writeWindowUV(g,4,5,6);
@@ -72,7 +72,7 @@ describe('13.50 window glass',()=>{
   });
 });
 
-describe('13.50 steel cover in the shade',()=>{
+describe('13.51 steel cover in the shade',()=>{
   it('draws no kit cover as bare metal, and leaves its physical surface alone',()=>{
     let steel=0;
     for(const course of TACTICAL_COURSES)for(const o of levelFor(course.id)!.obstacles){

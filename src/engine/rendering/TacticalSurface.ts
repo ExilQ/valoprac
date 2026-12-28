@@ -24,7 +24,7 @@ export function tacticalSurfaceStyle(obstacle:Obstacle,map:string){
  const kit=obstacle.art&&(obstacle.art.type==='cover'||obstacle.art.type==='prop'||obstacle.art.type==='bridge')?KIT_TINTS[id]??(id==='paintedMetal'?palette.coverPanel:undefined):undefined;
  const tint=kit??(obstacle.material?PENETRATION_MATERIALS[obstacle.material].color:id==='glass'?0x9fcaca:obstacle.ramp?palette.skirt:solid?palette.cover:palette.wall);
  const own=SURFACES[id].visualMaterialId;
- // 13.50: bare metal has no diffuse colour, so a steel skip in the shade drew black. Kit pieces are
+ // 13.51: bare metal has no diffuse colour, so a steel skip in the shade drew black. Kit pieces are
  // coated: painted metal to look at, unchanged to bullets and footsteps.
  const family=visibleWall?palette.wallFamily:kit!==undefined&&VISUAL_MATERIALS[own].metalness>=.5?'painted-metal':own;
  return {family,tint,glass:id==='glass',palette};
