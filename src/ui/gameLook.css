@@ -40,7 +40,6 @@
 :root[data-theme] .precision-home .session-config{margin-top:0;padding:10px 0;gap:0;border-top:0}
 :root[data-theme] .precision-home .session-config>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
 :root[data-theme] .precision-home .session-config .control-label{margin:0}
-:root[data-theme] .precision-home .timed-submodes{margin-top:12px}
 :root[data-theme] .training-home.precision-home .utility-task-panel .start-button{
  min-height:58px;margin-top:auto;padding:12px 20px;border-radius:10px;clip-path:none;
 }
