@@ -10,6 +10,10 @@ import {arenaLight,arenaPalette} from '../../config/arenaAppearance';
 import {colorGradeFor,gradedPreset,NEUTRAL_GRADE} from '../../config/colorGrade';
 import {arenaSky,DEFAULT_CLOUDS,SKY_CLOUDS,skySeed} from './ArenaAtmosphere';
 import {arenaBackdrop,backdropKind} from './ArenaBackdrop';
+import {bodyBurst,ImpactField,muzzleBurst,surfaceBurst} from './ImpactField';
+import {bulletHoleGeometry,bulletHoleMaterial,HOLE_KIND} from './BulletHoles';
+import {casingFloor,casingGeometry,casingKind,SHELL_LIFE,stepShell,type CasingKind} from './ShellCasings';
+import {defenderMuzzle} from './DefenderWeaponGeometry';
 import {createWindowGlass,writeWindowUV} from './WindowGlass';
 import {arenaGroundPaint} from './ArenaGroundPaint';
 import {floorImpactSurface,floorImpactSurfaceAt} from '../collision/floorImpact';
@@ -30,6 +34,9 @@ import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHigh
 import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
 import {CharacterBodies,bodyLevelsInUse,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
 import {crumpleBody} from './body/bodyDeath';
+import {bodyFade} from './body/bodyFade';
+import {muzzleOf,type HeldMuzzle} from './heldMuzzle';
+import {DROP_SECONDS,droppedWeapon} from './droppedWeapon';
 import {BODY_ASSET_URL,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
 import {loadBodyLevelMaps} from './body/bodyMaps';
 import {Target as RestTarget,type Target} from '../targets/Target';
@@ -151,6 +158,10 @@ export class RangeRenderer {
   private targetMatrices:THREE.Matrix4[][]=[];
   private renderedTargetPositions:THREE.Vector3[]=[];
   private groundContacts!:GroundContacts;
+  /** 13.53: dust, sparks and flashes in the world (ImpactField), and what each bullet hole looks like (BulletHoles). */
+  private impactField:ImpactField|null=null;private holeLook:THREE.InstancedBufferAttribute|null=null;private burstSeed=0;
+  /** 13.53: where each bot's gun ends in the world, as last drawn. */
+  private readonly heldMuzzles=new Map<number,HeldMuzzle>();
   private impacts:Impact[]=[];
   private impactIndex=0;
   private decalBatch:THREE.InstancedMesh|null=null;private decalsDirty=true;private effectUp=new THREE.Vector3(0,1,0);
@@ -179,7 +190,9 @@ export class RangeRenderer {
   private captureTarget:THREE.WebGLRenderTarget|null=null;private captureSize=0;private captureEnergy=1;private captureDynamic:THREE.Object3D[]|null=null;
   private baseExposure=1;private baseEnvironmentIntensity=1;private baseSunIntensity=1;private baseSkyIntensity=1;private baseFillIntensity=1;private output:OutputPass|null=null;
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
-  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
+  /** 13.53: a casing shaped like the round it held (ShellCasings). */
+  private casings:Partial<Record<CasingKind,{geometry:THREE.BufferGeometry;material:THREE.Material[]}>>={};
+  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number;floor:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
   /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
   private knifeInspectStart:number|null=null;
@@ -356,7 +369,7 @@ export class RangeRenderer {
     const previousTarget=this.renderer.getRenderTarget(),previousClear=this.renderer.autoClear,weaponVisible=this.weapon.visible;
     const built=this.builtWeapons,weaponVisibility=built.map(id=>this.visuals[id].root.visible),probe=new THREE.WebGLRenderTarget(16,16);
     const composerScreen=this.composer?.renderToScreen;
-    const candidates:(THREE.Object3D|undefined)[]=[this.impacts[0]?.mesh,this.surfaceImpacts[0],this.tracerField.mesh,this.shells[0]?.mesh,this.sparks[0]?.mesh,
+    const candidates:(THREE.Object3D|undefined)[]=[this.impacts[0]?.mesh,this.surfaceImpacts[0],this.tracerField.mesh,this.impactField?.mesh,this.shells[0]?.mesh,this.sparks[0]?.mesh,
       ...this.builtWeapons.map(id=>this.visuals[id].muzzle)];
     const representatives=candidates.filter((v):v is THREE.Object3D=>!!v);
     const effectVisibility=representatives.map(mesh=>mesh.visible),effectCulling=representatives.map(mesh=>mesh.frustumCulled);
@@ -662,7 +675,7 @@ export class RangeRenderer {
       if(build!==this.bodyBuild||!this.characterBatches){for(const m of maps)if(m){m.albedo.dispose();m.normal.dispose();m.orm.dispose();}return;}
       const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(applyBotAppearance(g,this.settings.botAppearance),VISUAL_MATERIALS.fabric.metersPerTile);return g;};
       const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
-      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps);
+      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps,this.settings.botAppearance!=='agent');
       this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
     });
   }
@@ -693,6 +706,10 @@ export class RangeRenderer {
         const [pitch,yaw]=defenderAim(memory);
         this.placeHeldWeapon(batch,id,equipped++,t,(memory as {pose?:number}).pose??.35,pitch,yaw,alpha);
       }
+      // 13.53: a dead bot's gun falls to the floor and stays there as long as the body does.
+      for(const t of this.simulation.targets){const held=this.heldMuzzles.get(t.id),age=this.simulation.time-t.deadAt;
+        if(!held||held.weapon!==id||!t.enabled||t.active||age<0||age>=DROP_SECONDS||equipped>=this.simulation.targets.length)continue;
+        batch.setMatrixAt(equipped++,droppedWeapon(held.matrix,age,t.position.y,this.heldMatrix));}
       // Upload only when a held weapon moved: an unchanged pose needs no buffer write or shadow pass.
       const array=batch.instanceMatrix.array as Float32Array,previous=this.defenderWeaponPoses.get(id),length=equipped*16;
       let changed=!previous||batch.count!==equipped;if(!changed)for(let i=0;i<length;i++)if(previous![i]!==array[i]){changed=true;break;}
@@ -715,6 +732,8 @@ export class RangeRenderer {
     this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
     this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
     batch.setMatrixAt(slot,this.heldMatrix);
+    let gun=this.heldMuzzles.get(t.id);if(!gun)this.heldMuzzles.set(t.id,gun={at:new THREE.Vector3(),holder:new THREE.Vector3(),matrix:new THREE.Matrix4(),weapon:id,time:0});
+    defenderMuzzle(id,gun.at).applyMatrix4(this.heldMatrix);gun.matrix.copy(this.heldMatrix);gun.holder.copy(t.position);gun.weapon=id;gun.time=this.simulation.time;
   }
   /**
    * 13.0.12: builds the player's primary and sidearm ahead, so preparation warms them and the first switch (number
@@ -843,8 +862,11 @@ export class RangeRenderer {
       p.mesh.visible=true;}}
   }
   private buildShells(){
-    const g=new THREE.CylinderGeometry(0.008,0.008,0.03,6);this.geometries.add(g);const m=this.material(0xa58e52,0.28,'brushed-metal');
-    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(g,m);mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
+    const m=this.material(0xc9a24a,0.28,'brushed-metal'),hull=this.material(0x9c2f28,0.55);
+    for(const kind of ['pistol','rifle','shotgun'] as const){const geometry=casingGeometry(kind);this.geometries.add(geometry);
+      this.casings[kind]={geometry,material:kind==='shotgun'?[hull,m]:[m,m]};}
+    for(let i=0;i<24;i++){const mesh=new THREE.Mesh(this.casings.rifle!.geometry,this.casings.rifle!.material);
+      mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0,floor:0});}
     this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
       'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
@@ -860,7 +882,7 @@ export class RangeRenderer {
       this.sparks.push({mesh,velocity:new THREE.Vector3(),until:0});}
   }
   clearImpacts(){this.invalidate();
-    this.tracerField.clear();
+    this.tracerField.clear();this.impactField?.clear();this.heldMuzzles?.clear();
     this.viewRecoil.reset();
     this.shadowDirty=this.shadowForce=true;
     this.meleeSwing=null;
@@ -1137,8 +1159,11 @@ export class RangeRenderer {
           ao.blendIntensity=deep?1:.85;
           // 13.51: the scenery outside the map takes no part: at its distance the pass only finds depth noise.
           const occlude=ao.render.bind(ao);
-          ao.render=(...args:Parameters<GTAOPass['render']>)=>{const scenery=this.backdrop,shown=!!scenery?.visible;if(scenery)scenery.visible=false;
-            try{occlude(...args);}finally{if(scenery)scenery.visible=shown;}};
+          ao.render=(...args:Parameters<GTAOPass['render']>)=>{
+            // 13.53: nor do the effects: the pass would draw their quads with its own material, at the middle of the map.
+            const left=[this.backdrop,this.impactField?.mesh,this.tracerField.mesh].filter(mesh=>mesh?.visible);
+            for(const mesh of left)mesh!.visible=false;
+            try{occlude(...args);}finally{for(const mesh of left)mesh!.visible=true;}};
           const fullSize=ao.setSize.bind(ao);
           ao.setSize=(width:number,height:number)=>fullSize(Math.max(1,Math.ceil(width/2)),Math.max(1,Math.ceil(height/2)));
           this.composer.addPass(ao);}
@@ -1188,14 +1213,14 @@ export class RangeRenderer {
   }this.composer=null;this.ao=null;this.bloom=null;this.output=null;}
   private buildImpacts(){
     const geo=new THREE.SphereGeometry(0.022,6,4);this.geometries.add(geo);const mat=new THREE.MeshBasicMaterial({color:0xc0ff98});this.materials.add(mat);
-    const decal=new THREE.CircleGeometry(.025,8);
+    const {geometry:decal,look}=bulletHoleGeometry(96);this.holeLook=look;
     this.geometries.add(decal);
     for(let i=0;i<96;i++){const material=new THREE.MeshBasicMaterial({color:0x303530,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
       this.materials.add(material);
       const mesh=new THREE.Mesh(decal,material);
       mesh.visible=false;
       this.surfaceImpacts.push(mesh);}
-    const surfaceMaterial=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    const surfaceMaterial=bulletHoleMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
     this.materials.add(surfaceMaterial);
     this.decalBatch=new THREE.InstancedMesh(decal,surfaceMaterial,96);
     this.decalBatch.name='pooled surface decals';
@@ -1206,18 +1231,23 @@ export class RangeRenderer {
     this.scene.add(this.decalBatch);
     for(let i=0;i<160;i++){const mesh=new THREE.Mesh(geo,mat);mesh.visible=false;this.scene.add(mesh);this.impacts.push({mesh,shot:null});}
     this.scene.add(this.tracerField.mesh);
+    this.impactField=new ImpactField();this.scene.add(this.impactField.mesh);
   }
   private updateSurfaceDecals(){
     const batch=this.decalBatch;if(!batch||!this.decalsDirty)return;let count=0;
-    for(const mesh of this.surfaceImpacts)if(mesh.visible){mesh.updateMatrix();batch.setMatrixAt(count,mesh.matrix);batch.setColorAt(count,(mesh.material as THREE.MeshBasicMaterial).color);count++;}
-    batch.count=count;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;this.decalsDirty=false;
+    for(const mesh of this.surfaceImpacts)if(mesh.visible){mesh.updateMatrix();
+      const hole=mesh.userData.hole as {kind:number;seed:number}|undefined;this.holeLook?.setXY(count,hole?.kind??0,hole?.seed??0);
+      batch.setMatrixAt(count,mesh.matrix);batch.setColorAt(count,(mesh.material as THREE.MeshBasicMaterial).color);count++;}
+    batch.count=count;batch.instanceMatrix.needsUpdate=true;if(this.holeLook)this.holeLook.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;this.decalsDirty=false;
   }
   private placeSurfaceImpact(material:SurfaceId,p:Vec3,n:Vec3,exit:boolean,thickness=0,lift=.004,debris=3){
     const definition=SURFACES[material],profile=SURFACE_PARTICLE_PROFILES[definition.particleProfile],budget={low:12,medium:24,high:48,ultra:96}[this.settings.effectsQuality],
       mesh=this.surfaceImpacts[this.surfaceImpactIndex++%budget];
     mesh.position.set(p.x+n.x*lift,p.y+n.y*lift,p.z+n.z*lift);this.effectNormal.set(n.x,n.y,n.z);mesh.quaternion.setFromUnitVectors(this.effectForward,this.effectNormal);
     (mesh.material as THREE.MeshBasicMaterial).color.setHex(profile.decalColor);mesh.scale.setScalar(exit?1.5:1);mesh.visible=true;this.decalsDirty=true;
+    const seed=this.burstSeed=((this.burstSeed??0)+1)%997;mesh.userData.hole={kind:HOLE_KIND[definition.particleProfile],seed:seed*.618%1};
     if(this.settings.effectsQuality!=='low'){
+      if(this.impactField)surfaceBurst(this.impactField,definition.particleProfile,p,n,seed,this.simulation.time,this.burstDetail*(debris<3?.4:1));
       const count=Math.min(profile.count,exit?debris+1:debris);
       for(let i=0;i<count;i++){const particle=this.sparks[this.sparkIndex++%this.sparks.length];
         particle.mesh.geometry=this.debrisGeometries[definition.particleProfile];
@@ -1230,6 +1260,8 @@ export class RangeRenderer {
         particle.mesh.visible=true;}
     }
   }
+  /** Share of the dust and sparks each effects quality draws. */
+  private get burstDetail(){return {low:0,medium:.5,high:1,ultra:1.3}[this.settings.effectsQuality];}
   private penetrationEffects(segments:readonly PenetrationSegment[],debris=3){
     for(const segment of segments){
       if(segment.entrySurface!==false)this.placeSurfaceImpact(segment.material,segment.entry,segment.entryNormal,false,segment.thickness,.004,debris);
@@ -1256,11 +1288,15 @@ export class RangeRenderer {
   }
   private placeSpark(at:Vec3,shot:ShotEvent|null=null){const entry=this.impacts[this.impactIndex++%this.impacts.length];
     entry.shot=shot;entry.mesh.position.set(at.x,at.y,at.z+.015);entry.mesh.visible=true;}
-  addDefenderShot(shot:{origin:Vec3;impact:Vec3;segments?:PenetrationSegment[]}){
+  addDefenderShot(shot:{bot?:number;origin:Vec3;impact:Vec3;segments?:PenetrationSegment[]}){
     this.penetrationEffects(shot.segments??[]);
     const floor=floorImpactSurfaceAt(this.simulation.practiceMap,shot.impact,this.simulation.rules);
     if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
-    this.tracerField.fire(shot.origin,shot.impact,this.simulation.time,'enemy');
+    // 13.53: the round leaves the gun you see, with a flash there; until now its tracer left the bot's head.
+    const gun=muzzleOf(this.heldMuzzles,shot,this.simulation.time);
+    if(gun&&this.impactField&&this.settings.effectsQuality!=='low')
+      muzzleBurst(this.impactField,gun.at,gun.weapon==='rifleB',this.burstSeed=(this.burstSeed+1)%997,this.simulation.time);
+    this.tracerField.fire(gun?.at??shot.origin,shot.impact,this.simulation.time,'enemy');
     this.invalidate();
   }
   addShot(shot:ShotEvent){
@@ -1274,9 +1310,15 @@ export class RangeRenderer {
       const shell=this.shells[this.shellIndex++%this.shells.length];
       shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);
       shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);
-      shell.until=this.simulation.time+0.8;
+      shell.floor=casingFloor(this.simulation.obstacles,shell.mesh.position,shell.velocity);
+      const casing=this.casings?.[casingKind(shot.weapon)];if(casing){shell.mesh.geometry=casing.geometry;shell.mesh.material=casing.material;}
+      shell.until=this.simulation.time+SHELL_LIFE;
       shell.mesh.visible=true;
     }
+    if(shot.hit!=='wall'&&shot.hit!=='miss'&&this.impactField&&this.settings.effectsQuality!=='low'){
+      const back=this.effectNormal.set(shot.position.x-shot.impact.x,shot.position.y+this.simulation.movement.eyeHeight-shot.impact.y,
+        shot.position.z-shot.impact.z).normalize();
+      bodyBurst(this.impactField,shot.impact,back,shot.hit==='head',this.burstSeed=(this.burstSeed+1)%997,this.simulation.time,this.burstDetail);}
     if(!floor&&shot.hit!=='miss'&&(shot.hit!=='wall'||!shot.penetrationSegments?.length)&&this.settings.effectsQuality!=='low'){const count=this.settings.effectsQuality==='ultra'?6:this.settings.effectsQuality==='high'?4:2;
       for(let i=0;i<count;i++){const p=this.sparks[this.sparkIndex++%this.sparks.length];
       p.mesh.position.set(shot.impact.x,shot.impact.y,shot.impact.z+0.02);
@@ -1337,8 +1379,8 @@ export class RangeRenderer {
       // folds at the waist), lies a moment, then sinks out. Purely visual: a
       // dead bot has no hitboxes. `death` runs 0→1 over DEATH_VISUAL_SECONDS.
       const dead=!t.active,age=s.time-t.deadAt,death=THREE.MathUtils.clamp(age/DEATH_VISUAL_SECONDS,0,1);
-      if(dead)deathFall(age,t.position.x+dx,t.position.y,t.position.z+dz,s.movement.position,t.scale,this.deathBody,this.deathUpper);
       const sculpted=this.bodies!==null&&this.settings.graphicsPreset!=='minimum',shown=t.enabled&&(t.active||death<1)&&i!==this.hiddenTarget;
+      if(dead)deathFall(age,t.position.x+dx,t.position.y,t.position.z+dz,s.movement.position,t.scale,this.deathBody,this.deathUpper,!sculpted);
       for(let j=0;j<t.parts.length;j++){
         const p=t.parts[j],mesh=this.targetMeshes[i][j];
         mesh.visible=shown&&!sculpted;
@@ -1354,9 +1396,9 @@ export class RangeRenderer {
       }
       this.renderedTargetPositions[i].set(t.position.x+dx,t.position.y,t.position.z+dz);
       if(this.bodies){
-        if(dead&&sculpted&&this.bodyParts[i])crumpleBody(this.bodyParts[i],age,this.deathUpper,t.position.y,t.scale);
+        if(dead&&sculpted&&this.bodyParts[i])crumpleBody(this.bodyParts[i],age,this.deathUpper,t.position.y,t.scale,false);
         const detail=sculpted?this.settings.graphicsPreset:'minimum',distance=this.camera.position.distanceTo(this.renderedTargetPositions[i]);
-        this.bodies.update(i,this.bodyParts[i],{ground:t.position.y,scale:t.scale,air:t.legAir??0,limp:dead?1:0},shown&&sculpted,distance,detail,
+        this.bodies.update(i,this.bodyParts[i],{ground:t.position.y,scale:t.scale,air:t.legAir??0,limp:dead?1:0,fade:dead?bodyFade(age):0},shown&&sculpted,distance,detail,
           this.settings.shadowQuality!=='off');
       }
     }
@@ -1486,14 +1528,12 @@ export class RangeRenderer {
       this.camera.updateProjectionMatrix();}
     this.updateCharacters(alpha);
     if(this.tracerField.update(s.time,this.viewport.width||1920,this.viewport.height||1080))this.invalidate();
+    if(this.impactField?.update(s.time,this.viewport.width||1920,this.viewport.height||1080))this.invalidate();
     for(const shell of this.shells){if(!shell.mesh.visible)continue;
       if(s.time>=shell.until){shell.mesh.visible=false;
       continue;}
       const dt=s.running?Math.min(elapsed,0.05):0;
-      shell.velocity.y-=9.8*dt;
-      shell.mesh.position.addScaledVector(shell.velocity,dt);
-      shell.mesh.rotation.x+=dt*12;
-      shell.mesh.rotation.z+=dt*8;}
+      stepShell(shell,shell.floor,dt);}
     for(const p of this.sparks){if(!p.mesh.visible)continue;
       if(s.time>=p.until){p.mesh.visible=false;
       continue;}
@@ -1586,7 +1626,7 @@ export class RangeRenderer {
     this.localizedSigns.length=0;this.consoleView?.dispose();this.consoleView=null;
     this.observer.disconnect();
     this.disposeComposer();
-    this.tracerField.dispose();
+    this.tracerField.dispose();this.impactField?.dispose();
     this.skyOcclusion?.dispose();
     this.skyOcclusion=null;
     this.captureTarget?.dispose();

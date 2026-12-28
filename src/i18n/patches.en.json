@@ -1,5 +1,5 @@
 {
-  "13.53": {
+  "13.55": {
     "title": "Lighter and quicker",
     "description": "The first screen loads less, a finished training opens its result without reading every record again, and model files reach the browser more directly.",
     "changes": [
@@ -8,6 +8,27 @@
       "Model files are sent straight from Cloudflare's file storage, and the browser checks them again after an update instead of keeping an old model for a day.",
       "During training, the crosshair, sights and a few fixed parts of the screen are drawn again only when they change.",
       "Google account sync is limited per account and per internet address across all of Cloudflare, not only within one server copy."
+    ]
+  },
+  "13.54": {
+    "title": "Smoother menus and a softer tab sound",
+    "description": "Small fixes across the menus, the 1:1 lobby and the results screen, and a new sound for moving between tabs.",
+    "changes": [
+      "Moving to another tab or page plays a soft single tap instead of a two-note beep, and after a quiet spell the sound gets ready as you press, so it is not late.",
+      "The training tab bar no longer shows a small stray scroll bar at its right end.",
+      "The room code box in real-time 1:1 takes a whole pasted invite link and keeps only the code. Join stays off until the code is complete, and the box's hint reads normally.",
+      "On the results screen, R trains again. Long sessions show their time as minutes and seconds."
+    ]
+  },
+  "13.53": {
+    "title": "Hits you can see",
+    "description": "Bullet holes, hit effects and the training bots are redrawn.",
+    "changes": [
+      "Bullet holes show what they hit: a chipped crater in masonry, a bright dented rim in metal, splinters in wood, cracks in glass.",
+      "Hits throw dust or sparks that match the surface. Hitting a bot gives a short flash, brighter for a headshot.",
+      "A bot's gun flashes when it fires, and its tracer leaves the gun instead of the bot's head.",
+      "Training bots wear a dark visor with a lit line at eye height, and the enemy outline is thinner up close, so their clothes keep their colour.",
+      "A defeated bot drops its gun and breaks up where it lies, and casings bounce and come to rest. Collision, sight and hits are unchanged."
     ]
   },
   "13.52": {
