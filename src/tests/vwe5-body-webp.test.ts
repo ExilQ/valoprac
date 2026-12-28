@@ -12,7 +12,7 @@ const MODELS='public/models/',MANIFEST=`${MODELS}field-agent-body-webp.json`;
 const sha=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex');
 type Manifest={lossless:boolean;maps:Record<string,{png:string;webp:string;size:[number,number]}>};
 const manifest=JSON.parse(readFileSync(MANIFEST,'utf8')) as Manifest;
-const pngs=readdirSync(MODELS).filter(name=>/^field-agent-body-.*\.png$/.test(name)).sort();
+const pngs=readdirSync(MODELS).filter(name=>/^(field-agent|training-bot)-body-.*\.png$/.test(name)).sort();
 const SHIPPED=pngs.length>0;
 
 /** Width and height of a lossless (VP8L) WebP, or null if the file is not one. */
