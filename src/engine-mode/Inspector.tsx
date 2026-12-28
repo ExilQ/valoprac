@@ -40,7 +40,7 @@ function ObjectPanel({editor,words:w,objects}:{editor:Editor;words:EngineWords;o
  return <>
   {one&&<TextField label={w.name} value={one.name??''} placeholder={w.shapeName[one.type]} onChange={name=>patch({name:name.trim()||undefined})}/>}
   <VectorField label={w.position} value={place.includes(null)&&!one?null:place as Triple} min={-E} max={E} step={.25}
-   onChange={(k,v)=>{if(one)editor.move(ids,with_([0,0,0],k,v-one.position[k]));else editor.patchObjects(ids,o=>({...o,position:fitPosition(with_(o.position,k,v),o.size)}));}}/>
+   onChange={(k,v)=>{if(one)editor.move(ids,with_([0,0,0],k,v-one.position[k]));else editor.align(ids,k,v);}}/>
   {type==='sphere'?<NumberField label={w.diameter} value={common(objects,o=>o.size[0])} min={.05} max={200} step={.1} unit={w.meters} onChange={v=>size(0,v)}/>
    :type==='capsule'?<><NumberField label={w.diameter} value={common(objects,o=>o.size[0])} min={.05} max={200} unit={w.meters} onChange={v=>size(0,v)}/>
     <NumberField label={w.tall} value={common(objects,o=>o.size[1])} min={.05} max={200} unit={w.meters} onChange={v=>size(1,v)}/></>

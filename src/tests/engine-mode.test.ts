@@ -58,6 +58,15 @@ describe('engine mode: editing',()=>{
   e.undo();e.move([pin.a],[1,0,0]);expect(of().anchorA).toEqual([x+1,y,z]);expect(of().anchorB).toEqual([x,y,z]);
   e.undo();e.move([pin.a,pin.b!],[1,0,0]);expect(of().anchorA).toEqual([x+1,y,z]);expect(of().anchorB).toBeUndefined();expect(valid(e.scene)).toEqual([]);
  });
+ it('takes joints and paths along when several things get one coordinate',()=>{
+  const e=new Editor(emptyScene()),links=e.insert(PIECES.chain(),[0,0,0])!,mover=e.insert(PIECES.mover(),[3,0,0])!,before=e.scene;
+  e.align([...links,...mover],0,5);const world=(s:Scene)=>s.joints.find(j=>j.b===null)!,path=(s:Scene)=>s.objects.find(o=>o.path)!;
+  for(const o of e.scene.objects)expect(o.position[0]).toBe(5);
+  const gone=5-before.objects.find(o=>o.id===links[0])!.position[0];expect(world(e.scene).anchorA[0]).toBeCloseTo(world(before).anchorA[0]+gone);
+  for(const j of e.scene.joints)expect(j.anchorB).toEqual(before.joints.find(o=>o.id===j.id)!.anchorB&&expect.anything());
+  expect(path(e.scene).path!.to[0]-5).toBeCloseTo(path(before).path!.to[0]-path(before).position[0]);expect(valid(e.scene)).toEqual([]);
+  const now=e.scene;e.align([...links,...mover],0,5);expect(e.scene).toBe(now);e.undo();expect(e.scene).toBe(before);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});

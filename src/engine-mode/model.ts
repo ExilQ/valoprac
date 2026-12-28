@@ -104,13 +104,22 @@ export class Editor {
   if(!by[0]&&!by[1]&&!by[2])return;const set=new Set(ids),s=this.scene;let drop=by[1];
   // The whole group stops at the floor, so its shape is kept.
   for(const e of [...s.objects,...s.zones])if(set.has(e.id))drop=Math.max(drop,e.size[1]/2-e.position[1]);
-  const d:Triple=[by[0],drop,by[2]],objects=s.objects.map(o=>
-   set.has(o.id)?{...o,position:fitPosition(add(o.position,d),o.size),...(o.path?{path:{...o.path,to:fitPosition(add(o.path.to,d),o.size)}}:{})}:o);
-  const zones=s.zones.map(z=>set.has(z.id)?{...z,position:fitPosition(add(z.position,d),z.size)}:z);
-  const joints=s.joints.map(j=>{const a=set.has(j.a),b=j.b!==null&&set.has(j.b);if(!a&&!b)return j;
-   // A joint without a second point holds both things at the first. Once only one of them moves, the point parts in two.
-   const parts=j.b!==null&&a!==b,anchorB=j.anchorB??(parts||j.type==='rope'||j.type==='rod'?j.anchorA:undefined);
-   return{...j,anchorA:a?add(j.anchorA,d):j.anchorA,...(anchorB?{anchorB:b||j.b===null?add(anchorB,d):anchorB}:{})};});
+  const d:Triple=[by[0],drop,by[2]];this.shift(id=>set.has(id)?d:null,key);
+ }
+ /** Puts every object at the same coordinate on one axis; each travels its own way there. */
+ align(ids:readonly string[],axis:0|1|2,value:number,key=''){
+  const ways=new Map<string,Triple>();for(const o of this.scene.objects){if(!ids.includes(o.id))continue;
+   const to=[...o.position] as [number,number,number];to[axis]=value;const at=fitPosition(to,o.size),way=at.map((n,k)=>n-o.position[k]) as [number,number,number];if(way.some(n=>n))ways.set(o.id,way);}
+  if(ways.size)this.shift(id=>ways.get(id)??null,key);
+ }
+ private shift(way:(id:string)=>Triple|null,key:string){
+  const s=this.scene,objects=s.objects.map(o=>{const d=way(o.id);if(!d)return o;
+   return{...o,position:fitPosition(add(o.position,d),o.size),...(o.path?{path:{...o.path,to:fitPosition(add(o.path.to,d),o.size)}}:{})};});
+  const zones=s.zones.map(z=>{const d=way(z.id);return d?{...z,position:fitPosition(add(z.position,d),z.size)}:z;});
+  const joints=s.joints.map(j=>{const a=way(j.a),b=j.b===null?a:way(j.b);if(!a&&!b)return j;
+   // A joint without a second point holds both things at the first. Once they go different ways, the point parts in two.
+   const parts=a!==b&&!(a&&b&&a.every((n,k)=>Math.abs(n-b[k])<1e-6)),anchorB=j.anchorB??(parts||j.type==='rope'||j.type==='rod'?j.anchorA:undefined);
+   return{...j,anchorA:a?add(j.anchorA,a):j.anchorA,...(anchorB?{anchorB:b?add(anchorB,b):anchorB}:{})};});
   this.commit({...s,objects,zones,joints},this.state.selection,key);
  }
  remove(ids:readonly string[]=this.state.selection){
