@@ -48,6 +48,13 @@ const PING_SAMPLES=5;
 export const LATENCY_WARNING=150;
 /** Nothing at all from the other player for this long ends the match (ms). */
 export const SILENCE_LIMIT=10_000;
+/**
+ * 13.50: longest the other player may stay paused at once during a match, and in all (ms).
+ * Past either, the match ends unfinished, so a hidden tab cannot hold a match forever.
+ */
+export const PAUSE_LIMIT=30_000,PAUSE_TOTAL=90_000;
+/** 13.50: a shot counts only with a weapon the other player's states showed this recently (ms). */
+export const WIELD_WINDOW=300;
 /** A page on version 1 never greets: how long to wait for the greeting (ms). */
 export const GREETING_LIMIT=6000;
 /** Most messages of a kind taken per second, and in one burst; the rest are dropped. */
@@ -68,7 +75,11 @@ export interface VersusFeed {readonly role:Role;readonly setup?:MatchSetup;sampl
   /** This player's own connection to the relay ended. */
   lost?():boolean;
   /** Round trip to the other player (ms), or null before the first measurement. */
-  latency?(now:number):number|null;}
+  latency?(now:number):number|null;
+  /** 13.50: the other player is playing (not paused) and alive by its latest state; its shots count only then. */
+  active?(now?:number):boolean;
+  /** 13.50: the other player's recent states show it holding `weapon`. */
+  wields?(weapon:WeaponId,now?:number):boolean;}
 export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;
   /** The match cannot go on, or the other player finished it. */
   over?:(reason:EndReason)=>void;}
@@ -117,6 +128,10 @@ export class VersusLink implements VersusFeed {
   private heardAt=0;private pingAt=-Infinity;private pingId=0;private readonly pings=new Map<number,number>();private trips:number[]=[];
   private readonly budgets=new Map<PeerMessage['t'],{left:number;at:number}>();
   private lastArrival:number|null=null;private lastSample:number|null=null;
+  /** 13.50: the relay greets each socket once; later relay-looking messages are not believed. */
+  private helloSeen=false;
+  /** 13.50: when the other player's states began to say paused in this match, and its paused time before that (ms). */
+  private pausedSince:number|null=null;private pausedTotal=0;
   private timer:ReturnType<typeof setInterval>|null=null;private socket:SocketLike;
   /** Quick match: no room code; the relay picks the other player. */
   readonly quick:boolean;
@@ -131,9 +146,13 @@ export class VersusLink implements VersusFeed {
   }
   receive(data:unknown){
     const relay=parseRelayMessage(data);
-    if(relay){if(relay.t==='queued')this.set('searching');
+    if(relay){
+      // 13.50: the relay drops players' messages of its kinds; this page also never believes a second
+      // greeting, or a wait, timeout or full room once it is in a room.
+      if(relay.t==='hello'?this.helloSeen:relay.t!=='peer'&&(this.helloSeen||(relay.t!=='full'&&!this.quick)))return;
+      if(relay.t==='queued')this.set('searching');
       else if(relay.t==='timeout')this.set('timeout');
-      else if(relay.t==='hello'){this.role=relay.role;this.peer=relay.peer;if(relay.peer)this.greet();this.set(relay.peer?'paired':'waiting');}
+      else if(relay.t==='hello'){this.helloSeen=true;this.role=relay.role;this.peer=relay.peer;if(relay.peer)this.greet();this.set(relay.peer?'paired':'waiting');}
       else if(relay.t==='peer'){this.peer=relay.present;if(!relay.present){this.clearStates();this.forgetPeer();this.end('opponent');}
         // A quick-match room cannot be rejoined: the match is over.
         if(!relay.present&&this.quick){this.set('left');return;}
@@ -153,7 +172,7 @@ export class VersusLink implements VersusFeed {
   }
   private handle(m:PeerMessage){
     switch(m.t){
-      case 's':{const at=this.now();this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();return;}
+      case 's':{const at=this.now();this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();this.paused(m.g===0,at);return;}
       case 'f':this.handlers.shot?.(m);return;
       case 'k':this.handlers.died?.(m);return;
       case 'p':this.send({t:'q',i:m.i});return;
@@ -214,7 +233,19 @@ export class VersusLink implements VersusFeed {
     if(!this.compatible||!agreed){this.send({t:'e',n:m.n,w:0,l:0});return;}
     this.setup=m.setup;this.begin();this.onChange?.();this.onGo?.(m);
   }
-  private begin(){this.started=this.setup.map;this.match++;this.ended=null;this.ready=this.peerReady=false;this.heardAt=this.now();this.clearStates();}
+  private begin(){this.started=this.setup.map;this.match++;this.ended=null;this.ready=this.peerReady=false;this.heardAt=this.now();this.clearStates();
+    this.pausedSince=null;this.pausedTotal=0;}
+  /** 13.50: counts the other player's paused time in a running match. */
+  private paused(paused:boolean,at:number){
+    if(!this.started)return;
+    if(paused)this.pausedSince??=at;
+    else if(this.pausedSince!==null){this.pausedTotal+=at-this.pausedSince;this.pausedSince=null;}
+  }
+  /** 13.50: how long the other player may still stay paused in this match (ms); null while it plays. */
+  pauseLeft(now=this.now()):number|null{
+    if(this.pausedSince===null)return null;
+    const run=now-this.pausedSince;return Math.max(0,Math.min(PAUSE_LIMIT-run,PAUSE_TOTAL-this.pausedTotal-run));
+  }
   /** This player's match is over, at this score; the room stays open for the next one. */
   finish(wins:number,losses:number){
     if(!this.started)return;
@@ -230,6 +261,8 @@ export class VersusLink implements VersusFeed {
     if(now-this.pingAt>=PING_INTERVAL){this.pingAt=now;const i=this.pingId=(this.pingId+1)%1e6;this.pings.set(i,now);
       if(this.pings.size>10)this.pings.delete(this.pings.keys().next().value!);this.send({t:'p',i});}
     if(this.started&&now-this.heardAt>SILENCE_LIMIT)this.end('connection');
+    // 13.50: a pause past its limit ends the match unfinished (it does not count as a loss for anyone).
+    if(this.started&&this.pauseLeft(now)===0)this.end('opponent');
   }
   private echoed(i:number){
     const sent=this.pings.get(i);if(sent===undefined)return;
@@ -264,6 +297,12 @@ export class VersusLink implements VersusFeed {
   }
   gone(){return this.status==='left';}
   lost(){return this.status==='closed'||this.status==='error';}
+  active(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1&&last.state.a===1;}
+  wields(weapon:WeaponId,now=this.now()){
+    const list=this.states;if(list.at(-1)?.state.w===weapon)return true;
+    for(let i=list.length-1;i>=0&&now-list[i].at<=WIELD_WINDOW;i--)if(list[i].state.w===weapon)return true;
+    return false;
+  }
   present(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1;}
   sample(now=this.now()):RemoteSample|null{
     const list=this.states;if(!this.peer||!list.length)return null;
