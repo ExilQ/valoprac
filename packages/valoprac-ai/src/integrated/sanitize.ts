@@ -174,6 +174,7 @@ export function sanitizeSnapshot(raw: unknown): SanitizeResult {
   const optional: [string, (v: unknown) => unknown][] = [
     ['activePlan', cleanPlan], ['assist', (v) => cleanAssist(v, dropped)], ['habits', cleanHabits], ['peeks', cleanPeeks], ['milestones', cleanMilestones], ['duels', cleanDuels],
     ['focus', (v) => (typeof v === 'string' && (SKILL_ORDER as readonly string[]).includes(v) ? v : null)],
+    ['scale', (v) => (v === 'home' ? v : null)],
   ];
   for (const [key, clean] of optional) {
     if (raw[key] === undefined) continue;

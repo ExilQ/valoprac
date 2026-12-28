@@ -1,6 +1,7 @@
 import { josa } from '../shared/korean.ts';
 import { clamp } from '../shared/math.ts';
 import { median, robustTrend } from '../shared/stats.ts';
+import { adjustedObservations } from './context.ts';
 import { estimateSkill, formatMetric } from './diagnose.ts';
 import { drillsFor, type Drill } from './drills.ts';
 import { SKILL_ORDER, SKILLS } from './skills.ts';
@@ -46,13 +47,9 @@ const MAX_SESSIONS = 300;
 const MODE_KO: Record<string, string> = { precision: '정밀', braking: '제동', spray: '스프레이', tracking: '추적', free: '자유' };
 
 function series(skill: SkillId, sessions: readonly CoachSession[]) {
-  const def = SKILLS[skill];
-  const ordered = [...sessions].sort((a, b) => a.createdAt - b.createdAt);
-  const rows = ordered.flatMap((s) => {
-    const o = def.observe(s);
-    if (!o) return [];
-    return [{ session: s, value: o.kind === 'rate' ? (o.successes / o.trials) * 100 : o.value, trials: o.kind === 'rate' ? o.trials : null }];
-  });
+  // The same mode- and weapon-adjusted readings the diagnosis uses (context.ts).
+  const rows = adjustedObservations(SKILLS[skill], sessions).map(({ session, adjusted: o }) =>
+    ({ session, value: o.kind === 'rate' ? (o.successes / o.trials) * 100 : o.value, trials: o.kind === 'rate' ? o.trials : null }));
   return rows.slice(-WINDOW);
 }
 

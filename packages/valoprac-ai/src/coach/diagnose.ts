@@ -2,6 +2,7 @@ import { clamp } from '../shared/math.ts';
 import { betaPosterior, median, robustTrend, weightedMean } from '../shared/stats.ts';
 import type { DuelReview } from './duels.ts';
 import { MILESTONE_STEPS, milestoneFor, type Milestone } from './milestones.ts';
+import { adjustedObservations } from './context.ts';
 import { recurringShotPatterns } from './shots.ts';
 import { SKILL_ORDER, SKILLS, tagsToSkills, type SkillDefinition } from './skills.ts';
 import type { CoachSession, Confidence, Diagnosis, Evidence, Finding, SkillEstimate, SkillId, Trend } from './types.ts';
@@ -34,8 +35,9 @@ const TREND_KO: Record<Trend, string> = { improving: '개선 중', flat: '정체
 export const describeConfidence = (c: Confidence) => CONFIDENCE_KO[c];
 
 export function estimateSkill(def: SkillDefinition, sessions: readonly CoachSession[]): SkillEstimate {
-  const ordered = [...sessions].sort((a, b) => a.createdAt - b.createdAt);
-  const obs = ordered.map((s) => def.observe(s)).filter((o): o is NonNullable<typeof o> => o !== null);
+  // Read under the player's usual mix of modes and weapons (context.ts), so a week
+  // of harder modes is not mistaken for a drop in skill.
+  const obs = adjustedObservations(def, sessions).map((r) => r.adjusted);
   const range = Math.abs(def.goal - def.floor);
   const last = obs.length - 1;
   const recency = obs.map((_, i) => 0.5 ** ((last - i) / HALF_LIFE_SESSIONS));
