@@ -12,7 +12,7 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
-  version:"13.54",date:"2026-12-28",
+  version:"13.53",date:"2026-12-28",
   title:"더 매끄러운 메뉴와 부드러운 탭 소리",
   description:"메뉴, 1:1 대기실, 결과 화면의 작은 불편을 고치고 탭을 옮길 때 나는 소리를 새로 만들었습니다.",
   changes:[

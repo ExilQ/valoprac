@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "release": "13.0.54",
-  "patchLabel": "13.54",
-  "generatedAt": "2026-12-28T11:37:16.494Z",
+  "release": "13.0.53",
+  "patchLabel": "13.53",
+  "generatedAt": "2026-12-28T11:46:54.397Z",
   "tests": {
     "application": 3381,
     "hosting": 63,

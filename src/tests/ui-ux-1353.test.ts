@@ -14,7 +14,7 @@ function tone(pcm:Float32Array,rate:number,freq:number){
 
 afterEach(async()=>{vi.unstubAllGlobals();await setLocale('ko');});
 
-describe('13.54 tab change sound',()=>{
+describe('13.53 tab change sound',()=>{
  it('is one short A4 tock, not the two-note E5 to A5 chime',()=>{
   for(const rate of [44100,48000]){
    const pcm=createInterfaceSamples('nav',rate);
@@ -47,7 +47,7 @@ describe('13.54 tab change sound',()=>{
  });
 });
 
-describe('13.54 join box',()=>{
+describe('13.53 join box',()=>{
  it('keeps the code from a pasted invite link, lower case or separators',()=>{
   expect(roomCodeFromInput('https://valoprac.trade/#versus=AB3CD9')).toBe('AB3CD9');
   expect(roomCodeFromInput('ab3-cd9')).toBe('AB3CD9');
@@ -55,7 +55,7 @@ describe('13.54 join box',()=>{
  });
 });
 
-describe('13.54 results and tabs',()=>{
+describe('13.53 results and tabs',()=>{
  it('writes long sessions in minutes and seconds',async()=>{
   expect(durationText(42.4)).toBe('42초');expect(durationText(125)).toBe('2분 5초');expect(durationText(1200)).toBe('20분');
   await setLocale('en');expect(durationText(125)).toBe('2 min 5 s');
