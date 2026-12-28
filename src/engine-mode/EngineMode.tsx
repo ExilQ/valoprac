@@ -81,7 +81,8 @@ export function EngineMode(){
  useEffect(()=>{view.current?.setMode(mode);stir();},[mode,stir]);useEffect(()=>{view.current?.setSnap(snap);},[snap]);
 
  // ------------------------------------------------ keeping the map
- const open=useCallback((scene:Scene,id:string|null)=>{sceneId.current=id??newSceneId();autosave.open(sceneId.current,scene);editor.open(scene);view.current?.setScene(scene,[]);
+ const open=useCallback((scene:Scene,id:string|null,imported=false)=>
+  {sceneId.current=id??newSceneId();autosave.open(sceneId.current,scene,imported);editor.open(scene);view.current?.setScene(scene,[]);
   view.current?.focus([]);
   setDialog(null);},[autosave,editor]);
  useEffect(()=>{let gone=false;const id=lastSceneId();const start=()=>{if(!gone)open(SAMPLES.playground(words.current.sampleName.playground),null);};
@@ -95,7 +96,7 @@ export function EngineMode(){
   a.download=fileName(editor.scene.name);a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);say(w.exported);};
  const importFile=async(file:File)=>{
   const result=file.size>SCENE_LIMITS.bytes?parseScene(' '.repeat(SCENE_LIMITS.bytes+1)):parseScene(await file.text().catch(()=>''));setDialog(null);
-  if(result.ok){open(result.scene,null);say(w.imported);}else{const e=result.errors[0];say(`${w.importFailed} ${w.errors[e.code]}${e.path?` (${e.path})`:''}`);}
+  if(result.ok){open(result.scene,null,true);say(w.imported);}else{const e=result.errors[0];say(`${w.importFailed} ${w.errors[e.code]}${e.path?` (${e.path})`:''}`);}
  };
 
  // ------------------------------------------------ editing

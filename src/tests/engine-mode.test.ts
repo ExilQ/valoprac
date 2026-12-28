@@ -136,6 +136,11 @@ describe('engine mode: saving by itself',()=>{
   a.changed(second);await vi.runAllTimersAsync();a.changed(first);await vi.runAllTimersAsync();expect(written.map(w=>w[1])).toEqual([second,first]);expect(states.at(-1)).toBe('saved');
    vi.useRealTimers();
  });
+ it('keeps an imported map that nobody edits, once, also when the page is left right away',async()=>{
+  const {written,states,a}=setup(),file=emptyScene('file');a.open('new',file,true);a.changed(file);expect(states.at(-1)).toBe('saving');await vi.runAllTimersAsync();
+  expect(written).toEqual([['new',file]]);expect(states.at(-1)).toBe('saved');a.changed(file);await vi.runAllTimersAsync();expect(written).toHaveLength(1);
+  a.open('next',file,true);a.flush();expect(written).toHaveLength(2);vi.useRealTimers();
+ });
  it('writes a waiting edit before another map opens',async()=>{
   const {written,states,a}=setup(),edit=emptyScene('edit');a.open('one',emptyScene());a.changed(edit);a.open('two',emptyScene());
   expect(written).toEqual([['one',edit]]);await vi.runAllTimersAsync();expect(written).toHaveLength(1);expect(states.at(-1)).toBe('off');vi.useRealTimers();
