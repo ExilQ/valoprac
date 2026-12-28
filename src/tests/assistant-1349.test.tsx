@@ -28,7 +28,7 @@ const app=()=>useApp.getState();
 
 beforeEach(()=>{
   memory.clear();resetCoachForTests();
-  useApp.setState({settings:structuredClone(DEFAULT_SETTINGS),weapon:'rifleA',mode:'free',screen:'menu',activeTab:'training',history:[]});
+  useApp.setState({settings:{...structuredClone(DEFAULT_SETTINGS),eliminationRule:'damage'},weapon:'rifleA',mode:'free',screen:'menu',activeTab:'training',history:[]});
 });
 
 describe('settings',()=>{

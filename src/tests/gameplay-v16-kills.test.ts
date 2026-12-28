@@ -51,20 +51,17 @@ describe('gameplay-v16 kills',()=>{
 
 describe('13.13 kill rule migration',()=>{
  const store=(items:Record<string,string>={})=>({getItem:(k:string)=>items[k]??null,setItem:(k:string,v:string)=>{items[k]=v;},items});
- it('moves headshot-only profiles to damage mode once and keeps a later choice',()=>{
+ it('opens every profile in damage mode',()=>{
   expect(upgradeEliminationRule({...DEFAULT_SETTINGS,eliminationRule:'head'}).eliminationRule).toBe('damage');
   expect(upgradeEliminationRule({...DEFAULT_SETTINGS,eliminationRule:'any'}).eliminationRule).toBe('any');
   const fresh=store();expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');
   // A new profile keeps damage mode on the next load, before anything is saved.
   expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');expect(fresh.items[SETTINGS_KEY]).toBeUndefined();
-  // Once saved, the player's own choice of headshot-only stays.
-  persistSettings({...DEFAULT_SETTINGS,eliminationRule:'head'},fresh);expect(loadSettingsForApplication(fresh).eliminationRule).toBe('head');
-  // A 13.12 profile (saved before randomSeed existed) moves once.
-  const {randomSeed:_,...before1313}=DEFAULT_SETTINGS;
-  const saved=store({[SETTINGS_KEY]:JSON.stringify({...before1313,eliminationRule:'head'})});
-  expect(loadSettingsForApplication(saved).eliminationRule).toBe('damage');
-  saved.items[SETTINGS_KEY]=JSON.stringify({...DEFAULT_SETTINGS,eliminationRule:'head'});
-  expect(loadSettingsForApplication(saved).eliminationRule).toBe('head');
+  // 13.55: a saved headshot-only rule does not come back either, however often it was saved; the other rules do.
+  for(let i=0;i<2;i++){
+   persistSettings({...DEFAULT_SETTINGS,eliminationRule:'head'},fresh);
+   expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');expect(JSON.parse(fresh.items[SETTINGS_KEY]).eliminationRule).toBe('damage');}
+  persistSettings({...DEFAULT_SETTINGS,eliminationRule:'any'},fresh);expect(loadSettingsForApplication(fresh).eliminationRule).toBe('any');
  });
 });
 
