@@ -1,0 +1,162 @@
+/*
+ * Game look: the last layer of the cascade (see docs/DESIGN_GAME_LOOK.md).
+ * Pictures of the maps carry the pages; cards share one radius, border and padding.
+ */
+:root{--hero-ink:#f6f8f8;--hero-muted:#d5dee0;--hero-scrim:9,15,19}
+
+/* 1. Weight and rhythm: one variable font makes real headings possible. */
+:root[data-theme] main.utility-content h1:first-of-type{font-size:32px;font-weight:800;letter-spacing:-.03em}
+:root[data-theme] .utility-content :is(h2,h3){font-weight:700;letter-spacing:-.02em}
+:root[data-theme] .precision-shell .brand strong{font-weight:800;letter-spacing:-.04em}
+:root[data-theme] .precision-shell .utility-primary-nav a{border-radius:8px;font-weight:550}
+:root[data-theme] .precision-shell .utility-primary-nav a.active{font-weight:700;background:var(--accent-soft);color:var(--accent);box-shadow:none}
+:root[data-theme] .precision-shell .utility-primary-nav a.active:before{display:none}
+:root[data-theme] .training-views a{font-weight:600}
+
+/* 2. The picture itself. */
+.map-picture{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--surface-raised);user-select:none}
+.map-picture-none{background:repeating-linear-gradient(135deg,var(--surface-raised) 0 12px,var(--surface-deep) 12px 24px)}
+
+/* 3. Hero: the map behind the selected training. The scrim is dark in both themes, so the text is always light. */
+:root[data-theme] .training-brief.map-hero{
+ isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:248px;padding:24px 28px;
+ border:0;border-radius:12px;clip-path:none;overflow:hidden;color:var(--hero-ink);background:#10181d;
+ --brief-ink:var(--hero-ink);--brief-muted:var(--hero-muted);--brief-accent:#8fe3d6;
+}
+.training-brief.map-hero>.map-picture{position:absolute;inset:0;z-index:-2;height:100%;aspect-ratio:auto;object-position:50% 62%}
+.training-brief.map-hero::after{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,rgba(var(--hero-scrim),.86),rgba(var(--hero-scrim),.6) 42%,transparent 78%),linear-gradient(0deg,rgba(var(--hero-scrim),.4),transparent 60%);
+}
+:root[data-theme] .training-brief.map-hero .training-brief-title{font-size:clamp(26px,3vw,38px);font-weight:800;line-height:1.2;letter-spacing:-.035em;color:var(--hero-ink)}
+:root[data-theme] .training-brief.map-hero .training-brief-description{max-width:46ch;margin-top:8px;font-size:15px;line-height:1.65;color:var(--hero-muted)}
+:root[data-theme] .map-hero-place{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--brief-accent)}
+
+/* 4. Home: picture across, then conditions with the start button beside the plan. */
+:root[data-theme] .precision-home .utility-session-column>.map-hero{grid-column:1/-1}
+:root[data-theme] .precision-home .utility-session-column>.training-variants{grid-column:1/-1;margin-bottom:0}
+:root[data-theme] .precision-home .training-variants button{border-radius:10px}
+:root[data-theme] .precision-home .utility-task-panel,
+:root[data-theme] .precision-home .range-card{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+:root[data-theme] .precision-home .utility-task-panel{padding:8px 20px 16px}
+:root[data-theme] .precision-home .session-config{margin-top:0;padding:10px 0;gap:0;border-top:0}
+:root[data-theme] .precision-home .session-config>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+:root[data-theme] .precision-home .session-config .control-label{margin:0}
+:root[data-theme] .training-home.precision-home .utility-task-panel .start-button{
+ min-height:58px;margin-top:auto;padding:12px 20px;border-radius:10px;clip-path:none;
+}
+:root[data-theme] .training-home.precision-home .utility-task-panel .start-button strong{font-size:17px;font-weight:750}
+:root[data-theme] .precision-home .start-note{text-align:center}
+:root[data-theme] .precision-home .range-card{height:auto}
+:root[data-theme] .precision-home .utility-space-preview:not(:has(.game-stage)){min-height:0;padding:12px}
+:root[data-theme] .precision-home .utility-space-preview .utility-map-plan{height:168px}
+:root[data-theme] .precision-home .utility-mode-disclosure{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+:root[data-theme] .precision-home .training-navigation-toggle{padding:12px 16px}
+:root[data-theme] .precision-home .utility-mode-group{padding:12px 8px}
+:root[data-theme] .precision-home .utility-group-label{font-weight:650}
+:root[data-theme] .precision-home .mode-card{border:0;border-radius:8px}
+:root[data-theme] .precision-home .mode-card.selected{background:var(--accent-soft)}
+:root[data-theme] .precision-home .mode-card:before{display:none}
+:root[data-theme] .precision-home .mode-copy strong{font-weight:600}
+:root[data-theme] .precision-home .training-configuration{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+
+/* 5. Today's training is one line until there is a plan to show. */
+:root[data-theme] .daily-card{border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:16px}
+:root[data-theme] .daily-card h2{font-size:18px}
+@media(min-width:1101px){
+ .daily-card:not(:has(.daily-parts)){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px}
+ .daily-card:not(:has(.daily-parts)) .daily-body{display:contents}
+ .daily-card:not(:has(.daily-parts)) .daily-plan{grid-column:1;grid-row:2}
+ .daily-card:not(:has(.daily-parts)) .daily-actions{grid-column:2;grid-row:1/3;width:auto;grid-auto-flow:column;align-items:center}
+ .daily-card:not(:has(.daily-parts)) .daily-minutes{grid-template-columns:repeat(3,64px)}
+ .daily-card:not(:has(.daily-parts)) .daily-minutes button{min-height:44px}
+ .daily-card:not(:has(.daily-parts)) .daily-start{min-height:44px;width:auto;padding-inline:20px;white-space:nowrap}
+}
+
+/* 6. Map cards: picture on top, name below. */
+:root[data-theme] .tactical-map-grid{gap:14px}
+:root[data-theme] :is(.advanced-map-selection,.utility-map-context) .tactical-map-grid>button{
+ display:flex;flex-direction:column;justify-content:flex-start;padding:0 14px 14px;min-height:0;overflow:hidden;
+ border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px;font-weight:700;letter-spacing:-.02em;
+ transition:border-color var(--ease-fast);
+}
+:root[data-theme] .tactical-map-grid>button>.map-picture{width:calc(100% + 28px);max-width:none;margin:0 -14px 12px}
+:root[data-theme] .tactical-map-grid>button>.map-picture{transition:filter var(--ease-panel)}
+:root[data-theme] .tactical-map-grid>button:hover{border-color:var(--control-border)}
+:root[data-theme] .tactical-map-grid>button:hover>.map-picture{filter:brightness(1.07)}
+:root[data-theme] .tactical-map-grid>button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+:root[data-theme] .tactical-map-grid>button small{margin-top:4px;font-size:13px;font-weight:450;letter-spacing:0;line-height:1.55}
+:root[data-theme] .tactical-map-grid .fundamentals-skill{align-self:flex-start;margin-bottom:6px}
+@media(min-width:1101px){:root[data-theme] .advanced-map-selection .tactical-map-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* On the training page the picker stays short: picture and name. The maps page has the descriptions. */
+:root[data-theme] .utility-map-context .tactical-map-grid{gap:10px}
+:root[data-theme] .utility-map-context .tactical-map-grid>button{padding-bottom:10px;font-size:14px}
+:root[data-theme] .utility-map-context .tactical-map-grid>button>.map-picture{margin-bottom:9px}
+:root[data-theme] .utility-map-context .tactical-map-grid>button small{display:none}
+@container training-session (min-width:44rem){:root[data-theme] .utility-map-context .tactical-map-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* 7. Maps page: the picture leads and the plan sits on it. */
+:root[data-theme] .utility-map-overview{grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);border-radius:12px}
+:root[data-theme] .utility-map-drawing{position:relative;isolation:isolate;align-items:flex-end;justify-content:flex-end;min-height:380px;padding:16px;border-right:0}
+.utility-map-drawing>.map-picture{position:absolute;inset:0;z-index:-1;height:100%;aspect-ratio:auto}
+:root[data-theme] .utility-map-drawing>.utility-map-plan{
+ width:190px;height:170px;padding:10px;border-radius:10px 10px 0 0;background:rgba(var(--hero-scrim),.82);
+ --surface:#1a252b;--line:#4d5d66;--muted:#b9c5ca;--accent:#8fe3d6;--danger:#ffaaa3;
+}
+:root[data-theme] .utility-map-drawing>.utility-map-legend{
+ width:190px;margin:0;padding:0 10px 10px;gap:4px 12px;justify-content:flex-start;border-radius:0 0 10px 10px;background:rgba(var(--hero-scrim),.82);color:var(--hero-muted);
+}
+.utility-map-drawing .utility-map-legend .start{background:#8fe3d6}
+.utility-map-drawing .utility-map-legend .cover{background:#b9c5ca}
+.utility-map-drawing .utility-map-legend .defender{background:#ffaaa3}
+:root[data-theme] .utility-map-selected h2{font-size:28px;font-weight:800}
+:root[data-theme] .utility-mechanics-maps button{padding:12px;border-radius:12px;align-items:center}
+.utility-mechanics-maps button>.map-picture{flex:none;width:136px;border-radius:8px}
+
+/* Weapon list and sheet share the cards' corners. */
+:root[data-theme] .weapon-selection :is(.weapon-inventory-list,.weapon-equipment-sheet){border-radius:12px;overflow:hidden}
+
+/* 8. Before and between plays: one card over the live scene. */
+:root[data-theme] .game-stage .pause-card{border-radius:16px}
+:root[data-theme] .game-stage .pause-intro>.training-brief.map-hero{min-height:260px}
+:root[data-theme] .game-stage .pause-intro>.training-brief.map-hero .training-brief-language{position:absolute;top:16px;right:16px;margin:0}
+:root[data-theme] .game-stage .pause-card .pause-intro>.training-launch{min-height:60px;border-radius:10px;clip-path:none;font-size:17px;font-weight:750}
+:root[data-theme] .game-stage .pause-card :is(.environment-check,.graphics-notice){border-radius:10px}
+
+:root[data-theme] .game-stage .map-hero .app-language .app-language-icon{color:var(--hero-ink)}
+:root[data-theme] .game-stage .pause-intro .environment-check>summary{padding-inline:16px}
+:root[data-theme] .game-stage .pause-intro .environment-check-content{padding-inline:16px}
+.game-stage .pause-intro .pause-keys{margin-top:16px}
+
+/* 9. Results: the numbers come first. They take no focus, so only the eye's order changes. */
+:root[data-theme] .results-page{display:flex;flex-direction:column}
+.results-page>.back-button{order:-3;align-self:flex-start}
+.results-page>.results-heading{order:-2}
+.results-page>.result-metrics{order:-1}
+:root[data-theme] .results-page .back-button{padding-inline:0}
+:root[data-theme] .results-page .results-heading{margin-block:0 24px;padding-bottom:0;border-bottom:0}
+:root[data-theme] .result-metrics>div>strong{font-size:34px;font-weight:800;letter-spacing:-.03em}
+
+/* 10. Cards in records, results and settings: text no longer touches the edge of its surface. */
+:root[data-theme] :is(.history-view,.results-page) .data-card,
+:root[data-theme] .precision-settings .settings-card{border:1px solid var(--line);border-radius:12px;padding:20px 24px;background:var(--surface)}
+:root[data-theme] :is(.history-view,.results-page) .result-metrics{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+:root[data-theme] .utility-content :is(.aim-card,.utility-card,.weapon-detail,.history-trend,.empty-state){border-radius:12px}
+
+@media(max-width:900px){
+ :root[data-theme] .utility-map-overview{grid-template-columns:minmax(0,1fr)}
+ :root[data-theme] .utility-map-drawing{min-height:300px}
+}
+@media(max-width:680px){
+ :root[data-theme] main.utility-content h1:first-of-type{font-size:27px}
+ :root[data-theme] .utility-map-drawing{min-height:240px;padding:10px}
+ :root[data-theme] .utility-map-drawing>.utility-map-plan{width:112px;height:112px;padding:8px;border-radius:10px}
+ :root[data-theme] .utility-map-drawing>.utility-map-legend{display:none}
+ :root[data-theme] .training-brief.map-hero{min-height:200px;padding:18px}
+ .training-brief.map-hero::after{background:linear-gradient(0deg,rgba(var(--hero-scrim),.88),rgba(var(--hero-scrim),.5))}
+ :root[data-theme] :is(.history-view,.results-page) .data-card,
+ :root[data-theme] .precision-settings .settings-card{padding:16px}
+}
+@media(forced-colors:active){.training-brief.map-hero>.map-picture{display:none}}
+@media(prefers-reduced-motion:reduce){:root[data-theme] .tactical-map-grid>button,:root[data-theme] .tactical-map-grid>button>.map-picture{transition:none}}

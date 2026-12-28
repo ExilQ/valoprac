@@ -4,6 +4,7 @@ import {freshSeed} from '../engine/freshSeed';
 import type {SessionData} from '../engine/types';
 import {canPlay,challengeDay,dayEnd,planDay,type ChallengeDay} from './challenge';
 import {newKey,passing,RANKING_URL,RankingApi,RankingError,type BoardAnswer,type RunAnswer,type Standing} from './api';
+import {indexedPending,type PendingRun,type PendingStore} from './pending';
 
 /** Kept in this browser only. The key is what the service knows the player by, so it is neither synced nor shown. */
 export const RANKING_STORAGE_KEY='valoprac-ranking-v1';
@@ -41,13 +42,15 @@ const wait=(ms:number)=>new Promise<void>(done=>setTimeout(done,ms));
 /** Pauses between tries (ms): sending again, and asking for the result. */
 const AGAIN=[3000,6000,12_000,25_000,45_000,60_000],ASK=[700,1000,1500,2000,3000,4000,5000,5000,8000,8000,10_000,10_000,15_000,15_000,20_000,20_000,30_000,30_000];
 
-export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<SessionData['replay']>)=>(await import('../engine/replay/codec')).encodeReplay(r),pause=wait,now=()=>Date.now()}={}){
+export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<SessionData['replay']>)=>(await import('../engine/replay/codec')).encodeReplay(r),pause=wait,now=()=>Date.now(),
+ pending=null as PendingStore|null}={}){
  return create<RankingState>((set,get)=>{
   // Without a key there is nothing on the board to come back to, and a hidden name lasts for this visit.
   const keep=(patch:Partial<Identity>)=>{set(patch);const {key,name,hidden}=get();
    try{if(key)localStorage.setItem(RANKING_STORAGE_KEY,JSON.stringify({key,name,hidden}));else localStorage.removeItem(RANKING_STORAGE_KEY);}catch{/* lasts for this visit */}};
   /** The run to send again by hand after the tries ran out. */
-  let unsent:{session:string;key:string;run:ChallengeRun;file:Uint8Array}|null=null;
+  let unsent:PendingRun|null=null;
+  const forget=(session:string)=>{void pending?.remove(session).catch(()=>{});};
   const settle=(session:string,patch:Partial<Outcome>)=>{if(get().outcome?.session===session)set({outcome:{...get().outcome!,...patch}});};
   async function follow(session:string,key:string,id:string){
    for(const ms of ASK){
@@ -59,20 +62,29 @@ export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<Se
    // It arrived, so there is nothing to send again; the board shows it once it is checked.
    settle(session,{state:'checking',reason:'slow-answer'});
   }
-  async function deliver(job:NonNullable<typeof unsent>){
+  async function deliver(job:PendingRun){
    unsent=null;settle(job.session,{state:'sending',reason:undefined});
    for(const ms of [0,...AGAIN]){
     if(ms)await pause(ms);
-    if(now()>job.run.expires){settle(job.session,{state:'refused',reason:'expired'});return;}
+    if(now()>job.run.expires){forget(job.session);settle(job.session,{state:'refused',reason:'expired'});return;}
     try{await api!.submit(job.key,job.run.ticket!,job.file);}
     catch(error){
      if(passing(error))continue;
      // 'used' after a try whose answer was lost: it did arrive.
-     if(code(error)!=='used'){settle(job.session,{state:'refused',reason:code(error)});return;}}
-    settle(job.session,{state:'checking'});return follow(job.session,job.key,job.run.run!);
+     if(code(error)!=='used'){forget(job.session);settle(job.session,{state:'refused',reason:code(error)});return;}}
+    forget(job.session);settle(job.session,{state:'checking'});return follow(job.session,job.key,job.run.run!);
    }
    unsent=job;settle(job.session,{state:'unsent'});
   }
+  /** Sends a run that a closed or reloaded page left on its way, while its ticket lasts. */
+  async function resume(){
+   const left=await pending!.all().catch(()=>[] as PendingRun[]);
+   for(const job of left)if(job.key!==get().key||now()>job.run.expires||!job.run.ticket)forget(job.session);
+   const job=left.filter(j=>j.key===get().key&&now()<=j.run.expires&&j.run.ticket).sort((a,b)=>b.run.expires-a.run.expires)[0];
+   if(!job||get().outcome)return;
+   set({outcome:{session:job.session,state:'sending'}});void deliver(job);
+  }
+  if(api&&pending)queueMicrotask(()=>{void resume();});
   return {
    ...parseIdentity(read()),status:api?'loading':'off',answer:null,older:null,run:null,outcome:null,shown:false,
    load:async()=>{if(!api)return;
@@ -95,7 +107,8 @@ export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<Se
     const state:OutcomeState=!run.ticket?'practice':!done?'stopped':!session.replay?'unrecorded':'sending';
     set({outcome:{session:session.id,state}});
     if(state!=='sending'||!key||!api)return;
-    void encode(session.replay!).then(file=>deliver({session:session.id,key,run,file}),()=>settle(session.id,{state:'unrecorded'}));},
+    void encode(session.replay!).then(async file=>{const job={session:session.id,key,run,file};
+     await pending?.save(job).catch(()=>{});return deliver(job);},()=>settle(session.id,{state:'unrecorded'}));},
    resend:()=>{if(unsent)void deliver(unsent);},
    report:async(tag,kind)=>{const {key,hidden}=get();
     if(kind!=='score')keep({hidden:[...hidden.filter(t=>t!==tag),tag].slice(-200)});
@@ -103,8 +116,8 @@ export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<Se
     if(!api||!key)return 'no-name';
     try{await api.report(key,tag,kind);return null;}catch(error){return code(error);}},
    leave:async()=>{const {key}=get();if(!api||!key)return null;
-    try{await api.leave(key);unsent=null;keep({key:null,name:null,hidden:[]});set({outcome:null});await get().load();return null;}catch(error){return code(error);}},
+    try{await api.leave(key);if(unsent)forget(unsent.session);unsent=null;keep({key:null,name:null,hidden:[]});set({outcome:null});await get().load();return null;}catch(error){return code(error);}},
   };
  });
 }
-export const useRanking=createRanking(RANKING_URL?new RankingApi(RANKING_URL):null);
+export const useRanking=createRanking(RANKING_URL?new RankingApi(RANKING_URL):null,{pending:RANKING_URL?indexedPending():null});

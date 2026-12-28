@@ -10,7 +10,8 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; ch
 // response Worker embeds every file in one module, so it leaves these out and the client falls back
 // to the simpler part meshes there. The Unreal source zip (over 6 MiB, already compressed) is
 // served by Cloudflare and GitHub Releases only; the Sites copy is no longer published.
-const CLOUDFLARE_ONLY=['/models/','/downloads/valoprac-unreal-source.zip'];
+// The map pictures (3 MB) are left out too; the page then draws a plain field in their place.
+const CLOUDFLARE_ONLY=['/models/','/map-pictures/','/downloads/valoprac-unreal-source.zip'];
 function collect(dir){for(const d of readdirSync(dir,{withFileTypes:true})){if(d.name.startsWith('.')||['_headers','_redirects'].includes(d.name))continue;const path=join(dir,d.name);if(d.isDirectory()){collect(path);continue;}const key='/'+relative(source,path).replaceAll('\\','/');if(CLOUDFLARE_ONLY.some(prefix=>key.startsWith(prefix)))continue;const bytes=readFileSync(path),type=mime[extname(path)]??'application/octet-stream',text=/^(text\/|application\/(javascript|json|xml))/.test(type)||type==='image/svg+xml',entry={type,etag:'"'+createHash('sha256').update(bytes).digest('hex')+'"',immutable:key.startsWith('/assets/')};if(text){entry.text=bytes.toString('utf8');if(type.startsWith('text/html'))entry.scripts=[...entry.text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!(/\bsrc\s*=/.test(m[1]))&&m[2].trim()).map(m=>createHash('sha256').update(m[2]).digest('base64'));}else entry.base64=bytes.toString('base64');assets[key]=entry;}}
 collect(source);
 const rules=[];for(const line of readFileSync('public/_headers','utf8').split(/\r?\n/)){if(!line.trim()||line.trim().startsWith('#'))continue;if(line.startsWith('/'))rules.push({path:line.trim(),headers:{}});else{const m=line.trim().match(/^([^:]+):\s*(.*)$/);if(!m||!rules.length)throw Error('Invalid response header rule');rules.at(-1).headers[m[1]]=m[2];}}

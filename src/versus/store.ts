@@ -18,6 +18,7 @@
 import {create} from 'zustand';
 import {useApp} from '../app/store';
 import {setActiveVersus} from './active';
+import {saveActiveTraining} from '../app/activeTraining';
 import {ENDED_STATUSES,VersusLink,type LinkStatus} from './link';
 import {versusOutcome,type VersusReport} from './report';
 import {createRoomCode,isRoomCode,normalizeRoomCode,roomFromHash,type Role} from './protocol';
@@ -68,10 +69,15 @@ type OwnWeapons=Pick<ReturnType<typeof useApp.getState>,'weapon'|'primaryWeapon'
 let ownWeapons:OwnWeapons|null=null;
 /** Both players enter the chosen duel arena (free mode), each with a weapon the rules allow. */
 function enterArena(setup:MatchSetup){
+  // 13.55: a training still running (quick match was found during it) is ended and saved first; it used to be dropped unrecorded.
+  const saved=saveActiveTraining();
   const app=useApp.getState(),{weapon,primaryWeapon,secondaryWeapon}=app;
   if(setup.arms!=='free'){ownWeapons={weapon,primaryWeapon,secondaryWeapon};app.setWeapon(startingWeapon(setup,weapon,secondaryWeapon));}
   app.setMode('free');app.borrowSettings({practiceMap:setup.map});app.start();
+  if(saved)useApp.setState({notice:SAVED_FOR_MATCH});
 }
+/** 13.55: what the player is told when a quick match ended its training. */
+export const SAVED_FOR_MATCH='자동찾기로 상대를 찾아 하던 훈련을 여기까지 기록했습니다. 기록에서 볼 수 있습니다.';
 function returnWeapons(){if(ownWeapons){useApp.setState(ownWeapons);ownWeapons=null;}}
 
 let autoStart:ReturnType<typeof setTimeout>|null=null,requeue:ReturnType<typeof setTimeout>|null=null,closing:ReturnType<typeof setTimeout>|null=null;
