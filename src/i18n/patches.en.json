@@ -1,5 +1,5 @@
 {
-  "13.55": {
+  "13.56": {
     "title": "Keeping your records",
     "description": "Training is no longer lost when a quick match is found, and a page left open across an update no longer ends on an error screen.",
     "changes": [
@@ -8,6 +8,17 @@
       "A page left open while a new version went up loads the new version by itself, instead of showing an error screen.",
       "After your first saved session the site asks the browser to keep your records, and it tells you when the browser's storage is nearly full.",
       "A settings update that could not be saved, because storage was full, is tried again next time instead of being skipped."
+    ]
+  },
+  "13.55": {
+    "title": "Bots fall to guns again",
+    "description": "A saved headshots-only rule could stay on, so body shots never took a bot down while the knife still did. That is fixed.",
+    "changes": [
+      "Headshots only now applies to the session you chose it for. When you leave, the rule returns to accumulated damage (150 health).",
+      "A stray round on the free range panel's head-only button no longer carries into later sessions.",
+      "The page always opens with accumulated damage, which also clears a headshots-only rule saved earlier.",
+      "The elimination rule no longer travels with your account or a settings file.",
+      "Headshot precision, the skill test and other headshot drills still count only headshots."
     ]
   },
   "13.54": {
