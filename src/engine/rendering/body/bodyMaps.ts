@@ -8,7 +8,6 @@ import type {BodyTextureFiles} from './bodyAsset';
  * replays and the simulation never read any of it.
  */
 export interface BodyLevelMaps {albedo:THREE.Texture;normal:THREE.Texture;orm:THREE.Texture;}
-export type BodyAppearanceKey=keyof BodyTextureFiles['albedo'];
 
 const loadTexture=(url:string,colorSpace:THREE.ColorSpace,anisotropy:number)=>new Promise<THREE.Texture>((resolve,reject)=>{
   new THREE.TextureLoader().load(url,texture=>{
@@ -30,12 +29,12 @@ export const bodyMapWebp=(name:string)=>name.endsWith('.png')?`${name.slice(0,-4
  * Loads the maps of one level (files next to the asset, versioned by its source hash so a rebake is
  * never served from an old cache); null if any of them fails.
  */
-export async function loadBodyLevelMaps(files:BodyTextureFiles,appearance:BodyAppearanceKey,base:string,version:string,anisotropy=4):Promise<BodyLevelMaps|null>{
+export async function loadBodyLevelMaps(files:BodyTextureFiles,base:string,version:string,anisotropy=4):Promise<BodyLevelMaps|null>{
   const url=(name:string)=>`${base}${name}?v=${encodeURIComponent(version)}`;
   const map=(name:string,colorSpace:THREE.ColorSpace)=>{const webp=bodyMapWebp(name),png=()=>loadTexture(url(name),colorSpace,anisotropy);
     return webp?loadTexture(url(webp),colorSpace,anisotropy).catch(png):png();};
   try{
-    const [albedo,normal,orm]=await Promise.all([map(files.albedo[appearance],THREE.SRGBColorSpace),
+    const [albedo,normal,orm]=await Promise.all([map(files.albedo,THREE.SRGBColorSpace),
       map(files.normal,THREE.NoColorSpace),map(files.orm,THREE.NoColorSpace)]);
     return {albedo,normal,orm};
   }catch{return null;}

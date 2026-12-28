@@ -140,6 +140,16 @@ export function setVignetteAspect(pass:OutputPass|null,width:number,height:numbe
   const uniform=(pass?.material as THREE.RawShaderMaterial|undefined)?.uniforms.ueAspect;if(uniform&&height>0)uniform.value=width/height;
 }
 
+/**
+ * Where the reflection capture stands: near the middle of the map, but never exactly on it.
+ * Symmetric maps have faces in their centre planes. Seen exactly edge-on from there they shaded
+ * to NaN, the pre-filter spread that over the whole capture, and every surface of the tactical
+ * lab drew black on High and Ultra.
+ */
+export function arenaCapturePosition(bounds?:readonly number[]){
+  return bounds?new THREE.Vector3(bounds[0]+bounds[2]/2+.13,1.6,bounds[1]+bounds[3]/2+.09):new THREE.Vector3(0,1.6,-12);
+}
+
 const MEASURE_SIZE=16;
 /** Mean linear luminance of a scene seen from `position` (small float cube capture). */
 function meanLuminance(renderer:THREE.WebGLRenderer,scene:THREE.Object3D,position:THREE.Vector3){

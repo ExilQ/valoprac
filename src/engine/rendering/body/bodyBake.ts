@@ -1,12 +1,11 @@
-import {BufferGeometry,Color,Matrix4,Uint8BufferAttribute} from 'three';
-import {createBodySculpt,sample,BODY_FINISHES} from './bodySculpt';
+import {Color,type Matrix4} from 'three';
+import {createBodySculpt,sample,BODY_FINISHES,type BodyVariant} from './bodySculpt';
 import {surfaceNets} from './surfaceNets';
 import {decimate} from './decimate';
 import {encodeMesh} from './meshCodec';
 import {BONE,BODY_BONE_COUNT} from './bodyRig';
 import {BODY_ASSET_MAGIC,BODY_ASSET_VERSION,bodyTextureFiles,type BodyAssetHeader} from './bodyAsset';
 import {buildAtlas,quantiseUv} from './bodyAtlas';
-import {applyBotAppearance} from '../BotAppearance';
 import type {FinishLooks} from './bodyTextures';
 import type {Vec3} from './sdf';
 
@@ -19,13 +18,21 @@ import type {Vec3} from './sdf';
  * character, the meshes carry the silhouette and the small relief lives in baked maps (bodyTextures.ts), one
  * atlas per textured level. The files are served as static assets on Cloudflare (25 MiB per file); the
  * ChatGPT Sites response Worker leaves /models/ out. */
-export const BAKE={cell:.0034,lods:[80000,30000,10000,3000],
-  /** Atlas side (texels) of each level's maps. */
-  textures:[2048,1024,512,256],
+/** 13.58: the two far levels, which Low draws, are a little under 10k and 3k so they keep 13.52's vertex count (the bot's
+ * helmet, crest and pods split a few more atlas seams). */
+export const BAKE={cell:.003,lods:[110000,36000,9500,2700],
+  /** Atlas side (texels) of each level's normal map (13.58: the 36k level stays at 1024, so the lite release keeps its size). */
+  textures:[4096,1024,512,256],
+  /**
+   * 13.58: side of each level's colour and occlusion/roughness/metalness maps. They carry finish borders and soft
+   * shading, not relief, so the close-up levels keep them at half the normal map's side (a quarter of the memory);
+   * the far levels, which Low draws, stay as they were in 13.52.
+   */
+  colorTextures:[2048,1024,512,256],
   /** Texels between atlas charts per level (filled by dilation, so mip levels do not bleed). */
-  gutters:[8,8,6,4],
+  gutters:[12,8,6,4],
   /** Passes of neighbour averaging over the skin weights (about 1.5 cm of blending at this cell size). */
-  weightSmoothing:24} as const;
+  weightSmoothing:31} as const;
 
 export interface BakedLod {positions:Float32Array;normals:Float32Array;finish:Uint8Array;region:Uint8Array;bones:Uint8Array;weights:Uint8Array;indices:Uint32Array;
   /** For each vertex, its index in the level before (every level is cut down from the one before it). */
@@ -84,8 +91,8 @@ function regionWeights(region:number,x:number,y:number,z:number,add:(bone:number
  * Finish borders are not kept as mesh edges (`finishBorders`): the colour maps draw them, so the
  * simplifier is free to spend its triangles on the shape.
  */
-export function bakeBody(options:{cell?:number;lods?:readonly number[];finishBorders?:boolean}={}):BakedLod[] {
-  const sculpt=createBodySculpt(),cell=options.cell??BAKE.cell;
+export function bakeBody(options:{cell?:number;lods?:readonly number[];finishBorders?:boolean;variant?:BodyVariant}={}):BakedLod[] {
+  const sculpt=createBodySculpt(undefined,{variant:options.variant}),cell=options.cell??BAKE.cell;
   const net=surfaceNets((x,y,z,band)=>sculpt.evaluate(x,y,z,band),sculpt.bounds.min,sculpt.bounds.max,cell);
   const count=net.positions.length/3,finish=new Uint8Array(count),importance=new Float32Array(count);
   const bones=new Uint8Array(count*4),weights=new Uint8Array(count*4),share=new Float64Array(6),acc=new Float64Array(BODY_BONE_COUNT);
@@ -166,18 +173,15 @@ export function unwrapBody(lods:readonly BakedLod[]):BakedLod[] {
   });
 }
 
-/** Per finish: the agent's and the training bot's colours (linear, as the vertex colours), roughness and metalness. */
-export function finishLooks():FinishLooks {
-  const bytes=finishBytes(),colors=new Uint8Array(bytes.length*3);bytes.forEach((b,i)=>colors.set(b.slice(0,3),i*3));
-  const geometry=new BufferGeometry();geometry.setAttribute('color',new Uint8BufferAttribute(colors,3,true));applyBotAppearance(geometry,'trainingBot');
-  const bot=geometry.getAttribute('color').array as Uint8Array;
-  return {palettes:[bytes.map(b=>[b[0]/255,b[1]/255,b[2]/255] as const),bytes.map((_,i)=>[bot[i*3]/255,bot[i*3+1]/255,bot[i*3+2]/255] as const)],
-    roughness:bytes.map(b=>b[3]/255),metalness:bytes.map(b=>b[4]/255)};
+/** Per finish: the look's colour (linear, as the vertex colours), roughness and metalness. */
+export function finishLooks(variant:BodyVariant='agent'):FinishLooks {
+  const bytes=finishBytes(variant);
+  return {palettes:[bytes.map(b=>[b[0]/255,b[1]/255,b[2]/255] as const)],roughness:bytes.map(b=>b[3]/255),metalness:bytes.map(b=>b[4]/255)};
 }
 
-/** Linear colour bytes of each finish, as the part geometry writes them (BotAppearance reads these). */
-export function finishBytes(){
-  return BODY_FINISHES.map(f=>{const c=new Color(f.color);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),
+/** Linear colour bytes of each finish in a look (13.58: the training bot's are its own, not a recolour). */
+export function finishBytes(variant:BodyVariant='agent'){
+  return BODY_FINISHES.map(f=>{const c=new Color(variant==='trainingBot'?f.bot:f.color);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),
     Math.round(f.roughness*255),Math.round(f.metalness*255)];});
 }
 
@@ -188,9 +192,9 @@ const STEP=1/4000;
  * finish and skin bytes in the same vertex order, and for textured levels the 16-bit texture coordinates
  * and the names of its maps.
  */
-export function encodeBody(lods:readonly BakedLod[],sourceHash:string):Uint8Array {
+export function encodeBody(lods:readonly BakedLod[],sourceHash:string,variant:BodyVariant='agent'):Uint8Array {
   const chunks:Uint8Array[]=[];let offset=0;const push=(bytes:Uint8Array)=>{chunks.push(bytes);const at=offset;offset+=bytes.byteLength;return at;};
-  const header:BodyAssetHeader={magic:BODY_ASSET_MAGIC,version:BODY_ASSET_VERSION,sourceHash,boneCount:BODY_BONE_COUNT,finishes:finishBytes(),step:STEP,lods:[]};
+  const header:BodyAssetHeader={magic:BODY_ASSET_MAGIC,version:BODY_ASSET_VERSION,sourceHash,boneCount:BODY_BONE_COUNT,finishes:finishBytes(variant),step:STEP,lods:[]};
   for(const lod of lods){
     const n=lod.positions.length/3,q=new Int32Array(n*3);
     for(let i=0;i<n*3;i++)q[i]=Math.round((lod.positions[i]-(i%3===1?.93:0))/STEP);
@@ -201,7 +205,8 @@ export function encodeBody(lods:readonly BakedLod[],sourceHash:string):Uint8Arra
     if(lod.uv){
       const quantised=quantiseUv(lod.uv),uv=new Uint16Array(m*2);mesh.order.forEach((v,i)=>{uv[i*2]=quantised[v*2];uv[i*2+1]=quantised[v*2+1];});
       const level=header.lods[header.lods.length-1];level.uv=push(new Uint8Array(uv.buffer));
-      level.texture={size:(BAKE.textures as readonly number[])[header.lods.length-1],...bodyTextureFiles(header.lods.length-1)};
+      const at=header.lods.length-1;
+      level.texture={size:(BAKE.textures as readonly number[])[at],colorSize:(BAKE.colorTextures as readonly number[])[at],...bodyTextureFiles(at,variant)};
     }
   }
   const json=new TextEncoder().encode(JSON.stringify(header)),out=new Uint8Array(8+json.byteLength+offset);

@@ -8,9 +8,15 @@ const HISTORY=120;
 export const add=(a:Triple,b:Triple):Triple=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
 const clean=(n:number)=>Math.round(n*1e4)/1e4;
 /** Keeps a centre inside the scene limits and the object on or above the floor. */
-export function fitPosition(position:Triple,size:Triple):Triple{
+export function fitPosition(position:Triple,size:Triple,half=size[1]/2):Triple{
  const e=SCENE_LIMITS.extent,limit=(n:number)=>clean(Math.max(-e,Math.min(e,n)));
- return[limit(position[0]),clean(Math.max(size[1]/2,Math.min(e,position[1]))),limit(position[2])];
+ return[limit(position[0]),clean(Math.max(half,Math.min(e,position[1]))),limit(position[2])];
+}
+/** Half of how high a thing reaches as it lies, turned or not. */
+export function halfHeight({type,size,rotation:q}:{type:string;size:Triple;rotation?:SceneObject['rotation']}):number{
+ if(!q||type==='sphere')return size[1]/2;const l=q[0]**2+q[1]**2+q[2]**2+q[3]**2||1,x=q[0],y=q[1],z=q[2],w=q[3];
+ const up=[2*(x*y+z*w)/l,1-2*(x*x+z*z)/l,2*(y*z-x*w)/l].map(Math.abs);
+ return clean(type==='capsule'?size[0]/2+up[1]*Math.max(0,size[1]-size[0])/2:(up[0]*size[0]+up[1]*size[1]+up[2]*size[2])/2);
 }
 export function fitSize(size:Triple):Triple{const f=(n:number)=>clean(Math.max(SCENE_LIMITS.minSize,Math.min(SCENE_LIMITS.maxSize,n)));return[f(size[0]),f(size[1]),f(size[2])];}
 /** Sizes that make sense for the shape: a ball is round, a capsule is at least as tall as it is wide. */
@@ -129,18 +135,19 @@ export class Editor {
  move(ids:readonly string[],by:Triple,key=''){
   if(!by[0]&&!by[1]&&!by[2])return;const set=new Set(ids),s=this.scene;let drop=by[1];
   // The whole group stops at the floor, so its shape is kept.
-  for(const e of [...s.objects,...s.zones])if(set.has(e.id))drop=Math.max(drop,e.size[1]/2-e.position[1]);
+  for(const e of [...s.objects,...s.zones])if(set.has(e.id))drop=Math.max(drop,halfHeight(e)-e.position[1]);
   const d:Triple=[by[0],drop,by[2]];this.shift(id=>set.has(id)?d:null,key);
  }
  /** Puts every object at the same coordinate on one axis; each travels its own way there. */
  align(ids:readonly string[],axis:0|1|2,value:number,key=''){
   const ways=new Map<string,Triple>();for(const o of this.scene.objects){if(!ids.includes(o.id))continue;
-   const to=[...o.position] as [number,number,number];to[axis]=value;const at=fitPosition(to,o.size),way=at.map((n,k)=>n-o.position[k]) as [number,number,number];if(way.some(n=>n))ways.set(o.id,way);}
+   const to=[...o.position] as [number,number,number];to[axis]=value;const at=fitPosition(to,o.size,halfHeight(o)),way=at.map((n,k)=>n-o.position[k]) as [number,number,number];
+    if(way.some(n=>n))ways.set(o.id,way);}
   if(ways.size)this.shift(id=>ways.get(id)??null,key);
  }
  private shift(way:(id:string)=>Triple|null,key:string){
   const s=this.scene,objects=s.objects.map(o=>{const d=way(o.id);if(!d)return o;
-   return{...o,position:fitPosition(add(o.position,d),o.size),...(o.path?{path:{...o.path,to:fitPosition(add(o.path.to,d),o.size)}}:{})};});
+   return{...o,position:fitPosition(add(o.position,d),o.size,halfHeight(o)),...(o.path?{path:{...o.path,to:fitPosition(add(o.path.to,d),o.size)}}:{})};});
   const zones=s.zones.map(z=>{const d=way(z.id);return d?{...z,position:fitPosition(add(z.position,d),z.size)}:z;});
   const joints=follow(s.joints,id=>{const d=way(id);return d&&{point:p=>add(p,d)};},false);
   this.commit({...s,objects,zones,joints},this.state.selection,key);
@@ -177,7 +184,8 @@ export class Editor {
  resize(id:string,size:Triple,position:Triple,key='',changed?:number){
   const e=this.entity(id);if(!e)return;
   if(e.kind==='zone'){const s=fitSize(size);this.patchZones([id],z=>({...z,size:s,position:fitPosition(position,s)}),key);return;}
-  const s=shapeSize(e.value.type,size,changed??[0,1,2].find(k=>Math.abs(size[k]-e.value.size[k])>1e-6)??0);this.patchObjects([id],o=>({...o,size:s,position:fitPosition(position,s)}),key);
+  const s=shapeSize(e.value.type,size,changed??[0,1,2].find(k=>Math.abs(size[k]-e.value.size[k])>1e-6)??0);
+   this.patchObjects([id],o=>({...o,size:s,position:fitPosition(position,s,halfHeight({...o,size:s}))}),key);
  }
  /** Changes how a thing moves and drops what no longer applies. */
  setMotion(ids:readonly string[],motion:SceneObject['motion']){

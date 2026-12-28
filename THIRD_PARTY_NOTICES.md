@@ -159,3 +159,9 @@ SOFTWARE.
 
 This license covers the code and scenarios in this repository. It does not
 cover the game files described in docs/game-files.md.
+
+## Fonts
+
+Pretendard 1.3.9 (Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard) and Barlow Condensed
+(Copyright 2017 The Barlow Project Authors) are included unmodified under the SIL Open Font License 1.1.
+The license texts are in `public/licenses/Pretendard-OFL.txt` and `public/licenses/BarlowCondensed-OFL.txt`.

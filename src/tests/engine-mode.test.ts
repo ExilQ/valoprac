@@ -101,6 +101,13 @@ describe('engine mode: editing',()=>{
   const now=s.settled(),p=now.objects[0].position;expect(Math.hypot(p[0]-x,p[2]-z)).toBeLessThan(.02);expect(now.spawn).toEqual(e.scene.spawn);
   s.restart();run(s,3);expect(Math.hypot(...([0,2] as const).map(k=>s.settled().objects[0].position[k]-[x,0,z][k]))).toBeLessThan(.02);
  });
+ it('moves a fallen thing along the floor without lifting it',()=>{
+  const h=Math.SQRT1_2,e=new Editor({...emptyScene(),objects:[{id:'fallen',type:'box',motion:'dynamic',position:[0,.1,0],size:[.2,4,.2],rotation:[0,0,h,h]},
+   {id:'tube',type:'capsule',motion:'dynamic',position:[0,.2,3],size:[.4,2,.4],rotation:[h,0,0,h]},{id:'block',type:'box',motion:'static',position:[4,.5,0],size:[1,1,1]}]});
+  const where=()=>e.scene.objects.map(o=>o.position);e.move(['fallen','tube','block'],[1,0,0]);expect(where()).toEqual([[1,.1,0],[1,.2,3],[5,.5,0]]);
+  e.align(['fallen','tube'],2,-2);expect(where().slice(0,2)).toEqual([[1,.1,-2],[1,.2,-2]]);e.move(['fallen'],[0,-3,0]);expect(where()[0]).toEqual([1,.1,-2]);
+  e.resize('fallen',[.6,4,.2],[1,.3,-2]);expect(where()[0]).toEqual([1,.3,-2]);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});
@@ -135,6 +142,11 @@ describe('engine mode: saving by itself',()=>{
   const {written,states,a}=setup(),first=emptyScene('a'),second=emptyScene('b');a.open('m',first);a.changed(first);await vi.runAllTimersAsync();expect(written).toEqual([]);
   a.changed(second);await vi.runAllTimersAsync();a.changed(first);await vi.runAllTimersAsync();expect(written.map(w=>w[1])).toEqual([second,first]);expect(states.at(-1)).toBe('saved');
    vi.useRealTimers();
+ });
+ it('keeps an imported map that nobody edits, once, also when the page is left right away',async()=>{
+  const {written,states,a}=setup(),file=emptyScene('file');a.open('new',file,true);a.changed(file);expect(states.at(-1)).toBe('saving');await vi.runAllTimersAsync();
+  expect(written).toEqual([['new',file]]);expect(states.at(-1)).toBe('saved');a.changed(file);await vi.runAllTimersAsync();expect(written).toHaveLength(1);
+  a.open('next',file,true);a.flush();expect(written).toHaveLength(2);vi.useRealTimers();
  });
  it('writes a waiting edit before another map opens',async()=>{
   const {written,states,a}=setup(),edit=emptyScene('edit');a.open('one',emptyScene());a.changed(edit);a.open('two',emptyScene());

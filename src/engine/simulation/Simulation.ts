@@ -17,6 +17,9 @@ import {isClutchMap} from '../../training/clutch/clutchStarts';
 import type {SquadResult} from '../../training/squad/SquadRounds';
 import {SiteSession,spotsInside,type SiteStart} from '../../training/site/SiteSession';
 import {SiteMind} from '../../training/site/SiteMind';
+import {DeathmatchSession} from '../../training/deathmatch/DeathmatchSession';
+import {DeathmatchMind} from '../../training/deathmatch/DeathmatchMind';
+import {HINT_SPREAD,KILL_HEALTH} from '../../training/deathmatch/deathmatchTypes';
 import {SmokeSession,type SmokeStart} from '../../training/smoke/SmokeSession';
 import {SmokeMind} from '../../training/smoke/SmokeMind';
 import {isSmokeMap} from '../../training/smoke/smokeLanes';
@@ -110,10 +113,12 @@ class SimulationCore {
   onSiteSound?:(sound:SiteSound)=>void;
   /** 13.47 rounds with smoke or flashes. Only with the session option. */
   smoke:SmokeSession|null=null;
+  /** Deathmatch: bots come back after they fall, until the clock runs out. Only with the session option. */
+  deathmatch:DeathmatchSession|null=null;
   /** A flash makes a sound (the runtime plays it). */
   onFlashSound?:(sound:FlashSound)=>void;
   /** The rounds against a group, whichever training they belong to. */
-  get squadRounds():ClutchSession|SiteSession|SmokeSession|null{return this.clutch??this.site??this.smoke;}
+  get squadRounds():ClutchSession|SiteSession|SmokeSession|DeathmatchSession|null{return this.clutch??this.site??this.smoke??this.deathmatch;}
   /** 13.42 adaptive bot of a duel or of rounds against a group: its difficulty follows the player's results. Only with the session option. */
   adaptive:AdaptiveBot|null=null;
   private duelResetAt:number|null=null;
@@ -262,6 +267,11 @@ class SimulationCore {
     if(this.options.smoke){
       if(!this.defenders||!isSmokeMap(this.practiceMap))throw new Error('이 맵에서는 연막과 섬광 훈련을 할 수 없습니다.');
       this.angles=null;this.smoke=new SmokeSession(this.practiceMap,this.options.smoke,settings.seed^0x50CE);
+      if(this.options.adaptive)this.adaptive=new AdaptiveBot(this.options.adaptive);
+      this.resetEncounter();}
+    if(this.options.deathmatch){
+      if(!this.defenders||!isClutchMap(this.practiceMap))throw new Error('이 맵에서는 데스매치를 할 수 없습니다.');
+      this.angles=null;this.deathmatch=new DeathmatchSession(this.practiceMap,this.options.deathmatch,settings.seed^0xDEA7);
       if(this.options.adaptive)this.adaptive=new AdaptiveBot(this.options.adaptive);
       this.resetEncounter();}
     if(this.defenders&&isHoldMap(this.practiceMap)){this.hold=new HoldSession(courseFor(this.practiceMap)!,settings.seed^0xB01D,this.weaponId,this.options.hold);this.resetEncounter();}
@@ -556,7 +566,9 @@ class SimulationCore {
       this.exposure.max=Math.max(this.exposure.max,value);}
       if(this.duel)this.sampleDuel();else if(this.hold)this.sampleHold(dt);else if(this.clutch)this.sampleClutch(this.clutch,dt);else if(this.site)this.sampleSite(this.site,dt);
       else if(this.smoke)this.sampleSmoke(this.smoke,dt);
-      if(this.defenders.death&&(this.clutch??this.smoke))this.endSquad('loss');
+      else if(this.deathmatch)this.sampleDeathmatch(this.deathmatch,dt);
+      if(this.defenders.death&&this.deathmatch)this.fallInDeathmatch(this.deathmatch);
+      else if(this.defenders.death&&(this.clutch??this.smoke))this.endSquad('loss');
       else if(this.defenders.death&&this.site)this.endSite('fell');
       else if(this.defenders.death&&this.hold){if(this.duelResetAt===null){this.hold.playerKilled(this.time);this.duelResetAt=this.time+this.hold.pause;}}
       else if(this.defenders.death&&this.duel){if(this.duelResetAt===null){this.duel.playerKilled(this.time);this.adaptive?.finish('loss');
@@ -764,6 +776,7 @@ class SimulationCore {
     if(this.smoke){
       this.smoke.down(this.time,this.squadWatchers());
       if(!this.targets.some(other=>other.enabled&&other.active))this.endSquad('win');}
+    if(this.deathmatch)this.killInDeathmatch(this.deathmatch,t.id);
     if(this.site){
       this.site.down(this.time,this.squadWatchers());
       if(!this.targets.some(other=>other.enabled&&other.active)){if(this.site.defending)this.endSite('clear');else this.site.cleared(this.time);}}
@@ -913,7 +926,7 @@ class SimulationCore {
     if(t.enabled)this.spawn(t);else t.active=false;}
     this.defenders?.retry();}
   retryTactical(){
-    if(this.versus||this.listen||this.weaponTask)return;
+    if(this.versus||this.listen||this.weaponTask||this.deathmatch)return;
     const signature=`${this.ticks}:${this.settings.peekScenario}:${this.weaponId}`;
     if(!this.level||!this.running&&this.retrySignature===signature)return;
     this.retrySignature=signature;this.running=false;if(this.hold||this.squadRounds)this.duelResetAt=null;this.resetEncounter();
@@ -930,7 +943,8 @@ class SimulationCore {
       const {defenderSkill}=this.settings,difficulty=this.adaptive?.difficulty;
       if(this.clutch)this.squadStart=this.clutch.next(defenderSkill,difficulty);
       else if(this.site)this.squadStart=this.siteStart=this.site.next(defenderSkill,difficulty,spotsInside(squadSpots(navGridFor(this.level)),this.practiceMap));
-      else if(this.smoke)this.squadStart=this.smokeStart=this.smoke.next(defenderSkill,difficulty);}
+      else if(this.smoke)this.squadStart=this.smokeStart=this.smoke.next(defenderSkill,difficulty);
+      else if(this.deathmatch)this.squadStart=this.deathmatch.next(this.level,defenderSkill,difficulty);}
     this.movement.reset(hold?.player??this.squadStart?.player??this.versus?.spawn??this.scenario?.spawn??zone?.entry??this.level.spawn,this.time,true);
     this.yaw=hold?.yaw??this.squadStart?.yaw??this.versus?.yaw??this.scenario?.yaw??this.level.entryYaw??(zone&&zone.center.z>0?Math.PI:0);this.pitch=hold?.pitch??this.scenario?.pitch??0;
     this.versus?.respawn();
@@ -945,7 +959,7 @@ class SimulationCore {
   /** Rounds against a group: this round's start. Absent in every other mode. */
   private squadStart?:ClutchStart|SiteStart|SmokeStart;private siteStart?:SiteStart;private smokeStart?:SmokeStart;
   /** The bots of a round at their starts, and the round's clock. */
-  private placeSquad(rounds:ClutchSession|SiteSession|SmokeSession){
+  private placeSquad(rounds:ClutchSession|SiteSession|SmokeSession|DeathmatchSession){
     const {bots,plan}=this.squadStart!,site=this.siteStart,smoke=this.smokeStart,watch=(site??smoke)?.watch,grid=navGridFor(this.level!),spots=squadSpots(grid);
     for(const t of this.targets){const at=bots[t.id];t.enabled=!!at;if(!at){t.active=false;continue;}
       t.behavior='stationary';t.scale=1;t.speedMultiplier=1;t.spawn(at.x,at.z,this.time,at.y);t.updatePose(this.time);}
@@ -955,6 +969,7 @@ class SimulationCore {
     if(this.smoke)this.defenders!.setSmoke(this.smoke.smoke);
     this.defenders!.squad=site?new SiteMind(bots.length,site.plan,{grid,spots:spotsInside(spots,this.practiceMap,SEARCH_MARGIN),clear},this.time)
       :smoke?new SmokeMind(bots.length,smoke.plan,{grid,spots,clear},this.time)
+      :this.deathmatch?new DeathmatchMind(bots.length,plan,{grid,spots,clear},this.time,this.movement.position)
       :new SquadMind(bots.length,plan,{grid,spots,clear},this.time);
     this.defenders!.retry();
     if(!rounds.done)rounds.begin(this.time);
@@ -964,6 +979,26 @@ class SimulationCore {
   private sampleClutch(clutch:ClutchSession,dt:number){
     const {x,z}=this.movement.position;clutch.sample({time:this.time,dt,x,z,watching:this.squadWatchers()});
     if(clutch.timedOut(this.time))this.endSquad('timeout');
+  }
+  /** One tick of a deathmatch: the clock, and the bots whose wait is over come back out of sight. */
+  private sampleDeathmatch(match:DeathmatchSession,dt:number){
+    const {x,y,z}=this.movement.position;match.sample({time:this.time,dt,x,z,watching:this.squadWatchers()});
+    if(match.timedOut(this.time)){if(!match.done)match.close(this.time);this.duelResetAt=this.time;return;}
+    if(!match.running)return;
+    const id=match.due(this.time);if(id===null)return;
+    const others=this.targets.filter(t=>t.enabled&&t.active).map(t=>t.position),at=match.comeBack(this.level!,{x,y,z},others),bot=this.targets[id];
+    bot.spawn(at.x,at.z,this.time,at.y);bot.updatePose(this.time);
+    if(this.defenders?.squad instanceof DeathmatchMind)this.defenders.squad.comeBack(id,this.time,{x,y,z},HINT_SPREAD);
+  }
+  private killInDeathmatch(match:DeathmatchSession,bot:number){
+    if(!match.running)return;
+    match.down(this.time,this.squadWatchers());match.wait(bot,this.time);
+    if(this.defenders)this.defenders.health=this.defenders.report.health=KILL_HEALTH;
+    if(this.adaptive){this.adaptive.finish('win');this.adaptive.begin();this.followAdaptive();}
+  }
+  private fallInDeathmatch(match:DeathmatchSession){
+    if(this.duelResetAt!==null)return;
+    match.finish('loss',this.time);this.adaptive?.finish('loss');this.duelResetAt=this.time+match.rules.pause;
   }
   /** Neither a wall nor the smoke of this round stands between two points. */
   private sight(a:Vec3,b:Vec3){const smoke=this.smoke?.smoke;return !(smoke&&smokeBetween(smoke,a,b))&&visibleBetween(this.obstacles,a,b,this.rules);}
@@ -1076,7 +1111,7 @@ class SimulationCore {
   /** The shots as saved: each with its 13.20 aim reference, when one was measured. */
   private savedShots():ShotEvent[]{return this.shots.map(shot=>{const r=this.aimReferences.get(shot);return r?{...shot,aimReference:r}:shot;});}
   snapshot():SessionData{return {...(this.versus?{versus:this.versusReport()}:{}),duel:this.duel?.snapshot(),...(this.hold?{hold:this.hold.snapshot()}:{}),...(this.listen?{listen:this.listen.snapshot()}:{}),...(this.clutch?{clutch:this.clutch.record()}:{}),...(this.site?{site:this.site.record()}:{}),...(this.adaptive?{adaptive:this.adaptive.snapshot()}:{}),sessionOptions:structuredClone(this.options),exercise:this.exercise?.snapshot(),
-    ...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),...(this.smoke?{smoke:this.smoke.record()}:{}),
+    ...(this.weaponTask?{weaponTask:this.weaponTask.report(this)}:{}),...(this.smoke?{smoke:this.smoke.record()}:{}),...(this.deathmatch?{deathmatch:this.deathmatch.record()}:{}),
     movementPractice:this.settings.movementTools?.enabled?this.movementPractice.snapshot():undefined,landings:{events:this.landings.totalEvents,recent:this.landings.historyRecent()},
       physics:{version:this.movement.physicsVersion,...(this.rules!=='legacy-v2'?{rules:this.rules,materialPhysicsVersion:SURFACE_CALIBRATION_VERSION}:{}),current:this.movement.physicsSnapshot(),
         transitions:this.physicsTransitions.map(t=>({...t}))},movement:this.movement.hopSnapshot(),operator:{...this.operatorStats},peeking:this.defenders?.snapshot(),
