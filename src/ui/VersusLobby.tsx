@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Check,Copy,DoorOpen,LogOut,Play,Search,Users} from 'lucide-react';
 import {message,translateText} from '../i18n/locale';
-import {inviteURL,ROOM_CODE_LENGTH} from '../versus/protocol';
+import {inviteURL,isRoomCode,roomCodeFromInput} from '../versus/protocol';
 import {DEFAULT_SETUP} from '../versus/rules';
 import {linkOpen,readVersusInvite,useVersus} from '../versus/store';
 import {Latency,ruleLabels,RulesPicker,RulesSummary} from './VersusRules';
@@ -49,9 +49,10 @@ export function VersusLobby(){
    <div className="versus-actions">
     <button className="primary-button" onClick={()=>s.findMatch()}><Search size={16}/> 자동찾기</button>
     <button className="secondary-button" onClick={()=>s.create()}><DoorOpen size={16}/> 방 만들기</button>
-    <form className="versus-join" onSubmit={e=>{e.preventDefault();s.join(code);}}>
-     <input aria-label="방 코드" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} maxLength={ROOM_CODE_LENGTH} placeholder="방 코드" autoComplete="off" spellCheck={false} inputMode="text"/>
-     <button className="secondary-button" type="submit">참가</button>
+    <form className="versus-join" onSubmit={e=>{e.preventDefault();if(isRoomCode(code))s.join(code);}}>
+     <input aria-label="방 코드" value={code} onChange={e=>setCode(roomCodeFromInput(e.target.value))} placeholder="방 코드" autoComplete="off"
+      autoCapitalize="characters" spellCheck={false} inputMode="text" enterKeyHint="go"/>
+     <button className="secondary-button" type="submit" disabled={!isRoomCode(code)}>참가</button>
     </form>
    </div>
   </>}

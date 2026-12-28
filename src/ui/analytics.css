@@ -52,3 +52,6 @@ html[data-theme=dark] .history-view,html[data-theme=dark] .results-page{--chart-
 .coach-card .coach-card-how{margin-top:6px;font-size:13px;line-height:1.6}.coach-card .coach-card-how summary{cursor:pointer;color:var(--accent,#17666d);font-weight:600;width:max-content}.coach-card .coach-card-how p{margin:4px 0 0;color:var(--ink,#20262d)}
 .coach-card .coach-card-text{margin:0;font-size:14px;line-height:1.65}.coach-card .coach-card-text-good{color:var(--success,#176b52);font-weight:600}.coach-card .coach-card-text-warn{color:var(--warning,#875b16);font-weight:600}.coach-card .coach-card-note{margin:0;font-size:12px;color:var(--subtle,#606c77)}.coach-card .coach-card-list{margin:6px 0 0;padding-left:18px;font-size:14px}
 @media(max-width:760px){.coach-card .coach-card-bar-row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.coach-card .coach-card-bar-row>.coach-card-track{grid-column:1/-1;grid-row:2}.coach-card .coach-card-bar-row>.coach-card-detail{display:none}.coach-card .coach-card-start{width:100%}}
+/* 13.54: the key that trains again, shown on the button. */
+.results-page .results-key{margin-inline-start:8px;padding:0 5px;border:1px solid currentColor;border-radius:3px;font:600 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.75}
+@media(pointer:coarse){.results-page .results-key{display:none}}

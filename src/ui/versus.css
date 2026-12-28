@@ -3,7 +3,7 @@
 .versus-card .versus-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .versus-card .versus-join{display:flex;gap:6px;align-items:center}
 .versus-card .versus-join input{width:9ch;font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;padding:7px 9px;border-radius:8px;
- border:1px solid var(--line,#9994);background:transparent;color:inherit}
+ border:1px solid var(--line,#9994);background:transparent;color:inherit}.versus-card .versus-join input::placeholder{font-family:var(--font-body,inherit);letter-spacing:0;text-transform:none}
 .versus-card .versus-room{display:flex;gap:10px;align-items:baseline}
 .versus-card .versus-room b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35em;letter-spacing:.14em}
 .versus-card .versus-room span{opacity:.7;font-size:.9em}

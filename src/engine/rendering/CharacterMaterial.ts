@@ -37,7 +37,9 @@ export function setEnemyRim(uniforms:EnemyRimUniforms,highlight:EnemyHighlight){
 }
 export const ENEMY_RIM_CHUNK=`
 float enemyRimFacing=clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
-float enemyRim=pow(1.0-enemyRimFacing,2.4)*smoothstep(-0.55,0.45,normal.y+0.2);
+// 13.53: close up the rim is a thin line, so sleeves and gloves keep their own colour; far away it is as wide as before.
+float enemyRimWidth=mix(4.6,2.4,smoothstep(8.0,24.0,length(vViewPosition)));
+float enemyRim=pow(1.0-enemyRimFacing,enemyRimWidth)*smoothstep(-0.55,0.45,normal.y+0.2);
 float enemyRimRange=mix(1.0,1.8,smoothstep(10.0,40.0,length(vViewPosition)));
 totalEmissiveRadiance+=enemyRimColor*(enemyRim*enemyRimStrength*enemyRimRange);`;
 /** Chains after any existing shader patch, so it composes with useCharacterFinishes. */
