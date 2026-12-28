@@ -12,7 +12,7 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
-  version:"13.56",date:"2026-12-28",
+  version:"13.53",date:"2026-12-28",
   title:"AI 코치가 같은 조건끼리 비교하기",
   description:"연습 모드만 바뀌었는데 실력이 변한 것처럼 말하던 AI 코치를 고쳤습니다.",
   changes:[
