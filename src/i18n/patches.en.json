@@ -1,4 +1,15 @@
 {
+  "13.53": {
+    "title": "Hits you can see",
+    "description": "Bullet holes, hit effects and the training bots are redrawn.",
+    "changes": [
+      "Bullet holes show what they hit: a chipped crater in masonry, a bright dented rim in metal, splinters in wood, cracks in glass.",
+      "Hits throw dust or sparks that match the surface. Hitting a bot gives a short flash, brighter for a headshot.",
+      "A bot's gun flashes when it fires, and its tracer leaves the gun instead of the bot's head.",
+      "Training bots wear a dark visor with a lit line at eye height, and the enemy outline is thinner up close, so their clothes keep their colour.",
+      "A defeated bot drops its gun and breaks up where it lies, and casings bounce and come to rest. Collision, sight and hits are unchanged."
+    ]
+  },
   "13.52": {
     "title": "The AI coach reads records more carefully",
     "description": "The AI coach checks training records and bot fights against a fixed format as it reads them. Nothing on screen changes.",

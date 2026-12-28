@@ -42,8 +42,9 @@ function place(out:Matrix4,rotation:Quaternion,local:Vector3,world:Vector3,scale
  * Poses the 11 part matrices of a dead bot (unscaled world matrices as the bot last stood) in place.
  * `upper` is deathFall's upper-body transform; `ground` and `scale` the bot's floor height and size.
  */
-export function crumpleBody(parts:Matrix4[],age:number,upper:Matrix4,ground:number,scale:number){
-  const d=deathProgress(age),fall=Math.min(1,Math.max(0,d.fall)),kneel=d.kneel;
+export function crumpleBody(parts:Matrix4[],age:number,upper:Matrix4,ground:number,scale:number,sinks=true){
+  const d=deathProgress(age);if(!sinks)d.sink=0;
+  const fall=Math.min(1,Math.max(0,d.fall)),kneel=d.kneel;
   // Body forward: the chest's facing, level. Taken before the topple.
   const forward=p[0].set(0,0,1).transformDirection(parts[1]);forward.y=0;
   if(forward.lengthSq()<1e-8)forward.set(0,0,1);forward.normalize();const fwd=forward.clone();
