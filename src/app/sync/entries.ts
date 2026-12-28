@@ -5,7 +5,7 @@ import {storeEnemyHighlight,type EnemyHighlight} from '../../config/enemyHighlig
 import {FLASH_VIEW_KEY,isFlashView,storeFlashView} from '../../config/flashView';
 import {storeInspectKey} from '../../config/inspectKey';
 import {storeUseKey} from '../../config/useKey';
-import {CURRENT_SETTINGS_REVISION,DEFAULT_SETTINGS,loadSettings,sanitizeSettings,SETTINGS_KEY,upgradeEliminationRule} from '../../config/settings';
+import {CURRENT_SETTINGS_REVISION,DEFAULT_SETTINGS,loadSettings,sanitizeSettings} from '../../config/settings';
 import {equipKnifeSkin} from '../../config/weaponFinishes';
 import {CALIBRATION_PROFILE_LIMIT,CALIBRATION_PROFILES_KEY} from '../../aim/precision/profiles';
 import type {KnifeSkinId,Settings} from '../../engine/types';
@@ -35,7 +35,7 @@ export const LOCAL_FIELDS:ReadonlySet<keyof Settings>=new Set<keyof Settings>([
  'gameplayRevision','graphicsPreset','shadowQuality','textureQuality','postProcessing','ambientOcclusion','effectsQuality','premiumTheme','autoGraphics',
  'renderScale','antialias','frameLimit','dynamicResolution','framePacing','aspectRatio','aspectFit',
  'engineProfiler','inputDiagnostics','physicsDiagnostics','botDiagnostics','penetrationDiagnostics',
- 'practiceMap','drill','duration','seed','targetCount','targetSize','targetSpeed','targetDistance','spawnInterval','behavior','analysisWall','peekingTimed','peekScenario',
+ 'practiceMap','drill','duration','seed','targetCount','targetSize','targetSpeed','targetDistance','spawnInterval','behavior','eliminationRule','analysisWall','peekingTimed','peekScenario',
 ]);
 export const SYNCED_FIELDS=(Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]).filter(field=>!LOCAL_FIELDS.has(field));
 
@@ -104,9 +104,7 @@ const fieldOf=(name:string)=>{const field=name.startsWith('settings/')?name.slic
 
 /** Reads the saved profile, not the running one: a coach drill plays with temporary settings that are never saved. */
 export function readEntries(storage:Pick<Storage,'getItem'>=localStorage):Entries{
- const saved=loadSettings({getItem:key=>storage.getItem(key)}),entries:Entries={};
- // An unsaved profile runs in damage mode, not on the stored default (see upgradeEliminationRule).
- const settings=storage.getItem(SETTINGS_KEY)===null?upgradeEliminationRule(saved):saved;
+ const settings=loadSettings({getItem:key=>storage.getItem(key)}),entries:Entries={};
  for(const field of SYNCED_FIELDS)entries['settings/'+field]=settings[field];
  for(const {key,limit} of PREFERENCES){const raw=storage.getItem(key);if(raw!==null&&raw.length<=limit)entries['store/'+key]=raw;}
  return entries;
@@ -176,11 +174,10 @@ export function mergeEntries(mine:Entries,theirs:Entries,base:Base):Entries{
 }
 /** Entries that differ between a browser and an account that never met, where the browser's is a choice, not a default. */
 export function openChoices(mine:Entries,theirs:Entries):string[]{
- const standard=upgradeEliminationRule(DEFAULT_SETTINGS);
  return Object.keys(theirs).filter(name=>{
   if(!Object.hasOwn(mine,name)||fingerprint(mine[name])===fingerprint(theirs[name]))return false;
   const field=fieldOf(name),preference=byEntry.get(name);
-  if(field)return fingerprint(mine[name])!==fingerprint(standard[field]);
+  if(field)return fingerprint(mine[name])!==fingerprint(DEFAULT_SETTINGS[field]);
   return!!preference&&!preference.merge;
  });
 }

@@ -1,5 +1,5 @@
 {
-  "13.55": {
+  "13.57": {
     "title": "A more accurate AI coach card",
     "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",
     "changes": [
@@ -8,7 +8,7 @@
       "The reason for the next practice gives the weakness's recent level and goal, for example 'Biggest weakness: headshot accuracy (recent level 23.6%, goal 55.0%)', so a weakness after a good session makes sense."
     ]
   },
-  "13.54": {
+  "13.56": {
     "title": "The AI coach compares like with like",
     "description": "The AI coach no longer reads a change of training mode as a change of skill.",
     "changes": [
@@ -17,6 +17,27 @@
       "Skill estimates, the growth outlook, the weekly summary and drill goals read headshot and first shot as precision-mode numbers, and braking as braking-mode numbers, learned from your own records. A week of spray drills no longer reads as a drop in headshot skill.",
       "The growth outlook and skill trends read up to your last 30 sessions when your recent sessions still follow the same line. A steady, slow improvement is now shown as improving with an estimate of sessions to go, instead of being called stuck.",
       "After this update the coach sets its skill steps again quietly from the new numbers, so you will not see a step reached only because the numbers changed."
+    ]
+  },
+  "13.55": {
+    "title": "Bots fall to guns again",
+    "description": "A saved headshots-only rule could stay on, so body shots never took a bot down while the knife still did. That is fixed.",
+    "changes": [
+      "Headshots only now applies to the session you chose it for. When you leave, the rule returns to accumulated damage (150 health).",
+      "A stray round on the free range panel's head-only button no longer carries into later sessions.",
+      "The page always opens with accumulated damage, which also clears a headshots-only rule saved earlier.",
+      "The elimination rule no longer travels with your account or a settings file.",
+      "Headshot precision, the skill test and other headshot drills still count only headshots."
+    ]
+  },
+  "13.54": {
+    "title": "Smoother menus and a softer tab sound",
+    "description": "Small fixes across the menus, the 1:1 lobby and the results screen, and a new sound for moving between tabs.",
+    "changes": [
+      "Moving to another tab or page plays a soft single tap instead of a two-note beep, and after a quiet spell the sound gets ready as you press, so it is not late.",
+      "The training tab bar no longer shows a small stray scroll bar at its right end.",
+      "The room code box in real-time 1:1 takes a whole pasted invite link and keeps only the code. Join stays off until the code is complete, and the box's hint reads normally.",
+      "On the results screen, R trains again. Long sessions show their time as minutes and seconds."
     ]
   },
   "13.53": {
