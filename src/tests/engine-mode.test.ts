@@ -52,6 +52,12 @@ describe('engine mode: editing',()=>{
   e.select(ids);expect(e.duplicate()).toBe(true);expect(e.scene.joints).toHaveLength(joints*2);expect(valid(e.scene)).toEqual([]);
   e.remove();expect(e.scene.joints).toHaveLength(joints);expect(valid(e.scene)).toEqual([]);
  });
+ it('keeps where a pin holds each thing when only one of them is moved',()=>{
+  const e=new Editor(emptyScene());e.insert(PIECES.chain(),[0,0,0]);const pin=e.scene.joints.find(j=>j.b!==null&&j.type==='ball')!;expect(pin.anchorB).toBeUndefined();
+  const [x,y,z]=pin.anchorA,of=()=>e.scene.joints.find(j=>j.id===pin.id)!;e.move([pin.b!],[1,0,0]);expect(of().anchorA).toEqual([x,y,z]);expect(of().anchorB).toEqual([x+1,y,z]);
+  e.undo();e.move([pin.a],[1,0,0]);expect(of().anchorA).toEqual([x+1,y,z]);expect(of().anchorB).toEqual([x,y,z]);
+  e.undo();e.move([pin.a,pin.b!],[1,0,0]);expect(of().anchorA).toEqual([x+1,y,z]);expect(of().anchorB).toBeUndefined();expect(valid(e.scene)).toEqual([]);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});

@@ -108,8 +108,8 @@ export class Editor {
    set.has(o.id)?{...o,position:fitPosition(add(o.position,d),o.size),...(o.path?{path:{...o.path,to:fitPosition(add(o.path.to,d),o.size)}}:{})}:o);
   const zones=s.zones.map(z=>set.has(z.id)?{...z,position:fitPosition(add(z.position,d),z.size)}:z);
   const joints=s.joints.map(j=>{const a=set.has(j.a),b=j.b!==null&&set.has(j.b);if(!a&&!b)return j;
-   // A pin between two moved things follows; a rope end that stays with something else stays put.
-   const anchorB=j.anchorB??(j.type==='rope'||j.type==='rod'?j.anchorA:undefined);
+   // A joint without a second point holds both things at the first. Once only one of them moves, the point parts in two.
+   const parts=j.b!==null&&a!==b,anchorB=j.anchorB??(parts||j.type==='rope'||j.type==='rod'?j.anchorA:undefined);
    return{...j,anchorA:a?add(j.anchorA,d):j.anchorA,...(anchorB?{anchorB:b||j.b===null?add(anchorB,d):anchorB}:{})};});
   this.commit({...s,objects,zones,joints},this.state.selection,key);
  }

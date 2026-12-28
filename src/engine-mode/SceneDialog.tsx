@@ -21,7 +21,8 @@ export function SceneDialog({words:w,current,onClose,onOpen,onExport,onImport}:P
    <span><strong>{s.name}</strong> {fill(w.things2,{count:s.objects})} · {new Date(s.updatedAt).toLocaleString(document.documentElement.lang||undefined)}</span>
    {asking===s.id?<><em>{w.deleteAsk}</em><button type="button" className="em-danger" onClick={()=>void remove(s.id)}>{w.deleteScene}</button>
     <button type="button" onClick={()=>setAsking(null)}>{w.keep}</button></>
-    :<><button type="button" onClick={()=>void open(s.id)}>{w.open}</button><button type="button" disabled={s.id===current} onClick={()=>setAsking(s.id)}>{w.deleteScene}</button></>}</li>)}</ul>
+    :<><button type="button" disabled={s.id===current} onClick={()=>void open(s.id)}>{w.open}</button>
+     <button type="button" disabled={s.id===current} onClick={()=>setAsking(s.id)}>{w.deleteScene}</button></>}</li>)}</ul>
   <footer><button type="button" onClick={onExport}>{w.exportFile}</button><button type="button" onClick={()=>file.current?.click()}>{w.importFile}</button>
    <input ref={file} type="file" accept=".json,application/json" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)onImport(f);}}/></footer></div></dialog>;
 }
