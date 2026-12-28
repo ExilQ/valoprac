@@ -1,6 +1,6 @@
 {
  "repository": "ExilQ/VWE-physics",
- "commit": "76d95a10074e37ca33fbe79314cc4ec6c47bb058",
+ "commit": "c77634de0910c6458cce20fa18b8fe75d4874ede",
  "files": {
   "THIRD_PARTY_NOTICES.md": "2c1d815bd214eb8fc125301c4e5a3c9019d3222d4991f28a42f7d32634ead805",
   "src/ballistics/ballistics.ts": "887150745859672afdd0b1f62519422608d78f51d0d6e05f4a0c034ef3b2fe55",
