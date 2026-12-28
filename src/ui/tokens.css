@@ -7,11 +7,11 @@
  --success:#176b52;--warning:#875b16;--danger:#b74743;--danger-soft:#f8eae7;
  --plot-bg:#fafbfc;--plot-grid:#d5dce2;--plot-ink:#52616e;--plot-comparison:#875b16;
  --focus:#17666d;--selection:#dbecee;--overlay:rgba(25,40,45,.35);
- --font-body:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ --font-body:"Pretendard Variable","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
  --font-display:var(--font-body);
  --type-small:12px;--type-body:14px;--type-title:32px;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
- --radius-control:3px;--radius-panel:4px;--panel-cut:none;
+ --radius-control:6px;--radius-panel:10px;--panel-cut:none;
  --ease-fast:100ms ease-out;--ease-panel:140ms ease-out;
 }
 :root[data-theme="dark"] {

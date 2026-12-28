@@ -17,3 +17,6 @@ import './ui/precisionUtility.css';
 import './ui/patchNotes.css';
 import './ui/interfaceRefinement.css';
 import './ui/designRefresh.css';
+import './ui/gameLook.css';
+// The letters come after the page: until then the system font stands in.
+void import('./ui/fonts/fonts.css');

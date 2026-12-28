@@ -15,6 +15,7 @@ import {Play,ArrowUpRight,ChevronDown,Infinity,Timer,MoveHorizontal,Activity,Sca
  Target,Ear,SlidersHorizontal,ZoomIn,Gauge,Users,Cloud,Flag,Trophy} from 'lucide-react';
 import {useApp} from '../app/store';
 import {GameStage} from '../components/LazyGameStage';
+import {MapPicture} from './MapPicture';
 import {TrainingMapPlan} from './TrainingMapPlan';
 import {PracticeControls} from './PracticeControls';
 import {ALL_WEAPONS} from '../config/weapons';
@@ -126,11 +127,13 @@ export function MainMenu(){
      {panel==='movement'?<MovementToolSetup/>:panel==='listen'?<ListenSetup onStart={listen=>startSession({listen})}/>:panel==='skill-test'?<SkillTestSetup/>:panel==='challenge'?<TodayChallenge/>
       :panel==='weapon-task'?<WeaponTaskSetup/>:panel==='clutch'?<ClutchSetup/>:panel==='site'?<SiteSetup/>:panel==='smoke'?<SmokeSetup/>
       :<ExerciseSetup key={panel} kind={panel} onStart={(exercise,gun)=>startSession({exercise},gun)}/>}</Suspense></div>:<>
+    <header className="training-brief map-hero">
+     <MapPicture map={s.practiceMap} large/>
+     <p className="map-hero-place">{trainingMapTitle(s)}</p>
+     <h2 className="training-brief-title" id="selected-training-title">{title}</h2>
+     <p className="training-brief-description">{trainingDescription(mode,s)}</p>
+    </header>
     <section className="utility-task-panel" aria-labelledby="selected-training-title">
-     <header className="training-brief">
-      <h2 className="training-brief-title" id="selected-training-title">{title}</h2>
-      <p className="training-brief-description">{trainingDescription(mode,s)}</p>
-     </header>
      {['precision','tracking'].includes(mode)&&<div className="timed-submodes" aria-label="시간제 세부 훈련"><button aria-pressed={mode==='precision'} onClick={()=>setMode('precision')}>헤드샷 정밀도</button><button aria-pressed={mode==='tracking'} onClick={()=>setMode('tracking')}>이동 표적 추적</button></div>}
      <div className="session-config"><div><span className="control-label">훈련 시간</span><div className="duration-options">{!timed?<span className="unlimited-label">{selection==='hold'&&s.holdRounds?`${s.holdRounds}라운드`:<><Infinity size={15}/>직접 종료할 때까지</>}</span>:[30,60,120].map(n=><button key={n} aria-pressed={s.duration===n} className={s.duration===n?'active':''} onClick={()=>update({duration:n})}>{n}초</button>)}</div></div><button className="weapon-quick-select" onClick={()=>setTab('weapons')}><span className="control-label">장착 무기</span><strong>{ALL_WEAPONS[weapon].name}<ArrowUpRight size={14}/></strong></button></div>
      {mode==='free'&&s.practiceMap==='range'&&<div className="utility-quick-targets"><label htmlFor="home-target-count">표적 수</label><NumberInput id="home-target-count" label="빠른 표적 수" min={1} max={12} step={1} value={s.targetCount} onValue={n=>update({targetCount:Math.round(n)})}/><span>개</span><span className="utility-target-rule">{s.eliminationRule==='head'?'헤드샷만':s.eliminationRule==='any'?'모든 부위 한 발':'체력 150 · 피해량 누적'}</span></div>}
