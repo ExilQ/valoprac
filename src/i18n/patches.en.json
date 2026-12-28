@@ -1,5 +1,5 @@
 {
-  "13.61": {
+  "13.62": {
     "title": "A new look with map pictures",
     "description": "The menus, start screen, results and training display have a cleaner design.",
     "changes": [
@@ -8,6 +8,17 @@
       "Results show your numbers first. Challenging a friend moved below the coach.",
       "The training display has no hard frames and larger numbers. The typeface is easier to read.",
       "Fixed the peeking complex, which could turn black on High and Ultra."
+    ]
+  },
+  "13.61": {
+    "title": "A fairer daily challenge leaderboard",
+    "description": "Each start of today's challenge plays its own targets, and a run that was cut off while being sent is kept and sent later.",
+    "changes": [
+      "Each start of today's challenge now places its targets in its own way, so a run cannot be practised in advance and sent again under other names. The task is the same for everyone.",
+      "A counted run that could not be sent because the connection dropped is kept in this browser and sent by itself when the page opens again, while its ten minutes last.",
+      "A run whose check took too long at a busy moment is checked once more with more time before it is refused.",
+      "One internet address can make up to 30 new nicknames a day. Renaming is not counted.",
+      "Only a player with a counted run can report a nickname or a score."
     ]
   },
   "13.60": {

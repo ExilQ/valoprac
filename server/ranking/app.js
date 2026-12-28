@@ -2,7 +2,7 @@
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {CHALLENGE_ATTEMPTS,CHALLENGE_SECONDS,canPlay,challengeDay,dayBefore,dayEnd,isDay,nameProblem,nameSkeleton,planDay,tidyName} from './dist/verifier.js';
 import {Checker} from './checker.js';
-import {ADDRESS_ATTEMPTS,EARLY_MS,MAX_FILE_BYTES,MAX_UPLOADS,MAX_WAITING,READS_PER_MINUTE,RENAMES_A_DAY,RateWindow,TICKET_MS,WRITES_PER_MINUTE,clientAddress,hmac,sha256} from './limits.js';
+import {ADDRESS_ATTEMPTS,NEW_PLAYERS_A_DAY,EARLY_MS,MAX_FILE_BYTES,MAX_UPLOADS,MAX_WAITING,READS_PER_MINUTE,RENAMES_A_DAY,RateWindow,TICKET_MS,WRITES_PER_MINUTE,clientAddress,hmac,sha256} from './limits.js';
 
 const LOCAL=/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const KEY=/^Bearer ([A-Za-z0-9_-]{43})$/;
@@ -22,8 +22,13 @@ export function readTicket(secret,ticket){
  try{return JSON.parse(Buffer.from(body,'base64url').toString());}catch{return null;}
 }
 
-export function createApp({store,secret=store.secret(),adminToken='',origins=allowedOrigins(),allowLocal=false,now=()=>Date.now(),checker:options={},log=console.error}){
- const seedOf=day=>hmac(secret,'seed:'+day).readUInt32BE(0)>>>1||1;
+export function createApp({store,secret=store.secret(),adminToken='',origins=allowedOrigins(),allowLocal=false,now=()=>Date.now(),checker:options={},log=console.error,health=null,version=null}){
+ // 13.56: every ticket has its own seed. One seed for the whole day was handed out with every ticket, so a run could be
+ // worked out offline for as long as one liked and then sent under fresh names; now it has to be played live within the
+ // ticket's ten minutes. The task stays the same for everyone. Runs whose ticket came from the service before this
+ // version first started (a time kept with the data) were played on the day's seed and are checked with it.
+ const daySeed=day=>hmac(secret,'seed:'+day).readUInt32BE(0)>>>1||1,runSeed=id=>hmac(secret,'run-seed:'+id).readUInt32BE(0)>>>1||1;
+ const startedAt=store.ownSeedsSince(now()),seedOf=row=>row.issued<startedAt?daySeed(row.day):runSeed(row.id);
  const checker=new Checker(store,seedOf,{log,...options});
  const reads=new RateWindow(READS_PER_MINUTE,{now}),writes=new RateWindow(WRITES_PER_MINUTE,{now});
  let uploads=0,cleaned='';
@@ -47,12 +52,15 @@ export function createApp({store,secret=store.secret(),adminToken='',origins=all
     me:player?{name:player.name,tag:player.tag,masked:!!player.masked,
      left:Math.max(0,CHALLENGE_ATTEMPTS-store.started(me,current.day))}:null};
   },
-  'POST /v1/name':async({me,body})=>{
+  'POST /v1/name':async({me,address,body})=>{
    need(me);const {name}=await body.json();
    const problem=nameProblem(name);if(problem)refuse(422,'name-'+problem);
    const tidy=tidyName(name),{day}=today(),before=store.player(me);
    if(before&&before.name!==tidy&&before.renamed_day===day&&before.renames>=RENAMES_A_DAY)refuse(429,'renames');
-   if(!store.setName(me,tidy,nameSkeleton(tidy),day,now()))refuse(409,'name-taken');
+   // 13.56: new players a day from one address, so names cannot be taken up in bulk (a PC room still fits).
+   const result=store.setName(me,tidy,nameSkeleton(tidy),day,now(),{address:store.addressOf(day,address),limit:NEW_PLAYERS_A_DAY});
+   if(result==='address')refuse(429,'new-players');
+   if(!result)refuse(409,'name-taken');
    return {name:tidy};
   },
   'POST /v1/tickets':({me,address})=>{
@@ -62,7 +70,7 @@ export function createApp({store,secret=store.secret(),adminToken='',origins=all
    const id=randomBytes(12).toString('base64url'),issued=now();
    const limit=store.start({id,player:me,day:day.day,address:store.addressOf(day.day,address),now:issued,limit:CHALLENGE_ATTEMPTS,addressLimit:ADDRESS_ATTEMPTS});
    if(limit)refuse(429,limit);
-   return {ticket:signTicket(secret,{id,day:day.day,task:day.task,issued,expires:issued+TICKET_MS}),run:id,...day,seed:seedOf(day.day),expires:issued+TICKET_MS,
+   return {ticket:signTicket(secret,{id,day:day.day,task:day.task,issued,expires:issued+TICKET_MS}),run:id,...day,seed:runSeed(id),expires:issued+TICKET_MS,
     left:CHALLENGE_ATTEMPTS-store.started(me,day.day)};
   },
   'POST /v1/runs':async({me,request,body})=>{
@@ -89,7 +97,10 @@ export function createApp({store,secret=store.secret(),adminToken='',origins=all
   'POST /v1/reports':async({me,address,body})=>{
    need(me);if(!store.player(me))refuse(409,'no-name');
    const {tag,kind}=await body.json();if(typeof tag!=='string'||kind!=='name'&&kind!=='score')refuse(400,'report');
-   if(!store.report({tag,reporter:me,kind,address:store.addressOf(today().day,address),now:now()}))refuse(404,'player');
+   // 13.56: only a player with a counted run may report, so made-up players cannot hide a name.
+   const reported=store.report({tag,reporter:me,kind,address:store.addressOf(today().day,address),now:now()});
+   if(reported==='unproven')refuse(403,'report-unproven');
+   if(!reported)refuse(404,'player');
    return {ok:true};
   },
   'DELETE /v1/me':({me})=>{need(me);store.forget(me);return {ok:true};},
@@ -118,7 +129,9 @@ export function createApp({store,secret=store.secret(),adminToken='',origins=all
  async function handle(request,response){
   const url=new URL(request.url??'/','http://ranking'),origin=(request.headers.origin??'').replace(/\/+$/,'');
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'",Vary:'Origin'};
-  if(url.pathname==='/health'){response.writeHead(200,{...headers,'Content-Type':'text/plain'}).end('ok');return;}
+  if(url.pathname==='/health'){response.writeHead(200,{...headers,'Content-Type':'text/plain'}).end(health?.()??'ok');return;}
+  // 13.56: which commit is running, so a deploy can be checked from outside.
+  if(url.pathname==='/version'){response.writeHead(200,{...headers,'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({commit:version}));return;}
   let status,value;
   if(origin&&!origins.has(origin)&&!(allowLocal&&LOCAL.test(origin)))[status,value]=[403,{error:'origin'}];
   else{
@@ -138,7 +151,7 @@ export function createApp({store,secret=store.secret(),adminToken='',origins=all
   response.writeHead(status,{...headers,'Content-Type':file?'application/gzip':'application/json; charset=utf-8','Content-Length':bytes.length}).end(bytes);
  }
  today();checker.wake();
- return {handle,checker,today,seedOf};
+ return {handle,checker,today,seedOf,daySeed,runSeed};
 }
 function readBody(request,limit){
  return new Promise((resolve,reject)=>{
