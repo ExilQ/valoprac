@@ -18,13 +18,13 @@ import type {Vec3} from './sdf';
  * character, the meshes carry the silhouette and the small relief lives in baked maps (bodyTextures.ts), one
  * atlas per textured level. The files are served as static assets on Cloudflare (25 MiB per file); the
  * ChatGPT Sites response Worker leaves /models/ out. */
-/** 13.56: the two far levels, which Low draws, are a little under 10k and 3k so they keep 13.52's vertex count (the bot's
+/** 13.57: the two far levels, which Low draws, are a little under 10k and 3k so they keep 13.52's vertex count (the bot's
  * helmet, crest and pods split a few more atlas seams). */
 export const BAKE={cell:.003,lods:[110000,36000,9500,2700],
-  /** Atlas side (texels) of each level's normal map (13.56: the 36k level stays at 1024, so the lite release keeps its size). */
+  /** Atlas side (texels) of each level's normal map (13.57: the 36k level stays at 1024, so the lite release keeps its size). */
   textures:[4096,1024,512,256],
   /**
-   * 13.56: side of each level's colour and occlusion/roughness/metalness maps. They carry finish borders and soft
+   * 13.57: side of each level's colour and occlusion/roughness/metalness maps. They carry finish borders and soft
    * shading, not relief, so the close-up levels keep them at half the normal map's side (a quarter of the memory);
    * the far levels, which Low draws, stay as they were in 13.52.
    */
@@ -179,7 +179,7 @@ export function finishLooks(variant:BodyVariant='agent'):FinishLooks {
   return {palettes:[bytes.map(b=>[b[0]/255,b[1]/255,b[2]/255] as const)],roughness:bytes.map(b=>b[3]/255),metalness:bytes.map(b=>b[4]/255)};
 }
 
-/** Linear colour bytes of each finish in a look (13.56: the training bot's are its own, not a recolour). */
+/** Linear colour bytes of each finish in a look (13.57: the training bot's are its own, not a recolour). */
 export function finishBytes(variant:BodyVariant='agent'){
   return BODY_FINISHES.map(f=>{const c=new Color(variant==='trainingBot'?f.bot:f.color);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255),
     Math.round(f.roughness*255),Math.round(f.metalness*255)];});

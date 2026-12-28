@@ -1,5 +1,5 @@
 {
-  "13.56": {
+  "13.57": {
     "title": "A training bot of its own",
     "description": "The training bot gets a body of its own: a helmet with a lit visor band in place of the field agent's face painted grey. The field agent's face, gloves and gear are refined, and bodies cast their shadows from a lighter model. Hit zones are unchanged.",
     "changes": [
@@ -8,6 +8,17 @@
       "Field agent: a head with real proportions (lids, nose, lips, ears, brows, a fade cut), gloves with jointed fingers and a knuckle guard, three magazine pouches, a radio pouch and a thigh holster.",
       "Knee pads are one solid piece on both looks. The knee used to show through their middle.",
       "On Medium to Ultra, a body's shadow comes from its 9.5k-triangle level whatever level is drawn. A close bot on Ultra skins about a quarter fewer vertices per frame."
+    ]
+  },
+  "13.56": {
+    "title": "The AI coach compares like with like",
+    "description": "The AI coach no longer reads a change of training mode as a change of skill.",
+    "changes": [
+      "The results screen compares a session only with your earlier sessions in the same mode, and the same gun when there are enough. Before, a spray session's headshot rate was almost always called worse than usual and a precision session's better.",
+      "A rate is called better or worse than usual only when the gap is bigger than one session's luck.",
+      "Skill estimates, the growth outlook, the weekly summary and drill goals read headshot and first shot as precision-mode numbers, and braking as braking-mode numbers, learned from your own records. A week of spray drills no longer reads as a drop in headshot skill.",
+      "The growth outlook and skill trends read up to your last 30 sessions when your recent sessions still follow the same line. A steady, slow improvement is now shown as improving with an estimate of sessions to go, instead of being called stuck.",
+      "After this update the coach sets its skill steps again quietly from the new numbers, so you will not see a step reached only because the numbers changed."
     ]
   },
   "13.55": {

@@ -665,7 +665,7 @@ export class RangeRenderer {
     this.bodyParts=Array.from({length:count},()=>Array.from({length:11},()=>new THREE.Matrix4()));
     if(version!==FIELD_CHARACTER_GEOMETRY||count===0||typeof fetch==='undefined')return;
     const build=++this.bodyBuild,head=byFamily.get('composite'),outfit=byFamily.get('fabric');if(!head||!outfit)return;
-    // 13.56: each look is its own asset (the training bot's head is a helmet, not a painted face).
+    // 13.57: each look is its own asset (the training bot's head is a helmet, not a painted face).
     const look=this.settings.botAppearance==='agent'?'agent':'trainingBot',url=BODY_ASSETS[look].url;
     void sculptedBodyAsset(url,()=>loadBodyAsset(url)).then(async asset=>{
       if(!asset||build!==this.bodyBuild||!this.characterBatches)return;
@@ -679,7 +679,7 @@ export class RangeRenderer {
       const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(g,VISUAL_MATERIALS.fabric.metersPerTile);return g;};
       const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
       this.useShadowProxyLayer();
-      // 13.56: the bot's body carries its visor band in its shape; only the lit line is added (botVisor.ts).
+      // 13.57: the bot's body carries its visor band in its shape; only the lit line is added (botVisor.ts).
       this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps,look==='trainingBot'?'line':false,SHADOW_PROXY_LAYER);
       this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
     });
@@ -1087,7 +1087,7 @@ export class RangeRenderer {
   private shadowLayerReady=false;
   /**
    * Three builds the colour render list before the shadow pass, so the proxy layer is visible to the camera
-   * only while the shadow map renders. 13.56: the sculpted bodies' shadow copies use it too.
+   * only while the shadow map renders. 13.57: the sculpted bodies' shadow copies use it too.
    */
   private useShadowProxyLayer(){
     if(this.shadowLayerReady)return;this.shadowLayerReady=true;
