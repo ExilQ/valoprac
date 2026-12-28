@@ -6,6 +6,7 @@ export * from './assist/index.ts';
 export * from './agent/index.ts';
 export * from './llm/index.ts';
 export * from './adapters/valoprac.ts';
+export { CONTRACT_VERSION, readCoachSession, readFight, readSession, type ContractIssue, type FightV1, type IssueProblem, type ReadResult, type SessionRecordV1 } from './contracts/index.ts';
 export { SeededRandom } from './shared/rng.ts';
 export * from './shared/math.ts';
 export { runDuel, type DuelConfig, type DuelResult } from './sim/duel.ts';
