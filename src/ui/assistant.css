@@ -9,6 +9,7 @@
 .assistant-panel .assistant-close{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--control-border);border-radius:var(--radius-control);
   background:var(--surface);color:var(--ink);cursor:pointer}
 .assistant-panel .assistant-close:hover{border-color:var(--accent);color:var(--accent)}
+.assistant-chat{flex:1;min-height:0;display:flex;flex-direction:column}
 .assistant-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:18px;padding:18px}
 .assistant-log:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 .assistant-question{align-self:flex-end;max-width:86%;margin:0;padding:9px 13px;border-radius:var(--radius-panel);background:var(--accent-soft);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
@@ -26,14 +27,26 @@
   font:inherit;font-size:12px;line-height:1.5;text-align:left;cursor:pointer}
 .assistant-examples b{color:var(--ink);font-size:14px;font-weight:600}.assistant-examples button:hover:not(:disabled) b{color:var(--accent)}
 .coach-card-link{width:max-content;max-width:100%;color:var(--accent);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.assistant-panel form{display:flex;gap:8px;padding:12px 18px 6px;border-top:1px solid var(--line)}
-.assistant-panel form input{flex:1;min-width:0;min-height:42px;padding:8px 12px;
+.assistant-chat form{display:flex;gap:8px;padding:12px 18px 6px;border-top:1px solid var(--line)}
+.assistant-chat form input{flex:1;min-width:0;min-height:42px;padding:8px 12px;
   border:1px solid var(--control-border);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
-.assistant-panel form input::placeholder{color:var(--subtle)}
-.assistant-panel form .primary-button{display:inline-grid;place-items:center;width:42px;min-height:42px;padding:0;border-radius:var(--radius-control);cursor:pointer}
-.assistant-panel form .primary-button:disabled{opacity:.45;cursor:default}
+.assistant-chat form input::placeholder{color:var(--subtle)}
+.assistant-chat form .primary-button{display:inline-grid;place-items:center;width:42px;min-height:42px;padding:0;border-radius:var(--radius-control);cursor:pointer}
+.assistant-chat form .primary-button:disabled{opacity:.45;cursor:default}
 .assistant-foot{margin:0;padding:0 18px 12px;color:var(--subtle);font-size:12px}
 .assistant-panel :is(button,input,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* 13.55: the coach's two parts, and the problem talk drawn in one column inside the panel. */
+.assistant-views{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.assistant-views button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border:0;border-bottom:2px solid transparent;background:none;
+  color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.assistant-views button:hover{color:var(--ink)}.assistant-views button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.assistant-problems{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:14px;padding:16px 18px}
+.assistant-problems .problem-layout-compact{grid-template-columns:minmax(0,1fr);gap:18px}.assistant-problems .problem-layout-compact .problem-cases{order:-1}
+.assistant-problems .problem-message p{font-size:14px}.assistant-problems .problem-card{padding:2px 14px}
+.assistant-problems .problem-form input,.assistant-problems .problem-form button{min-height:42px}
+.problem-one-coach{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 18px;color:var(--muted);font-size:14px}
+.problem-one-coach b{color:var(--ink)}
+@media(forced-colors:active){.assistant-views button[aria-selected="true"]{border-bottom-color:Highlight}}
 /* The panel is narrower than the results screen: a bar goes under its label, and text rows may wrap. */
 .assistant-panel .coach-card{gap:16px}.assistant-panel .coach-card-text{white-space:pre-line;overflow-wrap:anywhere}
 .assistant-panel .coach-card-row{grid-template-columns:minmax(0,1fr) auto auto}.assistant-panel .coach-card-label{white-space:normal}
@@ -41,7 +54,7 @@
 .assistant-panel .coach-card-detail{white-space:normal}
 @media(max-width:700px){
   .assistant-panel{inset:0;width:100%;height:100dvh;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
-  .assistant-panel .assistant-close{width:44px;height:44px}.assistant-panel form input{font-size:16px;min-height:44px}.assistant-panel form .primary-button{width:44px;min-height:44px}
-  .assistant-quick button,.assistant-panel .coach-card-buttons .secondary-button{min-height:44px}
+  .assistant-panel .assistant-close{width:44px;height:44px}.assistant-chat form input{font-size:16px;min-height:44px}.assistant-chat form .primary-button{width:44px;min-height:44px}
+  .assistant-quick button,.assistant-panel .coach-card-buttons .secondary-button,.assistant-views button{min-height:44px}
 }
 @media(max-width:590px){.assistant-button{width:44px;min-height:44px;padding:0;justify-content:center}.assistant-button span{display:none}}

@@ -5,8 +5,10 @@ import type {ChatAnswer} from '../training/coach/coachChat';
 /** 13.49: the conversation, kept while screens change and trainings run. The assistant itself loads on first use. */
 export type ChatMessage={id:number;from:'player';text:string}|({id:number;from:'coach'}&ChatAnswer);
 /** `busy`: an answer is on its way. `greeting`: the first words are; a question asked meanwhile takes their place. */
-interface AssistantState {open:boolean;busy:boolean;greeting:boolean;messages:ChatMessage[];
-  toggle:(open:boolean)=>void;greet:()=>Promise<void>;ask:(text:string)=>Promise<boolean>;
+/** 13.55: the one coach window has two parts: the chat that runs the site, and the problem talk of the 훈련 tab. */
+export type AssistantView='chat'|'problems';
+interface AssistantState {open:boolean;view:AssistantView;busy:boolean;greeting:boolean;messages:ChatMessage[];
+  toggle:(open:boolean,view?:AssistantView)=>void;greet:()=>Promise<void>;ask:(text:string)=>Promise<boolean>;
   press:(commandId:string)=>Promise<boolean>;drill:(drillId:string)=>Promise<boolean>}
 const KEEP=80,MAX=300;
 const FAILED:ChatAnswer={text:'답을 만들지 못했어요. 다시 한 번 말해 주세요.',card:null,quick:[],notes:[],link:null,moved:false};
@@ -22,8 +24,8 @@ export const useAssistant=create<AssistantState>((set,get)=>{
     return done.moved;
   };
   return{
-    open:false,busy:false,greeting:false,messages:[],
-    toggle:open=>set({open}),
+    open:false,view:'chat',busy:false,greeting:false,messages:[],
+    toggle:(open,view)=>set(view?{open,view}:{open}),
     greet:async()=>{
       // Greets once, and again when a training was finished since.
       const back=get().messages.length>0;
