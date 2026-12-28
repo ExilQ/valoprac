@@ -17452,6 +17452,21 @@
       "en": "Cancel search"
     },
     {
+      "id": "msg_96c0add34a28",
+      "source": "브라우저 저장 공간이 거의 찼습니다. 오래된 기록이 지워지지 않게 구글 계정 동기화를 켜거나 기록을 내보내 두세요.",
+      "en": "Browser storage is nearly full. Turn on Google account sync or export your records so older ones are not lost."
+    },
+    {
+      "id": "msg_7d2fe3e1e524",
+      "source": "이번 상대 거절",
+      "en": "Turn down this opponent"
+    },
+    {
+      "id": "msg_3023d855e59a",
+      "source": "자동찾기로 상대를 찾아 하던 훈련을 여기까지 기록했습니다. 기록에서 볼 수 있습니다.",
+      "en": "Quick match found an opponent, so your training was saved up to that point. You can find it in your records."
+    },
+    {
       "id": "msg_47aa031c9990",
       "source": "상대를 찾는 중…",
       "en": "Looking for an opponent…"

@@ -14,6 +14,7 @@ import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '.
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
+import {keepStorage,nearlyFull,NEARLY_FULL_NOTICE} from '../storage/persist';
 import {challengeSettings,challengeTask} from '../ranking/challenge';
 import {CHALLENGE_DRILL,useRanking} from '../ranking/useRanking';
 import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
@@ -88,7 +89,8 @@ interface AppState {
   startSite:(map:Settings['practiceMap'],task:SiteTask,bots:number)=>void;
   /** 13.47 smoke and flash: one of the three trainings on a map against so many bots, at the skill chosen in the settings. */
   startSmoke:(map:Settings['practiceMap'],task:SmokeTask,bots:SmokeBots)=>void;
-  finish:(session:SessionData,keepTraining?:boolean)=>Promise<void>;
+  /** `interrupted` (13.55): the training was cut short (a quick match took the screen); it is saved, but no plan step, test part or challenge counts it. */
+  finish:(session:SessionData,keepTraining?:boolean,interrupted?:boolean)=>Promise<void>;
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
 }
@@ -176,15 +178,16 @@ export const useApp=create<AppState>((set,get)=>({
     set(released(get()));get().borrowSettings(smokeSettings(map));
     const {defenderAuto,defenderSkill}=get().settings;
     get().startSession({smoke:{version:1,task,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(smokeTraining(task,bots),defenderSkill)}:{})});},
-  finish:async(session,keepTraining=false)=>{
-    const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
+  finish:async(session,keepTraining=false,interrupted=false)=>{
+    const {drill,history}=get(),daily=!interrupted&&drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
-    if(drill)void judgeAfterSave(session,history,daily?.context);
+    if(drill&&!interrupted)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
-    if(drill?.id===CHALLENGE_DRILL)useRanking.getState().complete(session);
-    if(session.weaponTask)useWeaponTasks.getState().complete(session);
-    useAdaptive.getState().complete(session);
-    const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
+    if(!interrupted){
+      if(drill?.id===CHALLENGE_DRILL)useRanking.getState().complete(session);
+      if(session.weaponTask)useWeaponTasks.getState().complete(session);
+      useAdaptive.getState().complete(session);}
+    const test=!interrupted&&session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
     if(test?.next)get().startSkillTest();
     else if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
     else{if(!keepTraining)navigate('/results.html');
@@ -193,7 +196,9 @@ export const useApp=create<AppState>((set,get)=>({
     // 13.26: a linked Google account also gets the replay. Its own module, so the menu does not load it.
     if(session.replay)void import('./replayAccount').then(m=>m.autoSaveReplay(session)).catch(()=>{});
     try{await saveSession(session);
-    await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
+    await get().refreshHistory();
+    // 13.55: ask once to keep the records from being cleared, and warn before the space runs out.
+    void keepStorage();if(await nearlyFull())set({notice:NEARLY_FULL_NOTICE});}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory(),records:'ready'});}catch{set({records:'failed',notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
