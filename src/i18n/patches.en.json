@@ -1,5 +1,5 @@
 {
-  "13.59": {
+  "13.60": {
     "title": "A new look with map pictures",
     "description": "The menus, start screen, results and training display have a cleaner design.",
     "changes": [
@@ -8,6 +8,18 @@
       "Results show your numbers first. Challenging a friend moved below the coach.",
       "The training display has no hard frames and larger numbers. The typeface is easier to read.",
       "Fixed the peeking complex, which could turn black on High and Ultra."
+    ]
+  },
+  "13.59": {
+    "title": "Engine mode: build a map and step inside",
+    "description": "Place crates and walls to build a map, then walk, shoot and throw things in it. The physics engine is also much faster on large maps.",
+    "changes": [
+      "There is an engine mode, opened from Build your own in training. Walls, ramps, stairs, crates, balls, doors, platforms, jump pads, wind, gravity zones and teleports are placed with the mouse.",
+      "Enter the map you built at once: shoot, grab and throw things, set off blasts. Pause, step tick by tick, or watch at a tenth of the speed.",
+      "Crates stack, roll and topple. Ropes and hinges hang things or join them.",
+      "Change gravity, run speed, jump power, weight, friction and bounce as you go. Five sample maps, such as a playground, dominoes and a jump course, are included.",
+      "Maps are kept in this browser and can be exported to and read from a file.",
+      "The physics engine finds walls and obstacles faster. Movement and hit detection in existing training are unchanged."
     ]
   },
   "13.58": {
