@@ -214,10 +214,14 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     // A saved profile moves once; a headshot-only choice made after that is the player's own and stays.
     if(!saved||target.getItem(KILL_RULE_MIGRATION_KEY)!=='1')upgraded=upgradeEliminationRule(upgraded);
     target.setItem(KILL_RULE_MIGRATION_KEY,'1');
-    upgraded=keepChosenHud(upgraded,original);
+    upgraded=keepChosenHud(upgraded,original);upgraded=leaveRetiredMap(upgraded);
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
+}
+/** Load-only: the old corner prototype is no longer offered. Its recordings still play, so sanitizeSettings keeps accepting it. */
+export function leaveRetiredMap(settings:Settings):Settings{
+  return settings.practiceMap==='tactical'?{...settings,practiceMap:'complex',peekScenario:'free',drill:'none',targetCount:11,exposureEnabled:true}:settings;
 }
 /** The readouts a player turns on one by one in the custom view. */
 export const HUD_SWITCHES=['practiceHud','brakingHud','footstepHud','soundMinimap','showControlHints','showPerformance'] as const;

@@ -58,7 +58,7 @@ export function ClutchHud({live,adaptive,label='클러치 점수',hurry=15}:{liv
   </section>;
 }
 
-const ADVICE:Readonly<Record<ClutchAdvice,{title:string;text:string}>>={
+export const ADVICE:Readonly<Record<ClutchAdvice,{title:string;text:string}>>={
   several:{title:'두 명에게 동시에 보이는 싸움이 많았습니다',text:'모서리에 붙어 한 각만 열어 두세요. 두 번째 봇이 보이면 바로 엄폐로 돌아가 다시 한 명씩 싸우세요.'},
   stayed:{title:'한 명을 잡은 뒤 그 자리에 남아 있었습니다',text:'총소리로 위치가 알려집니다. 한 명을 잡으면 바로 다른 엄폐로 옮겨 다음 봇이 다른 각에서 나를 찾게 하세요.'},
   place:{title:'같은 자리에서 자주 쓰러졌습니다',text:'아래 평면도에 표시한 자리입니다. 그 자리로 들어오는 길이 여러 개인지 살피고, 등을 벽에 둘 수 있는 자리로 바꿔 보세요.'},
