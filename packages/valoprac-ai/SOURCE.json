@@ -1,7 +1,7 @@
 {
  "repository": "ExilQ/ai-",
  "package": "valoprac-ai",
- "commit": "bcb56db714cffea15f712fe38cab0258f5c49340",
+ "commit": "05d5f91cd99205ffdc1b85123e68354593daa5e6",
  "files": {
   "src/adapters/valoprac.ts": "4f0d2479940703afa0314a0f19f6073741a9bee26e6dc6db11d2fed04dd528af",
   "src/agent/abilities.ts": "2e8c95d501f938884b2c3ef8c1f8ad58c05c1281e90cba91c590af73afeb9556",
@@ -46,7 +46,7 @@
   "src/coach/diagnose.ts": "84adb104657d9e55ea3db08a429e325c07e479ac1358567bdb71df803660eaa8",
   "src/coach/drills.ts": "8f2bd01cc4391f12aeef487c0dd969cf2c351851b210e23b4c56a744fd260f45",
   "src/coach/duels.ts": "afd2c25dfae7e956163b461d0d750e65414c5f0abc295b6f006d4c7930c81537",
-  "src/coach/explain.ts": "b9c3435a0f59955efab3d1b0246810307a0a215f9c821c49efe7b71934adb6ff",
+  "src/coach/explain.ts": "6da6d082c0a6ec236f0dfb1d79c8b2d60cac9a2de386490b9143ff24b6f6867b",
   "src/coach/fatigue.ts": "cbba995f15b79731658e7de38cbd2e061d4551bfee7d4c35d09c0b7e2bed7197",
   "src/coach/index.ts": "e07468bd0f040acf0deb51499c21810650f10c020e16a74be1e8feb459ab3641",
   "src/coach/knowledge.ts": "711d742a752d767becb4e0a3bafca13c8b055d26b9d5e71525d2b1456165c7aa",
@@ -61,7 +61,7 @@
   "src/contracts/issues.ts": "ea54ad8c349c4a5839859caec71897fa8aeac9f8553142f3e58d8ec0a9e12a4a",
   "src/contracts/session.ts": "b952c02891445e2ce754dc047ee15f6f76e8c5629c3e6ab17b7459aa1b4a4a4e",
   "src/genui/catalog.ts": "332313f2f723677ba52b9e11967846d1ca7b3adaefe49e71d47a798a7245bb44",
-  "src/genui/emit.ts": "8c265f3bdadd7ee2f98f1ca2fc7adc274f9cf1f0891866c8da8099668a406147",
+  "src/genui/emit.ts": "590afabff42daea58e61275635268b21a522854739584282eb54a78ed9380998",
   "src/genui/guard.ts": "d576607de97b996302b0ef6e71e0f6b3621acf16d9d6d22c041eee6332d27b92",
   "src/genui/html.ts": "5927bf2ac7880ba471c8d814b8533cb1a4e23bb3191a15453ace0a61b3bb5b5a",
   "src/genui/index.ts": "1be92f1d9151ebe89c5d8f4d9bf6831b051b00693a2a70e43e4adc517cbf1a32",

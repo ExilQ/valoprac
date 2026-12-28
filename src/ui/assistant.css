@@ -35,7 +35,7 @@
 .assistant-chat form .primary-button:disabled{opacity:.45;cursor:default}
 .assistant-foot{margin:0;padding:0 18px 12px;color:var(--subtle);font-size:12px}
 .assistant-panel :is(button,input,a):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-/* 13.62: the coach's two parts, and the problem talk drawn in one column inside the panel. */
+/* 13.63: the coach's two parts, and the problem talk drawn in one column inside the panel. */
 .assistant-views{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
 .assistant-views button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border:0;border-bottom:2px solid transparent;background:none;
   color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}

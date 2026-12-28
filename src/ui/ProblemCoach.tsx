@@ -40,7 +40,7 @@ export function ProblemCoach(){
  return <section className="problem-coach"><header className="view-title"><h1>훈련</h1></header>
   <TrainingViews current="coach"/>
   {locale!=='ko'?<p className="field-note">AI 코치는 아직 한국어로만 대화할 수 있습니다.</p>:<>
-   {/* 13.62: one coach. This page and the "고민 상담" tab of the top-bar coach share one conversation. */}
+   {/* 13.63: one coach. This page and the "고민 상담" tab of the top-bar coach share one conversation. */}
    <p className="problem-one-coach">위쪽 <b>AI 코치</b> 창의 ‘고민 상담’과 같은 대화예요. 설정을 바꾸거나 훈련을 바로 열고 싶으면
     <button type="button" className="utility-button-quiet" onClick={()=>openChat(true,'chat')}>AI 코치와 대화하기</button></p>
    <ProblemTalk/>
