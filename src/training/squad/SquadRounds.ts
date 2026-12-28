@@ -15,7 +15,8 @@ export interface SquadRound {
   fall?:{x:number;z:number;alone:boolean};
 }
 export interface SquadSample {time:number;dt:number;x:number;z:number;/** Bots that have the player in view. */watching:number;}
-export interface SquadLive {round:number;rounds:number;/** Seconds left. */left:number;alive:number;bots:number;wins:number;losses:number;last:SquadResult|null;watching:number;}
+export interface SquadLive {round:number;rounds:number;/** Seconds left. */left:number;alive:number;bots:number;wins:number;losses:number;last:SquadResult|null;watching:number;
+  /** A deathmatch: wins are kills, losses are deaths, and the clock is the session's. */deathmatch?:true;}
 
 /** Another bot in view this shortly (s) before a kill or a death makes it a fight against several. */
 const SEVERAL=1.2;
@@ -26,7 +27,7 @@ const tenth=(v:number)=>Math.round(v*10)/10,hundredth=(v:number)=>Math.round(v*1
 
 export class SquadRounds {
   readonly rounds:SquadRound[]=[];
-  private startedAt=0;private endedAt:number|null=null;private one=0;private many=0;private downs:SquadDown[]=[];private severalAt=-100;private watching=0;
+  private startedAt=0;private endedAt:number|null=null;private one=0;private many=0;protected downs:SquadDown[]=[];private severalAt=-100;private watching=0;
   private leaving:{down:number;at:number;x:number;z:number}|null=null;private x=0;private z=0;
   constructor(readonly rules:SquadRules,readonly bots:number){}
   get index(){return this.rounds.length;}

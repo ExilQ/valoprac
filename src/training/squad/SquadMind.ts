@@ -58,8 +58,12 @@ export class SquadMind {
     this.rng=new SeededRandom(plan.seed);
     this.seenAt=world.spots.map(()=>time-UNSEEN);
     this.nextAt=time+plan.gap;
-    this.mates=Array.from({length:count},(_,i)=>({group:Math.floor(i/plan.group),released:i<plan.group,started:false,own:null,told:null,sentAt:-100,goal:null,lead:null,followed:-100,
-      path:[],corner:0,smoother:null,going:false,fought:false,lookUntil:time+this.rng.range(...SET_OFF),turnAt:0,replanAt:0,mark:{x:0,z:0,at:0}}));
+    this.mates=Array.from({length:count},(_,i)=>this.fresh(Math.floor(i/plan.group),i<plan.group,time+this.rng.range(...SET_OFF)));
+  }
+  /** A bot that has done and noticed nothing yet. */
+  protected fresh(group:number,released:boolean,lookUntil:number):Mate{
+    return{group,released,started:false,own:null,told:null,sentAt:-100,goal:null,lead:null,followed:-100,
+      path:[],corner:0,smoother:null,going:false,fought:false,lookUntil,turnAt:0,replanAt:0,mark:{x:0,z:0,at:0}};
   }
   /** Bots that have set off, for tests and the results. */
   get released(){return this.mates.filter(m=>m.released).length;}

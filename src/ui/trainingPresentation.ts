@@ -6,6 +6,7 @@ import {activeVersusLink} from '../versus/active';
 import {SCENARIO_ROUTE_TITLES} from '../training/scenarios/types';
 import type {SimulationOptions} from '../training/platform/SessionOptions';
 import {CLUTCH_RULES,CLUTCH_TITLE} from '../training/clutch/clutchTypes';
+import {DEATHMATCH_TITLE} from '../training/deathmatch/deathmatchTypes';
 import {SMOKE_RULES,SMOKE_TITLES} from '../training/smoke/smokeTypes';
 import {SITE_RULES,SITE_TITLES} from '../training/site/siteTypes';
 import {LISTEN_MAP,LISTEN_TITLE} from '../training/listen/listenTypes';
@@ -25,6 +26,7 @@ export function trainingTitle(mode:Mode,s:TrainingSettings,options?:SimulationOp
  if(options?.weaponTask)return weaponTask(options.weaponTask.task).title;
  if(options?.listen||mode==='free'&&s.practiceMap===LISTEN_MAP)return LISTEN_TITLE;
  if(options?.clutch)return CLUTCH_TITLE;
+ if(options?.deathmatch)return DEATHMATCH_TITLE;
  if(options?.site)return SITE_TITLES[options.site.task];
  if(options?.smoke)return SMOKE_TITLES[options.smoke.task];
  if(options?.coach)return drillOf(options.coach.drill)?.title??MODES[mode].title;
@@ -57,6 +59,8 @@ export function trainingDescription(mode:Mode,s:TrainingSettings,options?:Simula
   exit:`봇 ${options.smoke.bots}명이 연막을 뚫고 나옵니다. 보이는 순간 바로 쏘세요. `,
   flash:`모서리에서 섬광이 날아온 뒤 봇 ${options.smoke.bots}명이 뒤따라 나옵니다. 시선을 돌려 피하고 바로 싸우세요. `}[options.smoke.task]
    +`${SMOKE_RULES.limit}초 안에 모두 잡으면 성공이고, 쓰러지거나 시간이 끝나면 실패입니다.`;
+ if(options?.deathmatch)return `쓰러진 봇은 3초 뒤 다른 곳에서 다시 나옵니다. ${options.deathmatch.minutes}분 동안 최대한 많이 잡으세요. `
+  +'한 명을 잡으면 체력이 모두 돌아오고, 쓰러지면 2초 뒤 다른 자리에서 이어집니다.';
  if(options?.clutch)return `혼자서 봇 ${options.clutch.bots}명을 상대합니다. 봇은 서로 다른 곳에서 나를 찾아옵니다. 한 명씩 끊어 싸우고, 한 명을 잡으면 자리를 옮기세요. 모두 잡으면 성공이고, 쓰러지거나 90초가 지나면 실패입니다.`;
  if(options?.weaponTask)return weaponTask(options.weaponTask.task).how;
  if(options?.coach)return drillOf(options.coach.drill)?.instructions??MODES[mode].description;
@@ -92,13 +96,14 @@ export function trainingMapTitle(s:Pick<Settings,'practiceMap'>){
  return courseFor(s.practiceMap)?.title??LEVEL_SPECS[s.practiceMap as keyof typeof LEVEL_SPECS].title;
 }
 export function trainingTimed(mode:Mode,s:Pick<Settings,'practiceMap'|'peekingTimed'>,options?:SimulationOptions){if(options?.exercise)return true;
+  if(options?.deathmatch)return true;
   if(options?.weaponTask)return weaponTask(options.weaponTask.task).kind==='range';
   if(options?.scenario)return options.scenario.rules.duration!==null;
   return mode!=='free'||s.practiceMap==='complex'&&s.peekingTimed;}
 
 /** Length of a timed training. */
 export const trainingSeconds=(s:Pick<Settings,'duration'>,options?:SimulationOptions)=>
- options?.weaponTask?TASK_SECONDS:options?.exercise?.durationSeconds??options?.scenario?.rules.duration??s.duration;
+ options?.deathmatch?options.deathmatch.minutes*60:options?.weaponTask?TASK_SECONDS:options?.exercise?.durationSeconds??options?.scenario?.rules.duration??s.duration;
 /** Rounds of a training that ends after a set number of them. */
 export const trainingRounds=(options?:SimulationOptions)=>options?.clutch?CLUTCH_RULES.rounds:options?.site?SITE_RULES[options.site.task].rounds:options?.smoke?SMOKE_RULES.rounds:
  options?.weaponTask&&weaponTask(options.weaponTask.task).kind==='duel'?TASK_ROUNDS:null;

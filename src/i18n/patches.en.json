@@ -1,4 +1,15 @@
 {
+  "13.57": {
+    "title": "Deathmatch, and a shorter training list",
+    "description": "Bots that keep coming back until the clock runs out, and 14 trainings instead of 25 to choose from.",
+    "changes": [
+      "Deathmatch: three to five bots for three or five minutes on 13 maps. A bot that falls returns somewhere else after 3 seconds.",
+      "A takedown restores your full health. When you fall you continue from another place after 2 seconds, while the clock keeps running.",
+      "The result shows takedowns, falls, your longest streak and takedowns per minute, next to your last session of the same length.",
+      "The training list is grouped by skill: hitting targets, angle checks, fighting several bots, smoke and flash, and movement. Choose the exact training inside each entry.",
+      "The old corner peeking map is no longer in the list. Your results and replays all stay."
+    ]
+  },
   "13.56": {
     "title": "The AI coach compares like with like",
     "description": "The AI coach no longer reads a change of training mode as a change of skill.",

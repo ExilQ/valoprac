@@ -23130,6 +23130,211 @@
       "id": "msg_b0493b34947d",
       "source": "오늘 최고 점수",
       "en": "Best today"
+    },
+    {
+      "id": "msg_cc6987b42d35",
+      "source": "표적 맞히기",
+      "en": "Target practice"
+    },
+    {
+      "id": "msg_9a0404a8f7f1",
+      "source": "여러 명과 싸우기",
+      "en": "Fight several bots"
+    },
+    {
+      "id": "msg_f3a5f9506862",
+      "source": "연막과 섬광",
+      "en": "Smoke and flash"
+    },
+    {
+      "id": "msg_a77a4f8d6be9",
+      "source": "점프와 이동 연습",
+      "en": "Jump and movement practice"
+    },
+    {
+      "id": "msg_3e6c5baee51c",
+      "source": "플릭, 첫 발, 추적, 미세조정",
+      "en": "Flicks, first shots, tracking, micro adjustments"
+    },
+    {
+      "id": "msg_fc95248fc7ea",
+      "source": "한 각씩 열고 머리 높이 맞추기",
+      "en": "Open one angle at a time at head height"
+    },
+    {
+      "id": "msg_a5a6bcbe8f10",
+      "source": "데스매치, 클러치, 거점 방어와 탈환",
+      "en": "Deathmatch, clutch, site defence and retake"
+    },
+    {
+      "id": "msg_94901b401bbb",
+      "source": "연막 너머의 교전과 섬광 피하기",
+      "en": "Fights around smoke, and dodging flashes"
+    },
+    {
+      "id": "msg_74236cb9d362",
+      "source": "버니합과 같은 구간 반복",
+      "en": "Bunny hops, and repeating one stretch"
+    },
+    {
+      "id": "msg_3eb7f23afc54",
+      "source": "머리만 맞히는 첫 발 연습",
+      "en": "First shots that only count on the head"
+    },
+    {
+      "id": "msg_0fe510601306",
+      "source": "방향을 바꾸는 머리 따라가기",
+      "en": "Follow a head that changes direction"
+    },
+    {
+      "id": "msg_397406b49271",
+      "source": "실전 각체크",
+      "en": "Live angle checks"
+    },
+    {
+      "id": "msg_804a234f43a0",
+      "source": "반격하는 봇을 엄폐와 노출로 상대하기",
+      "en": "Use cover against bots that shoot back"
+    },
+    {
+      "id": "msg_71499aa00286",
+      "source": "데스매치",
+      "en": "Deathmatch"
+    },
+    {
+      "id": "msg_52ec831aab00",
+      "source": "계속 돌아오는 봇을 시간 안에 많이 잡기",
+      "en": "Take out as many returning bots as you can in the time"
+    },
+    {
+      "id": "msg_cee0795b5280",
+      "source": "표적 맞히기 종류",
+      "en": "Kinds of target practice"
+    },
+    {
+      "id": "msg_43028cc7f5e0",
+      "source": "각체크·피킹 종류",
+      "en": "Kinds of angle and peeking practice"
+    },
+    {
+      "id": "msg_a4069c224b11",
+      "source": "여러 명과 싸우기 종류",
+      "en": "Kinds of fights against several bots"
+    },
+    {
+      "id": "msg_de402d297b87",
+      "source": "연막과 섬광 종류",
+      "en": "Kinds of smoke and flash training"
+    },
+    {
+      "id": "msg_638c59b0acb1",
+      "source": "점프와 이동 연습 종류",
+      "en": "Kinds of jump and movement practice"
+    },
+    {
+      "id": "msg_d0f2866ed865",
+      "source": "봇은 쓰러져도 3초 뒤 다른 곳에서 다시 나옵니다. 라운드 없이 계속 싸우며, 시간 안에 최대한 많이 잡으세요.",
+      "en": "A bot that falls is back 3 seconds later somewhere else. There are no rounds: keep fighting and take out as many as you can before the time is up."
+    },
+    {
+      "id": "msg_4a7d316fb14f",
+      "source": "데스매치 맵",
+      "en": "Deathmatch map"
+    },
+    {
+      "id": "msg_c2774895f0f0",
+      "source": "한 명을 잡으면 체력이 모두 돌아옵니다. 쓰러지면 2초 뒤 다른 자리에서 이어지고, 시계는 멈추지 않습니다.",
+      "en": "Every kill restores your full health. When you fall you go on 2 seconds later somewhere else, and the clock keeps running."
+    },
+    {
+      "id": "msg_e9e1946a69d1",
+      "source": "봇끼리는 싸우지 않고, 서로 내 위치를 알려 주지도 않습니다. 다시 나온 봇은 내가 있던 곳을 대략만 압니다.",
+      "en": "The bots do not fight each other, and they do not tell each other where you are. A bot that comes back only knows roughly where you were."
+    },
+    {
+      "id": "msg_c413424e30c4",
+      "source": "데스매치 점수",
+      "en": "Deathmatch score"
+    },
+    {
+      "id": "msg_a1c1aec39b99",
+      "source": "잡음",
+      "en": "Kills"
+    },
+    {
+      "id": "msg_53feeb52a105",
+      "source": "곧 다른 자리에서 이어집니다",
+      "en": "You go on somewhere else in a moment"
+    },
+    {
+      "id": "msg_8b39e83b2425",
+      "source": "잡은 봇",
+      "en": "Bots taken out"
+    },
+    {
+      "id": "msg_ae474ece4c61",
+      "source": "쓰러진 횟수",
+      "en": "Deaths"
+    },
+    {
+      "id": "msg_f1c42bd7f4e1",
+      "source": "한 번 쓰러질 때마다 잡은 봇",
+      "en": "Kills per death"
+    },
+    {
+      "id": "msg_df5a53ba684a",
+      "source": "1분마다 잡은 봇",
+      "en": "Kills per minute"
+    },
+    {
+      "id": "msg_a5f3d6d9b70a",
+      "source": "쓰러지지 않고 가장 많이 잡은 수",
+      "en": "Most kills in one life"
+    },
+    {
+      "id": "msg_1e9bceaa8466",
+      "source": "데스매치 분석",
+      "en": "Deathmatch analysis"
+    },
+    {
+      "id": "msg_d07be14095f7",
+      "source": "아직 잡거나 쓰러진 기록이 없습니다.",
+      "en": "No kills or deaths were recorded."
+    },
+    {
+      "id": "msg_bd1bede14c43",
+      "source": "이 맵에서는 데스매치를 할 수 없습니다.",
+      "en": "Deathmatch is not available on this map."
+    },
+    {
+      "id": "msg_a27551771fa9",
+      "source": "한 명을 잡으면 체력이 모두 돌아오고, 쓰러지면 2초 뒤 다른 자리에서 이어집니다.",
+      "en": "Every kill restores your full health, and when you fall you go on 2 seconds later somewhere else."
+    },
+    {
+      "id": "msg_e59a0dc79556",
+      "source": "쓰러진 봇은 3초 뒤 다른 곳에서 다시 나옵니다.",
+      "en": "A bot that falls is back 3 seconds later somewhere else."
+    },
+    {
+      "id": "msg_02f5b2e6e7b2",
+      "source": "분 동안 최대한 많이 잡으세요.",
+      "en": "minutes: take out as many as you can."
+    },
+    {
+      "id": "msg_90fd4b617d90",
+      "source": "분 데스매치 시작",
+      "en": "-minute deathmatch: start"
+    },
+    {
+      "id": "msg_ae0c0558c742",
+      "source": "쓰러져도 계속 돌아오는 봇들과 시간이 끝날 때까지 싸워요.",
+      "en": "Fight bots that keep coming back until the time is up."
+    },
+    {
+      "id": "msg_ecc7f047a64a",
+      "source": "자동은 교전 훈련의 1:1 봇 결투, 데스매치, 클러치 훈련, 거점 훈련, 연막과 섬광 훈련에서 승패가 날 때마다 난도를 맞추며, 아래 조준·반응 기준값을 쓰지 않습니다. 훈련 중에 켜면 다음 훈련부터 적용됩니다.",
+      "en": "In gunfight mode, automatic adjusts the difficulty after every win or loss in the 1v1 bot duel, deathmatch, clutch rounds, site rounds and smoke and flash rounds, and does not use the aim and reaction values below. Turned on during a training, it applies from the next one."
     }
   ]
 }
