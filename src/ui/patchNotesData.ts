@@ -12,7 +12,7 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
-  version:"13.60",date:"2026-12-28",
+  version:"13.60",date:"2026-12-29",
   title:"기록 지키기",
   description:"훈련 중 자동찾기로 상대를 찾아도 기록이 사라지지 않고, 새 버전이 올라간 뒤 열려 있던 화면이 오류로 끝나지 않습니다.",
   changes:[
