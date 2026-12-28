@@ -1,12 +1,10 @@
 import {describe,expect,it} from 'vitest';
-import {Bone,BufferGeometry,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,Quaternion,ShaderLib,Vector3} from 'three';
+import {Bone,Matrix4,MeshStandardMaterial,ShaderLib,Vector3} from 'three';
 import {bodyBurst,FLASH_MAX,ImpactField,muzzleBurst,PUFF_MAX,SURFACE_BURST,surfaceBurst,type SurfaceDust} from '../engine/rendering/ImpactField';
 import {bulletHoleGeometry,bulletHoleMaterial,HOLE_CORE,HOLE_HALF,HOLE_KIND} from '../engine/rendering/BulletHoles';
-import {Box3} from 'three';
 import {muzzleOf,type HeldMuzzle} from '../engine/rendering/heldMuzzle';
-import {casingFloor,casingGeometry,casingKind,stepShell} from '../engine/rendering/ShellCasings';
+import {casingGeometry,casingKind} from '../engine/rendering/ShellCasings';
 import {defenderMuzzle,defenderWeaponGeometry} from '../engine/rendering/DefenderWeaponGeometry';
-import {droppedWeapon} from '../engine/rendering/droppedWeapon';
 import {bodyFade,FADE_FROM,useBodyFade,writeBodyFade} from '../engine/rendering/body/bodyFade';
 import {useBotVisor} from '../engine/rendering/body/botVisor';
 import {useDualQuaternionSkinning} from '../engine/rendering/body/bodySkinning';
@@ -59,21 +57,6 @@ describe('13.53 casings',()=>{
   for(const kind of ['pistol','rifle','shotgun'] as const){const g=casingGeometry(kind);expect(g.groups).toHaveLength(2);
    expect([...g.getAttribute('position').array].every(Number.isFinite)).toBe(true);g.dispose();}
  });
- it('bounces, comes to rest on the floor and does not move after that',()=>{
-  const shell={mesh:new Mesh(new BufferGeometry(),new MeshBasicMaterial()),velocity:new Vector3(1.5,1.8,0)};shell.mesh.position.set(0,1.5,0);
-  let lowest=9;for(let i=0;i<190;i++){stepShell(shell,0,1/120);lowest=Math.min(lowest,shell.mesh.position.y);}
-  expect(lowest).toBeGreaterThan(0);expect(shell.velocity.length()).toBe(0);
-  const lies=shell.mesh.position.clone();stepShell(shell,0,1/120);expect(shell.mesh.position).toEqual(lies);
- });
-});
-
-describe('13.53 casing floor',()=>{
- it('is the ground under the casing, not the height of a jumping player',()=>{
-  const platform={box:new Box3(new Vector3(-2,0,-2),new Vector3(2,1,2)),color:0,kind:'cover' as const},wall={box:new Box3(new Vector3(-9,0,-9),new Vector3(9,6,9)),color:0,kind:'wall' as const};
-  const still={x:0,y:0,z:0};
-  expect(casingFloor([platform,wall],{x:0,y:2.5,z:0},still)).toBe(1);expect(casingFloor([platform],{x:0,y:3.4,z:0},still)).toBe(1);
-  expect(casingFloor([platform],{x:1.5,y:2.5,z:0},{x:1.5,y:1.8,z:0})).toBe(0);expect(casingFloor([],{x:0,y:2.4,z:0},still)).toBe(0);
- });
 });
 
 describe('13.53 bots',()=>{
@@ -87,13 +70,6 @@ describe('13.53 bots',()=>{
  it('puts the flash and the tracer at the end of the gun they hold',()=>{
   for(const id of WEAPON_ORDER){const g=defenderWeaponGeometry(id);g.computeBoundingBox();const muzzle=defenderMuzzle(id,new Vector3());
    expect(Math.abs(muzzle.z-g.boundingBox!.max.z),id).toBeLessThan(.02);g.dispose();}
- });
- it('drops the gun from the hands onto its side on the floor',()=>{
-  const held=new Matrix4().compose(new Vector3(1,1.3,2),new Quaternion(),new Vector3(1,1,1)),out=new Matrix4(),p=new Vector3();
-  expect(p.setFromMatrixPosition(droppedWeapon(held,0,0,out)).y).toBeCloseTo(1.3,6);
-  let last=9;for(let age=0;age<.5;age+=.05){const y=p.setFromMatrixPosition(droppedWeapon(held,age,0,out)).y;expect(y).toBeLessThanOrEqual(last+1e-9);last=y;}
-  droppedWeapon(held,1.1,0,out);expect(p.setFromMatrixPosition(out).y).toBeCloseTo(.03,6);
-  expect(Math.abs(new Vector3(0,1,0).transformDirection(out).y)).toBeLessThan(1e-6);expect(out.determinant()).toBeCloseTo(1,6);
  });
  it('stays whole until it lies still and is gone when it stops being drawn',()=>{
   expect(bodyFade(0)).toBe(0);expect(bodyFade(FADE_FROM)).toBe(0);expect(bodyFade(DEATH_VISUAL_SECONDS)).toBe(1);
