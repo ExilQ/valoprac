@@ -38,6 +38,7 @@ import {DrillConditionsText} from '../ui/DrillOutcome';
 import {PauseMenu} from '../ui/PauseMenu';
 import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
 import '../ui/trainingBrief.css';
+import {MapPicture} from '../ui/MapPicture';
 import {freshSeed} from '../engine/freshSeed';
 import {clearActiveTraining,setActiveTraining} from '../app/activeTraining';
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
@@ -160,7 +161,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
             onResetStats={()=>runtime.current?.resetStatistics()}/></details>}</div>}/>}
       {!locked&&!inspectHud&&!shop&&!(started&&!death&&!exerciseResult)&&<div className="pause-overlay">{exerciseResult?<div className="pause-card"><ExerciseResults session={exerciseResult}
         onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
-        <header className="training-brief">
+        <header className="training-brief map-hero"><MapPicture map={settings.practiceMap} large/>
           <div className="training-brief-language"><LanguageSelect/></div>
           {!started&&<><DailyBrief/><SkillTestBrief/><ChallengeBrief/><WeaponTaskBrief/></>}
           <p className="training-brief-state">

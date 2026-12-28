@@ -18,7 +18,7 @@ const store=(await import('../ui/assistantStore') as unknown as {real:typeof imp
 const {AssistantPanel}=await import('../ui/AssistantPanel');
 const {ProblemCoach,ProblemTalk}=await import('../ui/ProblemCoach');
 
-describe('13.63 one AI coach',()=>{
+describe('13.64 one AI coach',()=>{
  it('opens on the part that was asked for and keeps it when only opened or closed',()=>{
   store.getState().toggle(true,'problems');expect(store.getState()).toMatchObject({open:true,view:'problems'});
   store.getState().toggle(false);store.getState().toggle(true);expect(store.getState().view).toBe('problems');

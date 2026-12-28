@@ -10,6 +10,7 @@ import {emptyInput} from '../engine/types';
 import {DEFAULT_SETTINGS} from '../config/settings';
 import '../ui/styles.css';import '../ui/tokens.css';import '../ui/tactical.css';import '../ui/premium.css';import '../ui/operator.css';import '../ui/precisionUtility.css';
 import '../ui/patchNotes.css';import '../ui/interfaceRefinement.css';
+import '../ui/designRefresh.css';import '../ui/gameLook.css';import '../ui/fonts/fonts.css';
 initializeTheme();
 const originalRangeRender=RangeRenderer.prototype.render;
 RangeRenderer.prototype.render=function(...args){const result=originalRangeRender.apply(this,args);
