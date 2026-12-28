@@ -1,4 +1,15 @@
 {
+  "13.55": {
+    "title": "Bots fall to guns again",
+    "description": "A saved headshots-only rule could stay on, so body shots never took a bot down while the knife still did. That is fixed.",
+    "changes": [
+      "Headshots only now applies to the session you chose it for. When you leave, the rule returns to accumulated damage (150 health).",
+      "A stray round on the free range panel's head-only button no longer carries into later sessions.",
+      "The page always opens with accumulated damage, which also clears a headshots-only rule saved earlier.",
+      "The elimination rule no longer travels with your account or a settings file.",
+      "Headshot precision, the skill test and other headshot drills still count only headshots."
+    ]
+  },
   "13.54": {
     "title": "Smoother menus and a softer tab sound",
     "description": "Small fixes across the menus, the 1:1 lobby and the results screen, and a new sound for moving between tabs.",
