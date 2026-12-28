@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {Sparkles} from 'lucide-react';
+import {MessageCircle,Sparkles} from 'lucide-react';
+import {useAssistant} from './assistantStore';
 import type {SessionData} from '../engine/types';
 import {useApp} from '../app/store';
 import {CoachCard} from './CoachCard';
@@ -17,7 +18,7 @@ const OUTLOOK_MARK:Record<CoachOutlookState,string>={plateau:'⏸',declining:'�
  */
 export function CoachPanel({session,history}:{session:SessionData;history:readonly SessionData[]}){
   const locale=useLocale();
-  const startDrill=useApp(x=>x.startDrill);
+  const startDrill=useApp(x=>x.startDrill),openCoach=useAssistant(x=>x.toggle);
   const [view,setView]=useState<CoachView|null>(null);
   useEffect(()=>{let live=true;setView(null);void coachAfterSave(session,history).then(v=>{if(live)setView(v);});return()=>{live=false;};
   // History only seeds the coach on first use; a refreshed list must not run it again.
@@ -39,5 +40,7 @@ export function CoachPanel({session,history}:{session:SessionData;history:readon
     {view.tip&&<p className="field-note">{view.tip}</p>}
     {view.metrics.some(m=>m.caution)&&<p className="field-note">기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.</p>}
     </>}
+    {/* 13.64: the same coach as the top bar's, so a question about this result continues there. */}
+    <button type="button" className="secondary-button coach-panel-ask" onClick={()=>openCoach(true,'chat')}><MessageCircle size={15} aria-hidden="true"/> AI 코치에게 더 묻기</button>
   </section>;
 }

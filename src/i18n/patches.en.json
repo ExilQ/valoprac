@@ -1,4 +1,13 @@
 {
+  "13.64": {
+    "title": "One AI coach",
+    "description": "The AI coach's chat, its problem talk and the coach on the results screen are now one window.",
+    "changes": [
+      "The AI coach button at the top opens one window with two tabs: Chat, which changes settings and opens trainings, and Problem talk, which finds causes and gives routines and tests.",
+      "Training › Ask the AI coach is the same problem talk as that tab, so a conversation continues in either place, and a button there opens the chat.",
+      "The coach card on the results screen has an Ask the AI coach more button that opens the same window."
+    ]
+  },
   "13.63": {
     "title": "A new look with map pictures",
     "description": "The menus, start screen, results and training display have a cleaner design.",
