@@ -3,6 +3,8 @@ import type {BodyAsset} from './bodyAsset';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
 import {useDualQuaternionSkinning} from './bodySkinning';
 import {bodyMapsMaterial,type BodyLevelMaps} from './bodyMaps';
+import {useBotVisor} from './botVisor';
+import {useBodyFade,writeBodyFade} from './bodyFade';
 import {useEnemyRim,type EnemyRimUniforms} from '../CharacterMaterial';
 
 /**
@@ -37,23 +39,26 @@ export class CharacterBodies {
    * vertex colours with the shared character materials.
    */
   constructor(asset:BodyAsset,count:number,materials:BodyMaterials,prepare:(geometry:THREE.BufferGeometry)=>THREE.BufferGeometry,restParts:readonly THREE.Matrix4[],
-    maps:readonly (BodyLevelMaps|null|undefined)[]=[]){
+    maps:readonly (BodyLevelMaps|null|undefined)[]=[],visor=false){
     this.group.name='sculpted characters';
     this.geometries=asset.lods.map(lod=>prepare(splitHead(lod)));
     const inverses=restBodyRig(restParts).map(m=>m.clone().invert());
     // Joints keep their volume when they bend (bodySkinning.ts); the part meshes sharing these materials are not skinned.
-    useDualQuaternionSkinning(materials.head);useDualQuaternionSkinning(materials.outfit);
+    for(const material of [materials.head,materials.outfit])useBodyFade(useDualQuaternionSkinning(material) as THREE.MeshStandardMaterial,BODY_BONE_COUNT);
+    if(visor)useBotVisor(materials.head);
     const levelMaterials=this.geometries.map((geometry,lod)=>{
       const level=maps[lod];if(!level||!geometry.getAttribute('bodyUv'))return [materials.head,materials.outfit];
       this.owned.textures.push(level.albedo,level.normal,level.orm);
-      return [materials.head,materials.outfit].map(source=>{
+      return [materials.head,materials.outfit].map((source,part)=>{
         const material=bodyMapsMaterial(source,level,lod),rim=source.userData.enemyRim as EnemyRimUniforms|undefined;
-        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);this.owned.materials.push(material);return material;
+        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);useBodyFade(material,BODY_BONE_COUNT);if(visor&&part===0)useBotVisor(material);
+        this.owned.materials.push(material);return material;
       });
     });
     for(let i=0;i<count;i++){
-      const bones=Array.from({length:BODY_BONE_COUNT},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
-      const skeleton=new THREE.Skeleton(bones,inverses.map(m=>m.clone()));
+      // One bone more than the rig: it carries how much of the body has faded (bodyFade.ts).
+      const bones=Array.from({length:BODY_BONE_COUNT+1},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
+      const skeleton=new THREE.Skeleton(bones,[...inverses.map(m=>m.clone()),new THREE.Matrix4()]);
       const sphere=new THREE.Sphere(new THREE.Vector3(),1.25);
       const meshes=this.geometries.map((geometry,lod)=>{
         const mesh=new THREE.SkinnedMesh(geometry,levelMaterials[lod]);
@@ -71,14 +76,15 @@ export class CharacterBodies {
    * Poses target `index` from its 11 part matrices (unscaled, death fall applied) and picks a level
    * of detail by camera distance; `visible` false hides it.
    */
-  update(index:number,parts:readonly THREE.Matrix4[],state:{ground:number;scale:number;air:number;limp:number},visible:boolean,distance:number,
+  update(index:number,parts:readonly THREE.Matrix4[],state:{ground:number;scale:number;air:number;limp:number;fade?:number},visible:boolean,distance:number,
     detail:BodyDetail,shadows:boolean){
     const body=this.bodies[index];if(!body)return;
     const ranges=LOD_RANGES[detail],last=body.meshes.length-1;let lod=0;while(lod<last&&lod<ranges.length&&distance>=ranges[lod])lod++;
-    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=shadows;mesh.receiveShadow=true;});
+    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=shadows&&(state.fade??0)<.45;mesh.receiveShadow=true;});
     if(!visible)return;
     poseBodyRig({parts,ground:state.ground,scale:state.scale,air:state.air,limp:state.limp},this.rig);
     for(let b=0;b<BODY_BONE_COUNT;b++)body.bones[b].matrixWorld.copy(this.rig[b]);
+    writeBodyFade(body.bones[BODY_BONE_COUNT],state.fade??0);
     body.sphere.center.setFromMatrixPosition(this.rig[11]);body.sphere.radius=1.25*state.scale;
   }
   hideAll(){for(const body of this.bodies)for(const mesh of body.meshes)mesh.visible=false;}

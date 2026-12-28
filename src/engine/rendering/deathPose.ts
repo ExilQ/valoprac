@@ -26,8 +26,8 @@ export function deathProgress(age:number){
 }
 
 /** Writes the leg and upper-body death transforms for a bot whose feet are at (x, y, z). */
-export function deathFall(age:number,x:number,y:number,z:number,shooter:{x:number;z:number},scale:number,legs:Matrix4,upper:Matrix4){
-  const p=deathProgress(age);
+export function deathFall(age:number,x:number,y:number,z:number,shooter:{x:number;z:number},scale:number,legs:Matrix4,upper:Matrix4,sinks=true){
+  const p=deathProgress(age);if(!sinks)p.sink=0;
   let dx=x-shooter.x,dz=z-shooter.z;
   // The viewer's own body in a match replay lies where the viewer is: any direction will do.
   if(!dx&&!dz)dz=1;
