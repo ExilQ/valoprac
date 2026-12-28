@@ -6,7 +6,7 @@ import {emptyInput,type SessionData} from '../engine/types';
 import {coachSession,resetCoachForTests} from '../training/coach/aiCoach';
 import {CoachCard} from '../ui/CoachCard';
 
-// 13.54: the coach card (valoprac-ai 283d17d) names what went down when a session is worse on
+// 13.55: the coach card (valoprac-ai 283d17d) names what went down when a session is worse on
 // every metric, says what "평소" is compared with, and gives the weakness with its long-run level.
 const base=(()=>{const s=new Simulation('precision','rifleA',DEFAULT_SETTINGS);s.running=true;for(let i=0;i<60;i++)s.step(1/120,{...emptyInput(),fire:true});return s.snapshot();})();
 function session(id:string,createdAt:number,heads:number,first:number,shots=100):SessionData{
@@ -19,7 +19,7 @@ beforeEach(()=>{store.clear();resetCoachForTests();
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value});});
 afterEach(()=>{Reflect.deleteProperty(globalThis,'localStorage');resetCoachForTests();});
 
-describe('13.54 coach card',()=>{
+describe('13.55 coach card',()=>{
   const history=Array.from({length:10},(_,i)=>session(`h-${i}`,1_000+i,44+i%3,45+i%3));
   it('names what went down and marks the card as a weaker session',()=>{
     const view=coachSession(session('down',5_000,12,8),history)!;
