@@ -61,6 +61,29 @@ export function outOfRange(scene:Scene):boolean{
  return off(scene.spawn.position)||scene.objects.some(o=>off(o.position)||off(o.path?.to))||scene.zones.some(z=>off(z.position)||off(z.target))||
   scene.joints.some(j=>off(j.anchorA)||off(j.anchorB)||(j.length??0)>E);
 }
+type Quat=NonNullable<SceneObject['rotation']>;
+const fine=(p:Triple):Triple=>p.map(n=>Math.round(n*1e6)/1e6||0) as unknown as Triple,near=(a:Triple,b:Triple)=>a.every((n,k)=>Math.abs(n-b[k])<1e-6);
+function turned(p:Triple,q:Quat|undefined,back=false):Triple{
+ if(!q)return p;const l=Math.hypot(...q)||1,k=back?-1:1,x=q[0]/l*k,y=q[1]/l*k,z=q[2]/l*k,w=q[3]/l,a=2*(y*p[2]-z*p[1]),b=2*(z*p[0]-x*p[2]),c=2*(x*p[1]-y*p[0]);
+ return[p[0]+w*a+y*c-z*b,p[1]+w*b+z*a-x*c,p[2]+w*c+x*b-y*a];
+}
+/** Where a point and a direction fixed to a thing go when the thing goes. */
+interface Way {point:(p:Triple)=>Triple;direction?:(d:Triple)=>Triple;/** Only its size changed: a pin it shares with another thing stays where it is. */resized?:boolean;}
+function wayOf(o:SceneObject,n:SceneObject):Way|null{
+ const same=(a?:readonly number[],b?:readonly number[])=>a===b||!!a&&!!b&&a.every((v,k)=>v===b[k]),turn=!same(o.rotation,n.rotation),size=!same(o.size,n.size);
+ if(!turn&&!size&&same(o.position,n.position))return null;const direction=(d:Triple)=>turned(turned(d,o.rotation,true),n.rotation);
+ return{resized:size&&!turn,direction:turn?d=>fine(direction(d)):undefined,point:p=>{
+  const at=turned([p[0]-o.position[0],p[1]-o.position[1],p[2]-o.position[2]],o.rotation,true),k=at.map((v,i)=>v*n.size[i]/o.size[i]) as unknown as Triple;
+  return fine(add(turned(k,n.rotation),n.position));}};
+}
+/** Joint points and hinge axes go along with what they hold. `anchored`: the far end of a rope to the world stays. */
+function follow(joints:SceneJoint[],way:(id:string)=>Way|null,anchored:boolean):SceneJoint[]{
+ return joints.map(j=>{const soft=j.type==='rope'||j.type==='rod',held=(w:Way|null)=>w?.resized&&!soft&&j.b!==null?null:w;
+  const a=held(way(j.a)),b=j.b===null?(soft&&anchored?null:a):held(way(j.b));if(!a&&!b)return j;
+  // A joint without a second point holds both things at the first. Once they go different ways, the point parts in two.
+  const from=j.anchorB??j.anchorA,anchorA=a?a.point(j.anchorA):j.anchorA,anchorB=b?b.point(from):from,axis=j.axis&&a?.direction?a.direction(j.axis):j.axis;
+  return{...j,anchorA,...(j.anchorB||soft||!near(anchorA,anchorB)?{anchorB}:{}),...(axis?{axis}:{})};});
+}
 export class Editor {
  /** Why the last edit was turned down. */
  refused:'full'|'outside'|null=null;
@@ -91,8 +114,9 @@ export class Editor {
  get selected():Entity[]{return this.state.selection.map(id=>this.entity(id)).filter((e):e is Entity=>e!==null);}
  insert(piece:Piece,at:Triple):string[]|null{const {scene,ids}=place(this.scene,piece,at);return this.commit(scene,ids)?ids:null;}
  patchObjects(ids:readonly string[],change:(o:SceneObject)=>SceneObject,key=''){
-  const set=new Set(ids);let touched=false;const objects=this.scene.objects.map(o=>{if(!set.has(o.id))return o;const n=change(o);if(n!==o)touched=true;return n;});
-  if(touched)this.commit({...this.scene,objects},this.state.selection,key);
+  const set=new Set(ids),ways=new Map<string,Way>();let touched=false;
+  const objects=this.scene.objects.map(o=>{if(!set.has(o.id))return o;const n=change(o);if(n!==o)touched=true;const w=wayOf(o,n);if(w)ways.set(o.id,w);return n;});
+  if(touched)this.commit({...this.scene,objects,joints:ways.size?follow(this.scene.joints,id=>ways.get(id)??null,true):this.scene.joints},this.state.selection,key);
  }
  patchZones(ids:readonly string[],change:(z:SceneZone)=>SceneZone,
   key=''){const set=new Set(ids);this.commit({...this.scene,zones:this.scene.zones.map(z=>set.has(z.id)?change(z):z)},this.state.selection,key);}
@@ -116,10 +140,7 @@ export class Editor {
   const s=this.scene,objects=s.objects.map(o=>{const d=way(o.id);if(!d)return o;
    return{...o,position:fitPosition(add(o.position,d),o.size),...(o.path?{path:{...o.path,to:fitPosition(add(o.path.to,d),o.size)}}:{})};});
   const zones=s.zones.map(z=>{const d=way(z.id);return d?{...z,position:fitPosition(add(z.position,d),z.size)}:z;});
-  const joints=s.joints.map(j=>{const a=way(j.a),b=j.b===null?a:way(j.b);if(!a&&!b)return j;
-   // A joint without a second point holds both things at the first. Once they go different ways, the point parts in two.
-   const parts=a!==b&&!(a&&b&&a.every((n,k)=>Math.abs(n-b[k])<1e-6)),anchorB=j.anchorB??(parts||j.type==='rope'||j.type==='rod'?j.anchorA:undefined);
-   return{...j,anchorA:a?add(j.anchorA,a):j.anchorA,...(anchorB?{anchorB:b?add(anchorB,b):anchorB}:{})};});
+  const joints=follow(s.joints,id=>{const d=way(id);return d&&{point:p=>add(p,d)};},false);
   this.commit({...s,objects,zones,joints},this.state.selection,key);
  }
  remove(ids:readonly string[]=this.state.selection){
@@ -147,8 +168,7 @@ export class Editor {
    const ramp=o.ramp&&(o.ramp.axis==='x'?{axis:'z' as const,ascending:-o.ramp.ascending as 1|-1}:{axis:'x' as const,ascending:o.ramp.ascending});
    return{...o,position,size:swap(o.size),...(ramp?{ramp}:{}),...(o.path?{path:{...o.path,to:spin(o.path.to)}}:{})};});
   const zones=s.zones.map(z=>set.has(z.id)?{...z,position:spin(z.position),size:swap(z.size),...(z.direction?{direction:[z.direction[2],z.direction[1],-z.direction[0]] as Triple}:{})}:z);
-  const joints=s.joints.map(j=>{if(!set.has(j.a)||j.b!==null&&!set.has(j.b))return j;
-   const axis=j.axis&&([j.axis[2],j.axis[1],-j.axis[0]] as Triple);return{...j,anchorA:spin(j.anchorA),...(j.anchorB?{anchorB:spin(j.anchorB)}:{}),...(axis?{axis}:{})};});
+  const spun:Way={point:spin,direction:d=>[d[2],d[1],-d[0]]},joints=follow(s.joints,id=>set.has(id)?spun:null,false);
   this.commit({...s,objects,zones,joints});
  }
  resize(id:string,size:Triple,position:Triple,key=''){
@@ -158,12 +178,12 @@ export class Editor {
  }
  /** Changes how a thing moves and drops what no longer applies. */
  setMotion(ids:readonly string[],motion:SceneObject['motion']){
-  const kept=new Set(ids);
+  const kept=new Set(ids),before=new Map(this.scene.objects.map(o=>[o.id,o]));
   const objects=this.scene.objects.map(o=>{if(!kept.has(o.id)||o.motion===motion||o.type==='sphere'||o.type==='capsule'||o.type==='ramp')return o;
    const {rotation:_turn,path:_path,...rest}=o;void _turn;void _path;
    return{...rest,motion,...(motion==='mover'?{path:{to:fitPosition(add(o.position,[0,3,0]),o.size),seconds:3,wait:1}}:{})};});
-  const movable=new Set(objects.filter(o=>o.motion!=='static').map(o=>o.id));
-  this.commit({...this.scene,objects,joints:this.scene.joints.filter(j=>movable.has(j.a)&&(j.b===null||movable.has(j.b)))});
+  const movable=new Map(objects.filter(o=>o.motion!=='static').map(o=>[o.id,o])),way=(id:string)=>{const o=before.get(id),n=movable.get(id);return o&&n?wayOf(o,n):null;};
+  this.commit({...this.scene,objects,joints:follow(this.scene.joints,way,true).filter(j=>movable.has(j.a)&&(j.b===null||movable.has(j.b)))});
  }
  /** Joins two selected things, or hangs one from the world above it. */
  connect(type:SceneJoint['type']):boolean{

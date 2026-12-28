@@ -67,6 +67,28 @@ describe('engine mode: editing',()=>{
   expect(path(e.scene).path!.to[0]-5).toBeCloseTo(path(before).path!.to[0]-path(before).position[0]);expect(valid(e.scene)).toEqual([]);
   const now=e.scene;e.align([...links,...mover],0,5);expect(e.scene).toBe(now);e.undo();expect(e.scene).toBe(before);
  });
+ it('turns a hinge with its door, back again too, and lets the far end of a rope stay',()=>{
+  const e=new Editor(emptyScene());e.insert(PIECES.door(),[0,0,0]);
+   const door=e.scene.objects.find(o=>o.motion==='dynamic')!,h=Math.SQRT1_2,joint=()=>e.scene.joints[0],at=joint().anchorA,near=(a:Triple,b:Triple)=>a.forEach((n,k)=>expect(n).toBeCloseTo(b[k],5));
+  e.patchObjects([door.id],o=>({...o,rotation:[0,h,0,h]}));const reach=at[0]-door.position[0];
+  near(joint().anchorA,[door.position[0],at[1],door.position[2]-reach]);near(joint().axis!,[0,1,0]);expect(joint().anchorB).toBeUndefined();
+  // Tipped over, the axis lies down with it.
+  e.patchObjects([door.id],o=>({...o,rotation:[0,0,h,h]}));near(joint().axis!,[-1,0,0]);
+  e.patchObjects([door.id],({rotation:_r,...o})=>{void _r;return o;});near(joint().anchorA,at);near(joint().axis!,[0,1,0]);
+  // Wider, with the far edge held: the hinge keeps to its edge. A new colour changes no joint.
+  const joints=e.scene.joints;e.patchObjects([door.id],o=>({...o,color:'#123456'}));expect(e.scene.joints).toBe(joints);
+  const w=door.size[0];e.resize(door.id,[w+1,door.size[1],door.size[2]],[door.position[0]-.5,door.position[1],door.position[2]]);near(joint().anchorA,[at[0]-1-(reach+w/2)/w,at[1],at[2]]);
+  const r=new Editor(emptyScene());r.insert(PIECES.crate(),[0,4,0]);r.connect('rope');const {anchorA,anchorB}=r.scene.joints[0],c=r.scene.objects[0];
+  r.patchObjects([c.id],o=>({...o,rotation:[h,0,0,h]}));expect(r.scene.joints[0].anchorB).toEqual(anchorB);
+   near(r.scene.joints[0].anchorA,[c.position[0],c.position[1],c.position[2]+anchorA[1]-c.position[1]]);
+ });
+ it('parts a shared pin when one side turns, and leaves it when one side only grows',()=>{
+  const e=new Editor(emptyScene()),[one]=e.insert(PIECES.crate(),[0,4,0])!,[two]=e.insert(PIECES.crate(),[2,4,0])!;e.select([one,two]);e.connect('ball');
+   const pin=e.scene.joints[0],a=e.scene.objects[0];
+  e.resize(one,[1.5,1.5,1.5],a.position);expect(e.scene.joints[0]).toEqual(pin);e.undo();
+  e.quarterTurn([one]);const p=e.scene.joints[0];expect(p.anchorB).toEqual(pin.anchorA);expect(p.anchorA[2]).toBeCloseTo(a.position[2]-(pin.anchorA[0]-a.position[0]));
+   expect(valid(e.scene)).toEqual([]);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});
