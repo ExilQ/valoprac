@@ -1,5 +1,5 @@
 {
-  "13.55": {
+  "13.56": {
     "title": "Deathmatch, and a shorter training list",
     "description": "Bots that keep coming back until the clock runs out, and 14 trainings instead of 25 to choose from.",
     "changes": [
@@ -10,7 +10,7 @@
       "The old corner peeking map is no longer in the list. Your results and replays all stay."
     ]
   },
-  "13.54": {
+  "13.55": {
     "title": "Bots fall to guns again",
     "description": "A saved headshots-only rule could stay on, so body shots never took a bot down while the knife still did. That is fixed.",
     "changes": [
@@ -19,6 +19,16 @@
       "The page always opens with accumulated damage, which also clears a headshots-only rule saved earlier.",
       "The elimination rule no longer travels with your account or a settings file.",
       "Headshot precision, the skill test and other headshot drills still count only headshots."
+    ]
+  },
+  "13.54": {
+    "title": "Smoother menus and a softer tab sound",
+    "description": "Small fixes across the menus, the 1:1 lobby and the results screen, and a new sound for moving between tabs.",
+    "changes": [
+      "Moving to another tab or page plays a soft single tap instead of a two-note beep, and after a quiet spell the sound gets ready as you press, so it is not late.",
+      "The training tab bar no longer shows a small stray scroll bar at its right end.",
+      "The room code box in real-time 1:1 takes a whole pasted invite link and keeps only the code. Join stays off until the code is complete, and the box's hint reads normally.",
+      "On the results screen, R trains again. Long sessions show their time as minutes and seconds."
     ]
   },
   "13.53": {
