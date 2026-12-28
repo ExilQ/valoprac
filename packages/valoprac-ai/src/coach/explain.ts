@@ -123,17 +123,18 @@ function headlineFor(metrics: readonly MetricExplanation[]): string {
   if (!metrics.length) return '이번 세션에는 분석할 수 있는 기록이 없어요.';
   const compared = metrics.filter((m) => m.beat !== null && !m.caution);
   if (!compared.length) return '아직 비교할 기록이 적어요. 같은 모드를 몇 번 더 하면 평소와 비교해 드릴게요.';
-  const ranked = [...compared].sort((a, b) => b.beat! - a.beat!);
-  const best = ranked[0]!;
-  const worst = ranked[ranked.length - 1]!;
   const up = (m: MetricExplanation) => m.standing === 'best' || m.standing === 'better';
   const down = (m: MetricExplanation) => m.standing === 'worst' || m.standing === 'worse';
+  // Pick the best among the metrics that went up and the weakest among those that went
+  // down. Ranking all compared metrics by beat alone let a tied metric that was within
+  // noise ('usual') stand in for a real drop, and hid it.
+  const best = compared.filter(up).sort((a, b) => b.beat! - a.beat!)[0];
+  const worst = compared.filter(down).sort((a, b) => a.beat! - b.beat!)[0];
   const parts: string[] = [];
-  if (up(best)) parts.push(`${josa(best.label, '이/가')} 평소(${best.usual})보다 좋았어요(${best.value}).`);
+  if (best) parts.push(`${josa(best.label, '이/가')} 평소(${best.usual})보다 좋았어요(${best.value}).`);
   // The weakest one is named whenever it went down, also when it is the only metric
   // compared or every metric went down (before, that read "대체로 평소 수준이었어요").
-  if (down(worst) && (worst !== best || !up(best)))
-    parts.push(`${josa(worst.label, '은/는')} 평소(${worst.usual})보다 아쉬웠어요(${worst.value}).`);
+  if (worst) parts.push(`${josa(worst.label, '은/는')} 평소(${worst.usual})보다 아쉬웠어요(${worst.value}).`);
   return parts.length ? parts.join(' ') : '대체로 평소 수준이었어요.';
 }
 

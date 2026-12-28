@@ -177,7 +177,13 @@ function resultsBar(o: SkillOutlook): ElementNode {
 export function resultsBasis(metrics: readonly SessionExplanation['metrics'][number][]): string {
   const compared = metrics.filter((m) => m.usual !== null);
   if (!compared.length) return '이번 세션';
-  const n = Math.max(...compared.map((m) => m.of - 1));
+  // Each metric is compared with the past sessions that recorded it, so the counts can
+  // differ: show the range then, not the largest count as if every row used it.
+  const counts = compared.map((m) => m.of - 1);
+  const lo = Math.min(...counts);
+  const hi = Math.max(...counts);
+  const n = lo === hi ? `${hi}` : `${lo}~${hi}`;
+  // Same weapon only when every row used it; same mode holds for all of them either way.
   const weapon = compared.every((m) => m.compared === 'modeWeapon');
   return `이번 세션 · ${weapon ? '같은 모드·같은 총' : '같은 모드'} 최근 ${n}세션과 비교`;
 }
