@@ -10,7 +10,7 @@ import type {SquadLive} from '../training/squad/SquadRounds';
 import type {AdaptiveLive} from '../training/adaptive/adaptive';
 import type {PracticeMap,SessionData,Settings} from '../engine/types';
 import {AdaptiveHud,AdaptiveSetup,AUTO_SKILL_LABEL} from './AdaptiveBot';
-import {ADVICE,clock,SquadPlan} from './ClutchTraining';
+import {ADVICE,SquadPlan} from './ClutchTraining';
 import {DEFENDER_SKILL_LABELS} from './CombatControls';
 import {TrainingMapPlan} from './TrainingMapPlan';
 import './clutch.css';
@@ -51,11 +51,11 @@ export function DeathmatchSetup(){
   </Panel>;
 }
 
+/** The round bar above already shows the clock. */
 export function DeathmatchHud({live,adaptive}:{live:SquadLive;adaptive?:AdaptiveLive}){
   return <section className="duel-hud clutch-hud" aria-label="데스매치 점수">
     <span className="duel-score"><b>{live.wins}</b><small>잡음</small><i>:</i><small>쓰러짐</small><b>{live.losses}</b></span>
     <span className="clutch-bots" role="img" aria-label={`남은 봇 ${live.alive} / ${live.bots}`}>{Array.from({length:live.bots},(_,i)=><i key={i} className={i<live.alive?'up':''}/>)}</span>
-    <span className={`clutch-clock ${live.left<=30?'late':''}`} aria-label="남은 시간">{clock(live.left)}</span>
     {live.last==='loss'&&<span className="duel-round" aria-live="polite">곧 다른 자리에서 이어집니다</span>}
     {adaptive&&<AdaptiveHud live={adaptive}/>}
   </section>;
