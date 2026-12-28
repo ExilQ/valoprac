@@ -5,13 +5,14 @@ import {LEVEL_IDS} from '../config/tactical';
 import {MAP_COURSES} from '../config/mapCourses';
 import {arenaCapturePosition} from '../engine/rendering/UnrealLook';
 import {levelFor} from '../engine/tactical/levels';
+import {shipped} from './liteAssets';
 import {hasMapPicture,mapPicturePath,MapPicture} from '../ui/MapPicture';
 
 const read=(path:string)=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
 const maps=['range','complex','bunny','wallbang',...LEVEL_IDS,...MAP_COURSES.map(course=>course.id)];
 
 describe('map pictures',()=>{
- it('exist in both sizes for every map that shows one, and stay light',()=>{
+ it.skipIf(!shipped('public/map-pictures'))('exist in both sizes for every map that shows one, and stay light',()=>{
   for(const map of maps)if(hasMapPicture(map))for(const [small,limit] of [[false,260_000],[true,45_000]] as const){
    const file=new URL('../../public'+mapPicturePath(map,small),import.meta.url);
    expect(existsSync(file),file.pathname).toBe(true);expect(statSync(file).size,file.pathname).toBeLessThan(limit);
@@ -33,13 +34,12 @@ describe('reflection capture',()=>{
 });
 
 describe('fonts',()=>{
- it('come from this site as files, because the content policy allows no other source',()=>{
+ it.skipIf(!shipped('public/fonts'))('come from this site as files, because the content policy allows no other source',()=>{
   const css=read('src/ui/fonts/fonts.css'),files=[...css.matchAll(/url\(([^)]+)\)/g)].map(match=>match[1]);
   expect(files.length).toBeGreaterThan(90);
   for(const file of files){
-   expect(file.startsWith('./')).toBe(true);
-   // Vite turns files under 4 KB into data: addresses, which the policy blocks.
-   expect(statSync(new URL('../ui/fonts/'+file,import.meta.url)).size).toBeGreaterThan(4096);
+   expect(file.startsWith('/fonts/')).toBe(true);
+   expect(existsSync(new URL('../../public'+file,import.meta.url)),file).toBe(true);
   }
   for(const licence of ['Pretendard','BarlowCondensed'])expect(existsSync(new URL(`../../public/licenses/${licence}-OFL.txt`,import.meta.url))).toBe(true);
  });

@@ -1,11 +1,13 @@
 {
-  "note": "Lite release (docs/lite/README.md): files and folders under public/ that the lite build leaves out. The game falls back to its built-in guns, maps and vertex-coloured body for each of them.",
+  "note": "Lite release (docs/lite/README.md): files and folders under public/ that the lite build leaves out. The game falls back to its built-in guns, maps and vertex-coloured body, a plain field and the system font for each of them.",
   "remove": [
     "public/models/arsenal-hd",
     "public/models/form-study",
     "public/models/surfaces",
     "public/models/field-agent-body-*.png",
-    "public/models/field-agent-body-0-*.webp"
+    "public/models/field-agent-body-0-*.webp",
+    "public/map-pictures",
+    "public/fonts"
   ],
   "keep": [
     "public/models/field-agent-body.bin",

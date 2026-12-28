@@ -21,8 +21,9 @@ routes, stored data and the list of trainings are unchanged.
 - After a change to how a map looks run `node scripts/render-map-pictures.mjs [map,...]`. A new map needs a
   picture (tested); choose its camera in that script.
 - The hearing room has no picture: its layout is part of the answer.
-- `src/ui/fonts/fonts.css` is loaded after the page. Font files must stay above 4 KB, or Vite inlines them
-  and the content policy (`font-src 'self'`) blocks them (tested).
+- `src/ui/fonts/fonts.css` is loaded after the page. The files are in `public/fonts` and cached for a year:
+  give a changed font a new file or folder name.
+- The lite copy (`docs/lite/README.md`) leaves out the pictures and the fonts: it has a 15 MB budget.
 
 ## Reflection capture
 
