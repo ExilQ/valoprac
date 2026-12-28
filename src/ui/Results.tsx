@@ -1,4 +1,4 @@
-import { ChallengeShare } from './ChallengeCard';
+import { ChallengeShare,useChallenge } from './ChallengeCard';
 import { MotionComparison } from './MotionComparison';
 import { ReviewLabLink } from './ReviewLabLink';
 import { CoachPanel } from './CoachPanel';
@@ -31,6 +31,7 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
   startWeaponTask=useApp(x=>x.startWeaponTask),startClutch=useApp(x=>x.startClutch),startSite=useApp(x=>x.startSite),startSmoke=useApp(x=>x.startSmoke),
   startDeathmatch=useApp(x=>x.startDeathmatch),welcome=useWelcome(x=>x.session);
   const challenge=useRanking(x=>!!session&&x.outcome?.session===session.id);
+  const invited=useChallenge(x=>!!x.challenge);
   // 13.54: R trains again, as in most trainers. Not for a key still held from the training (reload is R) or typed in a field.
   const retryKey=useRef<(()=>void)|null>(null);
   useEffect(()=>{const shown=performance.now();
@@ -54,6 +55,8 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
   // The last step of the first visit names one next training, so the coach's own suggestions stay out of it.
   const first=welcome===session.id;
   const best=related.reduce<number|null>((top, record)=>record.tactical?Math.max(top??0,record.tactical.clears):top,null);
+  // A friend's challenge is what this training was for; otherwise sharing comes after what the result says.
+  const share=!challenge&&<ChallengeShare session={session}/>;
   const canRetry=!test&&!challenge&&!session.versus;
   const retry=()=>task?startWeaponTask(task.task,{weapon:task.weapon,skill:task.skill??undefined})
     :drill?startDrill(drill)
@@ -68,8 +71,8 @@ export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.st
     {first&&<WelcomeResult session={session}/>}<DailyDone session={session}/>
     {challenge&&<ChallengeOutcome/>}<SkillTestOutcome session={session}/><WeaponTaskOutcome session={session}/>
     <ProblemReturn session={session}/>{drill&&!first&&<DrillOutcome session={session}/>}
-    {!session.listen&&<div className="review-lab-actions"><ReviewLabLink session={session}/></div>}{!challenge&&<ChallengeShare session={session}/>}
-    {!session.listen&&!first&&<CoachPanel session={session} history={history}/>}{!first&&<WeaponTaskAdvice session={session}/>}<h2 className="results-section-label">상세 분석</h2>
+    {invited&&share}{!session.listen&&!first&&<CoachPanel session={session} history={history}/>}{!first&&<WeaponTaskAdvice session={session}/>}
+    {!invited&&share}{!session.listen&&<div className="review-lab-actions"><ReviewLabLink session={session}/></div>}<h2 className="results-section-label">상세 분석</h2>
     <MotionComparison session={session} history={history} onStart={scenario=>startSession({scenario})}/><ResultDetails session={session}/>
     {!session.listen&&<section className="data-card">
       <h3>최근 기록과 비교<span>{scenario||drill||test||task||match||session.clutch||session.site||session.smoke?'같은 조건':'같은 모드'} · 최근 14회</span></h3>

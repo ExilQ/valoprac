@@ -1,4 +1,15 @@
 {
+  "13.63": {
+    "title": "A new look with map pictures",
+    "description": "The menus, start screen, results and training display have a cleaner design.",
+    "changes": [
+      "Home, the map list and the start screen show pictures of the maps, taken in the game itself.",
+      "Today's training on the home page takes one line, so the start button sits higher up.",
+      "Results show your numbers first. Challenging a friend moved below the coach.",
+      "The training display has no hard frames and larger numbers. The typeface is easier to read.",
+      "Fixed the peeking complex, which could turn black on High and Ultra."
+    ]
+  },
   "13.62": {
     "title": "A more accurate AI coach card",
     "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",

@@ -64,7 +64,7 @@ import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
 import {applyShadowFit,fitDirectionalShadow,shadowCoverage} from './ShadowFit';
-import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,unrealLookFor} from './UnrealLook';
+import {addUnrealVignette,captureArena,arenaCapturePosition,installUnrealFilmic,setVignetteAspect,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
 import {GroundContacts} from './GroundContacts';
@@ -460,7 +460,7 @@ export class RangeRenderer {
     return new SkyOcclusion(this.simulation.obstacles,this.simulation.level?.bounds,toSun,bounce,sunUp+fillUp>0?sunUp/(sunUp+fillUp):0);
   }
   /** Eye height at the middle of the playable area (the range: mid-lane). */
-  private capturePosition(){const b=this.simulation.level?.bounds;return b?new THREE.Vector3(b[0]+b[2]/2,1.6,b[1]+b[3]/2):new THREE.Vector3(0,1.6,-12);}
+  private capturePosition(){return arenaCapturePosition(this.simulation.level?.bounds);}
   /** Low keeps the arena without an environment map (cheaper fragments), but a
    * metal surface lit only directly renders near-black (steel decks measured
    * luminance 12 on Low vs 55 on Medium). Give only metallic arena materials

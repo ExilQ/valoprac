@@ -1,11 +1,11 @@
 /* Gameplay has independent contrast tokens. Menu themes never recolor reticles,
  * target rendering, or the instrument backplates over bright/dark environments. */
 .game-stage .game-hud.precision-hud{
- --hud-ink:#f8f3e7;--hud-muted:#c3c9c8;--hud-line:#687476;--hud-panel:rgba(19,26,30,.96);
+ --hud-ink:#f8f3e7;--hud-muted:#c3c9c8;--hud-line:#ffffff2b;--hud-panel:rgba(15,22,26,.84);
  --hud-accent:#9bdbcc;--hud-success:#a0dcc3;--hud-warning:#f0bf79;--hud-danger:#ffaaa3;
  --hud-map:#16252c;--hud-map-wall:#6f858b;--hud-sound-fill:#e8bb5920;
- --hud-display:"Arial Narrow",var(--font-body),system-ui,sans-serif;
- --hud-chamfer:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));
+ --hud-display:"Barlow Condensed","Arial Narrow",var(--font-body),system-ui,sans-serif;
+ --hud-chamfer:none;--hud-radius:8px;
  --ink:var(--hud-ink);--muted:var(--hud-muted);--subtle:var(--hud-muted);--line:var(--hud-line);
  --accent:var(--hud-accent);--interactive:var(--hud-accent);--success:var(--hud-success);--warning:var(--hud-warning);--danger:var(--hud-danger);
  --dock-width:clamp(196px,16vw,232px);--hud-inset:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));
@@ -23,7 +23,7 @@
 .game-stage .precision-hud .hud-bottom-center{grid-column:2;grid-row:3;align-self:end;min-width:0;display:grid;gap:5px}
 .game-stage .precision-hud .footstep-hud{position:static;display:contents;width:auto;font-size:12px}
 .game-stage .precision-hud :is(.hearing-map,.footstep-gauge,.braking-hud,.practice-stat-hud,.movement-physics-diagnostics,.ammo-hud,.health-hud,.hud-diagnostics-disclosure,.mechanics-hud,.peeking-hud){
- background:var(--hud-panel);color:var(--hud-ink);border:1px solid var(--hud-line);border-radius:2px;box-shadow:none;backdrop-filter:none;min-width:0;
+ background:var(--hud-panel);color:var(--hud-ink);border:1px solid transparent;border-radius:var(--hud-radius);box-shadow:none;backdrop-filter:none;min-width:0;
 }
 .game-stage .precision-hud .hearing-map,.game-stage .precision-hud .footstep-gauge{padding:10px 12px;order:initial}
 .game-stage .precision-hud .hearing-map>header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12px}
@@ -61,20 +61,20 @@
 .game-stage .precision-hud .braking-times>span{display:flex;justify-content:space-between;gap:8px;color:var(--hud-muted);font-size:12px}
 .game-stage .precision-hud .braking-times b{font-size:12px;font-weight:500;color:var(--hud-ink);white-space:nowrap}
 .game-stage .precision-hud .movement-profile-status{background:var(--hud-panel);border:1px solid var(--hud-line);padding:3px 8px;font-size:12px;color:var(--hud-muted)}
-.game-stage .precision-hud .game-top{position:static;inset:auto;transform:none;width:auto;min-width:0;max-width:100%;min-height:58px;margin:0;background:var(--hud-panel);border:1px solid var(--hud-line);display:flex;justify-content:center;align-items:stretch;overflow:hidden;clip-path:var(--hud-chamfer)}
+.game-stage .precision-hud .game-top{position:static;inset:auto;transform:none;width:auto;min-width:0;max-width:100%;min-height:58px;margin:0;background:var(--hud-panel);border:0;border-radius:var(--hud-radius);display:flex;justify-content:center;align-items:stretch;overflow:hidden;clip-path:var(--hud-chamfer)}
 .game-stage .precision-hud .game-top .mode-pill{display:flex;align-items:center;gap:8px;max-width:174px;min-width:0;font-size:12px;line-height:1.5;padding:10px 13px;background:none;color:var(--hud-ink);border:0;clip-path:none}
 .game-stage .precision-hud .hud-mode-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:100%}
-.game-stage .precision-hud .game-top .timer{position:relative;inset:auto;transform:none;display:grid;place-content:center;text-align:center;gap:1px;font-family:var(--hud-display);font-size:27px;line-height:1.05;padding:6px 14px 9px;min-width:104px;border:0;border-inline:1px solid var(--hud-line);background:#ffffff08;color:var(--hud-ink);white-space:nowrap}
-.game-stage .precision-hud .timer small{grid-column:1/-1;font-size:12px!important;font-weight:400;line-height:1.5;margin:0;color:var(--hud-muted);text-align:center}
-.game-stage .precision-hud .timer strong{font-weight:750;letter-spacing:-.02em}
+.game-stage .precision-hud .game-top .timer{position:relative;inset:auto;transform:none;display:grid;place-content:center;text-align:center;gap:1px;font-family:var(--hud-display);font-size:34px;line-height:1;padding:5px 16px 8px;min-width:112px;border:0;border-inline:1px solid var(--hud-line);background:#ffffff08;color:var(--hud-ink);white-space:nowrap}
+.game-stage .precision-hud .timer small{grid-column:1/-1;font-family:var(--font-body);font-size:12px!important;font-weight:400;line-height:1.5;margin:0;color:var(--hud-muted);text-align:center}
+.game-stage .precision-hud .timer strong{font-weight:700;letter-spacing:0}
 .game-stage .precision-hud .hud-round-progress{position:absolute;inset:auto 0 0;height:3px;background:#ffffff20}
 .game-stage .precision-hud .hud-round-progress>i{display:block;height:100%;background:var(--hud-accent)}
 .game-stage .precision-hud .timer.danger .hud-round-progress>i{background:var(--hud-danger)}
 .game-stage .precision-hud .timer.danger{color:var(--hud-danger)}
 .game-stage .precision-hud .kill-counter{display:grid;place-content:center;text-align:center;gap:2px;background:none;border:0;padding:7px 14px;margin:0;min-width:66px}
-.game-stage .precision-hud .kill-counter strong{font-family:var(--hud-display);font-size:24px;line-height:1.05;font-weight:720;color:var(--hud-ink)}
+.game-stage .precision-hud .kill-counter strong{font-family:var(--hud-display);font-size:30px;line-height:1;font-weight:700;color:var(--hud-ink)}
 .game-stage .precision-hud .kill-counter small{font-size:12px!important;line-height:1.5;color:var(--hud-muted)}
-.game-stage .precision-hud .drill-hud{position:static;inset:auto;margin:0;max-width:420px;width:100%;padding:7px 10px;line-height:1.5;font-size:12px;background:var(--hud-panel);border:1px solid var(--hud-line);border-radius:2px;color:var(--hud-ink)}
+.game-stage .precision-hud .drill-hud{position:static;inset:auto;margin:0;max-width:420px;width:100%;padding:7px 10px;line-height:1.5;font-size:12px;background:var(--hud-panel);border:0;border-radius:var(--hud-radius);color:var(--hud-ink)}
 .game-stage .precision-hud .drill-hud>span,.game-stage .precision-hud .drill-hud>small{font-size:12px;line-height:1.5;color:var(--hud-muted)}
 .game-stage .precision-hud .hud-right-stack{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin;pointer-events:auto}
 .game-stage .precision-hud .hud-right-stack>*{flex-shrink:0}
@@ -103,13 +103,13 @@
 .game-stage .precision-hud .peeking-hud .low-health{color:var(--hud-danger)}
 .game-stage .precision-hud .mechanics-hud{padding:9px 12px;font-size:12px;line-height:1.5;gap:5px}
 .game-stage .precision-hud .mechanics-hud h3{font-size:12px;font-weight:550;color:var(--hud-ink)}
-.game-stage .precision-hud .ammo-hud{--readout-color:var(--hud-accent);position:static;inset:auto;transform:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;flex:none;gap:1px 8px;margin:auto 0 0;padding:9px 12px 8px;text-align:right;text-shadow:none;border-top:2px solid var(--readout-color);width:auto;max-width:100%;clip-path:var(--hud-chamfer)}
+.game-stage .precision-hud .ammo-hud{--readout-color:var(--hud-accent);position:static;inset:auto;transform:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;flex:none;gap:1px 8px;margin:auto 0 0;padding:9px 12px 8px;text-align:right;text-shadow:none;width:auto;max-width:100%;clip-path:var(--hud-chamfer)}
 .game-stage .precision-hud .ammo-hud[data-ammo-state="low"]{--readout-color:var(--hud-danger)}
 .game-stage .precision-hud .ammo-hud[data-ammo-state="reloading"]{--readout-color:var(--hud-warning)}
 .game-stage .precision-hud .ammo-hud>span{grid-column:1;grid-row:1;font-size:12px;letter-spacing:0;color:var(--hud-ink);text-align:left}
 .game-stage .precision-hud .ammo-hud .reserve-count{grid-column:2;grid-row:1;font-size:12px!important;color:var(--hud-muted)}
-.game-stage .precision-hud .ammo-hud>strong{grid-column:1/-1;grid-row:2;font-family:var(--hud-display);font-size:37px;font-weight:750;line-height:1.05;letter-spacing:-.035em;color:var(--hud-ink);margin:0}
-.game-stage .precision-hud .ammo-hud>strong small{font-size:17px;font-weight:400;color:var(--hud-muted);letter-spacing:0}
+.game-stage .precision-hud .ammo-hud>strong{grid-column:1/-1;grid-row:2;font-family:var(--hud-display);font-size:48px;font-weight:700;line-height:1;letter-spacing:-.01em;color:var(--hud-ink);margin:0}
+.game-stage .precision-hud .ammo-hud>strong small{font-size:22px;font-weight:600;color:var(--hud-muted);letter-spacing:0}
 .game-stage .precision-hud .ammo-hud>p{grid-column:1/-1;grid-row:4;font-size:12px!important;line-height:1.5;color:var(--hud-muted);margin:3px 0 0;white-space:normal}
 .game-stage .precision-hud .ammo-hud[data-ammo-state]:not([data-ammo-state="ready"]) :is(strong,p){color:var(--readout-color)}
 .game-stage .precision-hud .ammo-segments{grid-column:1/-1;grid-row:3;display:flex;gap:3px;margin-top:5px;transform:skewX(-15deg)}
@@ -118,7 +118,7 @@
 .game-stage .precision-hud .health-hud{--readout-color:var(--hud-success);flex:none;padding:6px 12px 8px;clip-path:var(--hud-chamfer)}
 .game-stage .precision-hud .health-hud[data-health-state="low"]{--readout-color:var(--hud-danger)}
 .game-stage .precision-hud .health-hud>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.game-stage .precision-hud .health-hud strong{font-family:var(--hud-display);font-size:20px;line-height:1.25;color:var(--readout-color)}
+.game-stage .precision-hud .health-hud strong{font-family:var(--hud-display);font-size:26px;font-weight:700;line-height:1.1;color:var(--readout-color)}
 .game-stage .precision-hud .health-hud small{font-size:12px;font-weight:450;color:var(--hud-muted)}
 .game-stage .precision-hud .health-hud-meter{height:4px;margin-top:4px;background:#ffffff32}
 /* 12.56 shield and hit flash. The shield number sits left of health, as in VALORANT. */
@@ -132,9 +132,11 @@
 .game-stage .precision-hud .health-hud strong.health-hud-hit{animation:health-hud-hit .45s ease-out}
 @keyframes health-hud-hit{0%{color:#ff4a4a;transform:scale(1.18)}100%{color:var(--readout-color);transform:none}}
 @media (prefers-reduced-motion:reduce){.game-stage .precision-hud .health-hud strong.health-hud-hit{animation:none}}
-.game-stage .precision-hud .game-bottom-center{position:static;inset:auto;transform:none;display:flex;justify-content:center;flex-wrap:wrap;gap:5px 12px;padding:5px 8px;font-size:12px;line-height:1.5;white-space:normal;background:var(--hud-panel);border:1px solid var(--hud-line);color:var(--hud-muted)}
+.game-stage .precision-hud .game-bottom-center{position:static;inset:auto;transform:none;display:flex;justify-content:center;flex-wrap:wrap;gap:5px 12px;padding:5px 8px;font-size:12px;line-height:1.5;white-space:normal;background:var(--hud-panel);border:0;border-radius:var(--hud-radius);justify-self:center;padding-inline:14px;color:var(--hud-muted)}
 .game-stage .precision-hud .game-bottom-center span{display:inline-flex!important;gap:4px;align-items:center}
 .game-stage .precision-hud kbd{font-family:inherit;font-size:12px;padding:1px 3px;background:none;border:0;border-bottom:1px solid var(--hud-line);border-radius:0;box-shadow:none;color:var(--hud-ink)}
+/* The menu theme's key caps are white in the light theme: light letters on white. */
+.game-stage .precision-hud .game-bottom-center kbd{background:none;border-color:#ffffff4d;border-bottom-color:#ffffff4d;border-radius:4px;padding:1px 5px;border-style:solid;border-width:1px}
 .game-stage .precision-hud .performance-hud{position:static;inset:auto;transform:none;margin:0;font-size:12px;line-height:1.5;color:var(--hud-muted);background:var(--hud-panel);border:1px solid var(--hud-line);padding:3px 7px;text-align:center;max-width:100%}
 .game-stage .precision-hud summary:focus-visible{outline:2px solid var(--hud-accent);outline-offset:4px}
 @media(min-width:2200px){.game-stage .game-hud.precision-hud{--dock-width:244px;column-gap:24px}}
@@ -167,7 +169,7 @@
 
 /* Number-row loadout (1 primary, 2 sidearm, 3 knife) above the ammo readout. */
 .game-stage .precision-hud .weapon-slots-hud{display:flex;justify-content:flex-end;gap:4px;margin:auto 0 6px;padding:0;list-style:none;font-size:11px;color:var(--hud-muted)}
-.game-stage .precision-hud .weapon-slots-hud li{display:flex;align-items:center;gap:5px;padding:3px 7px;border-bottom:2px solid transparent;background:var(--hud-panel)}
+.game-stage .precision-hud .weapon-slots-hud li{display:flex;align-items:center;gap:5px;padding:4px 8px;border-bottom:2px solid transparent;border-radius:6px;background:var(--hud-panel)}
 .game-stage .precision-hud .weapon-slots-hud li[data-active]{color:var(--hud-ink);border-bottom-color:var(--hud-accent)}
 /* Slots sit on the 3D scene, not inside a panel: each carries the panel backing,
    since bare text vanished against sky and lit walls (1.6:1). Inactive slots
@@ -192,7 +194,7 @@
    menu theme's accent (dark teal in the light theme, 1.7:1 median) and every
    label fell to about 2.5:1 over mid-grey walls, where no single colour holds.
    Give it the instrument backplate and theme-independent gameplay colours. */
-.game-stage .hit-confirm{padding:4px 10px;background:rgba(19,26,30,.86);border-bottom:2px solid currentColor;color:#ffcc97;text-shadow:none;white-space:nowrap;line-height:1.35}
+.game-stage .hit-confirm{padding:4px 10px;border-radius:6px;background:rgba(19,26,30,.86);color:#ffcc97;text-shadow:none;font-weight:700;white-space:nowrap;line-height:1.35}
 .game-stage .hit-confirm.head{color:#9bdbcc}
 /* The early-shot warning took the menu theme's --danger: dark red in the light
    theme (1.4–2.3:1 over the scene) and pale pink on a .72 plate in the dark one
