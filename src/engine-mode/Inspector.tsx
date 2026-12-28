@@ -1,5 +1,5 @@
 import {ZONE_STRENGTH,SCENE_LIMITS,SURFACE_IDS,type SceneJointType,type SceneObject,type SceneZone,type SurfaceId,type Triple} from '@vwe/physics';
-import {fitPosition,objectMass,shapeSize,zoneStrength,type Editor,type EditorState} from './model';
+import {fitPosition,halfHeight,objectMass,shapeSize,zoneStrength,type Editor,type EditorState} from './model';
 import {Choice,NumberField,Section,SliderField,TextField,VectorField} from './Fields';
 import {fill,type EngineWords} from './strings';
 import {SPAWN} from './pick';
@@ -35,7 +35,7 @@ function ObjectPanel({editor,words:w,objects}:{editor:Editor;words:EngineWords;o
  const patch=(change:Partial<SceneObject>,key='')=>editor.patchObjects(ids,o=>({...o,...change}),key);
  const axes=(k:0|1|2)=>common(objects,o=>o.position[k]),place=[axes(0),axes(1),axes(2)];
  const size=(k:0|1|2,v:number)=>editor.patchObjects(ids,o=>{
-  const s=shapeSize(o.type,with_(o.size,k,v),k);return{...o,size:s,position:fitPosition([o.position[0],o.position[1]+(s[1]-o.size[1])/2,o.position[2]],s)};});
+  const s=shapeSize(o.type,with_(o.size,k,v),k);const half=halfHeight({...o,size:s});return{...o,size:s,position:fitPosition([o.position[0],o.position[1]+half-halfHeight(o),o.position[2]],s,half)};});
  const mass=objects.reduce((sum,o)=>sum+objectMass(o),0),uphill=one?.ramp?(one.ramp.axis+(one.ramp.ascending===1?'+':'-')):null;
  return <>
   {one&&<TextField label={w.name} value={one.name??''} placeholder={w.shapeName[one.type]} onChange={name=>patch({name:name.trim()||undefined})}/>}
