@@ -57,7 +57,7 @@ describe('13.13 kill rule migration',()=>{
   const fresh=store();expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');
   // A new profile keeps damage mode on the next load, before anything is saved.
   expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');expect(fresh.items[SETTINGS_KEY]).toBeUndefined();
-  // 13.54: a saved headshot-only rule does not come back either, however often it was saved; the other rules do.
+  // 13.55: a saved headshot-only rule does not come back either, however often it was saved; the other rules do.
   for(let i=0;i<2;i++){
    persistSettings({...DEFAULT_SETTINGS,eliminationRule:'head'},fresh);
    expect(loadSettingsForApplication(fresh).eliminationRule).toBe('damage');expect(JSON.parse(fresh.items[SETTINGS_KEY]).eliminationRule).toBe('damage');}

@@ -208,7 +208,7 @@ export const useApp=create<AppState>((set,get)=>({
 useApp.subscribe((state,previous)=>{if(state.locked&&!previous.locked&&state.screen==='training'&&state.sessionOptions.skillTest)useSkillTest.getState().begin();});
 // Leaving the stage by any route (menu, another page, the browser's Back) ends the drill.
 useApp.subscribe(state=>{if(state.drill&&state.screen!=='training')useApp.setState(released(state));});
-// 13.54: headshot-only lasts for the training it was chosen for. A drill that borrows the rule keeps it on the results
+// 13.55: headshot-only lasts for the training it was chosen for. A drill that borrows the rule keeps it on the results
 // page (a challenge starts again from there), but what it gives back is damage mode too.
 useApp.subscribe((state,previous)=>{
   if(previous.screen!=='training'||state.screen==='training')return;
