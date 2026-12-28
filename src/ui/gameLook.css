@@ -34,6 +34,8 @@
 
 /* 4. Home: picture across, then conditions with the start button beside the plan. */
 :root[data-theme] .precision-home .utility-session-column>.map-hero{grid-column:1/-1}
+:root[data-theme] .precision-home .utility-session-column>.training-variants{grid-column:1/-1;margin-bottom:0}
+:root[data-theme] .precision-home .training-variants button{border-radius:10px}
 :root[data-theme] .precision-home .utility-task-panel,
 :root[data-theme] .precision-home .range-card{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 :root[data-theme] .precision-home .utility-task-panel{padding:8px 20px 16px}
