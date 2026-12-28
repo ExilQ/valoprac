@@ -4,6 +4,8 @@ import {CURRENT_SIMULATION_RULES,usesContactRules,type SimulationRulesId} from '
 import {staticBroadphaseFor} from '../world/broadphase';
 
 const EPS=1e-8;
+/** Up to this many obstacles every check looks at all of them. */
+const LINEAR_LIMIT=8;
 export interface GroundContact {
  height:number;normal:Vec3;obstacle:Obstacle|null;walkable:boolean;
 }
@@ -18,14 +20,26 @@ export class CollisionController {
  private normal=new Vec3();
  private rules:SimulationRulesId=CURRENT_SIMULATION_RULES;
  private candidates:number[]=[];
+ // Checks that run inside a loop over `candidates` keep their own lists.
+ private clearList:number[]=[];private stepList:number[]=[];private bridgeList:number[]=[];
  private sample=new Vec3();
  setSimulationRules(rules:SimulationRulesId){this.rules=rules;}
- /** Writes candidate indices to this.candidates[0..n) and returns n. The array
-  * only grows, so steady-state queries allocate nothing. */
- private nearby(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number):number{
-  const broadphase=staticBroadphaseFor(this.obstacles);
-  if(broadphase)return broadphase.queryAabbInto(minX,minY,minZ,maxX,maxY,maxZ,this.candidates);
-  for(let i=0;i<this.obstacles.length;i++)this.candidates[i]=i;return this.obstacles.length;
+ /** Writes candidate indices in authored order to out[0..n) and returns n. The
+  * list only grows, so steady-state queries allocate nothing. */
+ private nearby(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number,out:number[]=this.candidates):number{
+  const broadphase=this.obstacles.length>LINEAR_LIMIT?staticBroadphaseFor(this.obstacles):null;let n=this.obstacles.length;
+  if(broadphase)n=broadphase.queryAabbInto(minX,minY,minZ,maxX,maxY,maxZ,out);else for(let i=0;i<n;i++)out[i]=i;
+  for(let i=0;i<this.movers.length;i++)out[n++]=this.obstacles.length+i;
+  return n;
+ }
+ /** Obstacles that move between ticks: platforms, doors, crates near the body.
+  * They are never indexed; every check looks at all of them, so keep the list short. */
+ movers:readonly Obstacle[]=[];
+ private at(i:number):Obstacle{return i<this.obstacles.length?this.obstacles[i]:this.movers[i-this.obstacles.length];}
+ /** Obstacles over or under the square footprint whose underside is below `below`.
+  * There is no lower bound: a ramp may be authored with its top outside its box. */
+ private column(position:Vec3,radius:number,below:number,out:number[]):number{
+  return this.nearby(position.x-radius,-Infinity,position.z-radius,position.x+radius,below,position.z+radius,out);
  }
  // Sweep scratch: [enter, leave, nx, nz, dx, dz]. Float64 storage rather than
  // merged locals or a returned object, so a sweep allocates nothing.
@@ -50,7 +64,7 @@ export class CollisionController {
   // Exact ramp planes, height tolerances and tie ordering stay in the narrow phase.
   const count=this.nearby(position.x-EPS,-Infinity,position.z-EPS,position.x+EPS,Infinity,position.z+EPS),indices=this.candidates;
   for(let k=0;k<count;k++){
-   const obstacle=this.obstacles[indices[k]],b=obstacle.box;
+   const obstacle=this.at(indices[k]),b=obstacle.box;
    if(position.x<b.min.x-EPS||position.x>b.max.x+EPS||position.z<b.min.z-EPS||position.z>b.max.z+EPS)continue;
    const height=surfaceHeight(obstacle,position.x,position.z);
    if(height>maxY+EPS||height<=out.height+EPS)continue;
@@ -59,14 +73,16 @@ export class CollisionController {
   return out;
  }
  canStand(position:Vec3,crouchHeight:number,standingHeight:number,radius:number):boolean{
-  for(const obstacle of this.obstacles){const b=obstacle.box;
+  const list=this.clearList,count=this.column(position,radius,position.y+standingHeight,list);
+  for(let k=0;k<count;k++){const b=this.at(list[k]).box;
    if(position.x+radius<=b.min.x||position.x-radius>=b.max.x||position.z+radius<=b.min.z||position.z-radius>=b.max.z)continue;
    if(position.y+crouchHeight<=b.min.y+EPS&&position.y+standingHeight>b.min.y+EPS)return false;
   }
   return true;
  }
  private clearAtHeight(position:Vec3,footHeight:number,bodyHeight:number,radius:number,maxSlopeCos=Math.SQRT1_2):boolean{
-  for(const obstacle of this.obstacles){const b=obstacle.box;
+  const list=this.clearList,count=this.column(position,radius,footHeight+bodyHeight,list);
+  for(let k=0;k<count;k++){const obstacle=this.at(list[k]),b=obstacle.box;
    if(position.x+radius<=b.min.x||position.x-radius>=b.max.x||position.z+radius<=b.min.z||position.z-radius>=b.max.z)continue;
    const r=obstacle.ramp,steep=this.rules!=='legacy-v2'&&r&&this.surfaceNormal(obstacle).y+EPS<maxSlopeCos;
    // The occupied volume must agree with the airborne sweep. A steep wedge's
@@ -87,7 +103,8 @@ export class CollisionController {
   // above their combined reachable step, rather than treating the higher
   // landing as a wall inside the ramp's bounding box.
   let height=top;
-  for(const obstacle of this.obstacles){const b=obstacle.box;
+  const list=this.stepList,count=this.column(position,o.radius,Infinity,list);
+  for(let k=0;k<count;k++){const obstacle=this.at(list[k]),b=obstacle.box;
    if(position.x+o.radius<=b.min.x||position.x-o.radius>=b.max.x||position.z+o.radius<=b.min.z||position.z-o.radius>=b.max.z)continue;
    const candidate=obstacle.ramp?surfaceHeight(obstacle,position.x,position.z):b.max.y;
    if(candidate>height&&candidate<=position.y+o.stepHeight+EPS&&(!obstacle.ramp||this.surfaceNormal(obstacle).y+EPS>=o.maxSlopeCos))height=candidate;
@@ -146,8 +163,8 @@ export class CollisionController {
   * until the centre reaches the shared edge, avoiding a radius-sized stair. */
  private rampBridge(platform:Obstacle,position:Vec3,maxSlopeCos:number):Obstacle|null{
   if(platform.ramp)return null;
-  const b=platform.box;
-  for(const ramp of this.obstacles){if(!ramp.ramp||this.surfaceNormal(ramp).y+EPS<maxSlopeCos)continue;const r=ramp.box;
+  const b=platform.box,list=this.bridgeList,count=this.nearby(position.x,-Infinity,position.z,position.x,Infinity,position.z,list);
+  for(let k=0;k<count;k++){const ramp=this.at(list[k]);if(!ramp.ramp||this.surfaceNormal(ramp).y+EPS<maxSlopeCos)continue;const r=ramp.box;
    if(position.x<r.min.x-EPS||position.x>r.max.x+EPS||position.z<r.min.z-EPS||position.z>r.max.z+EPS)continue;
    // Axes x then z, edges min then max: the reference order, without the
    // per-call literal arrays.
@@ -167,7 +184,7 @@ export class CollisionController {
  supportFootprint(position:Vec3,maxY:number,radius:number,maxSlopeCos=Math.SQRT1_2,_minLandingWidth=.1,out:GroundContact=this.contact):GroundContact{
   out.height=0;out.normal.set(0,1,0);out.obstacle=null;out.walkable=true;
   const count=this.nearby(position.x-radius,0,position.z-radius,position.x+radius,maxY+EPS,position.z+radius),indices=this.candidates;
-  for(let k=0;k<count;k++){const obstacle=this.obstacles[indices[k]],b=obstacle.box;
+  for(let k=0;k<count;k++){const obstacle=this.at(indices[k]),b=obstacle.box;
    if(position.x+radius<=b.min.x+EPS||position.x-radius>=b.max.x-EPS||position.z+radius<=b.min.z+EPS||position.z-radius>=b.max.z-EPS)continue;
    const walkable=!obstacle.ramp||this.surfaceNormal(obstacle).y+EPS>=maxSlopeCos;
    const r=obstacle.ramp,height=r?surfaceHeight(obstacle,position.x+(!walkable&&r.axis==='x'?r.ascending*radius:0),position.z+(!walkable&&r.axis==='z'?r.ascending*radius:0)):b.max.y;
@@ -251,7 +268,7 @@ export class CollisionController {
     const count=this.nearby(Math.min(position.x,position.x+dx)-o.radius,position.y,Math.min(position.z,position.z+dz)-o.radius,Math.max(position.x,position.x+dx)+o.radius,position.y+o.bodyHeight+o.stepHeight,Math.max(position.z,position.z+dz)+o.radius),indices=this.candidates;
     const sweep=this.sweep;sweep[4]=dx;sweep[5]=dz;
     // Step checks use their own geometry loops and cannot invalidate candidates.
-    for(let k=0;k<count;k++){const obstacle=this.obstacles[indices[k]];if(!this.sweepObstacle(position,o,obstacle)||sweep[0]>earliest+EPS)continue;
+    for(let k=0;k<count;k++){const obstacle=this.at(indices[k]);if(!this.sweepObstacle(position,o,obstacle)||sweep[0]>earliest+EPS)continue;
      const top=this.stepLanding(position,obstacle,o),time=sweep[0];
      if(top!==null){if(time<landingTime-EPS){landingTime=time;landing=top;}else if(Math.abs(time-landingTime)<=EPS)landing=landing===null?top:Math.max(landing,top);continue;}
      if(time<earliest-EPS){earliest=time;nx=sweep[2];nz=sweep[3];}else{nx=nx||sweep[2];nz=nz||sweep[3];}
@@ -284,7 +301,7 @@ export class CollisionController {
    if(dy<0&&position.y>=-EPS&&position.y+dy<=0){earliest=Math.max(0,-position.y/dy);ny=1;}
    const count=this.nearby(Math.min(position.x,position.x+dx)-o.radius,Math.min(position.y,position.y+dy),Math.min(position.z,position.z+dz)-o.radius,Math.max(position.x,position.x+dx)+o.radius,Math.max(position.y,position.y+dy)+o.bodyHeight,Math.max(position.z,position.z+dz)+o.radius),indices=this.candidates;
    const a=this.air;a[6]=dx;a[7]=dy;a[8]=dz;
-   for(let k=0;k<count;k++){const obstacle=this.obstacles[indices[k]],b=obstacle.box;
+   for(let k=0;k<count;k++){const obstacle=this.at(indices[k]),b=obstacle.box;
     if(contact&&!obstacle.ramp){
      // contact-v13: a body that already overlaps a box (floating-point drift of
      // a resting contact) would otherwise skip it entirely and could pass
@@ -334,7 +351,9 @@ export class CollisionController {
   * is handled by horizontal collision rather than an arbitrary vertical snap. */
  resolveCeiling(position:Vec3,velocity:Vec3,oldY:number,bodyHeight:number,radius:number):boolean{
   if(velocity.y<=0)return false;let collided=false;
-  for(const obstacle of this.obstacles){const b=obstacle.box;
+  // The loop lowers position.y as it goes, so the list covers the highest reach first asked for.
+  const list=this.clearList,count=this.column(position,radius,position.y+bodyHeight,list);
+  for(let k=0;k<count;k++){const b=this.at(list[k]).box;
    if(position.x+radius<=b.min.x||position.x-radius>=b.max.x||position.z+radius<=b.min.z||position.z-radius>=b.max.z)continue;
    if(oldY+bodyHeight<=b.min.y+EPS&&position.y+bodyHeight>=b.min.y-EPS){position.y=b.min.y-bodyHeight;velocity.y=0;collided=true;}
   }

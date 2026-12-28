@@ -23125,6 +23125,16 @@
       "id": "msg_b0493b34947d",
       "source": "오늘 최고 점수",
       "en": "Best today"
+    },
+    {
+      "id": "msg_97251dc34261",
+      "source": "물체를 놓고 물리를 직접 만져 보려면 엔진 모드를 여세요.",
+      "en": "To place objects and play with the physics yourself, open the engine mode."
+    },
+    {
+      "id": "msg_bf6ab2a06e31",
+      "source": "엔진 모드 열기",
+      "en": "Open the engine mode"
     }
   ]
 }
