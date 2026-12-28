@@ -49,7 +49,10 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
       const time=sim.time,origin=vec(m.o),impact=vec(m.i),before=opponent.health;sim.versusShot();
       if(m.w!=='knife'){view.audio.enemyShot(m.w,origin,time,'versus');view.renderer.addDefenderShot({origin,impact});}
       // The guard sees every shot (misses spend fire time too) before any damage counts.
-      const admitted=guard.admit(m,wireVec(eye())),counted=m.h!=='miss'&&admitted&&sim.versusHit(m.d,m.l,slowOf(m.w,origin));
+      // 13.50: and a hit counts only while the shooter's own states say it plays, lives and holds that weapon:
+      // a page that told this one it was paused (which freezes this player) could otherwise shoot a still target.
+      const fair=(link.active?.()??true)&&(link.wields?.(m.w)??true);
+      const admitted=guard.admit(m,wireVec(eye()))&&fair,counted=m.h!=='miss'&&admitted&&sim.versusHit(m.d,m.l,slowOf(m.w,origin));
       recorder.shot({time,mine:false,origin,impact,weapon:m.w,zone:counted?m.h:'miss',damage:counted?m.d:0});
       if(counted){const hit=view.damage.push(time,before-opponent.health,m.h==='head',origin,opponent.health);
         view.audio.hurt(m.h==='head',time,splitVitals(hit.before).shield>0);if(hit.shieldBroken)view.audio.shieldBreak(time);}

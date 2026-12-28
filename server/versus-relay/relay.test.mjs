@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import http from 'node:http';import {once} from 'node:events';
 import {WebSocket} from 'ws';
-import {attachRelay,MESSAGE_BUDGET,MAX_SOCKETS_PER_ADDRESS,MAX_QUEUED_PER_ADDRESS,CLOSE,ROOM_PATTERN,allowedOrigins} from './relay.js';
+import {attachRelay,MESSAGE_BUDGET,MAX_SOCKETS_PER_ADDRESS,MAX_QUEUED_PER_ADDRESS,CLOSE,ROOM_PATTERN,allowedOrigins,forwardable,RELAY_KINDS} from './relay.js';
 // 13.10 real-time 1:1 relay on Railway: origin and room checks, roles, forwarding,
 // room size, leaving and the message budget.
 const ORIGIN='https://valoprac.trade';
@@ -78,6 +78,50 @@ test('drops a socket that floods the room',async()=>{
   const [code]=await once(host,'close');assert.equal(code,4008);
   assert.ok(guest.received.length<=MESSAGE_BUDGET+1);
   guest.close();
+ }finally{s.stop();}
+});
+
+// 13.50: a player cannot speak as the relay, and dropped frames still count.
+test('only JSON objects of a player kind are forwardable',()=>{
+ for(const t of RELAY_KINDS)assert.equal(forwardable(JSON.stringify({t,role:'host',peer:true,present:false})),false);
+ assert.equal(forwardable('{"t":"s"}'),true);assert.equal(forwardable('{"t":"f","d":20}'),true);
+ assert.equal(forwardable('not json'),false);assert.equal(forwardable('[1,2]'),false);assert.equal(forwardable('null'),false);
+ assert.equal(forwardable('  { "t" : "peer", "present" : false }  '),false);
+});
+test('a player posing as the relay is not forwarded: the other never hears a false leave, full or role',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}/api/versus?room=ABC234`);await host.next();
+  const guest=await connect(`${s.base}/api/versus?room=ABC234`);await guest.next();await host.next();
+  host.send('{"t":"peer","present":false}');host.send('{"t":"hello","role":"host","peer":true}');host.send('{"t":"full"}');
+  host.send('{"t":"timeout"}');host.send('{"t":"queued"}');host.send('{"t":"s","l":0}');
+  assert.deepEqual(await guest.next(),{t:'s',l:0});
+  await new Promise(r=>setTimeout(r,30));assert.equal(guest.received.length,0);
+  host.close();guest.close();
+ }finally{s.stop();}
+});
+test('oversized and binary frames count toward the flood budget',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}/api/versus?room=ABC234`);await host.next();
+  const guest=await connect(`${s.base}/api/versus?room=ABC234`);await guest.next();await host.next();
+  for(let i=0;i<=MESSAGE_BUDGET+5;i++)i%2?host.send(Buffer.from([1,2,3]),{binary:true}):host.send('x'.repeat(2000));
+  assert.equal(await host.closed,CLOSE.flood);assert.equal(guest.received.length,0);
+  guest.close();
+ }finally{s.stop();}
+});
+test('a party room with one player waiting too long is closed; a full room is not',async()=>{
+ let now=0;const s=await start({now:()=>now,loneRoomMs:1000});
+ try{
+  const lone=await connect(`${s.base}/api/versus?room=ABC234`);await lone.next();
+  const host=await connect(`${s.base}/api/versus?room=XYZ789`);await host.next();
+  const guest=await connect(`${s.base}/api/versus?room=XYZ789`);await guest.next();await host.next();
+  now=999;s.relay.closeLoneRooms();await new Promise(r=>setTimeout(r,30));assert.equal(lone.readyState,WebSocket.OPEN);
+  now=1000;s.relay.closeLoneRooms();assert.equal(await lone.closed,CLOSE.noOpponent);
+  assert.equal(host.readyState,WebSocket.OPEN);assert.equal(guest.readyState,WebSocket.OPEN);
+  // The clock starts again when a player is left alone.
+  guest.close();await host.next();now=1500;s.relay.closeLoneRooms();await new Promise(r=>setTimeout(r,30));assert.equal(host.readyState,WebSocket.OPEN);
+  now=2000;s.relay.closeLoneRooms();assert.equal(await host.closed,CLOSE.noOpponent);
  }finally{s.stop();}
 });
 
