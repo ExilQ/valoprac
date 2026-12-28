@@ -22,6 +22,7 @@ import { Matchmaker, strengthOf, type EngagementOutcome, type MatchmakerState } 
 import { nearestTier, profileForDifficulty, STYLES, type BotStyleId } from '../bot/profiles.ts';
 import type { Anchor, BotWorld } from '../bot/types.ts';
 import { diagnose } from '../coach/diagnose.ts';
+import { SKILL_ORDER, SKILLS } from '../coach/skills.ts';
 import type { CoachSession, Diagnosis, SkillId } from '../coach/types.ts';
 import type { GroundedFacts } from '../llm/facts.ts';
 import type { Writer } from '../llm/remote.ts';
@@ -81,6 +82,12 @@ export interface ValopracAISnapshot {
   duels?: DuelRecord[];
   /** The weakness the player was last told to work on, so near-ties don't swap it on noise. */
   focus?: SkillId;
+  /**
+   * 'home': skill estimates are read in each skill's home mode (coach/context.ts). Saves
+   * without it measured headshot, first shot and braking pooled over all modes; their
+   * milestone rungs and plan baselines for those skills are set again on restore.
+   */
+  scale?: 'home';
 }
 
 /** A snapshot after sanitizing: sections that could not be read are absent. */
@@ -180,6 +187,7 @@ export class ValopracAI {
     if (state?.milestones) this.milestones = structuredClone(state.milestones);
     if (state?.duels) this.duels = structuredClone(state.duels);
     if (state?.focus) this.focus = state.focus;
+    if (state && state.scale !== 'home') this.rescale();
     if (state && !state.match) this.anchorMatch(this.diagnosis());
   }
 
@@ -208,7 +216,7 @@ export class ValopracAI {
   }
 
   snapshot(): ValopracAISnapshot {
-    const snap: ValopracAISnapshot = { version: STATE_VERSION, sessions: [...this.sessions], match: this.match.snapshot(), seed: this.seed };
+    const snap: ValopracAISnapshot = { version: STATE_VERSION, sessions: [...this.sessions], match: this.match.snapshot(), seed: this.seed, scale: 'home' };
     if (this.active) snap.activePlan = structuredClone(this.active);
     snap.assist = { usage: this.commands.usage.snapshot(), tips: this.tips.snapshot() };
     if (this.habits.entries.length) snap.habits = this.habits.snapshot();
@@ -232,6 +240,25 @@ export class ValopracAI {
     const fatigue = detectFatigue(this.sessions, now);
     const tip = fatigue ? this.tips.offer('takeBreak', now, renderFatigue(fatigue)) : null;
     return { diagnosis, achievements, tip };
+  }
+
+  /**
+   * A save from before the home-mode scale (coach/context.ts): its rungs and plan baselines for the
+   * skills that now read differently were pooled over modes. Rungs start again silently from the new
+   * estimates (a jump in scale is not an achievement), and the plan's baseline is the estimate from
+   * the sessions before the plan started, read the new way.
+   */
+  private rescale(): void {
+    const moved = SKILL_ORDER.filter((id) => SKILLS[id].home !== undefined);
+    for (const id of moved) delete this.milestones.levels[id];
+    if (this.active) {
+      const before = diagnose(this.sessions.filter((s) => s.createdAt < this.active!.createdAt), this.now());
+      for (const id of moved) {
+        const e = before.estimates.find((x) => x.skill === id);
+        if (e && e.confidence !== 'insufficient') this.active.baseline[id] = e.estimate; else delete this.active.baseline[id];
+      }
+    }
+    if (this.sessions.length) advanceMilestones(this.milestones, this.diagnosis().estimates, this.sessions.at(-1)!.id, this.now());
   }
 
   /** Add (or replace, by id) a finished training session and re-diagnose. */

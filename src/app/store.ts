@@ -5,15 +5,17 @@ import {useAdaptive} from '../training/adaptive/useAdaptive';
 import {activeVersusLink} from '../versus/active';
 import {smokeSettings,smokeTraining,type SmokeBots,type SmokeTask} from '../training/smoke/smokeTypes';
 import {siteSettings,siteTraining,type SiteTask} from '../training/site/siteTypes';
+import {deathmatchSettings,deathmatchTraining,type DeathmatchBots,type DeathmatchMinutes} from '../training/deathmatch/deathmatchTypes';
 import {clutchSettings,clutchTraining,type ClutchBots} from '../training/clutch/clutchTypes';
 import {holdOptions} from '../training/hold/holdTypes';
 import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
-import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
+import { loadSettingsForApplication, persistSettings, sanitizeSettings, upgradeEliminationRule } from '../config/settings';
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
+import {keepStorage,nearlyFull,NEARLY_FULL_NOTICE} from '../storage/persist';
 import {challengeSettings,challengeTask} from '../ranking/challenge';
 import {CHALLENGE_DRILL,useRanking} from '../ranking/useRanking';
 import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
@@ -88,7 +90,10 @@ interface AppState {
   startSite:(map:Settings['practiceMap'],task:SiteTask,bots:number)=>void;
   /** 13.47 smoke and flash: one of the three trainings on a map against so many bots, at the skill chosen in the settings. */
   startSmoke:(map:Settings['practiceMap'],task:SmokeTask,bots:SmokeBots)=>void;
-  finish:(session:SessionData,keepTraining?:boolean)=>Promise<void>;
+  /** Deathmatch on a map against so many bots for so many minutes, at the skill chosen in the settings. */
+  startDeathmatch:(map:Settings['practiceMap'],bots:DeathmatchBots,minutes:DeathmatchMinutes)=>void;
+  /** `interrupted` (13.60): the training was cut short (a quick match took the screen); it is saved, but no plan step, test part or challenge counts it. */
+  finish:(session:SessionData,keepTraining?:boolean,interrupted?:boolean)=>Promise<void>;
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
 }
@@ -176,15 +181,20 @@ export const useApp=create<AppState>((set,get)=>({
     set(released(get()));get().borrowSettings(smokeSettings(map));
     const {defenderAuto,defenderSkill}=get().settings;
     get().startSession({smoke:{version:1,task,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(smokeTraining(task,bots),defenderSkill)}:{})});},
-  finish:async(session,keepTraining=false)=>{
-    const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
+  startDeathmatch:(map,bots,minutes)=>{
+    set(released(get()));get().borrowSettings(deathmatchSettings(map));
+    const {defenderAuto,defenderSkill}=get().settings;
+    get().startSession({deathmatch:{version:1,bots,minutes},...(defenderAuto?{adaptive:useAdaptive.getState().options(deathmatchTraining(bots),defenderSkill)}:{})});},
+  finish:async(session,keepTraining=false,interrupted=false)=>{
+    const {drill,history}=get(),daily=!interrupted&&drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.
-    if(drill)void judgeAfterSave(session,history,daily?.context);
+    if(drill&&!interrupted)void judgeAfterSave(session,history,daily?.context);
     void coachAfterSave(session,history);
-    if(drill?.id===CHALLENGE_DRILL)useRanking.getState().complete(session);
-    if(session.weaponTask)useWeaponTasks.getState().complete(session);
-    useAdaptive.getState().complete(session);
-    const test=session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
+    if(!interrupted){
+      if(drill?.id===CHALLENGE_DRILL)useRanking.getState().complete(session);
+      if(session.weaponTask)useWeaponTasks.getState().complete(session);
+      useAdaptive.getState().complete(session);}
+    const test=!interrupted&&session.sessionOptions?.skillTest?useSkillTest.getState().complete(session):null;
     if(test?.next)get().startSkillTest();
     else if(daily?.next!=null)get().startDrill(daily.next.drill,daily.next.step);
     else{if(!keepTraining)navigate('/results.html');
@@ -193,7 +203,9 @@ export const useApp=create<AppState>((set,get)=>({
     // 13.26: a linked Google account also gets the replay. Its own module, so the menu does not load it.
     if(session.replay)void import('./replayAccount').then(m=>m.autoSaveReplay(session)).catch(()=>{});
     try{await saveSession(session);
-    await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
+    await get().refreshHistory();
+    // 13.55: ask once to keep the records from being cleared, and warn before the space runs out.
+    void keepStorage();if(await nearlyFull())set({notice:NEARLY_FULL_NOTICE});}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory(),records:'ready'});}catch{set({records:'failed',notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
@@ -201,6 +213,15 @@ export const useApp=create<AppState>((set,get)=>({
 useApp.subscribe((state,previous)=>{if(state.locked&&!previous.locked&&state.screen==='training'&&state.sessionOptions.skillTest)useSkillTest.getState().begin();});
 // Leaving the stage by any route (menu, another page, the browser's Back) ends the drill.
 useApp.subscribe(state=>{if(state.drill&&state.screen!=='training')useApp.setState(released(state));});
+// 13.55: headshot-only lasts for the training it was chosen for. A drill that borrows the rule keeps it on the results
+// page (a challenge starts again from there), but what it gives back is damage mode too.
+useApp.subscribe((state,previous)=>{
+  if(previous.screen!=='training'||state.screen==='training')return;
+  const {settings,borrowed}=useApp.getState(),loan=borrowed.eliminationRule;
+  if(loan?.own==='head')useApp.setState({borrowed:{...borrowed,eliminationRule:{...loan,own:'damage'}}});
+  if(settings.eliminationRule==='head'&&loan?.used!=='head')useApp.setState({settings:upgradeEliminationRule(settings)});
+  const now=useApp.getState();if(now.settings!==settings||now.borrowed!==borrowed)persistSettings(ownSettings(now.settings,now.borrowed));
+});
 // Back in the menu, a finished or abandoned task gives the player's own settings back. The results page keeps
 // them borrowed, because a challenge starts again from there.
 useApp.subscribe((state,previous)=>{

@@ -31,6 +31,8 @@ export function TrainingPlatform(){
  return <section className="training-platform" ref={platform}><header className="view-title"><h1>훈련</h1></header>
   <TrainingViews current="tools"/>
   <p className="field-note">준비된 경로에서 시작하거나, 봇 위치와 규칙을 직접 정해 내 드릴로 저장합니다.</p>
+  <p className="field-note">물체를 놓고 물리를 직접 만져 보려면 엔진 모드를 여세요.</p>
+  <p><a className="secondary-button" href="/engine.html">엔진 모드 열기</a></p>
   <Tabs items={TOOL_TABS} value={tab} onChange={setTab} label="직접 만들기 분류" prefix="platform-tab" activation="manual" className="platform-tabs"/>
   <section id="platform-active-panel" role="tabpanel" tabIndex={0} aria-labelledby={`platform-tab-${tab}`}>
    {tab==='routes'&&<ScenarioRoutes history={history} onStart={scenario=>start({scenario})} onEdit={editRoute}/>}
