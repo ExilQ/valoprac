@@ -2,7 +2,9 @@ import {describe,expect,it} from 'vitest';
 import {Bone,BufferGeometry,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,Quaternion,ShaderLib,Vector3} from 'three';
 import {bodyBurst,FLASH_MAX,ImpactField,muzzleBurst,PUFF_MAX,SURFACE_BURST,surfaceBurst,type SurfaceDust} from '../engine/rendering/ImpactField';
 import {bulletHoleGeometry,bulletHoleMaterial,HOLE_CORE,HOLE_HALF,HOLE_KIND} from '../engine/rendering/BulletHoles';
-import {casingGeometry,casingKind,stepShell} from '../engine/rendering/ShellCasings';
+import {Box3} from 'three';
+import {muzzleOf,type HeldMuzzle} from '../engine/rendering/heldMuzzle';
+import {casingFloor,casingGeometry,casingKind,stepShell} from '../engine/rendering/ShellCasings';
 import {defenderMuzzle,defenderWeaponGeometry} from '../engine/rendering/DefenderWeaponGeometry';
 import {droppedWeapon} from '../engine/rendering/droppedWeapon';
 import {bodyFade,FADE_FROM,useBodyFade,writeBodyFade} from '../engine/rendering/body/bodyFade';
@@ -65,7 +67,23 @@ describe('13.52 casings',()=>{
  });
 });
 
+describe('13.52 casing floor',()=>{
+ it('is the ground under the casing, not the height of a jumping player',()=>{
+  const platform={box:new Box3(new Vector3(-2,0,-2),new Vector3(2,1,2)),color:0,kind:'cover' as const},wall={box:new Box3(new Vector3(-9,0,-9),new Vector3(9,6,9)),color:0,kind:'wall' as const};
+  const still={x:0,y:0,z:0};
+  expect(casingFloor([platform,wall],{x:0,y:2.5,z:0},still)).toBe(1);expect(casingFloor([platform],{x:0,y:3.4,z:0},still)).toBe(1);
+  expect(casingFloor([platform],{x:1.5,y:2.5,z:0},{x:1.5,y:1.8,z:0})).toBe(0);expect(casingFloor([],{x:0,y:2.4,z:0},still)).toBe(0);
+ });
+});
+
 describe('13.52 bots',()=>{
+ it('fires from the gun of the bot that shot, also when a neighbour\'s muzzle is nearer to its eye',()=>{
+  const held=(x:number,z:number,mx:number,mz:number):HeldMuzzle=>({at:new Vector3(mx,1.3,mz),holder:new Vector3(x,0,z),matrix:new Matrix4(),weapon:'rifleA',time:5});
+  // Bot 1 stands behind bot 0; its muzzle ends beside bot 0's head.
+  const guns=new Map([[0,held(0,0,0,.75)],[1,held(.2,-.7,.2,.05)]]),origin={x:0,y:1.6,z:0};
+  expect(muzzleOf(guns,{bot:0,origin},5)).toBe(guns.get(0));expect(muzzleOf(guns,{bot:1,origin:{x:.2,y:1.6,z:-.7}},5)).toBe(guns.get(1));
+  expect(muzzleOf(guns,{origin},5)).toBe(guns.get(0));expect(muzzleOf(guns,{bot:7,origin},5)).toBeNull();expect(muzzleOf(guns,{bot:0,origin},9)).toBeNull();
+ });
  it('puts the flash and the tracer at the end of the gun they hold',()=>{
   for(const id of WEAPON_ORDER){const g=defenderWeaponGeometry(id);g.computeBoundingBox();const muzzle=defenderMuzzle(id,new Vector3());
    expect(Math.abs(muzzle.z-g.boundingBox!.max.z),id).toBeLessThan(.02);g.dispose();}

@@ -15,7 +15,9 @@ Appearance only. Nothing here is read by collision, sight, hits, the simulation 
 - The visor is painted from the rest pose at the eye line (1.687 m). A new head sculpt must keep that height or change `VISOR`.
   The agent look (`botAppearance: agent`) has no visor.
 - The ambient occlusion pass must skip these meshes: it would draw their quads with its own material at the map's origin.
-- An enemy tracer starts at the muzzle of the held gun nearest the shooter's eye; without one (nothing drawn yet) at the eye.
+- An enemy tracer starts at the gun of the bot that fired (`heldMuzzle.ts`), found by its id, never by the nearest muzzle;
+  without one (nothing drawn yet) at the eye.
+- A casing's floor is fixed when it is thrown. Using the player's height made casings follow a jump.
 - Effects quality Low (presets Low and Minimum) has the new holes, but no casings, dust, sparks or flashes.
 - The Minimum preset draws bots from parts, so it keeps the old face and the old way of sinking away.
 

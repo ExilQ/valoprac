@@ -12,7 +12,7 @@ import {arenaSky,DEFAULT_CLOUDS,SKY_CLOUDS,skySeed} from './ArenaAtmosphere';
 import {arenaBackdrop,backdropKind} from './ArenaBackdrop';
 import {bodyBurst,ImpactField,muzzleBurst,surfaceBurst} from './ImpactField';
 import {bulletHoleGeometry,bulletHoleMaterial,HOLE_KIND} from './BulletHoles';
-import {casingGeometry,casingKind,SHELL_LIFE,stepShell,type CasingKind} from './ShellCasings';
+import {casingFloor,casingGeometry,casingKind,SHELL_LIFE,stepShell,type CasingKind} from './ShellCasings';
 import {defenderMuzzle} from './DefenderWeaponGeometry';
 import {createWindowGlass,writeWindowUV} from './WindowGlass';
 import {arenaGroundPaint} from './ArenaGroundPaint';
@@ -35,6 +35,7 @@ import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from 
 import {CharacterBodies,bodyLevelsInUse,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
 import {crumpleBody} from './body/bodyDeath';
 import {bodyFade} from './body/bodyFade';
+import {muzzleOf,type HeldMuzzle} from './heldMuzzle';
 import {DROP_SECONDS,droppedWeapon} from './droppedWeapon';
 import {BODY_ASSET_URL,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
 import {loadBodyLevelMaps} from './body/bodyMaps';
@@ -160,7 +161,7 @@ export class RangeRenderer {
   /** 13.52: dust, sparks and flashes in the world (ImpactField), and what each bullet hole looks like (BulletHoles). */
   private impactField:ImpactField|null=null;private holeLook:THREE.InstancedBufferAttribute|null=null;private burstSeed=0;
   /** 13.52: where each bot's gun ends in the world, as last drawn. */
-  private readonly heldMuzzles=new Map<number,{at:THREE.Vector3;matrix:THREE.Matrix4;weapon:WeaponId;time:number}>();
+  private readonly heldMuzzles=new Map<number,HeldMuzzle>();
   private impacts:Impact[]=[];
   private impactIndex=0;
   private decalBatch:THREE.InstancedMesh|null=null;private decalsDirty=true;private effectUp=new THREE.Vector3(0,1,0);
@@ -191,7 +192,7 @@ export class RangeRenderer {
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   /** 13.52: a casing shaped like the round it held (ShellCasings). */
   private casings:Partial<Record<CasingKind,{geometry:THREE.BufferGeometry;material:THREE.Material[]}>>={};
-  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number}[]=[];private shellIndex=0;
+  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number;floor:number}[]=[];private shellIndex=0;
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
   /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
   private knifeInspectStart:number|null=null;
@@ -731,8 +732,8 @@ export class RangeRenderer {
     this.heldMatrix.elements[12]+=(t.previous.x-t.position.x)*(1-alpha);
     this.heldMatrix.elements[14]+=(t.previous.z-t.position.z)*(1-alpha);
     batch.setMatrixAt(slot,this.heldMatrix);
-    let gun=this.heldMuzzles.get(t.id);if(!gun)this.heldMuzzles.set(t.id,gun={at:new THREE.Vector3(),matrix:new THREE.Matrix4(),weapon:id,time:0});
-    defenderMuzzle(id,gun.at).applyMatrix4(this.heldMatrix);gun.matrix.copy(this.heldMatrix);gun.weapon=id;gun.time=this.simulation.time;
+    let gun=this.heldMuzzles.get(t.id);if(!gun)this.heldMuzzles.set(t.id,gun={at:new THREE.Vector3(),holder:new THREE.Vector3(),matrix:new THREE.Matrix4(),weapon:id,time:0});
+    defenderMuzzle(id,gun.at).applyMatrix4(this.heldMatrix);gun.matrix.copy(this.heldMatrix);gun.holder.copy(t.position);gun.weapon=id;gun.time=this.simulation.time;
   }
   /**
    * 13.0.12: builds the player's primary and sidearm ahead, so preparation warms them and the first switch (number
@@ -865,7 +866,7 @@ export class RangeRenderer {
     for(const kind of ['pistol','rifle','shotgun'] as const){const geometry=casingGeometry(kind);this.geometries.add(geometry);
       this.casings[kind]={geometry,material:kind==='shotgun'?[hull,m]:[m,m]};}
     for(let i=0;i<24;i++){const mesh=new THREE.Mesh(this.casings.rifle!.geometry,this.casings.rifle!.material);
-      mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0});}
+      mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0,floor:0});}
     this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
       'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
@@ -1287,24 +1288,16 @@ export class RangeRenderer {
   }
   private placeSpark(at:Vec3,shot:ShotEvent|null=null){const entry=this.impacts[this.impactIndex++%this.impacts.length];
     entry.shot=shot;entry.mesh.position.set(at.x,at.y,at.z+.015);entry.mesh.visible=true;}
-  addDefenderShot(shot:{origin:Vec3;impact:Vec3;segments?:PenetrationSegment[]}){
+  addDefenderShot(shot:{bot?:number;origin:Vec3;impact:Vec3;segments?:PenetrationSegment[]}){
     this.penetrationEffects(shot.segments??[]);
     const floor=floorImpactSurfaceAt(this.simulation.practiceMap,shot.impact,this.simulation.rules);
     if(floor)this.placeSurfaceImpact(floor,shot.impact,this.effectUp,false,0,.008);
     // 13.52: the round leaves the gun you see, with a flash there; until now its tracer left the bot's head.
-    const gun=this.heldMuzzleNear(shot.origin);
+    const gun=muzzleOf(this.heldMuzzles,shot,this.simulation.time);
     if(gun&&this.impactField&&this.settings.effectsQuality!=='low')
       muzzleBurst(this.impactField,gun.at,gun.weapon==='rifleB',this.burstSeed=(this.burstSeed+1)%997,this.simulation.time);
     this.tracerField.fire(gun?.at??shot.origin,shot.impact,this.simulation.time,'enemy');
     this.invalidate();
-  }
-  /** The gun whose holder's eye is at `eye`, if one was drawn there in the last moment. */
-  private heldMuzzleNear(eye:Vec3){
-    let best:{at:THREE.Vector3;weapon:WeaponId;time:number}|null=null,nearest=1.4;
-    for(const gun of this.heldMuzzles.values()){
-      const d=Math.hypot(gun.at.x-eye.x,gun.at.y-eye.y,gun.at.z-eye.z);
-      if(d<nearest&&Math.abs(this.simulation.time-gun.time)<.25){nearest=d;best=gun;}}
-    return best;
   }
   addShot(shot:ShotEvent){
     if(shot.lifeGeneration!==undefined&&shot.lifeGeneration!==this.simulation.lifeGeneration)return;
@@ -1317,6 +1310,7 @@ export class RangeRenderer {
       const shell=this.shells[this.shellIndex++%this.shells.length];
       shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);
       shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);
+      shell.floor=casingFloor(this.simulation.obstacles,shell.mesh.position,shell.velocity);
       const casing=this.casings?.[casingKind(shot.weapon)];if(casing){shell.mesh.geometry=casing.geometry;shell.mesh.material=casing.material;}
       shell.until=this.simulation.time+SHELL_LIFE;
       shell.mesh.visible=true;
@@ -1539,7 +1533,7 @@ export class RangeRenderer {
       if(s.time>=shell.until){shell.mesh.visible=false;
       continue;}
       const dt=s.running?Math.min(elapsed,0.05):0;
-      stepShell(shell,s.movement.position.y,dt);}
+      stepShell(shell,shell.floor,dt);}
     for(const p of this.sparks){if(!p.mesh.visible)continue;
       if(s.time>=p.until){p.mesh.visible=false;
       continue;}

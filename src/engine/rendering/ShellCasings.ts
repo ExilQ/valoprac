@@ -1,7 +1,8 @@
 import {CylinderGeometry,LatheGeometry,Vector2,type BufferGeometry,type Mesh,type Vector3} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {ALL_WEAPONS} from '../../config/weapons';
-import type {WeaponId} from '../types';
+import {surfaceHeight,type Obstacle} from '../collision/environment';
+import type {Vec3,WeaponId} from '../types';
 
 /**
  * 13.52 ejected casings, appearance only. A casing was a plain six-sided rod that fell through the floor. It now has the
@@ -28,11 +29,20 @@ export function casingGeometry(kind:CasingKind):BufferGeometry{
   if(!merged)throw Error('Casing parts do not match');
   return merged;
 }
+/** Seconds from the gun to the ground, about: where the casing is by then decides which floor it lands on. */
+const FLIGHT=.65;
+/** Height of the ground a casing thrown from `from` lands on. Fixed when it is thrown, so the player's jump does not move it. */
+export function casingFloor(obstacles:readonly Obstacle[],from:Vec3,velocity:Vec3){
+  const x=from.x+velocity.x*FLIGHT,z=from.z+velocity.z*FLIGHT;let floor=0;
+  for(const o of obstacles){const {min,max}=o.box;if(x<min.x||x>max.x||z<min.z||z>max.z||min.y>from.y)continue;
+    const top=surfaceHeight(o,x,z);if(top<from.y)floor=Math.max(floor,top);}
+  return floor;
+}
 /** Moves a casing by `dt` seconds over a floor at height `floor`. */
 export function stepShell(shell:{mesh:Mesh;velocity:Vector3},floor:number,dt:number){
   if(dt<=0)return;
   const {mesh,velocity}=shell,rest=floor+.008;
-  // Lying still, or already below this floor (thrown from a ledge onto lower ground): only the second keeps falling.
+  // Lying still.
   if(velocity.lengthSq()===0)return;
   const above=mesh.position.y>=rest;
   velocity.y-=9.8*dt;mesh.position.addScaledVector(velocity,dt);
