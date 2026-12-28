@@ -3,6 +3,7 @@ import {
  LineBasicMaterial,LineSegments,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,Object3D,PCFSoftShadowMap,PerspectiveCamera,PlaneGeometry,Quaternion,Scene as ThreeScene,SphereGeometry,
  SRGBColorSpace,Vector2,Vector3,WebGLRenderer,type Material,
 } from 'three';
+import {shapeSize} from './model';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {TransformControls} from 'three/examples/jsm/controls/TransformControls.js';
 import type {Sandbox,Scene,SceneObject,SceneZone,Triple} from '@vwe/physics';
@@ -76,7 +77,7 @@ const PICKED=new Color('#ff8a1f'),AWAKE=new Color('#1fb36b'),ASLEEP=new Color('#
 
 export interface ViewEvents {
  /** The gizmo moved the selection by this much since the last call. */
- onMove(by:Triple):void;onTurn(rotation:[number,number,number,number]):void;onResize(size:Triple,position:Triple):void;onDragEnd():void;
+ onMove(by:Triple):void;onTurn(rotation:[number,number,number,number]):void;onResize(size:Triple,position:Triple,/** The axis that was pulled. */changed:number):void;onDragEnd():void;
 }
 /** Everything drawn: the scene, the editor's handles and the running simulation. */
 export class EngineView {
@@ -86,7 +87,7 @@ export class EngineView {
  private free:Record<Slot,number[]>={box:[],wedge:[],sphere:[],tube:[]};private dropped=new Set<string>();
  private zones=new Group();private zoneBox=new BoxGeometry(1,1,1);private zoneEdges=new EdgesGeometry(this.zoneBox);
  private marker=new Group();private outline=new Lines(64,true);private wires=new Lines(256,false);private debug=new Lines(256,true);private flashes=new Lines(32,false);
- private gizmo:TransformControls;private pivot=new Object3D();private grabbed:{position:Vector3;size:Triple;at:Triple}|null=null;private last=new Vector3();
+ private gizmo:TransformControls;private pivot=new Object3D();private grabbed:{type:string;size:Triple;at:Triple}|null=null;private last=new Vector3();
  private scene:Scene|null=null;private selection:readonly string[]=[];private mode:GizmoMode='translate';
  private shots:{from:Vector3;to:Vector3;left:number}[]=[];private blasts:{mesh:Mesh;left:number;radius:number}[]=[];private disposed=false;
  dragging=false;editing=true;
@@ -197,16 +198,18 @@ export class EngineView {
  /** Which handles the selection really gets: turning needs one loose object, sizing one thing. */
  private beginDrag(){
   this.last.copy(this.pivot.position);const s=this.scene,id=this.selection[0],e=s&&(s.objects.find(o=>o.id===id)??s.zones.find(z=>z.id===id));
-  this.grabbed=e?{position:this.pivot.position.clone(),size:e.size,at:e.position}:null;
+  this.grabbed=e?{type:e.type,size:e.size,at:e.position}:null;
  }
  private dragged(){
   if(this.gizmo.mode==='translate'){const p=this.pivot.position,by:Triple=[p.x-this.last.x,p.y-this.last.y,p.z-this.last.z];if(by.some(n=>n!==0)){this.last.copy(p);this.events.onMove(by);}return;}
   if(this.gizmo.mode==='rotate'){const q=this.pivot.quaternion;this.events.onTurn([q.x,q.y,q.z,q.w]);return;}
-  const g=this.grabbed;if(!g)return;const k=this.pivot.scale,round=(n:number)=>this.snap?Math.max(this.snap,Math.round(n/this.snap)*this.snap):Math.max(.05,n),
+  const g=this.grabbed;if(!g)return;const k=this.pivot.scale,pulls=[k.x,k.y,k.z].map(n=>Math.abs(Math.abs(n)-1)),changed=pulls.indexOf(Math.max(...pulls)),
+   round=(n:number)=>this.snap?Math.max(this.snap,Math.round(n/this.snap)*this.snap):Math.max(.05,n),
    size:Triple=[round(g.size[0]*Math.abs(k.x)),round(g.size[1]*Math.abs(k.y)),round(g.size[2]*Math.abs(k.z))];
   // An axis nobody pulled keeps its exact size, and things grow upwards from where they stand.
   for(const i of [0,1,2])if(Math.abs([k.x,k.y,k.z][i]-1)<1e-6)size[i]=g.size[i];
-  this.events.onResize(size,[g.at[0],g.at[1]+(size[1]-g.size[1])/2,g.at[2]]);
+  const tall=g.type==='sphere'||g.type==='capsule'?shapeSize(g.type,size,changed)[1]:size[1];
+  this.events.onResize(size,[g.at[0],g.at[1]+(tall-g.size[1])/2,g.at[2]],changed);
  }
  /** True while the pointer is over a gizmo handle, so a click there does not change the selection. */
  get onHandle(){return this.gizmo.object!==undefined&&this.gizmo.axis!==null;}

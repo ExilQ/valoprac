@@ -20,6 +20,8 @@ function rideable(scene:Scene):Scene{
   if(o.motion!=='mover'||!o.path)return o;const [x,y,z]=o.position,[a,b,c]=o.path.to,least=1.5*Math.hypot(a-x,b-y,c-z)/PLATFORM_SPEED;
   return o.path.seconds>=least?o:{...o,path:{...o.path,seconds:least}};})};
 }
+/** The engine always has a player. Someone who only watches is put out of reach of everything the scene can hold. */
+const AWAY:Triple=[900,0,900];
 /** The engine's sandbox for a person at the screen. */
 class SeenSandbox extends Sandbox {
  private taken:Set<string>;
@@ -41,9 +43,10 @@ export class PlaySession {
  readonly stats:PlayStats={physicsMs:0,bodies:0,awake:0,contacts:0,speed:0,seconds:0};
  private stepper=new FixedStepper(120,8,{maxDebtSeconds:.1});private down=new Set<string>();private jumps=0;private firing=false;private nextShot=0;private alpha=1;private singles=0;private kind=0;
  private input:SandboxInput={forward:0,strafe:0,walk:false,crouch:false,jump:false,jumpPresses:0,yaw:0,pitch:0};
- constructor(readonly scene:Scene,readonly mode:'walk'|'watch',private keys:PlayKeys){this.yaw=scene.spawn.yaw;this.sandbox=new SeenSandbox(scene,this);}
+ constructor(readonly scene:Scene,readonly mode:'walk'|'watch',private keys:PlayKeys){this.yaw=scene.spawn.yaw;this.sandbox=this.build();}
+ private build(){const s=this.scene;return new SeenSandbox(this.mode==='watch'?{...s,spawn:{...s.spawn,position:AWAY}}:s,this);}
  /** Everything back to how the scene file has it. */
- restart(){this.sandbox=new SeenSandbox(this.scene,this);this.dropped.length=0;this.stepper.reset();this.yaw=this.scene.spawn.yaw;this.pitch=0;this.releaseKeys();this.alpha=1;}
+ restart(){this.sandbox=this.build();this.dropped.length=0;this.stepper.reset();this.yaw=this.scene.spawn.yaw;this.pitch=0;this.releaseKeys();this.alpha=1;}
  releaseKeys(){this.down.clear();this.firing=false;this.jumps=0;}
  key(code:string,pressed:boolean):boolean{
   const k=this.keys;if(![k.forward,k.backward,k.left,k.right,k.walk,k.crouch,k.jump].includes(code))return false;

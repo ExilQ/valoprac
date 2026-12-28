@@ -55,7 +55,7 @@ export function EngineMode(){
    onMove:by=>{if(editor.get().selection.includes(SPAWN)){const s=editor.scene.spawn;editor.spawnAt([s.position[0]+by[0],s.position[1]+by[1],s.position[2]+by[2]],s.yaw);
     }else editor.move(editor.get().selection,by,`drag-${drag}`);},
    onTurn:rotation=>editor.patchObjects(editor.get().selection,o=>({...o,rotation}),`drag-${drag}`),
-   onResize:(size,position)=>{const id=editor.get().selection[0];if(id)editor.resize(id,size,position,`drag-${drag}`);},
+   onResize:(size,position,changed)=>{const id=editor.get().selection[0];if(id)editor.resize(id,size,position,`drag-${drag}`,changed);},
    onDragEnd:()=>{drag++;editor.settle();stir();}});}
   catch{setFailed(true);return;}
   view.current=v;const heard=sound.current=new SandboxSound(settings.volume);v.setScene(editor.scene,editor.get().selection);v.focus([]);stir();

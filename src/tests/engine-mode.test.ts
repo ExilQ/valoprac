@@ -89,6 +89,18 @@ describe('engine mode: editing',()=>{
   e.quarterTurn([one]);const p=e.scene.joints[0];expect(p.anchorB).toEqual(pin.anchorA);expect(p.anchorA[2]).toBeCloseTo(a.position[2]-(pin.anchorA[0]-a.position[0]));
    expect(valid(e.scene)).toEqual([]);
  });
+ it('keeps a turned hinge axis within what files take, and one pulled axis through a whole drag',()=>{
+  const e=new Editor(emptyScene());e.insert(PIECES.door(),[0,0,0]);const door=e.scene.objects.find(o=>o.motion==='dynamic')!;
+   e.commit({...e.scene,joints:e.scene.joints.map(j=>({...j,axis:[1,1,0] as Triple}))});
+  const a=Math.PI/8;e.patchObjects([door.id],o=>({...o,rotation:[0,0,Math.sin(a),Math.cos(a)]}));expect(e.scene.joints[0].axis![1]).toBeCloseTo(1);expect(valid(e.scene)).toEqual([]);
+  const b=new Editor(emptyScene()),[ball]=b.insert(PIECES.ball(),[0,2,0])!,o=b.scene.objects[0],d=o.size[0];
+  for(const y of [1.2,1.5,2])b.resize(ball,[d,d*y,d],o.position,'drag',1);expect(b.scene.objects[0].size).toEqual([d*2,d*2,d*2]);b.undo();expect(b.scene.objects[0].size).toEqual(o.size);
+ });
+ it('lets things fall on the start spot when nobody is there to be hit',()=>{
+  const e=new Editor(emptyScene()),[x,,z]=e.scene.spawn.position;e.insert(PIECES.crate(),[x,3,z]);const s=new PlaySession(e.scene,'watch',KEYS);run(s,3);
+  const now=s.settled(),p=now.objects[0].position;expect(Math.hypot(p[0]-x,p[2]-z)).toBeLessThan(.02);expect(now.spawn).toEqual(e.scene.spawn);
+  s.restart();run(s,3);expect(Math.hypot(...([0,2] as const).map(k=>s.settled().objects[0].position[k]-[x,0,z][k]))).toBeLessThan(.02);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});

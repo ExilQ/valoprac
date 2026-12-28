@@ -67,6 +67,7 @@ function turned(p:Triple,q:Quat|undefined,back=false):Triple{
  if(!q)return p;const l=Math.hypot(...q)||1,k=back?-1:1,x=q[0]/l*k,y=q[1]/l*k,z=q[2]/l*k,w=q[3]/l,a=2*(y*p[2]-z*p[1]),b=2*(z*p[0]-x*p[2]),c=2*(x*p[1]-y*p[0]);
  return[p[0]+w*a+y*c-z*b,p[1]+w*b+z*a-x*c,p[2]+w*c+x*b-y*a];
 }
+const unit=(d:Triple):Triple=>{const l=Math.hypot(...d)||1;return fine([d[0]/l,d[1]/l,d[2]/l]);};
 /** Where a point and a direction fixed to a thing go when the thing goes. */
 interface Way {point:(p:Triple)=>Triple;direction?:(d:Triple)=>Triple;/** Only its size changed: a pin it shares with another thing stays where it is. */resized?:boolean;}
 function wayOf(o:SceneObject,n:SceneObject):Way|null{
@@ -81,7 +82,8 @@ function follow(joints:SceneJoint[],way:(id:string)=>Way|null,anchored:boolean):
  return joints.map(j=>{const soft=j.type==='rope'||j.type==='rod',held=(w:Way|null)=>w?.resized&&!soft&&j.b!==null?null:w;
   const a=held(way(j.a)),b=j.b===null?(soft&&anchored?null:a):held(way(j.b));if(!a&&!b)return j;
   // A joint without a second point holds both things at the first. Once they go different ways, the point parts in two.
-  const from=j.anchorB??j.anchorA,anchorA=a?a.point(j.anchorA):j.anchorA,anchorB=b?b.point(from):from,axis=j.axis&&a?.direction?a.direction(j.axis):j.axis;
+  const from=j.anchorB??j.anchorA,anchorA=a?a.point(j.anchorA):j.anchorA,anchorB=b?b.point(from):from,axis=j.axis&&a?.direction?unit(a.direction(j.axis)):j.axis;
+  // Files take directions of any length up to one per component, which a turn can pass; the engine wants only the direction.
   return{...j,anchorA,...(j.anchorB||soft||!near(anchorA,anchorB)?{anchorB}:{}),...(axis?{axis}:{})};});
 }
 export class Editor {
@@ -171,10 +173,11 @@ export class Editor {
   const spun:Way={point:spin,direction:d=>[d[2],d[1],-d[0]]},joints=follow(s.joints,id=>set.has(id)?spun:null,false);
   this.commit({...s,objects,zones,joints});
  }
- resize(id:string,size:Triple,position:Triple,key=''){
+ /** `changed` is the axis that was pulled; a round thing takes its size from that one. */
+ resize(id:string,size:Triple,position:Triple,key='',changed?:number){
   const e=this.entity(id);if(!e)return;
   if(e.kind==='zone'){const s=fitSize(size);this.patchZones([id],z=>({...z,size:s,position:fitPosition(position,s)}),key);return;}
-  const changed=[0,1,2].find(k=>Math.abs(size[k]-e.value.size[k])>1e-6)??0,s=shapeSize(e.value.type,size,changed);this.patchObjects([id],o=>({...o,size:s,position:fitPosition(position,s)}),key);
+  const s=shapeSize(e.value.type,size,changed??[0,1,2].find(k=>Math.abs(size[k]-e.value.size[k])>1e-6)??0);this.patchObjects([id],o=>({...o,size:s,position:fitPosition(position,s)}),key);
  }
  /** Changes how a thing moves and drops what no longer applies. */
  setMotion(ids:readonly string[],motion:SceneObject['motion']){
