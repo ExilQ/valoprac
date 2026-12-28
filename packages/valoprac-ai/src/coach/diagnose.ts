@@ -1,5 +1,5 @@
 import { clamp } from '../shared/math.ts';
-import { betaPosterior, median, robustTrend, weightedMean } from '../shared/stats.ts';
+import { betaPosterior, followsLine, median, robustTrend, weightedMean } from '../shared/stats.ts';
 import type { DuelReview } from './duels.ts';
 import { MILESTONE_STEPS, milestoneFor, type Milestone } from './milestones.ts';
 import { adjustedObservations } from './context.ts';
@@ -10,6 +10,12 @@ import type { CoachSession, Confidence, Diagnosis, Evidence, Finding, SkillEstim
 const HALF_LIFE_SESSIONS = 10;
 const PRIOR_STRENGTH = 10;
 const TREND_WINDOW = 12;
+/**
+ * A steady trend may be read over up to this many sessions, when the recent ones
+ * still follow the line the earlier ones drew (followsLine). Twelve sessions of
+ * 120 shots can't tell a gain of a few points per 10 sessions from noise.
+ */
+const TREND_LONG = 30;
 const FINDING_GAP = 0.15;
 /** A trend must clear the noise: |slope| ≥ TREND_Z standard errors, and ≥ 10% of the range per 10 sessions. */
 const TREND_Z = 2;
@@ -78,13 +84,15 @@ export function estimateSkill(def: SkillDefinition, sessions: readonly CoachSess
     confidence = half < 0.15 * range ? 'high' : half < 0.3 * range ? 'medium' : 'low';
   }
 
-  const recent = perSession.slice(-TREND_WINDOW);
+  let recent = perSession.slice(-TREND_WINDOW);
   let trend: Trend = 'unknown', slopePer10 = 0;
   if (recent.length >= 4) {
     // Rates can't be less noisy than binomial sampling, even when sessions happen to tie.
-    const trials = perTrials.slice(-TREND_WINDOW);
+    const trials = perTrials.slice(-TREND_LONG);
     const p = clamp(median(recent) / 100, 0.02, 0.98);
     const minSd = trials.length ? 100 * Math.sqrt((p * (1 - p)) / median(trials)) : 0;
+    const long = perSession.slice(-TREND_LONG);
+    if (long.length >= TREND_WINDOW + 8 && followsLine(long, TREND_WINDOW, minSd, def.higherIsBetter ? 1 : -1)) recent = long;
     const fit = robustTrend(recent.map((_, i) => i), recent, minSd);
     slopePer10 = fit.slope * 10;
     if (Math.abs(slopePer10) < 0.1 * range || Math.abs(fit.slope) < TREND_Z * fit.se) trend = 'flat';
