@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {WeaponId} from '../types';
+/** 13.52: where a held gun's barrel ends, in the gun's own frame. */
+const MUZZLES:Partial<Record<WeaponId,readonly [number,number]>>={sheriff:[.012,.27],operator:[.008,.95],rifleB:[.008,.69]};
+export const defenderMuzzle=(id:WeaponId,out:T.Vector3)=>{const [y,z]=MUZZLES[id]??[.008,.67];return out.set(0,y,z);};
 /** Shared original third-person silhouettes, forward +Z in the defender's rig.
  * One colored geometry per weapon keeps an entire defender class to one draw. */
 export function defenderWeaponGeometry(id:WeaponId){
