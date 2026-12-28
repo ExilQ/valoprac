@@ -23102,6 +23102,16 @@
       "en": "Too many runs were started from this internet address today."
     },
     {
+      "id": "msg_ed16a87331b3",
+      "source": "이 인터넷 주소에서 오늘 만든 닉네임이 너무 많습니다. 내일 다시 하세요.",
+      "en": "Too many nicknames were made from this internet address today. Try again tomorrow."
+    },
+    {
+      "id": "msg_afab9f6b3d74",
+      "source": "오늘의 도전을 한 번 이상 기록한 뒤에 신고할 수 있습니다.",
+      "en": "You can report once you have a counted run of today's challenge."
+    },
+    {
       "id": "msg_a120486cb8bd",
       "source": "요청이 너무 잦습니다. 1분 뒤에 다시 하세요.",
       "en": "Too many requests. Try again in a minute."

@@ -4,7 +4,7 @@ import {EventEmitter} from 'node:events';
 import http from 'node:http';
 import {after,before,test} from 'node:test';
 import {createApp,readTicket,signTicket} from './app.js';
-import {MAX_WAITING,network} from './limits.js';
+import {MAX_WAITING,NEW_PLAYERS_A_DAY,network} from './limits.js';
 import {Store} from './store.js';
 import {encodeReplay,pack,playChallenge} from './dist/player.js';
 
@@ -80,12 +80,13 @@ test('a ticket works once, for its owner, in its time, and as it was signed',asy
  });
 });
 
-test('the same play sent again, by its player or by someone else, counts once',async()=>{
+test('the same play sent again, by its player or by someone else, never counts twice',async()=>{
  await running(async v=>{
   const one=await v.join('원래주인'),two=await v.join('따라쟁이');
-  assert.equal((await v.play(one,honest({luck:3}))).state,'counted');
-  const copy=await v.play(two,t=>{const r=recordingOf(t,{luck:3});r.header.createdAt+=5;return pack(r);});
-  assert.equal(copy.state,'refused');assert.equal(copy.reason,'copy');
+  let first;assert.equal((await v.play(one,t=>{first=recordingOf(t,{luck:3});return pack(first);})).state,'counted');
+  // 13.56: every ticket has its own seed, so another player's replay is not even played on the same targets.
+  const copy=await v.play(two,()=>{const r=structuredClone(first);r.header.createdAt+=5;return pack(r);});
+  assert.equal(copy.state,'refused');assert.equal(copy.reason,'conditions');
  });
 });
 
@@ -125,11 +126,15 @@ test('names: rules, one owner each, renames, reports',async()=>{
   const {tag}=(await v.call('GET','/v1/board')).body.board.entries[0];
   const report=async(who,address)=>v.call('POST','/v1/reports',{key:who,address,body:{tag,kind:'name'}});
   const people=await Promise.all(['가나','다라','마바','사아'].map(n=>v.join(n)));
+  // 13.56: a player with no counted run cannot report.
+  assert.equal((await report(people[0],'10.3.0.1')).body.error,'report-unproven');
+  const proven=n=>v.store.q("INSERT INTO runs(id,player,day,issued,state) SELECT 'proof-'||name,id,'2026-12-01',0,'counted' FROM players WHERE name=?").run(n);
+  for(const n of['가나','다라','마바','사아','자차'])proven(n);
   // Three players at one address are one voice.
   for(const p of people.slice(0,3))await report(p,'10.3.0.1');
   const shown=async()=>(await v.call('GET','/v1/board')).body.board.entries[0].name;
   assert.equal(await shown(),'넷째');
-  await report(people[3],'10.3.0.2');const last=await v.join('자차');await report(last,'10.3.0.3');
+  await report(people[3],'10.3.0.2');const last=await v.join('자차');proven('자차');await report(last,'10.3.0.3');
   assert.equal(await shown(),null);
   assert.equal((await report(key,'10.3.0.9')).status,404);
  });
@@ -148,10 +153,10 @@ test('deleting removes the player, their runs and their reports, and starts stil
 test('nothing kept names an address or a key; old data goes on time',async()=>{
  await running(async v=>{
   const key=await v.join('기한'),address='203.0.113.77';await v.play(key,honest({luck:1}),address);
-  const rows=()=>['facts','days','players','runs','address_use','reports'].flatMap(t=>v.store.q(`SELECT * FROM ${t}`).all()).map(r=>JSON.stringify({...r,file:undefined})).join('\n');
+  const rows=()=>['facts','days','players','runs','address_use','address_names','reports'].flatMap(t=>v.store.q(`SELECT * FROM ${t}`).all()).map(r=>JSON.stringify({...r,file:undefined})).join('\n');
   assert.ok(!rows().includes(address)&&!rows().includes(key));
   const count=sql=>v.store.q(sql).get().n;
-  v.clock.now+=DAY;v.app.today();assert.equal(count('SELECT COUNT(*) AS n FROM address_use'),0);assert.equal(count("SELECT COUNT(*) AS n FROM days WHERE day='2026-12-24' AND salt IS NOT NULL"),0);
+  v.clock.now+=DAY;v.app.today();assert.equal(count('SELECT COUNT(*) AS n FROM address_use'),0);assert.equal(count('SELECT COUNT(*) AS n FROM address_names'),0);assert.equal(count("SELECT COUNT(*) AS n FROM days WHERE day='2026-12-24' AND salt IS NOT NULL"),0);
   assert.equal(count('SELECT COUNT(*) AS n FROM runs WHERE file IS NOT NULL'),1);
   v.clock.now+=7*DAY;v.app.today();assert.equal(count('SELECT COUNT(*) AS n FROM runs WHERE file IS NOT NULL'),0);assert.equal(count('SELECT COUNT(*) AS n FROM runs'),1);
   v.clock.now+=23*DAY;v.app.today();assert.equal(count('SELECT COUNT(*) AS n FROM runs'),0);assert.equal(count('SELECT COUNT(*) AS n FROM players'),0);
@@ -167,16 +172,44 @@ test('the day keeps its task and ruleset when another version starts, and change
  },{store});
 });
 
+test('13.56: each ticket has its own seed, and a run from before that is checked on the day\'s seed',async()=>{
+ await running(async v=>{
+  const key=await v.join('씨앗'),a=await v.ticket(key),b=await v.ticket(key);
+  assert.notEqual(a.seed,b.seed);assert.equal(a.seed,v.app.runSeed(a.run));
+  const since=v.store.ownSeedsSince(0);assert.equal(since,NOON);
+  assert.equal(v.app.seedOf({id:'old',day:'2026-12-24',issued:NOON-1}),v.app.daySeed('2026-12-24'));
+  assert.equal(v.app.seedOf({id:a.run,day:'2026-12-24',issued:NOON}),a.seed);
+ });
+});
+
+test('13.56: one address makes only so many new players a day; renames do not count',async()=>{
+ await running(async v=>{
+  const name=(n,key=newKey())=>v.call('POST','/v1/name',{key,body:{name:n},address:'10.7.0.1'});
+  const first=newKey();assert.equal((await name('바꿀이름',first)).status,200);assert.equal((await name('바꾼이름',first)).status,200);
+  for(let i=1;i<NEW_PLAYERS_A_DAY;i++){if(i%15===0)v.clock.now+=61_000;assert.equal((await name('주소'+String.fromCharCode(0xAC00+i*28))).status,200,String(i));}
+  v.clock.now+=61_000;const over=await name('넘침이');assert.equal(over.status,429);assert.equal(over.body.error,'new-players');
+  assert.equal((await v.call('POST','/v1/name',{key:newKey(),body:{name:'다른집'},address:'10.8.0.1'})).status,200);
+  v.clock.now+=DAY;assert.equal((await name('다음날')).status,200);
+ });
+});
+
 /** A check that never answers, or answers what it is told. */
 class FakeWorker extends EventEmitter {constructor(reply){super();this.reply=reply;setTimeout(()=>this.emit('message','ready'));}postMessage(){if(this.reply)setTimeout(()=>this.emit('message',this.reply));}terminate(){this.stopped=true;}}
 
-test('a check that takes too long is stopped, and the next one runs',async()=>{
- const workers=[];
+const fine={ok:true,run:{score:3,shots:3,hits:3,accuracy:1,signals:[],play:'x'}};
+test('a check that takes too long is stopped and tried once more with longer, and the next one runs',async()=>{
+ // 13.56: too slow once is a busy machine, so it gets a second try with twice the time.
+ const workers=[],replies=[null,null,fine];
  await running(async v=>{
   const key=await v.join('느림보'),t=await v.ticket(key);v.clock.now+=62_000;await v.send(key,t,await pack({}));
-  assert.equal((await v.settled(key,t.run)).reason,'slow');assert.ok(workers[0].stopped);
+  assert.equal((await v.settled(key,t.run)).reason,'slow');assert.equal(workers.length,2);assert.ok(workers[0].stopped&&workers[1].stopped);
   const again=await v.ticket(key);v.clock.now+=62_000;await v.send(key,again,await pack({}));assert.equal((await v.settled(key,again.run)).state,'counted');
- },{checker:{timeout:40,spawn:()=>{const w=new FakeWorker(workers.length?{ok:true,run:{score:3,shots:3,hits:3,accuracy:1,signals:[],play:'x'}}:null);workers.push(w);return w;}}});
+ },{checker:{timeout:40,spawn:()=>{const w=new FakeWorker(replies[workers.length]??fine);workers.push(w);return w;}}});
+ const second=[];
+ await running(async v=>{
+  const key=await v.join('한번느림'),t=await v.ticket(key);v.clock.now+=62_000;await v.send(key,t,await pack({}));
+  assert.equal((await v.settled(key,t.run)).state,'counted');assert.equal(second.length,2);
+ },{checker:{timeout:40,spawn:()=>{const w=new FakeWorker(second.length?fine:null);second.push(w);return w;}}});
 });
 
 test('a long queue and too large a file are turned away without using the ticket up',async()=>{
