@@ -77,7 +77,7 @@ export function isRoomCode(value:unknown):value is string{
   return typeof value==='string'&&value.length===ROOM_CODE_LENGTH&&[...value].every(c=>ROOM_ALPHABET.includes(c));
 }
 export function normalizeRoomCode(value:string){return value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,ROOM_CODE_LENGTH);}
-/** 13.53: what the join box keeps from typing or a paste: the code from a whole invite link, or the letters and digits typed. */
+/** 13.54: what the join box keeps from typing or a paste: the code from a whole invite link, or the letters and digits typed. */
 export function roomCodeFromInput(value:string){const link=/versus=([A-Za-z0-9]{6})/.exec(value);return normalizeRoomCode(link?link[1]:value);}
 export function createRoomCode(random:(n:number)=>number=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}){
   let code='';for(let i=0;i<ROOM_CODE_LENGTH;i++)code+=ROOM_ALPHABET[random(ROOM_ALPHABET.length)];return code;

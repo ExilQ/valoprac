@@ -12,7 +12,7 @@ export function createInterfaceClickSamples(sampleRate:number){
 }
 
 /**
- * 13.53 tab and menu change: a soft felt tick (seeded noise through four ~900 Hz low-passes) on an A4 "tock"
+ * 13.54 tab and menu change: a soft felt tick (seeded noise through four ~900 Hz low-passes) on an A4 "tock"
  * that settles from just above its pitch, with a faint E5 after it. It replaces the two-note E5 to A5 chime,
  * which read as an alert beep on every tab change.
  */
@@ -126,7 +126,7 @@ export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
    idleTimer=setTimeout(()=>{idleTimer=null;if(!disposed&&context?.state==='running'&&typeof context.suspend==='function')void context.suspend().catch(()=>{});},INTERFACE_IDLE_MS);
   }catch{/* Browser audio policy must never block a button action. */}
  };
- // 13.53: a press wakes the suspended context, so the sound on release is not late by the time a resume takes.
+ // 13.54: a press wakes the suspended context, so the sound on release is not late by the time a resume takes.
  const press=(event:PointerEvent)=>{
   if(event.button!==0||!(event.target instanceof Element)||!event.target.closest('button:not(:disabled),a[href],[role="tab"],summary'))return;
   const levels=readLevels();if(levels.volume*levels.interfaceVolume<=0)return;

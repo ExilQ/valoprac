@@ -30,7 +30,7 @@ export const durationText=(seconds:number)=>{const whole=Math.round(seconds),min
 export function Results(){const session=useApp(x=>x.result),start=useApp(x=>x.start),menu=useApp(x=>x.menu),history=useApp(x=>x.history),notice=useApp(x=>x.notice),startSession=useApp(x=>x.startSession),startDrill=useApp(x=>x.startDrill),
   startWeaponTask=useApp(x=>x.startWeaponTask),startClutch=useApp(x=>x.startClutch),startSite=useApp(x=>x.startSite),startSmoke=useApp(x=>x.startSmoke),welcome=useWelcome(x=>x.session);
   const challenge=useRanking(x=>!!session&&x.outcome?.session===session.id);
-  // 13.53: R trains again, as in most trainers. Not for a key still held from the training (reload is R) or typed in a field.
+  // 13.54: R trains again, as in most trainers. Not for a key still held from the training (reload is R) or typed in a field.
   const retryKey=useRef<(()=>void)|null>(null);
   useEffect(()=>{const shown=performance.now();
     const key=(e:KeyboardEvent)=>{
