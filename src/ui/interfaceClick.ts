@@ -11,16 +11,36 @@ export function createInterfaceClickSamples(sampleRate:number){
  return samples;
 }
 
+/**
+ * 13.54 tab and menu change: a soft felt tick (seeded noise through four ~900 Hz low-passes) on an A4 "tock"
+ * that settles from just above its pitch, with a faint E5 after it. It replaces the two-note E5 to A5 chime,
+ * which read as an alert beep on every tab change.
+ */
+export function createInterfaceNavSamples(sampleRate:number){
+ const samples=new Float32Array(Math.round(sampleRate*INTERFACE_SOUND_SECONDS.nav)),lowpass=1-Math.exp(-2*Math.PI*900/sampleRate);
+ let seed=0x9e3779b9,l1=0,l2=0,l3=0,l4=0,body=0,air=0;
+ for(let i=0;i<samples.length;i++){
+  const time=i/sampleRate,progress=i/(samples.length-1);
+  seed=(seed*1664525+1013904223)>>>0;const white=seed/4294967296*2-1;
+  l1+=lowpass*(white-l1);l2+=lowpass*(l1-l2);l3+=lowpass*(l2-l3);l4+=lowpass*(l3-l4);
+  const tick=Math.sin(Math.min(1,time/.0012)*Math.PI/2)**2*Math.exp(-time/.005)*(1-progress)**2;
+  body+=2*Math.PI*(440+70*Math.exp(-time/.008))/sampleRate;air+=2*Math.PI*659.26/sampleRate;
+  const bodyEnvelope=Math.sin(Math.min(1,time/.004)*Math.PI/2)**2*(1-progress)**3;
+  const airEnvelope=time<.006?0:Math.sin(Math.min(1,(time-.006)/.006)*Math.PI/2)**2*Math.max(0,1-(time-.006)/.05)**2;
+  samples[i]=l4*.6*tick+(Math.sin(body)+.16*Math.sin(2*body))*.06*bodyEnvelope+Math.sin(air)*.016*airEnvelope;
+ }
+ return samples;
+}
+
 /** Interface sound family (12.38). Games give navigation, commitment and
  * errors different sounds and keep hover near-silent; every tone here is an A
  * or an E so it sits in the key of every menu track. */
 export type InterfaceSound='click'|'hover'|'nav'|'start'|'back'|'toggleOn'|'toggleOff'|'tick'|'denied';
-export const INTERFACE_SOUND_SECONDS:Record<InterfaceSound,number>={click:.072,hover:.03,nav:.12,start:.5,back:.12,toggleOn:.075,toggleOff:.075,tick:.016,denied:.15};
+export const INTERFACE_SOUND_SECONDS:Record<InterfaceSound,number>={click:.072,hover:.03,nav:.09,start:.5,back:.12,toggleOn:.075,toggleOff:.075,tick:.016,denied:.15};
 const A=[110,220,440,880,1760],E=[164.81,329.63,659.26,1318.51];
 interface Partial_{at:number;freq:number;to?:number;len:number;gain:number;h2?:number}
-const RECIPES:Record<Exclude<InterfaceSound,'click'>,Partial_[]>={
+const RECIPES:Record<Exclude<InterfaceSound,'click'|'nav'>,Partial_[]>={
  hover:[{at:0,freq:A[4],len:.03,gain:.016}],
- nav:[{at:0,freq:E[2],len:.06,gain:.045},{at:.05,freq:A[3],len:.07,gain:.045}],
  back:[{at:0,freq:A[2],len:.06,gain:.045},{at:.05,freq:E[1],len:.07,gain:.045}],
  toggleOn:[{at:0,freq:E[2],to:A[3],len:.075,gain:.05}],
  toggleOff:[{at:0,freq:A[3],to:E[2],len:.075,gain:.042}],
@@ -32,6 +52,7 @@ const RECIPES:Record<Exclude<InterfaceSound,'click'>,Partial_[]>={
  * endpoints, no clicks, nothing above 4 kHz except the faint hover. */
 export function createInterfaceSamples(kind:InterfaceSound,sampleRate:number){
  if(kind==='click')return createInterfaceClickSamples(sampleRate);
+ if(kind==='nav')return createInterfaceNavSamples(sampleRate);
  const samples=new Float32Array(Math.round(sampleRate*INTERFACE_SOUND_SECONDS[kind]));
  for(const p of RECIPES[kind]){
   const from=Math.round(p.at*sampleRate),n=Math.min(samples.length-from,Math.round(p.len*sampleRate)),attack=Math.min(.006,p.len/4);let phase=0;
@@ -65,9 +86,14 @@ const MIN_GAP:Record<InterfaceSound,number>={click:.055,hover:.045,nav:.08,start
 
 type Levels={volume:number;interfaceVolume:number};
 export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
- let context:AudioContext|null=null,disposed=false,resuming=false,lastHover:Element|null=null,idleTimer:ReturnType<typeof setTimeout>|null=null;
+ let context:AudioContext|null=null,disposed=false,waking:Promise<void>|null=null,lastHover:Element|null=null,idleTimer:ReturnType<typeof setTimeout>|null=null;
  const buffers=new Map<InterfaceSound,AudioBuffer>(),last=new Map<InterfaceSound,number>();
  const voices=new Set<{source:AudioBufferSourceNode;gain:GainNode;endsAt:number}>();
+ // One resume at a time: a press and the click after it share it instead of the click giving up.
+ const wake=(audio:AudioContext)=>{
+  if(waking)return waking;
+  const resumed=audio.resume(),done=()=>{if(waking===resumed)waking=null;};waking=resumed;void resumed.then(done,done);return resumed;
+ };
  const play=async(kind:InterfaceSound,create:boolean,rate=1)=>{
   const levels=readLevels();if(levels.volume*levels.interfaceVolume<=0)return;
   try{
@@ -75,8 +101,8 @@ export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
    if(!context&&!create)return;
    context??=new AudioContext({latencyHint:'interactive'});
    if(context.state!=='running'){
-    if(!create||resuming)return;
-    resuming=true;try{await context.resume();}finally{resuming=false;}
+    if(!create)return;
+    await wake(context);
    }
    if(disposed||context.state!=='running')return;
    const {volume,interfaceVolume}=readLevels();if(volume*interfaceVolume<=0)return;
@@ -100,6 +126,13 @@ export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
    idleTimer=setTimeout(()=>{idleTimer=null;if(!disposed&&context?.state==='running'&&typeof context.suspend==='function')void context.suspend().catch(()=>{});},INTERFACE_IDLE_MS);
   }catch{/* Browser audio policy must never block a button action. */}
  };
+ // 13.54: a press wakes the suspended context, so the sound on release is not late by the time a resume takes.
+ const press=(event:PointerEvent)=>{
+  if(event.button!==0||!(event.target instanceof Element)||!event.target.closest('button:not(:disabled),a[href],[role="tab"],summary'))return;
+  const levels=readLevels();if(levels.volume*levels.interfaceVolume<=0)return;
+  try{context??=new AudioContext({latencyHint:'interactive'});if(context.state!=='running')void wake(context).catch(()=>{});}
+  catch{/* Browser audio policy must never block a button action. */}
+ };
  const click=(event:MouseEvent)=>{
   if(event.button!==0||!(event.target instanceof Element))return;
   const button=event.target.closest('button');
@@ -121,6 +154,7 @@ export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
  };
  const change=(event:Event)=>{if(event.target instanceof HTMLSelectElement)void play('toggleOn',true);};
  // Native click covers mouse, touch and keyboard activation once, after activation.
+ target.addEventListener('pointerdown',press as EventListener,{passive:true});
  target.addEventListener('click',click,{passive:true});
  target.addEventListener('pointerover',hover as EventListener,{passive:true});
  target.addEventListener('pointerout',out as EventListener,{passive:true});
@@ -129,6 +163,7 @@ export function installInterfaceAudio(target:Document,readLevels:()=>Levels){
  return()=>{
   disposed=true;
   if(idleTimer)clearTimeout(idleTimer);
+  target.removeEventListener('pointerdown',press as EventListener);
   target.removeEventListener('click',click);
   target.removeEventListener('pointerover',hover as EventListener);
   target.removeEventListener('pointerout',out as EventListener);

@@ -4,7 +4,7 @@ import {Simulation} from '../engine/simulation/Simulation';
 import {emptyInput,type Mode,type SessionData} from '../engine/types';
 import {COACH_STORAGE_KEY,coachSession,resetCoachForTests} from '../training/coach/aiCoach';
 
-// 13.54: the coach (valoprac-ai ca39d06) compares a session only with the same mode, and reads
+// 13.55: the coach (valoprac-ai ca39d06) compares a session only with the same mode, and reads
 // headshot as a precision-mode number, so a change of training mode is not a change of skill.
 const base=(()=>{const s=new Simulation('precision','rifleA',DEFAULT_SETTINGS);s.running=true;for(let i=0;i<60;i++)s.step(1/120,{...emptyInput(),fire:true});return s.snapshot();})();
 function session(id:string,createdAt:number,mode:Mode,heads:number,shots=100):SessionData{
@@ -17,7 +17,7 @@ beforeEach(()=>{store.clear();resetCoachForTests();
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value});});
 afterEach(()=>{Reflect.deleteProperty(globalThis,'localStorage');resetCoachForTests();});
 
-describe('13.54 AI coach compares like with like',()=>{
+describe('13.55 AI coach compares like with like',()=>{
   // The same player: about 45% head hits in precision, 20% in spray.
   const history=Array.from({length:12},(_,i)=>session(`h-${i}`,1_000+i,i%2?'spray':'precision',i%2?20+(i%3):45-(i%3)));
   it('reads a usual spray session as usual, not as worse than the precision sessions',()=>{
