@@ -18,7 +18,7 @@ export type BodyDetail='minimum'|'low'|'medium'|'high'|'ultra';
 /** Distances (m) at which each finer level gives way to the next: close-up, near, mid, far. */
 const LOD_RANGES:Record<BodyDetail,readonly number[]>={minimum:[0,0,0],low:[0,0,9],medium:[0,6,18],high:[3,10,26],ultra:[5,14,34]};
 /**
- * 13.57: the finest level the shadow map draws. The sun's shadow texels are centimetres wide and the shadow
+ * 13.58: the finest level the shadow map draws. The sun's shadow texels are centimetres wide and the shadow
  * pass offsets by 2.5 to 4 cm along the normal, so the close-up levels add nothing there; a 10k level casts
  * the same shadow at a tenth of the skinned vertices or less.
  */
@@ -98,7 +98,7 @@ export class CharacterBodies {
     detail:BodyDetail,shadows:boolean){
     const body=this.bodies[index];if(!body)return;
     const ranges=LOD_RANGES[detail],last=body.meshes.length-1;let lod=0;while(lod<last&&lod<ranges.length&&distance>=ranges[lod])lod++;
-    // 13.57: with a shadow layer the drawn level casts no shadow; its shadow copy at SHADOW_LEVEL or coarser does.
+    // 13.58: with a shadow layer the drawn level casts no shadow; its shadow copy at SHADOW_LEVEL or coarser does.
     // A body that has mostly faded away casts none (13.53).
     const proxy=body.shadows.length>0,cast=Math.min(last,Math.max(lod,SHADOW_LEVEL[detail])),casting=shadows&&(state.fade??0)<.45;
     body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=casting&&!proxy;mesh.receiveShadow=true;});

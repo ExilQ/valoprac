@@ -1,0 +1,8 @@
+/* The trainings that share one entry of the training list. */
+.training-variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0 0 16px}
+:root[data-theme] .training-variants button{display:grid;align-content:start;gap:3px;min-height:58px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:transparent;
+ color:var(--ink);text-align:left;word-break:keep-all;cursor:pointer}
+:root[data-theme] .training-variants button:hover{background:var(--surface-raised)}
+:root[data-theme] .training-variants button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.training-variants strong{font-size:14px;font-weight:600}
+.training-variants span{color:var(--muted);font-size:13px;line-height:1.4}

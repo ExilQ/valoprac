@@ -144,7 +144,7 @@ export function encodePng(width:number,height:number,rgb:Uint8Array){
 }
 
 /**
- * 13.57: halves an RGB map (2x2 box filter) until it is `to` texels square; colour maps average in linear light.
+ * 13.58: halves an RGB map (2x2 box filter) until it is `to` texels square; colour maps average in linear light.
  * The atlas coordinates are fractions, so the smaller map lines up with the normal map it was baked with.
  */
 export function shrinkMap(rgb:Uint8Array,size:number,to:number,srgb:boolean):Uint8Array {

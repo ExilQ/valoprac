@@ -56,7 +56,7 @@ describe.each(LOOKS)('13.11 sculpted body asset (%s)',look=>{
   it('fits one Cloudflare static asset (25 MiB per file; the ChatGPT Sites Worker leaves /models/ out)',()=>{
     expect(readFileSync(ASSET).byteLength).toBeLessThan(24*1024*1024);
   });
-  it.skipIf(!shipped(`${MODELS}${bodyTextureFiles(0,look).normal}`))('ships every textured level\'s maps at the atlas sizes its header names (13.12, 13.57)',()=>{
+  it.skipIf(!shipped(`${MODELS}${bodyTextureFiles(0,look).normal}`))('ships every textured level\'s maps at the atlas sizes its header names (13.12, 13.58)',()=>{
     const {header}=readBodyHeader(gunzipSync(readFileSync(ASSET)));
     expect(header.lods.map(l=>l.texture?.size)).toEqual([...BAKE.textures]);
     expect(header.lods.map(l=>l.texture?.colorSize)).toEqual([...BAKE.colorTextures]);
@@ -247,7 +247,7 @@ describe('13.12 baked body maps',()=>{
   });
 });
 
-describe('13.57 body shadows and looks',()=>{
+describe('13.58 body shadows and looks',()=>{
   const asset=assets.trainingBot;
   it.skipIf(!asset)('casts each body\'s shadow from a shadow-only copy at the 10k level or coarser, never from the drawn close-up level',()=>{
     const head=new MeshStandardMaterial(),outfit=new MeshStandardMaterial();
