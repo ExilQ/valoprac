@@ -1,5 +1,5 @@
 {
-  "13.57": {
+  "13.58": {
     "title": "A new look with map pictures",
     "description": "The menus, start screen, results and training display have a cleaner design.",
     "changes": [
@@ -10,7 +10,7 @@
       "Fixed the peeking complex, which could turn black on High and Ultra."
     ]
   },
-  "13.56": {
+  "13.57": {
     "title": "Deathmatch, and a shorter training list",
     "description": "Bots that keep coming back until the clock runs out, and 14 trainings instead of 25 to choose from.",
     "changes": [
@@ -19,6 +19,17 @@
       "The result shows takedowns, falls, your longest streak and takedowns per minute, next to your last session of the same length.",
       "The training list is grouped by skill: hitting targets, angle checks, fighting several bots, smoke and flash, and movement. Choose the exact training inside each entry.",
       "The old corner peeking map is no longer in the list. Your results and replays all stay."
+    ]
+  },
+  "13.56": {
+    "title": "The AI coach compares like with like",
+    "description": "The AI coach no longer reads a change of training mode as a change of skill.",
+    "changes": [
+      "The results screen compares a session only with your earlier sessions in the same mode, and the same gun when there are enough. Before, a spray session's headshot rate was almost always called worse than usual and a precision session's better.",
+      "A rate is called better or worse than usual only when the gap is bigger than one session's luck.",
+      "Skill estimates, the growth outlook, the weekly summary and drill goals read headshot and first shot as precision-mode numbers, and braking as braking-mode numbers, learned from your own records. A week of spray drills no longer reads as a drop in headshot skill.",
+      "The growth outlook and skill trends read up to your last 30 sessions when your recent sessions still follow the same line. A steady, slow improvement is now shown as improving with an estimate of sessions to go, instead of being called stuck.",
+      "After this update the coach sets its skill steps again quietly from the new numbers, so you will not see a step reached only because the numbers changed."
     ]
   },
   "13.55": {
