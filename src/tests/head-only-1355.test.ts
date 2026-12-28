@@ -1,6 +1,6 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 
-// 13.54: headshot-only lasts for one training. Before, the choice (or a stray round on the range console's
+// 13.55: headshot-only lasts for one training. Before, the choice (or a stray round on the range console's
 // button) was saved, so later trainings ignored body shots from guns while the knife still killed.
 const items:Record<string,string>={};
 vi.stubGlobal('localStorage',{getItem:(k:string)=>items[k]??null,setItem:(k:string,v:string)=>{items[k]=String(v);},removeItem:(k:string)=>{delete items[k];}});
@@ -9,7 +9,7 @@ const {SETTINGS_KEY}=await import('../config/settings');
 const {SYNCED_FIELDS}=await import('../app/sync/entries');
 const app=()=>useApp.getState(),rule=()=>app().settings.eliminationRule,saved=()=>JSON.parse(items[SETTINGS_KEY]).eliminationRule;
 
-describe('13.54 headshot-only lasts for one training',()=>{
+describe('13.55 headshot-only lasts for one training',()=>{
  beforeEach(()=>{app().menu();app().setMode('free');app().updateSettings({practiceMap:'range',eliminationRule:'damage'});});
  it('keeps a rule chosen before the start through that training, then returns to damage',()=>{
   app().updateSettings({eliminationRule:'head'});app().start();expect(rule()).toBe('head');

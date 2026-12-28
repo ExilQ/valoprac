@@ -76,6 +76,8 @@ const MESSAGES={
  'rotation.distance':{ko:'{distance} 센티미터',en:'{distance} cm'},
  'score.eliminations':{ko:'{count}개 제거',en:'{count} eliminations'},
  'time.seconds':{ko:'{seconds}초',en:'{seconds} s'},
+ 'time.minutes':{ko:'{minutes}분',en:'{minutes} min'},
+ 'time.minutesSeconds':{ko:'{minutes}분 {seconds}초',en:'{minutes} min {seconds} s'},
  'session.duration':{ko:'{title} · {seconds}초',en:'{title} · {seconds} s'},
  'match.sawFirst':{ko:'내가 먼저 본 {first}라운드 중 {won}라운드를 이겼습니다.',en:'Rounds you won after seeing your opponent first: {won} of {first}.'},
  'match.firedFirst':{ko:'내가 먼저 쏜 {first}라운드 중 {won}라운드를 이겼습니다.',en:'Rounds you won after firing first: {won} of {first}.'},

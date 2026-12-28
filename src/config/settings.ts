@@ -187,7 +187,7 @@ const ULTRA_DEPTH_MIGRATION_KEY='valoprac-graphics-ultra-v84';
 /**
  * Headshot-only belongs to one training: body shots then never remove a bot, while
  * the knife still does, which read as broken guns when the choice (or a stray round
- * on the range console's button) outlived its training. 13.54: every load and every
+ * on the range console's button) outlived its training. 13.55: every load and every
  * training left behind goes back to damage mode (13.13 and 13.25 moved a profile once).
  * DEFAULT_SETTINGS keeps 'head' because replay headers and recorded fixtures are
  * validated against it.
