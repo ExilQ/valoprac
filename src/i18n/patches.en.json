@@ -1,11 +1,23 @@
 {
-  "13.59": {
+  "13.60": {
     "title": "A more accurate AI coach card",
     "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",
     "changes": [
       "A session where every compared metric went down, or the only compared metric went down, read 'mostly as usual'. The card now names the metric that dropped most.",
       "The 'This session' rows say what they are compared with, for example 'same mode, last 12 sessions', or 'same mode and weapon' when there are enough sessions with that weapon.",
       "The reason for the next practice gives the weakness's recent level and goal, for example 'Biggest weakness: headshot accuracy (recent level 23.6%, goal 55.0%)', so a weakness after a good session makes sense."
+    ]
+  },
+  "13.59": {
+    "title": "Engine mode: build a map and step inside",
+    "description": "Place crates and walls to build a map, then walk, shoot and throw things in it. The physics engine is also much faster on large maps.",
+    "changes": [
+      "There is an engine mode, opened from Build your own in training. Walls, ramps, stairs, crates, balls, doors, platforms, jump pads, wind, gravity zones and teleports are placed with the mouse.",
+      "Enter the map you built at once: shoot, grab and throw things, set off blasts. Pause, step tick by tick, or watch at a tenth of the speed.",
+      "Crates stack, roll and topple. Ropes and hinges hang things or join them.",
+      "Change gravity, run speed, jump power, weight, friction and bounce as you go. Five sample maps, such as a playground, dominoes and a jump course, are included.",
+      "Maps are kept in this browser and can be exported to and read from a file.",
+      "The physics engine finds walls and obstacles faster. Movement and hit detection in existing training are unchanged."
     ]
   },
   "13.58": {
