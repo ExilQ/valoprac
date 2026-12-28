@@ -1,4 +1,15 @@
 {
+  "13.61": {
+    "title": "A fairer daily challenge leaderboard",
+    "description": "Each start of today's challenge plays its own targets, and a run that was cut off while being sent is kept and sent later.",
+    "changes": [
+      "Each start of today's challenge now places its targets in its own way, so a run cannot be practised in advance and sent again under other names. The task is the same for everyone.",
+      "A counted run that could not be sent because the connection dropped is kept in this browser and sent by itself when the page opens again, while its ten minutes last.",
+      "A run whose check took too long at a busy moment is checked once more with more time before it is refused.",
+      "One internet address can make up to 30 new nicknames a day. Renaming is not counted.",
+      "Only a player with a counted run can report a nickname or a score."
+    ]
+  },
   "13.60": {
     "title": "Keeping your records",
     "description": "Training is no longer lost when a quick match is found, and a page left open across an update no longer ends on an error screen.",
