@@ -7,6 +7,7 @@ import {hasMouse} from '../app/inputDevice';
 import {LanguageSelect} from '../i18n/LanguageSelect';
 import {clearSpot,Editor} from './model';
 import {PIECES,SAMPLES,type PieceId} from './pieces';
+import {Autosave,type SaveState} from './autosave';
 import {PlaySession,SPEEDS,TOOLS,type Tool} from './play';
 import {SandboxSound} from './sound';
 import {EngineView,type GizmoMode,type Overlays} from './view';
@@ -38,9 +39,10 @@ export function EngineMode(){
   [tool,setTool]=useState<Tool>('gun'),[speed,setSpeed]=useState<number>(1);
  const [mode,setMode]=useState<GizmoMode>('translate'),[snap,setSnap]=useState<number>(.25),[overlays,setOverlays]=useState<Overlays>({shapes:false,contacts:false,velocity:false});
  const [dialog,setDialog]=useState<'files'|'help'|null>(null),[notice,setNotice]=useState(''),[failed,setFailed]=useState(false),
-  [saved,setSaved]=useState<'saved'|'saving'|'failed'|'off'>('off'),[readout,setReadout]=useState<Readout|null>(null);
- const sceneId=useRef(''),opened=useRef<Scene|null>(null),live=useRef({phase,locked,dragLook,overlays,awakeUntil:0}),words=useRef(w);words.current=w;
+  [saved,setSaved]=useState<SaveState>('off'),[readout,setReadout]=useState<Readout|null>(null);
+ const sceneId=useRef(''),live=useRef({phase,locked,dragLook,overlays,awakeUntil:0}),words=useRef(w);words.current=w;
  Object.assign(live.current,{phase,locked,dragLook,overlays});
+ const autosave=useMemo(()=>new Autosave(saveScene,setSaved),[]);
  /** While editing, frames are drawn only for a moment after something happened. */
  const stir=useCallback(()=>{live.current.awakeUntil=performance.now()+900;},[]);
  const say=useCallback((text:string)=>{setNotice(text);},[]);
@@ -79,15 +81,16 @@ export function EngineMode(){
  useEffect(()=>{view.current?.setMode(mode);stir();},[mode,stir]);useEffect(()=>{view.current?.setSnap(snap);},[snap]);
 
  // ------------------------------------------------ keeping the map
- const open=useCallback((scene:Scene,id:string|null)=>{sceneId.current=id??newSceneId();editor.open(scene);opened.current=editor.scene;view.current?.setScene(scene,[]);view.current?.focus([]);
-  setSaved('off');setDialog(null);},[editor]);
+ const open=useCallback((scene:Scene,id:string|null)=>{sceneId.current=id??newSceneId();autosave.open(sceneId.current,scene);editor.open(scene);view.current?.setScene(scene,[]);
+  view.current?.focus([]);
+  setDialog(null);},[autosave,editor]);
  useEffect(()=>{let gone=false;const id=lastSceneId();const start=()=>{if(!gone)open(SAMPLES.playground(words.current.sampleName.playground),null);};
   if(id)loadScene(id).then(scene=>{if(gone)return;if(scene)open(scene,id);else start();}).catch(start);else start();return()=>{gone=true;};},[open]);
  useEffect(()=>{
-  // The scene as it was opened needs no saving; the first edit does.
-  if(state.scene!==editor.scene||state.scene===opened.current)return;
-  setSaved('saving');const t=setTimeout(()=>{saveScene(sceneId.current,state.scene).then(()=>setSaved('saved')).catch(()=>setSaved('failed'));},700);return()=>clearTimeout(t);
- },[editor,state.scene]);
+  // Effects of an older render may still run after another map was opened.
+  if(state.scene===editor.scene)autosave.changed(state.scene);
+ },[autosave,editor,state.scene]);
+ useEffect(()=>{const leave=()=>autosave.flush();window.addEventListener('pagehide',leave);return()=>{window.removeEventListener('pagehide',leave);leave();};},[autosave]);
  const exportFile=()=>{const url=URL.createObjectURL(new Blob([serializeScene(editor.scene)],{type:'application/json'})),a=document.createElement('a');a.href=url;
   a.download=fileName(editor.scene.name);a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);say(w.exported);};
  const importFile=async(file:File)=>{
@@ -96,11 +99,12 @@ export function EngineMode(){
  };
 
  // ------------------------------------------------ editing
+ const refused=useCallback(()=>say(editor.refused==='outside'?words.current.outside:fill(words.current.tooMany,{dynamic:SCENE_LIMITS.dynamic})),[editor,say]);
  const insert=useCallback((id:PieceId,x?:number,y?:number)=>{
   const v=view.current;if(!v)return;const piece=PIECES[id](),at=v.dropPoint(x,y);
-  if(!editor.insert(piece,x===undefined?clearSpot(editor.scene,piece,at):at))say(fill(words.current.tooMany,{dynamic:SCENE_LIMITS.dynamic}));
- },[editor,say]);
- const duplicate=useCallback(()=>{if(!editor.duplicate())say(fill(words.current.tooMany,{dynamic:SCENE_LIMITS.dynamic}));},[editor,say]);
+  if(!editor.insert(piece,x===undefined?clearSpot(editor.scene,piece,at):at))refused();
+ },[editor,refused]);
+ const duplicate=useCallback(()=>{if(!editor.duplicate())refused();},[editor,refused]);
  const press=useRef<{x:number;y:number}|null>(null);
  const pointerDown=(e:ReactPointerEvent)=>{stir();
   if(phase==='edit'){if(e.button===0&&!view.current?.onHandle)press.current={x:e.clientX,y:e.clientY};return;}
@@ -144,7 +148,7 @@ export function EngineMode(){
  const restart=useCallback(()=>{const s=session.current,v=view.current;if(!s||!v)return;s.restart();v.setScene({...editor.scene},[]);},[editor]);
  const pickTool=useCallback((t:Tool)=>{if(session.current)session.current.tool=t;setTool(t);},[]);
  const pickSpeed=useCallback((n:number)=>{if(session.current)session.current.speed=n;setSpeed(n);},[]);
- const keepPile=()=>{const s=session.current;if(!s)return;const next=s.settled();stop();editor.commit(next,[]);say(w.kept);};
+ const keepPile=()=>{const s=session.current;if(!s)return;const next=s.settled();stop();if(editor.commit(next,[]))say(w.kept);else refused();};
  useEffect(()=>{const change=()=>{const on=document.pointerLockElement===canvas.current&&canvas.current!==null;setLocked(on);const s=session.current;
   if(!on&&s&&live.current.phase==='walk'&&!live.current.dragLook)pause(true);if(on)pause(false);};
   const away=()=>{if(document.hidden)session.current?.releaseKeys();};document.addEventListener('pointerlockchange',change);document.addEventListener('visibilitychange',away);

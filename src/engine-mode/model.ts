@@ -52,7 +52,15 @@ export function overLimit(scene:Scene):boolean{
  return scene.objects.length>L.objects||dynamic>L.dynamic||movers>L.movers||scene.joints.length>L.joints||scene.zones.length>L.zones;
 }
 
+/** Whether something lies where a scene file may not have it. Such a map could be saved but not opened again. */
+export function outOfRange(scene:Scene):boolean{
+ const E=SCENE_LIMITS.extent,off=(p?:Triple)=>p!==undefined&&p.some(n=>!(Math.abs(n)<=E));
+ return off(scene.spawn.position)||scene.objects.some(o=>off(o.position)||off(o.path?.to))||scene.zones.some(z=>off(z.position)||off(z.target))||
+  scene.joints.some(j=>off(j.anchorA)||off(j.anchorB));
+}
 export class Editor {
+ /** Why the last edit was turned down. */
+ refused:'full'|'outside'|null=null;
  private past:{scene:Scene;selection:readonly string[]}[]=[];private future:{scene:Scene;selection:readonly string[]}[]=[];
  private mergeKey='';private listeners=new Set<()=>void>();private state:EditorState;
  constructor(scene:Scene=emptyScene()){this.state={scene,selection:[],canUndo:false,canRedo:false,revision:0};}
@@ -65,7 +73,7 @@ export class Editor {
  /** One undoable step. Steps with the same non-empty key in a row (a drag, a slider) become one. */
  commit(scene:Scene,selection:readonly string[]=this.state.selection,key=''):boolean{
   if(scene===this.state.scene){this.select(selection);return true;}
-  if(overLimit(scene)&&!overLimit(this.state.scene))return false;
+  this.refused=overLimit(scene)&&!overLimit(this.state.scene)?'full':outOfRange(scene)&&!outOfRange(this.state.scene)?'outside':null;if(this.refused)return false;
   if(!key||key!==this.mergeKey){this.past.push({scene:this.state.scene,selection:this.state.selection});if(this.past.length>HISTORY)this.past.shift();}
   this.mergeKey=key;this.future=[];this.publish({scene,selection,revision:this.state.revision+1});return true;
  }
@@ -112,7 +120,8 @@ export class Editor {
   const set=new Set(ids),s=this.scene,objects=s.objects.filter(o=>set.has(o.id)),zones=s.zones.filter(z=>set.has(z.id));if(!objects.length&&!zones.length)return true;
   const joints=s.joints.filter(j=>set.has(j.a)&&(j.b===null||set.has(j.b)));let low=Infinity,high=-Infinity;
   for(const e of [...objects,...zones]){low=Math.min(low,e.position[0]-e.size[0]/2);high=Math.max(high,e.position[0]+e.size[0]/2);}
-  return this.insert({objects,zones,joints},[clean(high-low),0,0])!==null;
+  // At the edge of the world the copy goes to the other side.
+  const width=clean(high-low);return[width,-width].some(x=>this.insert({objects,zones,joints},[x,0,0])!==null);
  }
  /** Turns the selection a quarter around its middle. The static map stays on its axes, so sizes swap instead. */
  quarterTurn(ids:readonly string[]=this.state.selection){

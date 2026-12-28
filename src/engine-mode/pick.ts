@@ -43,7 +43,8 @@ export function groundPoint(scene:Scene,from:Triple,direction:Triple,reach=60):T
  for(const o of scene.objects)if(o.motion!=='dynamic'){const d=objectEntry(o,from,direction);if(d>0&&d<t)t=d;}
  t=Math.min(t,reach);const p:Triple=[from[0]+direction[0]*t,Math.max(0,from[1]+direction[1]*t),from[2]+direction[2]*t];
  // Set it on top of whatever it landed in.
- let y=0;for(const o of scene.objects){if(o.motion==='dynamic'||o.type==='ramp')continue;const top=o.position[1]+o.size[1]/2;
+ let y=0;for(const o of scene.objects){if(o.motion==='dynamic')continue;let top=o.position[1]+o.size[1]/2;
+  if(o.type==='ramp'&&o.ramp){const k=o.ramp.axis==='x'?0:2;top=o.position[1]+(p[k]-o.position[k])/o.size[k]*o.ramp.ascending*o.size[1];}
   if(Math.abs(p[0]-o.position[0])<=o.size[0]/2+1e-6&&Math.abs(p[2]-o.position[2])<=o.size[2]/2+1e-6&&top<=p[1]+.02)y=Math.max(y,top);}
  return[p[0],y,p[2]];
 }

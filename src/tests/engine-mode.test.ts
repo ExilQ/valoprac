@@ -1,9 +1,10 @@
 import {readFileSync} from 'node:fs';
-import {describe,expect,it} from 'vitest';
+import {describe,expect,it,vi} from 'vitest';
 import {emptyScene,parseScene,Sandbox,SCENE_LIMITS,serializeScene,type Scene,type Triple,Vec3} from '@vwe/physics';
 import {clearSpot,Editor} from '../engine-mode/model';
 import {PIECES,SAMPLES,type PieceId,type SampleId} from '../engine-mode/pieces';
 import {groundPoint,pickScene,SPAWN} from '../engine-mode/pick';
+import {Autosave,type SaveState} from '../engine-mode/autosave';
 import {PlaySession} from '../engine-mode/play';
 import {fill,WORDS} from '../engine-mode/strings';
 
@@ -64,6 +65,29 @@ describe('engine mode: editing',()=>{
  });
 });
 
+describe('engine mode: the edge of the world',()=>{
+ it('never builds a map that could be saved but not opened again',()=>{
+  const e=new Editor(emptyScene()),[id]=e.insert(PIECES.crate(),[499,0,0])!,size=e.scene.objects[0].size[0];e.move([id],[5,0,0]);expect(e.scene.objects[0].position[0]).toBe(500);
+  e.select([id]);expect(e.duplicate()).toBe(true);expect(e.scene.objects[1].position[0]).toBeCloseTo(500-size);expect(valid(e.scene)).toEqual([]);
+  const before=e.scene;expect(e.insert(PIECES.chain(),[505,0,0])).toBeNull();expect(e.refused).toBe('outside');expect(e.scene).toBe(before);
+  expect(e.insert(PIECES.crate(),[0,0,0])).toBeTruthy();expect(e.refused).toBeNull();
+ });
+});
+
+describe('engine mode: saving by itself',()=>{
+ const setup=()=>{vi.useFakeTimers();const written:[string,Scene][]=[],states:SaveState[]=[];
+  return{written,states,a:new Autosave(async(id,scene)=>{written.push([id,scene]);},s=>states.push(s))};};
+ it('writes edits once, also the one that undoes everything, and never an untouched map',async()=>{
+  const {written,states,a}=setup(),first=emptyScene('a'),second=emptyScene('b');a.open('m',first);a.changed(first);await vi.runAllTimersAsync();expect(written).toEqual([]);
+  a.changed(second);await vi.runAllTimersAsync();a.changed(first);await vi.runAllTimersAsync();expect(written.map(w=>w[1])).toEqual([second,first]);expect(states.at(-1)).toBe('saved');
+   vi.useRealTimers();
+ });
+ it('writes a waiting edit before another map opens',async()=>{
+  const {written,states,a}=setup(),edit=emptyScene('edit');a.open('one',emptyScene());a.changed(edit);a.open('two',emptyScene());
+  expect(written).toEqual([['one',edit]]);await vi.runAllTimersAsync();expect(written).toHaveLength(1);expect(states.at(-1)).toBe('off');vi.useRealTimers();
+ });
+});
+
 describe('engine mode: pointing',()=>{
  const down=(x:number,z:number):[Triple,Triple]=>[[x,20,z],[0,-1,0]];
  it('picks the nearest thing, the start marker, and zones last',()=>{
@@ -75,9 +99,23 @@ describe('engine mode: pointing',()=>{
   const e=new Editor(emptyScene());e.insert(PIECES.floor(),[0,0,-20]);const o=e.scene.objects[0],top=o.position[1]+o.size[1]/2;
   expect(groundPoint(e.scene,...down(0,-20))[1]).toBeCloseTo(top);expect(groundPoint(e.scene,...down(30,30))[1]).toBe(0);
  });
+ it('stands new things on the slope of a ramp',()=>{
+  const e=new Editor(emptyScene());e.insert(PIECES.ramp(),[0,0,0]);const o=e.scene.objects[0];expect(o.type).toBe('ramp');
+  expect(groundPoint(e.scene,...down(o.position[0],o.position[2]))[1]).toBeCloseTo(o.size[1]/2);
+  e.quarterTurn([o.id]);const r=e.scene.objects[0],k=r.ramp!.axis==='x'?0:2,at:[number,number]=[r.position[0],r.position[2]];at[k?1:0]+=r.size[k]/4*r.ramp!.ascending;
+  expect(groundPoint(e.scene,...down(...at))[1]).toBeCloseTo(r.size[1]*.75);
+ });
 });
 
 describe('engine mode: playing',()=>{
+ it('aims where the player looks while paused',()=>{
+  const s=new PlaySession(SAMPLES.empty('map'),'walk',KEYS);run(s,.1);s.paused=true;s.look(-157.08,20,.01);s.tool='gun';s.press();s.release();
+  const shot=s.takeEvents().find(e=>e.type==='shot')!;expect(shot.type==='shot'&&shot.to.x-shot.from.x).toBeLessThan(-1);
+ });
+ it('keeps things dropped while playing',()=>{
+  const s=new PlaySession(SAMPLES.empty('map'),'walk',KEYS);s.look(0,30,.01);run(s,.1);s.tool='drop';s.press();s.alternate();run(s,.3);s.press();run(s,2);
+  const kept=s.settled();expect(kept.objects.map(o=>o.type)).toEqual(['box','sphere']);expect(valid(kept)).toEqual([]);expect(kept.objects[0].position[1]).toBeCloseTo(.3,1);
+ });
  it('walks with the bound keys, pauses and advances by single ticks',()=>{
   const s=new PlaySession(SAMPLES.empty('map'),'walk',KEYS),z=s.sandbox.player.position.z;expect(s.key('KeyW',true)).toBe(true);expect(s.key('KeyG',true)).toBe(false);run(s,1);
   expect(z-s.sandbox.player.position.z).toBeGreaterThan(4);s.paused=true;const ticks=s.sandbox.ticks;run(s,.5);expect(s.sandbox.ticks).toBe(ticks);

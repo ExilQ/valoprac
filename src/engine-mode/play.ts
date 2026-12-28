@@ -1,4 +1,5 @@
-import {FixedStepper,Sandbox,Vec3,type SandboxEvent,type SandboxInput,type Scene,type SceneObject,type Triple} from '@vwe/physics';
+import {FixedStepper,Sandbox,SCENE_LIMITS,Vec3,type SandboxEvent,type SandboxInput,type Scene,type SceneObject,type Triple} from '@vwe/physics';
+import {freshId} from './model';
 
 /** What the left button does while playing. */
 export const TOOLS=['gun','hand','blast','drop'] as const;
@@ -15,6 +16,11 @@ const MAX_DROPPED=120;
  * One run of a scene. `walk` puts the player inside; `watch` lets the physics run
  * while the editor's camera looks on. The scene file is never changed by a run.
  */
+/** Aims where the player looks now. The engine takes the view with each tick, and none comes while paused. */
+class SeenSandbox extends Sandbox {
+ constructor(scene:Scene,private view:{yaw:number;pitch:number}){super(scene);}
+ override aim(out=new Vec3(),yaw=this.view.yaw,pitch=this.view.pitch){return super.aim(out,yaw,pitch);}
+}
 export class PlaySession {
  sandbox:Sandbox;yaw=0;pitch=0;tool:Tool='gun';paused=false;speed:number=1;
  /** Objects dropped while playing, oldest first: the view adds and removes them. */
@@ -22,9 +28,9 @@ export class PlaySession {
  readonly stats:PlayStats={physicsMs:0,bodies:0,awake:0,contacts:0,speed:0,seconds:0};
  private stepper=new FixedStepper(120,8,{maxDebtSeconds:.1});private down=new Set<string>();private jumps=0;private firing=false;private nextShot=0;private alpha=1;private singles=0;private kind=0;
  private input:SandboxInput={forward:0,strafe:0,walk:false,crouch:false,jump:false,jumpPresses:0,yaw:0,pitch:0};
- constructor(readonly scene:Scene,readonly mode:'walk'|'watch',private keys:PlayKeys){this.sandbox=new Sandbox(scene);this.yaw=scene.spawn.yaw;}
+ constructor(readonly scene:Scene,readonly mode:'walk'|'watch',private keys:PlayKeys){this.yaw=scene.spawn.yaw;this.sandbox=new SeenSandbox(scene,this);}
  /** Everything back to how the scene file has it. */
- restart(){this.sandbox=new Sandbox(this.scene);this.dropped.length=0;this.stepper.reset();this.yaw=this.scene.spawn.yaw;this.pitch=0;this.releaseKeys();this.alpha=1;}
+ restart(){this.sandbox=new SeenSandbox(this.scene,this);this.dropped.length=0;this.stepper.reset();this.yaw=this.scene.spawn.yaw;this.pitch=0;this.releaseKeys();this.alpha=1;}
  releaseKeys(){this.down.clear();this.firing=false;this.jumps=0;}
  key(code:string,pressed:boolean):boolean{
   const k=this.keys;if(![k.forward,k.backward,k.left,k.right,k.walk,k.crouch,k.jump].includes(code))return false;
@@ -69,10 +75,11 @@ export class PlaySession {
   const p=this.sandbox.player,a=p.previous,b=p.position,jumped=a.distanceToSquared(b)>4,k=jumped?1:alpha;
   return out.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k+p.previousEyeHeight+(p.eyeHeight-p.previousEyeHeight)*k,a.z+(b.z-a.z)*k);
  }
- /** The scene with its loose objects where they lie now, for keeping a pile that has settled. */
+ /** The scene with its loose objects, dropped ones too, where they lie now. What fell out of the world stays as it was. */
  settled(round=4):Scene{
+  const far=(v:Vec3)=>[v.x,v.y,v.z].some(n=>!(Math.abs(n)<=SCENE_LIMITS.extent));
   const k=10**round,r=(n:number)=>Math.round(n*k)/k,p=new Vec3(),q={x:0,y:0,z:0,w:1};
-  const objects=this.scene.objects.map(o=>{const b=o.motion==='dynamic'?this.sandbox.bodies.get(o.id):undefined;if(!b)return o;b.position(p);b.rotation(q);
+  const objects=this.scene.objects.map(o=>{const b=o.motion==='dynamic'?this.sandbox.bodies.get(o.id):undefined;if(!b)return o;b.position(p);b.rotation(q);if(far(p))return o;
    return{...o,position:[r(p.x),r(p.y),r(p.z)] as Triple,rotation:[q.x,q.y,q.z,q.w] as [number,number,number,number]};});
   // Pins move with what they hold; ropes from the world keep their upper end.
   const moved=new Map(this.scene.objects.map((o,i)=>[o.id,{from:o,to:objects[i]}]));
@@ -83,7 +90,10 @@ export class PlaySession {
    length=stretch?j.length??Math.hypot(b[0]-j.anchorA[0],b[1]-j.anchorA[1],b[2]-j.anchorA[2]):undefined;
    return{...j,anchorA:carry(j.a,j.anchorA),anchorB:j.b?carry(j.b,b):b,...(length===undefined?{}:{length}),
     ...(j.axis?{axis:unit(turn(moved.get(j.a)!.to.rotation,turn(moved.get(j.a)!.from.rotation,j.axis,true),false))}:{})};});
-  return{...this.scene,objects,joints};
+  const scene={...this.scene,objects,joints};
+  for(const o of this.dropped){const b=this.sandbox.bodies.get(o.id);if(!b)continue;b.position(p);b.rotation(q);
+   if(!far(p))objects.push({...o,id:freshId(scene,o.type),position:[r(p.x),r(p.y),r(p.z)],rotation:[q.x,q.y,q.z,q.w]});}
+  return scene;
  }
 }
 function unit(v:Triple):Triple{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l];}
