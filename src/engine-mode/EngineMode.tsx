@@ -222,7 +222,8 @@ export function EngineMode(){
   </main>
   {!playing&&<nav className="em-shelf" aria-label={w.things}><p className="em-note">{w.addHint}</p>{SHELF.map(([group,items])=><section key={group}><h2>{w[group]}</h2><div>{items.map(([id,Icon])=>
     <button key={id} type="button" onPointerDown={e=>shelfDrag(e,id)} onClick={()=>insert(id)}><Icon size={18} strokeWidth={1.6}/>{w.pieces[id]}</button>)}</div></section>)}</nav>}
-  {!playing&&<aside className="em-inspector" aria-label={w.world}><Inspector editor={editor} state={state} words={w}/></aside>}
+  {/* Letting go of a slider or a key ends that step of undo. */}
+  {!playing&&<aside className="em-inspector" aria-label={w.world} onPointerUp={()=>editor.settle()} onKeyUp={()=>editor.settle()}><Inspector editor={editor} state={state} words={w}/></aside>}
   {dialog==='files'&&<SceneDialog words={w} current={sceneId.current} onClose={()=>setDialog(null)} onOpen={(scene,id)=>{open(scene,id);say(w.opened);}} onExport={exportFile}
    onImport={file=>void importFile(file)}/>}
   {dialog==='help'&&<HelpDialog words={w} onClose={()=>setDialog(null)}/>}

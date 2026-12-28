@@ -59,7 +59,7 @@ export function overLimit(scene:Scene):boolean{
 export function outOfRange(scene:Scene):boolean{
  const E=SCENE_LIMITS.extent,off=(p?:Triple)=>p!==undefined&&p.some(n=>!(Math.abs(n)<=E));
  return off(scene.spawn.position)||scene.objects.some(o=>off(o.position)||off(o.path?.to))||scene.zones.some(z=>off(z.position)||off(z.target))||
-  scene.joints.some(j=>off(j.anchorA)||off(j.anchorB));
+  scene.joints.some(j=>off(j.anchorA)||off(j.anchorB)||(j.length??0)>E);
 }
 export class Editor {
  /** Why the last edit was turned down. */

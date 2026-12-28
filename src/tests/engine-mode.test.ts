@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it,vi} from 'vitest';
-import {emptyScene,parseScene,Sandbox,SCENE_LIMITS,serializeScene,type Scene,type Triple,Vec3} from '@vwe/physics';
+import {emptyScene,moverCenter,parseScene,Sandbox,SCENE_LIMITS,serializeScene,type Scene,type Triple,Vec3} from '@vwe/physics';
 import {clearSpot,Editor} from '../engine-mode/model';
 import {PIECES,SAMPLES,type PieceId,type SampleId} from '../engine-mode/pieces';
 import {groundPoint,pickScene,SPAWN} from '../engine-mode/pick';
@@ -120,6 +120,20 @@ describe('engine mode: playing',()=>{
  it('never drops a thing through a wall the player stands at',()=>{
   const e=new Editor(emptyScene()),at=e.scene.spawn.position;e.insert({objects:[{id:'wall',type:'box',motion:'static',position:[0,1.5,0],size:[4,3,.3]}]},[at[0],0,at[2]-.6]);
   const s=new PlaySession(e.scene,'walk',KEYS);run(s,.1);s.tool='drop';expect(s.press()).toBe(false);expect(s.dropped).toHaveLength(0);s.look(314.16,0,.01);expect(s.press()).toBe(true);
+ });
+ it('gives dropped things ids that fixed objects do not have',()=>{
+  const e=new Editor(emptyScene());e.open({...e.scene,objects:[{id:'spawned-1',type:'box',motion:'static',position:[0,1,-30],size:[1,2,1]}]});
+  const s=new PlaySession(e.scene,'walk',KEYS);run(s,.1);s.tool='drop';s.press();expect(s.dropped[0].id).not.toBe('spawned-1');expect(s.sandbox.bodies.size).toBe(1);
+ });
+ it('keeps the platform one sees and the one one stands on together, however fast it is set',()=>{
+  const e=new Editor(emptyScene());e.open({...e.scene,objects:[{id:'lift',type:'box',motion:'mover',position:[0,1,-40],size:[2,.4,2],path:{to:[100,1,-40],seconds:.2,wait:0}}]});
+  expect(valid(e.scene)).toEqual([]);const s=new PlaySession(e.scene,'watch',KEYS);let gap=0;
+  for(let i=0;i<120;i++){run(s,1/60);gap=Math.max(gap,Math.abs(middle(s,'lift')[0]-moverCenter({from:[0,1,-40],to:[100,1,-40],seconds:150/140,wait:0},s.sandbox.time)[0]));}
+  expect(gap).toBeLessThan(1.5);expect(s.scene.objects[0].path!.seconds).toBe(.2);
+ });
+ it('turns down a kept scene that a file could not hold',()=>{
+  const e=new Editor(emptyScene()),[a]=e.insert(PIECES.crate(),[-300,0,0])!,[b]=e.insert(PIECES.crate(),[300,0,0])!;e.select([a,b]);e.connect('rope');expect(valid(e.scene)).toEqual([]);
+  const kept=new PlaySession(e.scene,'watch',KEYS).settled();expect(e.commit(kept,[])).toBe(false);expect(valid(e.scene)).toEqual([]);
  });
  it('keeps things dropped while playing',()=>{
   const s=new PlaySession(SAMPLES.empty('map'),'walk',KEYS);s.look(0,30,.01);run(s,.1);s.tool='drop';s.press();s.alternate();run(s,.3);s.press();run(s,2);

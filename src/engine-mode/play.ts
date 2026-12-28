@@ -13,15 +13,27 @@ const FIRE_SECONDS=.1,DROP:Omit<SceneObject,'id'|'motion'>[]=[
 /** Room between a dropped thing's middle and the player, and what it is dropped in front of. */
 const MAX_DROPPED=120,DROP_GAP=.6;
 
+/** The engine's bodies go at most 150 m/s. A platform that eases along its path peaks at 1.5 times its mean speed. */
+const PLATFORM_SPEED=140;
+function rideable(scene:Scene):Scene{
+ return{...scene,objects:scene.objects.map(o=>{
+  if(o.motion!=='mover'||!o.path)return o;const [x,y,z]=o.position,[a,b,c]=o.path.to,least=1.5*Math.hypot(a-x,b-y,c-z)/PLATFORM_SPEED;
+  return o.path.seconds>=least?o:{...o,path:{...o.path,seconds:least}};})};
+}
+/** The engine's sandbox for a person at the screen. */
+class SeenSandbox extends Sandbox {
+ private taken:Set<string>;
+ constructor(scene:Scene,private view:{yaw:number;pitch:number}){super(rideable(scene));this.taken=new Set(scene.objects.map(o=>o.id));}
+ /** Aims where the player looks now. The engine takes the view with each tick, and none comes while paused. */
+ override aim(out=new Vec3(),yaw=this.view.yaw,pitch=this.view.pitch){return super.aim(out,yaw,pitch);}
+ /** Fixed objects have no body, so the engine alone would hand out their ids again. */
+ override spawnObject(o:Omit<SceneObject,'id'|'motion'>){let id=super.spawnObject(o);while(this.taken.has(id)){this.removeObject(id);id=super.spawnObject(o);}return id;}
+}
+
 /**
  * One run of a scene. `walk` puts the player inside; `watch` lets the physics run
  * while the editor's camera looks on. The scene file is never changed by a run.
  */
-/** Aims where the player looks now. The engine takes the view with each tick, and none comes while paused. */
-class SeenSandbox extends Sandbox {
- constructor(scene:Scene,private view:{yaw:number;pitch:number}){super(scene);}
- override aim(out=new Vec3(),yaw=this.view.yaw,pitch=this.view.pitch){return super.aim(out,yaw,pitch);}
-}
 export class PlaySession {
  sandbox:Sandbox;yaw=0;pitch=0;tool:Tool='gun';paused=false;speed:number=1;
  /** Objects dropped while playing, oldest first: the view adds and removes them. */
