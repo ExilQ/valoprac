@@ -204,7 +204,7 @@ test('a check that takes too long is stopped and tried once more with longer, an
   const key=await v.join('느림보'),t=await v.ticket(key);v.clock.now+=62_000;await v.send(key,t,await pack({}));
   assert.equal((await v.settled(key,t.run)).reason,'slow');assert.equal(workers.length,2);assert.ok(workers[0].stopped&&workers[1].stopped);
   const again=await v.ticket(key);v.clock.now+=62_000;await v.send(key,again,await pack({}));assert.equal((await v.settled(key,again.run)).state,'counted');
- },{checker:{timeout:40,spawn:()=>{const w=new FakeWorker(replies[workers.length]??fine);workers.push(w);return w;}}});
+ },{checker:{timeout:40,spawn:()=>{const w=new FakeWorker(workers.length<replies.length?replies[workers.length]:fine);workers.push(w);return w;}}});
  const second=[];
  await running(async v=>{
   const key=await v.join('한번느림'),t=await v.ticket(key);v.clock.now+=62_000;await v.send(key,t,await pack({}));
