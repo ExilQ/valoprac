@@ -1,4 +1,15 @@
 {
+  "13.60": {
+    "title": "Keeping your records",
+    "description": "Training is no longer lost when a quick match is found, and a page left open across an update no longer ends on an error screen.",
+    "changes": [
+      "When quick match finds an opponent while you train, the training is ended and saved up to that point before the arena opens. Before, it was dropped unrecorded.",
+      "During the three-second countdown after an opponent is found, you can turn that opponent down.",
+      "A page left open while a new version went up loads the new version by itself, instead of showing an error screen.",
+      "After your first saved session the site asks the browser to keep your records, and it tells you when the browser's storage is nearly full.",
+      "A settings update that could not be saved, because storage was full, is tried again next time instead of being skipped."
+    ]
+  },
   "13.59": {
     "title": "Engine mode: build a map and step inside",
     "description": "Place crates and walls to build a map, then walk, shoot and throw things in it. The physics engine is also much faster on large maps.",
