@@ -10,7 +10,8 @@ export interface PlayStats {physicsMs:number;bodies:number;awake:number;contacts
 const FIRE_SECONDS=.1,DROP:Omit<SceneObject,'id'|'motion'>[]=[
  {type:'box',position:[0,0,0],size:[.6,.6,.6],color:'#c08a4a',surface:'thickWood'},{type:'sphere',position:[0,0,0],size:[.5,.5,.5],color:'#d86f5a',density:120,restitution:.6},
  {type:'capsule',position:[0,0,0],size:[.35,1,.35],color:'#7a8fd0'}];
-const MAX_DROPPED=120;
+/** Room between a dropped thing's middle and the player, and what it is dropped in front of. */
+const MAX_DROPPED=120,DROP_GAP=.6;
 
 /**
  * One run of a scene. `walk` puts the player inside; `watch` lets the physics run
@@ -37,21 +38,24 @@ export class PlaySession {
   if(pressed){if(code===k.jump&&!this.down.has(code))this.jumps++;this.down.add(code);}else this.down.delete(code);return true;
  }
  look(dx:number,dy:number,radiansPerCount:number){this.yaw-=dx*radiansPerCount;this.pitch=Math.max(-1.55,Math.min(1.55,this.pitch-dy*radiansPerCount));}
- /** The left button. The gun repeats while it is held; the others act once. */
- press(){
-  const s=this.sandbox;if(this.tool==='gun'){this.firing=true;this.nextShot=Math.min(this.nextShot,s.time);if(this.paused)s.shoot();return;}
-  if(this.tool==='hand'){if(s.holding)s.throwHeld();else s.grab();return;}
-  if(this.tool==='blast'){s.blast(s.lookPoint());return;}
-  this.drop();
+ /** The left button. The gun repeats while it is held; the others act once. False when there is no room to drop a thing. */
+ press():boolean{
+  const s=this.sandbox;if(this.tool==='gun'){this.firing=true;this.nextShot=Math.min(this.nextShot,s.time);if(this.paused)s.shoot();return true;}
+  if(this.tool==='hand'){if(s.holding)s.throwHeld();else s.grab();return true;}
+  if(this.tool==='blast'){s.blast(s.lookPoint());return true;}
+  return this.drop();
  }
  release(){this.firing=false;}
  /** The right button: lets go of what is held without throwing it. */
  alternate(){if(this.sandbox.holding)this.sandbox.grab();else if(this.tool==='drop')this.kind=(this.kind+1)%DROP.length;}
- private drop(){
-  const s=this.sandbox,shape=DROP[this.kind],eye=s.eye(),aim=s.aim(),far=Math.min(4,Math.max(1.1,s.lookPoint(5).distanceTo(eye)-.6));
+ private drop():boolean{
+  const s=this.sandbox,shape=DROP[this.kind],eye=s.eye(),aim=s.aim(),far=Math.min(4,s.lookPoint(5).distanceTo(eye)-DROP_GAP);
+  // Never through what is right in front of the player.
+  if(far<DROP_GAP)return false;
   const position:Triple=[eye.x+aim.x*far,Math.max(shape.size[1]/2,eye.y+aim.y*far),eye.z+aim.z*far];
   const id=s.spawnObject({...shape,position});this.dropped.push({...shape,id,position,motion:'dynamic'});
   if(this.dropped.length>MAX_DROPPED)s.removeObject(this.dropped.shift()!.id);
+  return true;
  }
  stepOnce(){this.paused=true;this.singles++;}
  private tick=()=>{

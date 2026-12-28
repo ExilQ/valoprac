@@ -19,8 +19,11 @@ export function shapeSize(type:SceneObject['type'],size:Triple,changed=0):Triple
  if(type==='capsule'){const w=changed===2?s[2]:s[0];return[w,Math.max(w,s[1]),w];}
  return s;
 }
+/** Longest id a scene file may have. */
+const ID_LENGTH=40;
 export function freshId(scene:Scene,prefix:string):string{
- const used=new Set([...scene.objects,...scene.joints,...scene.zones].map(o=>o.id));let n=used.size+1;while(used.has(`${prefix}-${n}`))n++;return`${prefix}-${n}`;
+ const used=new Set([...scene.objects,...scene.joints,...scene.zones].map(o=>o.id)),id=(n:number)=>`${prefix.slice(0,ID_LENGTH-1-String(n).length)}-${n}`;
+ let n=used.size+1;while(used.has(id(n)))n++;return id(n);
 }
 /** A group of new things with ids of their own, renamed so they fit into any scene. */
 export interface Piece {objects?:SceneObject[];joints?:SceneJoint[];zones?:SceneZone[];}

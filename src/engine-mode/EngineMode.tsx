@@ -110,7 +110,7 @@ export function EngineMode(){
   if(phase==='edit'){if(e.button===0&&!view.current?.onHandle)press.current={x:e.clientX,y:e.clientY};return;}
   const s=session.current;if(phase!=='walk'||!s)return;
   if(!locked&&!dragLook){grabMouse();return;}
-  if(e.button===0)s.press();else if(e.button===2)s.alternate();
+  if(e.button===0){if(!s.press())say(w.noRoom);}else if(e.button===2)s.alternate();
  };
  const pointerUp=(e:ReactPointerEvent)=>{stir();session.current?.release();const p=press.current;press.current=null;
   if(!p||phase!=='edit'||e.button!==0||Math.hypot(e.clientX-p.x,e.clientY-p.y)>5)return;const hit=view.current?.pick(e.clientX,e.clientY);
@@ -123,13 +123,17 @@ export function EngineMode(){
  };
 
  // ------------------------------------------------ playing
+ const pause=useCallback((on:boolean)=>{const s=session.current;if(!s)return;s.paused=on;s.releaseKeys();setPaused(on);},[]);
+ const hadMouse=useRef(false);
  const grabMouse=useCallback(()=>{
-  const c=canvas.current;if(!c)return;const fallback=()=>{setDragLook(true);say(words.current.lookFallback);};
+  const c=canvas.current;if(!c)return;const fallback=()=>{setDragLook(true);pause(false);say(words.current.lookFallback);};
+  // A browser that has just let go of the mouse refuses it for about a second.
+  const refusal=(later:()=>void)=>()=>{if(!hadMouse.current){later();return;}hadMouse.current=false;setTimeout(()=>{if(session.current)grabMouse();},1300);};
   if(!c.requestPointerLock){fallback();return;}
   try{const r=c.requestPointerLock({unadjustedMovement:true}) as Promise<void>|undefined;
-   r?.catch?.((error:DOMException)=>{if(error.name!=='NotSupportedError'){fallback();return;}const again=c.requestPointerLock() as Promise<void>|undefined;again?.catch?.(fallback);});
-    }catch{fallback();}
- },[say]);
+   r?.catch?.((error:DOMException)=>{if(error.name!=='NotSupportedError'){refusal(fallback)();return;}
+    const again=c.requestPointerLock() as Promise<void>|undefined;again?.catch?.(refusal(fallback));});}catch{fallback();}
+ },[pause,say]);
  const start=useCallback((next:'walk'|'watch')=>{
   if(next==='walk'&&!hasMouse()){say(words.current.needMouse);return;}
   const v=view.current;if(!v)return;const b=settings.bindings;editor.select([]);v.setScene(editor.scene,[]);
@@ -144,13 +148,12 @@ export function EngineMode(){
   if(live.current.phase==='walk'){v.camera.fov=60;v.camera.updateProjectionMatrix();v.home();v.focus([]);}
   v.setEditing(true);v.setScene({...editor.scene},editor.get().selection);v.setScene(editor.scene,editor.get().selection);stir();
  },[editor,stir]);
- const pause=useCallback((on:boolean)=>{const s=session.current;if(!s)return;s.paused=on;s.releaseKeys();setPaused(on);},[]);
  const restart=useCallback(()=>{const s=session.current,v=view.current;if(!s||!v)return;s.restart();v.setScene({...editor.scene},[]);},[editor]);
  const pickTool=useCallback((t:Tool)=>{if(session.current)session.current.tool=t;setTool(t);},[]);
  const pickSpeed=useCallback((n:number)=>{if(session.current)session.current.speed=n;setSpeed(n);},[]);
  const keepPile=()=>{const s=session.current;if(!s)return;const next=s.settled();stop();if(editor.commit(next,[]))say(w.kept);else refused();};
  useEffect(()=>{const change=()=>{const on=document.pointerLockElement===canvas.current&&canvas.current!==null;setLocked(on);const s=session.current;
-  if(!on&&s&&live.current.phase==='walk'&&!live.current.dragLook)pause(true);if(on)pause(false);};
+  if(!on&&s&&live.current.phase==='walk'&&!live.current.dragLook)pause(true);if(on){hadMouse.current=true;pause(false);}};
   const away=()=>{if(document.hidden)session.current?.releaseKeys();};document.addEventListener('pointerlockchange',change);document.addEventListener('visibilitychange',away);
   return()=>{document.removeEventListener('pointerlockchange',change);document.removeEventListener('visibilitychange',away);};},[pause]);
  useEffect(()=>{const perCount=settings.sensitivity*settings.degreesPerCount*Math.PI/180;

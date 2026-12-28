@@ -1,17 +1,17 @@
-import {useEffect,useId,useState,type ReactNode} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 
 const show=(n:number)=>String(Math.round(n*1000)/1000);
 interface NumberFieldProps {label:string;value:number|null;onChange:(value:number,settled:boolean)=>void;min?:number;max?:number;step?:number;unit?:string;
  /** Short axis letter instead of a full label. */axis?:boolean;}
 /** A number that is applied on Enter, on leaving the field and on each arrow step. Null shows as mixed values. */
 export function NumberField({label,value,onChange,min=-Infinity,max=Infinity,step=.1,unit,axis}:NumberFieldProps){
- const id=useId(),[draft,setDraft]=useState<string|null>(null);
+ const id=useId(),[draft,setDraft]=useState<string|null>(null),dropped=useRef(false);
  const apply=(text:string,settled:boolean)=>{const n=Number(text);if(text.trim()===''||!Number.isFinite(n))return;const v=Math.max(min,Math.min(max,n));if(v!==value)onChange(v,settled);};
  return <div className={axis?'em-number em-axis':'em-number'}><label htmlFor={id}>{label}</label>
   <input id={id} inputMode="decimal" value={draft??(value===null?'':show(value))} placeholder={value===null?'···':undefined}
-   onFocus={e=>e.currentTarget.select()} onChange={e=>setDraft(e.target.value)} onBlur={()=>{if(draft!==null)apply(draft,true);setDraft(null);}}
+   onFocus={e=>e.currentTarget.select()} onChange={e=>setDraft(e.target.value)} onBlur={()=>{if(draft!==null&&!dropped.current)apply(draft,true);dropped.current=false;setDraft(null);}}
    onKeyDown={e=>{if(e.key==='Enter'){apply(e.currentTarget.value,true);setDraft(null);e.currentTarget.select();}
-    else if(e.key==='Escape'){setDraft(null);e.currentTarget.blur();}
+    else if(e.key==='Escape'){dropped.current=true;e.currentTarget.blur();}
     else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&value!==null){
      e.preventDefault();setDraft(null);onChange(Math.max(min,Math.min(max,Math.round((value+(e.key==='ArrowUp'?step:-step)*(e.shiftKey?10:1))*1e4)/1e4)),false);}}}/>
   {unit&&<span aria-hidden="true">{unit}</span>}</div>;

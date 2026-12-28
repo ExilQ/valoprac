@@ -42,6 +42,11 @@ describe('engine mode: editing',()=>{
   const e=new Editor(emptyScene()),[id]=e.insert(PIECES.crate(),[0,0,0])!;e.move([id],[0,-5,0]);
   const o=e.scene.objects[0];expect(o.position[1]-o.size[1]/2).toBeGreaterThanOrEqual(-1e-9);
  });
+ it('gives copies ids that a file may hold, however long the original is',()=>{
+  const e=new Editor(emptyScene()),long='a'.repeat(40),[first]=e.insert(PIECES.crate(),[0,0,0])!;
+  e.open({...e.scene,objects:e.scene.objects.map(o=>o.id===first?{...o,id:long}:o)});e.select([long]);e.duplicate();e.duplicate();
+  expect(new Set(e.scene.objects.map(o=>o.id)).size).toBe(3);expect(valid(e.scene)).toEqual([]);
+ });
  it('takes the joints along when a jointed thing is copied or deleted',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.chain(),[0,0,0])!,joints=e.scene.joints.length;expect(joints).toBeGreaterThan(0);
   e.select(ids);expect(e.duplicate()).toBe(true);expect(e.scene.joints).toHaveLength(joints*2);expect(valid(e.scene)).toEqual([]);
@@ -111,6 +116,10 @@ describe('engine mode: playing',()=>{
  it('aims where the player looks while paused',()=>{
   const s=new PlaySession(SAMPLES.empty('map'),'walk',KEYS);run(s,.1);s.paused=true;s.look(-157.08,20,.01);s.tool='gun';s.press();s.release();
   const shot=s.takeEvents().find(e=>e.type==='shot')!;expect(shot.type==='shot'&&shot.to.x-shot.from.x).toBeLessThan(-1);
+ });
+ it('never drops a thing through a wall the player stands at',()=>{
+  const e=new Editor(emptyScene()),at=e.scene.spawn.position;e.insert({objects:[{id:'wall',type:'box',motion:'static',position:[0,1.5,0],size:[4,3,.3]}]},[at[0],0,at[2]-.6]);
+  const s=new PlaySession(e.scene,'walk',KEYS);run(s,.1);s.tool='drop';expect(s.press()).toBe(false);expect(s.dropped).toHaveLength(0);s.look(314.16,0,.01);expect(s.press()).toBe(true);
  });
  it('keeps things dropped while playing',()=>{
   const s=new PlaySession(SAMPLES.empty('map'),'walk',KEYS);s.look(0,30,.01);run(s,.1);s.tool='drop';s.press();s.alternate();run(s,.3);s.press();run(s,2);
