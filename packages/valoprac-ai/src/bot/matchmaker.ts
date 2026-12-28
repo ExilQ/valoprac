@@ -11,6 +11,13 @@ const SCORE: Record<EngagementOutcome, number> = { win: 1, loss: 0, draw: 0.5 };
  * 0..1 against bots 0..1, six maps): 5.3 to 7.
  */
 const SLOPE = 6;
+/**
+ * Slopes measured for opponents other than this repository's bot. VALOPRAC's own
+ * DefenderAI changes the outcome far less: docs/ADAPTIVE_BOT.md (13.42) reports one
+ * player's win rate falling by 10 to 20 points from difficulty 0 to 1, about 0.4 to
+ * 0.9 logits; scripted players, not people.
+ */
+export const MATCH_SLOPES = { arenaBot: SLOPE, siteDefender: 0.8 } as const;
 /** Strength may lie outside the bots' 0..1: a player can be weaker than the easiest bot or stronger than the hardest. */
 const RANGE: readonly [number, number] = [-0.4, 1.5];
 const START_DOUBT = 0.3;
@@ -26,7 +33,7 @@ export const strengthOf = (rating: number) => (rating - 800) / 800;
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 /** Averaging a logistic over a normal flattens it by about this much (MacKay's approximation). */
-const flatten = (doubt: number) => 1 / Math.sqrt(1 + (Math.PI / 8) * (SLOPE * doubt) ** 2);
+const flatten = (doubt: number, slope: number) => 1 / Math.sqrt(1 + (Math.PI / 8) * (slope * doubt) ** 2);
 
 export interface MatchmakerOptions {
   /** Player win rate to hold (flow zone). */
@@ -35,6 +42,12 @@ export interface MatchmakerOptions {
   initialDifficulty?: number;
   /** Most the difficulty moves between two fights, so the bot does not visibly jump. */
   maxStep?: number;
+  /**
+   * Logits of the player's win chance lost per unit of difficulty against the bot
+   * this estimate is for (MATCH_SLOPES). Not saved: pass the same one on restore.
+   * Changing it changes every later difficulty, so replays must keep theirs.
+   */
+  slope?: number;
 }
 
 export interface MatchmakerState {
@@ -65,11 +78,13 @@ export class Matchmaker {
   fights: number;
   private readonly recent: Ewma;
   private readonly maxStep: number;
+  readonly slope: number;
 
   constructor(options: MatchmakerOptions = {}, state?: MatchmakerState) {
     this.targetWinRate = state?.targetWinRate ?? clamp(options.targetWinRate ?? 0.6, 0.2, 0.9);
     this.difficulty = state?.difficulty ?? clamp(options.initialDifficulty ?? 0.31, 0, 1);
     this.maxStep = options.maxStep ?? 0.05;
+    this.slope = options.slope !== undefined && Number.isFinite(options.slope) && options.slope > 0 ? options.slope : SLOPE;
     this.doubt = state?.doubt ?? START_DOUBT;
     this.strength = state?.strength ?? this.difficulty + this.margin();
     this.fights = state?.fights ?? 0;
@@ -88,7 +103,7 @@ export class Matchmaker {
     const y = SCORE[outcome], sd = Math.min(MAX_DOUBT, Math.hypot(this.doubt, DRIFT));
     let total = 0, first = 0, second = 0;
     for (let i = 0; i < POINTS; i++) {
-      const z = (i / (POINTS - 1)) * 6 - 3, x = this.strength + z * sd, p = clamp(sigmoid(SLOPE * (x - difficulty)), 1e-6, 1 - 1e-6);
+      const z = (i / (POINTS - 1)) * 6 - 3, x = this.strength + z * sd, p = clamp(sigmoid(this.slope * (x - difficulty)), 1e-6, 1 - 1e-6);
       const w = Math.exp(-0.5 * z * z + y * Math.log(p) + (1 - y) * Math.log(1 - p));
       total += w;
       first += w * x;
@@ -105,7 +120,7 @@ export class Matchmaker {
 
   /** The player's chance against a bot of this difficulty (a draw counts half). */
   winChance(difficulty = this.difficulty, strength = this.strength): number {
-    return sigmoid(SLOPE * flatten(this.doubt) * (strength - difficulty));
+    return sigmoid(this.slope * flatten(this.doubt, this.slope) * (strength - difficulty));
   }
 
   /** Player request: "harder" lowers the target win rate, "easier" raises it. */
@@ -157,6 +172,6 @@ export class Matchmaker {
 
   /** How much stronger than the bot the player must be to win at the target rate. */
   private margin(): number {
-    return Math.log(this.targetWinRate / (1 - this.targetWinRate)) / (SLOPE * flatten(this.doubt));
+    return Math.log(this.targetWinRate / (1 - this.targetWinRate)) / (this.slope * flatten(this.doubt, this.slope));
   }
 }

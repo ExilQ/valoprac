@@ -1,20 +1,12 @@
 {
-  "13.57": {
-    "title": "A more accurate AI coach card",
-    "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",
-    "changes": [
-      "A session where every compared metric went down, or the only compared metric went down, read 'mostly as usual'. The card now names the metric that dropped most.",
-      "The 'This session' rows say what they are compared with, for example 'same mode, last 12 sessions', or 'same mode and weapon' when there are enough sessions with that weapon.",
-      "The reason for the next practice gives the weakness's recent level and goal, for example 'Biggest weakness: headshot accuracy (recent level 23.6%, goal 55.0%)', so a weakness after a good session makes sense."
-    ]
-  },
-  "13.56": {
+  "13.53": {
     "title": "The AI coach compares like with like",
     "description": "The AI coach no longer reads a change of training mode as a change of skill.",
     "changes": [
       "The results screen compares a session only with your earlier sessions in the same mode, and the same gun when there are enough. Before, a spray session's headshot rate was almost always called worse than usual and a precision session's better.",
       "A rate is called better or worse than usual only when the gap is bigger than one session's luck.",
       "Skill estimates, the growth outlook, the weekly summary and drill goals read headshot and first shot as precision-mode numbers, and braking as braking-mode numbers, learned from your own records. A week of spray drills no longer reads as a drop in headshot skill.",
+      "The growth outlook and skill trends read up to your last 30 sessions when your recent sessions still follow the same line. A steady, slow improvement is now shown as improving with an estimate of sessions to go, instead of being called stuck.",
       "After this update the coach sets its skill steps again quietly from the new numbers, so you will not see a step reached only because the numbers changed."
     ]
   },

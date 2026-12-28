@@ -173,15 +173,6 @@ function resultsBar(o: SkillOutlook): ElementNode {
   });
 }
 
-/** What "평소" means on the card: the sessions this one was compared with. */
-export function resultsBasis(metrics: readonly SessionExplanation['metrics'][number][]): string {
-  const compared = metrics.filter((m) => m.usual !== null);
-  if (!compared.length) return '이번 세션';
-  const n = Math.max(...compared.map((m) => m.of - 1));
-  const weapon = compared.every((m) => m.compared === 'modeWeapon');
-  return `이번 세션 · ${weapon ? '같은 모드·같은 총' : '같은 모드'} 최근 ${n}세션과 비교`;
-}
-
 /**
  * The card on the results screen after one session, built to be read at a
  * glance: the verdict as the title, one row per metric against the player's
@@ -206,14 +197,12 @@ export function resultsCardUI(input: ResultsCardInput): ElementNode {
   else if (cause && causeDrill) next = el('Drill', { drillId: causeDrill.id, minutes: causeDrill.minutes, reason: cut(cause.advice, 600) });
   else if (input.focus) {
     const drill = drillsFor(input.focus.skill, 'core')[0];
-    const def = SKILLS[input.focus.skill];
-    // The long-run level, not this session's number, so a good session does not read as a contradiction.
-    if (drill) next = el('Drill', { drillId: drill.id, minutes: drill.minutes, reason: cut(`가장 큰 약점: ${def.label} (요즘 수준 ${formatMetric(input.focus.estimate.estimate, def.unit)}, 목표 ${formatMetric(def.goal, def.unit)})`, 600) });
+    if (drill) next = el('Drill', { drillId: drill.id, minutes: drill.minutes, reason: cut(`가장 큰 약점: ${SKILLS[input.focus.skill].label}`, 600) });
   }
   return report(cut(e.headline, 80), [
     achievements.length ? text(`★ ${renderAchievement(achievements[0]!)}`, 'good') : null,
     el('Section', {
-      title: resultsBasis(metrics),
+      title: '이번 세션',
       children: metrics.map((m) => el('Compare', { label: cut(m.label, 60), before: cut(m.usual ?? '첫 기록', 40), now: cut(m.value, 40), direction: m.usual ? direction(m.standing) : 'same' })),
     }),
     cause ? text(`빗나간 이유: ${cause.headline}`, 'warn') : null,
