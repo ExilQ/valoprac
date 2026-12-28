@@ -25,7 +25,7 @@ visorNormal=normalize(visorNormal+visorView*max(0.0,0.45-dot(visorNormal,visorVi
 normal=normalize(mix(normal,visorNormal,visorBand));
 totalEmissiveRadiance+=vec3(1.0,0.86,0.5)*visorLine*1.5;`;
 /**
- * 13.55: the training bot's own body (bodySculpt.ts botHead) has its visor band in its shape and maps, so only the
+ * 13.56: the training bot's own body (bodySculpt.ts botHead) has its visor band in its shape and maps, so only the
  * lit line is added, along its glass strip (`line` mode): no painted band.
  */
 export const BOT_GLOW={eye:1.692,line:.0032,front:.02,half:.064} as const;

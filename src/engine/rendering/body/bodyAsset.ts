@@ -10,7 +10,7 @@ import {atlasTangents,restoreUv,weldedNormals} from './bodyAtlas';
 export const BODY_ASSET_MAGIC='valoprac-body';
 export const BODY_ASSET_VERSION=3;
 /**
- * 13.55: one asset per look. The field agent and the training bot have their own shape (the bot's head is a
+ * 13.56: one asset per look. The field agent and the training bot have their own shape (the bot's head is a
  * helmet and visor, not the agent's face painted grey), so each is baked from its own sculpt, with its own
  * maps and its own colours; a page loads only the look it shows.
  */
@@ -34,7 +34,7 @@ export interface BodyAssetHeader {
   finishes:number[][];step:number;lods:BodyAssetLod[];
 }
 export interface BodyAsset {header:BodyAssetHeader;lods:BufferGeometry[];}
-/** Finishes drawn with the head material (skin, lips, hair, brows, eyes; 13.55 the bot helmet, mask, visor and glow); the rest is the outfit. */
+/** Finishes drawn with the head material (skin, lips, hair, brows, eyes; 13.56 the bot helmet, mask, visor and glow); the rest is the outfit. */
 export const HEAD_FINISHES:ReadonlySet<number>=new Set([0,1,2,3,4,5,6,7,23,24,25,26]);
 
 /** Splits the (already decompressed) file into its header and data. */

@@ -17727,6 +17727,11 @@
       "en": "Damage mode works like VALORANT: a headshot only deals its damage (one Vandal headshot, two or three with the Classic depending on range). Cover peeking uses one target at a set position."
     },
     {
+      "id": "msg_18960c24b118",
+      "source": "헤드샷만을 고르면 이번 훈련에만 적용되고, 끝나면 피해량 누적으로 돌아갑니다.",
+      "en": "Headshots only applies to this session alone; afterwards the rule returns to accumulated damage."
+    },
+    {
       "id": "msg_7b2330342b76",
       "source": "뒤 결투장으로 이동합니다.",
       "en": "until you enter the arena."
