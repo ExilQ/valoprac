@@ -12,6 +12,8 @@ export const WRITES_PER_MINUTE=20;
 /** Started challenges a day from one address: a household or a PC room, not a farm of made-up players. */
 export const ADDRESS_ATTEMPTS=30;
 export const RENAMES_A_DAY=3;
+/** 13.56: new players a day from one address (as many as starts, so a PC room is not turned away). */
+export const NEW_PLAYERS_A_DAY=30;
 /** Reports from this many addresses hide a nickname until someone looks at it. The score stays. */
 export const REPORTS_TO_HIDE=3;
 export const TICKET_MS=10*60_000;
