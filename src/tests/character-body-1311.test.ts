@@ -3,18 +3,19 @@ import {shipped} from './liteAssets';
 import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync,gzipSync} from 'node:zlib';
-import {Euler,Matrix4,Quaternion,ShaderLib,Vector3,type BufferGeometry} from 'three';
+import {Euler,Matrix4,MeshStandardMaterial,Quaternion,ShaderLib,Vector3,type BufferGeometry,type Mesh} from 'three';
 import {Target} from '../engine/targets/Target';
 import {SeededRandom} from '../engine/simulation/random';
 import {poseWeaponHold} from '../engine/targets/weaponHold';
 import {characterPartSourceGeometry} from '../engine/rendering/CharacterGeometry';
-import {decodeBodyAsset,readBodyHeader,type BodyTextureFiles} from '../engine/rendering/body/bodyAsset';
-import {bakeBodyTextures,encodePng} from '../engine/rendering/body/bodyTextures';
+import {BODY_ASSETS,bodyTextureFiles,decodeBodyAsset,readBodyHeader,type BodyLook,type BodyTextureFiles} from '../engine/rendering/body/bodyAsset';
+import {bakeBodyTextures,encodePng,shrinkMap} from '../engine/rendering/body/bodyTextures';
 import {BODY_MAPS_GLSL,patchBodyMaps} from '../engine/rendering/body/bodyMaps';
 import {BODY_DQ_GLSL,patchDualQuaternionSkinning,skinDualQuaternion} from '../engine/rendering/body/bodySkinning';
 import {BAKE,bakeBody,encodeBody,finishLooks,unwrapBody} from '../engine/rendering/body/bodyBake';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from '../engine/rendering/body/bodyRig';
-import {bodyLevelsInUse,fieldRestParts} from '../engine/rendering/body/CharacterBodies';
+import {CharacterBodies,SHADOW_LEVEL,bodyLevelsInUse,fieldRestParts} from '../engine/rendering/body/CharacterBodies';
+import {BODY_FINISHES} from '../engine/rendering/body/bodySculpt';
 import {crumpleBody} from '../engine/rendering/body/bodyDeath';
 import {deathFall} from '../engine/rendering/deathPose';
 
@@ -24,24 +25,30 @@ import {deathFall} from '../engine/rendering/deathPose';
  * `BODY_BAKE=1 pnpm exec vitest run src/tests/character-body-1311.test.ts` rebuilds the asset, its maps
  * (13.12). After a rebake, run `python3 tools/body-textures/webp_body_maps.py` for the WebP copies (VWE 5.2).
  */
-const ASSET='public/models/field-agent-body.bin',MODELS='public/models/';
+const MODELS='public/models/',LOOKS=['agent','trainingBot'] as const;
+const assetPath=(look:BodyLook)=>`public${BODY_ASSETS[look].url}`;
 const SOURCES=[...['sdf.ts','bodySculpt.ts','surfaceNets.ts','decimate.ts','bodyBake.ts','bodyRig.ts','meshCodec.ts','bodyAtlas.ts','bodyTextures.ts','bodyExport.ts']
-  .map(f=>`src/engine/rendering/body/${f}`),'src/engine/rendering/BotAppearance.ts'];
+  .map(f=>`src/engine/rendering/body/${f}`)];
 const sourceHash=()=>{const h=createHash('sha256');for(const f of SOURCES)h.update(readFileSync(f,'utf8').replace(/\r\n/g,'\n'));return h.digest('hex').slice(0,24);};
+/** `BODY_BAKE=1` bakes both looks, `BODY_BAKE=agent` or `trainingBot` one (two processes bake them side by side). */
+const baking=(look:BodyLook)=>process.env.BODY_BAKE==='1'||process.env.BODY_BAKE===look;
 
-describe('13.11 sculpted body asset',()=>{
+describe.each(LOOKS)('13.11 sculpted body asset (%s)',look=>{
+  const ASSET=assetPath(look);
   // Registered only when baking: a skipped test would break the release summary (all passed, none skipped).
-  if(process.env.BODY_BAKE)it('bakes the asset',()=>{
-    const lods=unwrapBody(bakeBody());mkdirSync('public/models',{recursive:true});
-    const bytes=encodeBody(lods,sourceHash());writeFileSync(ASSET,gzipSync(bytes,{level:9,mtime:0} as never));
+  if(baking(look))it('bakes the asset',()=>{
+    const lods=unwrapBody(bakeBody({variant:look}));mkdirSync('public/models',{recursive:true});
+    const bytes=encodeBody(lods,sourceHash(),look);writeFileSync(ASSET,gzipSync(bytes,{level:9,mtime:0} as never));
     // The maps are baked from the decoded asset: the very positions, normals and tangents the browser draws.
-    const decoded=decodeBodyAsset(bytes),baked=bakeBodyTextures(decoded,finishLooks());
+    const decoded=decodeBodyAsset(bytes),baked=bakeBodyTextures(decoded,finishLooks(look),look);
     for(const {level,maps} of baked){
-      const files=decoded.lods[level].userData.texture as BodyTextureFiles,png=(rgb:Uint8Array)=>encodePng(maps.size,maps.size,rgb);
-      writeFileSync(MODELS+files.normal,png(maps.normal));writeFileSync(MODELS+files.orm,png(maps.orm));
-      writeFileSync(MODELS+files.albedo.agent,png(maps.albedo[0]));writeFileSync(MODELS+files.albedo.trainingBot,png(maps.albedo[1]));
+      const files=decoded.lods[level].userData.texture as BodyTextureFiles&{size:number;colorSize?:number};
+      const png=(rgb:Uint8Array,size=maps.size)=>encodePng(size,size,rgb),color=files.colorSize??maps.size;
+      writeFileSync(MODELS+files.normal,png(maps.normal));
+      writeFileSync(MODELS+files.orm,png(shrinkMap(maps.orm,maps.size,color,false),color));
+      writeFileSync(MODELS+files.albedo,png(shrinkMap(maps.albedo[0],maps.size,color,true),color));
     }
-  },3_600_000);
+  },7_200_000);
   it('ships the asset its generator makes (rebake with BODY_BAKE=1 after changing the sculpt or the rig)',()=>{
     expect(existsSync(ASSET)).toBe(true);
     expect(readBodyHeader(gunzipSync(readFileSync(ASSET))).header.sourceHash).toBe(sourceHash());
@@ -49,20 +56,22 @@ describe('13.11 sculpted body asset',()=>{
   it('fits one Cloudflare static asset (25 MiB per file; the ChatGPT Sites Worker leaves /models/ out)',()=>{
     expect(readFileSync(ASSET).byteLength).toBeLessThan(24*1024*1024);
   });
-  it.skipIf(!shipped('public/models/field-agent-body-0-normal.png'))('ships every textured level\'s maps at the atlas size its header names (13.12)',()=>{
+  it.skipIf(!shipped(`${MODELS}${bodyTextureFiles(0,look).normal}`))('ships every textured level\'s maps at the atlas sizes its header names (13.12, 13.58)',()=>{
     const {header}=readBodyHeader(gunzipSync(readFileSync(ASSET)));
     expect(header.lods.map(l=>l.texture?.size)).toEqual([...BAKE.textures]);
+    expect(header.lods.map(l=>l.texture?.colorSize)).toEqual([...BAKE.colorTextures]);
     for(const lod of header.lods){if(!lod.texture)continue;
-      for(const name of [lod.texture.normal,lod.texture.orm,lod.texture.albedo.agent,lod.texture.albedo.trainingBot]){
+      for(const [name,size] of [[lod.texture.normal,lod.texture.size],[lod.texture.orm,lod.texture.colorSize],[lod.texture.albedo,lod.texture.colorSize]] as const){
         const png=readFileSync(MODELS+name),view=new DataView(png.buffer,png.byteOffset);
-        expect(png.subarray(1,4).toString(),name).toBe('PNG');expect([view.getUint32(16),view.getUint32(20)],name).toEqual([lod.texture.size,lod.texture.size]);
+        expect(png.subarray(1,4).toString(),name).toBe('PNG');expect([view.getUint32(16),view.getUint32(20)],name).toEqual([size,size]);
         expect(png.byteLength,name).toBeLessThan(24*1024*1024);
       }}
   });
 });
 
 // An older file (before a rebake) fails 'ships the asset its generator makes' above instead of here.
-const asset=(()=>{try{return existsSync(ASSET)?decodeBodyAsset(new Uint8Array(gunzipSync(readFileSync(ASSET)))):null;}catch{return null;}})();
+const loadAsset=(look:BodyLook)=>{try{const f=assetPath(look);return existsSync(f)?decodeBodyAsset(new Uint8Array(gunzipSync(readFileSync(f)))):null;}catch{return null;}};
+const assets={agent:loadAsset('agent'),trainingBot:loadAsset('trainingBot')};
 const restParts=fieldRestParts(()=>new Target(0,'stationary',new SeededRandom(0)));
 const inverse=restBodyRig(restParts).map(m=>m.clone().invert());
 
@@ -121,7 +130,9 @@ function posed(name:'rest'|'aim'|'crouch'|'run'|'strafe'){
   return t;
 }
 
-describe.skipIf(!asset)('13.11 sculpted body',()=>{
+describe.each(LOOKS)('13.11 sculpted body (%s)',look=>{
+  const asset=assets[look];
+  if(!asset){it.skip('needs the baked asset (BODY_BAKE=1)',()=>{});return;}
   it('has every level within its triangle budget, with normalised skin weights',()=>{
     const lods=asset!.lods;expect(lods).toHaveLength(BAKE.lods.length);
     const budget=BAKE.lods;
@@ -142,8 +153,8 @@ describe.skipIf(!asset)('13.11 sculpted body',()=>{
       for(let v=0;v<n;v++){const key=`${P.getX(v)},${P.getY(v)},${P.getZ(v)}`;let w=seen.get(key);if(w===undefined){w=v;seen.set(key,w);}weld[v]=w;}
       for(let t=0;t<idx.count;t+=3)for(let k=0;k<3;k++){const a=weld[idx.getX(t+k)],b=weld[idx.getX(t+(k+1)%3)],key=Math.min(a,b)*n+Math.max(a,b);edges.set(key,(edges.get(key)??0)+1);}
       const counts=[...edges.values()];
-      // Fingers and straps touch along a few dozen edges (four faces meet there); no edge is left open.
-      expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(60);
+      // Separate glove fingers, straps and pouches touch along some edges (four faces meet there); no edge is left open.
+      expect(counts.every(c=>c%2===0)).toBe(true);expect(counts.filter(c=>c!==2).length).toBeLessThan(200);
     }
   },60_000);
   // In a deep crouch the hit parts overlap at the knee while the skinned knee keeps its volume, so that
@@ -229,9 +240,43 @@ describe('13.12 baked body maps',()=>{
     expect(bodyLevelsInUse('low',4)).toEqual([2,3]);expect(bodyLevelsInUse('medium',4)).toEqual([1,2,3]);expect(bodyLevelsInUse('ultra',4)).toEqual([0,1,2,3]);
   });
   it('gives every textured level texture coordinates inside its atlas and unit tangents',()=>{
-    for(const g of asset!.lods){const uv=g.getAttribute('bodyUv'),tan=g.getAttribute('bodyTangent');if(!uv)continue;
+    for(const g of LOOKS.flatMap(look=>assets[look]?.lods??[])){const uv=g.getAttribute('bodyUv'),tan=g.getAttribute('bodyTangent');if(!uv)continue;
       let bad=0;for(let v=0;v<uv.count;v++){const u=uv.getX(v),w=uv.getY(v),l=Math.hypot(tan.getX(v),tan.getY(v),tan.getZ(v));
         if(!(u>0&&u<1&&w>0&&w<1)||Math.abs(l-1)>1e-3||Math.abs(Math.abs(tan.getW(v))-1)>0)bad++;}
       expect(bad).toBe(0);}
+  });
+});
+
+describe('13.58 body shadows and looks',()=>{
+  const asset=assets.trainingBot;
+  it.skipIf(!asset)('casts each body\'s shadow from a shadow-only copy at the 10k level or coarser, never from the drawn close-up level',()=>{
+    const head=new MeshStandardMaterial(),outfit=new MeshStandardMaterial();
+    const bodies=new CharacterBodies(asset!,2,{head,outfit},g=>g,restParts,[],"line",7);
+    const t=posed('aim'),parts=t.parts.map(p=>p.node.matrixWorld.clone());
+    const drawn=(i:number)=>bodies.group.children.filter(o=>o.name.startsWith(`sculpted character ${i} lod`)&&o.visible) as Mesh[];
+    const shadow=(i:number)=>bodies.group.children.filter(o=>o.name.startsWith(`sculpted character ${i} shadow`)&&o.visible) as Mesh[];
+    for(const [detail,distance,level,cast] of [['ultra',2,0,2],['high',12,2,2],['medium',3,1,2],['ultra',40,3,3],['low',4,2,3]] as const){
+      bodies.update(0,parts,{ground:0,scale:1,air:0,limp:0},true,distance,detail,true);
+      expect(drawn(0).map(m=>m.name),`${detail} ${distance} m`).toEqual([`sculpted character 0 lod ${level}`]);
+      expect(drawn(0)[0].castShadow).toBe(false);
+      expect(shadow(0).map(m=>[m.name,m.layers.mask]),`${detail} ${distance} m`).toEqual([[`sculpted character 0 shadow ${cast}`,1<<7]]);
+      expect(SHADOW_LEVEL[detail]).toBeLessThanOrEqual(cast);
+    }
+    bodies.update(0,parts,{ground:0,scale:1,air:0,limp:0},true,2,'ultra',false);expect(shadow(0)).toEqual([]);
+    bodies.update(1,parts,{ground:0,scale:1,air:0,limp:0},false,2,'ultra',true);expect([...drawn(1),...shadow(1)]).toEqual([]);
+    bodies.dispose();
+  });
+  it('gives each look its own asset, colours and maps (the bot is not the agent recoloured)',()=>{
+    expect(BODY_ASSETS.agent.url).not.toBe(BODY_ASSETS.trainingBot.url);
+    expect(bodyTextureFiles(1,'trainingBot').albedo).toBe('training-bot-body-1-bot.png');expect(bodyTextureFiles(1,'agent').albedo).toBe('field-agent-body-1-agent.png');
+    if(assets.agent&&assets.trainingBot){
+      expect(assets.trainingBot.header.finishes).not.toEqual(assets.agent.header.finishes);
+      // The bot's head carries no human features: no skin, lip, brow, eye or iris finish on its surface.
+      const human=new Set(['skinLight','lip','brow','eye','iris','hair','hairLight'].map(n=>BODY_FINISHES.findIndex(f=>f.name===n)));
+      const g=assets.trainingBot.lods[1],head=g.userData.headVertex as Uint8Array,colors=g.getAttribute('color');
+      const humanColours=new Set([...human].map(i=>assets.agent!.header.finishes[i].slice(0,3).join()));
+      let found=0;for(let v=0;v<colors.count;v++)if(head[v]&&humanColours.has([colors.getX(v),colors.getY(v),colors.getZ(v)].map(c=>Math.round(c*255)).join()))found++;
+      expect(found).toBe(0);
+    }
   });
 });

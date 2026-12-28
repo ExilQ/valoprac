@@ -56,7 +56,9 @@ describe('12.51 Unreal look (VWE 7.1: filmic from Low up)',()=>{
     expect(high.scene.environment).toBe('arena-capture');expect(high.weaponScene.environment).toBe('arena-capture');
     expect(high.scene.environmentIntensity).toBeCloseTo(.68*2.5*LIGHT_BALANCE.skyScale);
     const [,,position,size,hidden]=capture.calls[0] as [unknown,unknown,THREE.Vector3,number,THREE.Object3D[]];
-    expect(size).toBe(128);expect(hidden).toContain(bots);expect(position.toArray()).toEqual([10,1.6,-9]);
+    expect(size).toBe(128);expect(hidden).toContain(bots);
+    // Beside the middle of the map (10,-9), never exactly on it: see arenaCapturePosition.
+    expect(position.toArray()).toEqual([10.13,1.6,-8.91]);
     high.ensureEnvironment('high');expect(capture.calls).toHaveLength(1);
     capture.calls.length=0;const medium=make(64);medium.ensureEnvironment('medium');
     expect(medium.scene.environment).toBe('arena-capture');expect((capture.calls[0] as unknown[])[3]).toBe(64);

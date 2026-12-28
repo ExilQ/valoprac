@@ -9,7 +9,9 @@ that comes out the same goes on the board.
 1. The page asks for a ticket. That uses one of the day's 3 starts, whether or
    not the run is finished. The ticket is signed, works once, for 10 minutes.
 2. The player plays 60 s (`CHALLENGE_TASKS`, `src/ranking/challenge.ts`). Task,
-   weapon, ruleset, seed and every setting that is not personal are fixed.
+   weapon, ruleset and every setting that is not personal are fixed. Since 13.56
+   each ticket has its own seed, so where the targets come from is new every
+   start and a run cannot be worked out before the ticket.
    Movement keys and weapon changes are off.
 3. The page sends the replay (2 MB at most). The server refuses it if less than
    58.5 s have passed since the ticket.
@@ -25,7 +27,8 @@ site during the day changes nothing.
 
 `src/ranking/verify.ts` refuses a changed score, input, task, seed or setting,
 another ruleset or game version, leaving the spot, a run that was not finished,
-a ticket used twice, and a play that was sent before, by anyone.
+a ticket used twice, and a play that was sent before, by anyone. A check that
+runs out of time is tried once more with twice as long before it is refused.
 
 It cannot prove that a hand held the mouse. A program that moves the mouse makes
 a replay as valid as a person's. `src/ranking/signals.ts` hides runs with signs
@@ -35,8 +38,8 @@ picture. A careful program stays under all of these, and a person can trip one.
 The page says so.
 
 Also not prevented: a second identity in another browser gives 3 more starts,
-up to 30 a day from one internet address, and the task's order is the same in
-each of them.
+up to 30 starts and 30 new nicknames a day from one internet address. Only a
+player with a counted run can report.
 
 ## What is kept
 

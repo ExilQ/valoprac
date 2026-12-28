@@ -1,6 +1,7 @@
 import {useApp} from '../../app/store';
 import {TACTICAL_COURSES} from '../../config/mapCourses';
 import type {Settings} from '../../engine/types';
+import {DEATHMATCH_BOTS,DEATHMATCH_TITLE,isDeathmatchBots} from '../deathmatch/deathmatchTypes';
 import {CLUTCH_BOTS,CLUTCH_TITLE,isClutchBots} from '../clutch/clutchTypes';
 import {isClutchMap} from '../clutch/clutchStarts';
 import {LISTEN_DRILL,LISTEN_TITLE} from '../listen/listenTypes';
@@ -41,6 +42,10 @@ const RUNS:readonly NamedRun[]=[
   {id:'clutch',said:/클러치|1\s*(대|vs|:)\s*[2-4](?!\d)|일대(이|삼|사)/i,title:CLUTCH_TITLE,what:'혼자 남은 상황에서 나를 찾아다니는 봇 2~4명을 한 명씩 끊어 싸워요.',bots:CLUTCH_BOTS,start:bots=>{
     const last=app().history.find(h=>h.clutch)?.clutch,count=bots??last?.bots;
     app().startClutch(mapOf(last?.map,isClutchMap),isClutchBots(count)?count:2);
+  }},
+  {id:'deathmatch',said:/데스\s*매치|데매/,title:DEATHMATCH_TITLE,what:'쓰러져도 계속 돌아오는 봇들과 시간이 끝날 때까지 싸워요.',bots:DEATHMATCH_BOTS,start:bots=>{
+    const last=app().history.find(h=>h.deathmatch)?.deathmatch,count=bots??last?.bots;
+    app().startDeathmatch(mapOf(last?.map,isClutchMap),isDeathmatchBots(count)?count:3,last?.minutes??5);
   }},
   site('retake',/탈환|리테이크|거점\s*(을\s*)?되찾|해체/,'봇이 차지한 거점에 들어가 신호기를 끄는 훈련이에요.'),
   site('defend',/(거점|사이트)\s*(을\s*)?(방어|수비|지키|막|훈련|연습)|설치\s*(를\s*)?막/,'두 진입로 가운데 하나로 들어오는 봇을 알아차리고 막아요.'),

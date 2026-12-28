@@ -21,8 +21,10 @@ Public address: `https://ranking-production-5abade99.up.railway.app`. The site u
   `server/ranking/Dockerfile` (built from the repository root), health check
   `/health`, one replica with at most 1 vCPU and 0.5 GB, volume `ranking-data` at
   `/data`. Watch paths: `/server/ranking/**`, `/src/**`, `/packages/**`.
-- Variables: `RANKING_SECRET` signs tickets and makes the day's seed; without it
-  one is made and kept in the database. `ADMIN_TOKEN` opens the review list;
+- Variables: `RANKING_SECRET` (32 characters or more) signs tickets and makes
+  each run's seed; without it one is made and kept in the database, and
+  start-up and `/health` (`ok no-secret`) say so. Without a volume `/health`
+  says `no-volume`. `/version` gives the running commit. `ADMIN_TOKEN` opens the review list;
   without it that is off. `ALLOWED_ORIGINS` (comma separated) replaces the site's
   own two addresses.
 - A usage limit in Railway covers the whole workspace: reaching it also stops

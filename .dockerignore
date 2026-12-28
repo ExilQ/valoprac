@@ -1,0 +1,9 @@
+# 13.56: what a container build from the repository root never needs (the ranking image installs its own packages).
+.git
+node_modules
+**/node_modules
+dist
+coverage
+*.log
+.env
+.env.*
