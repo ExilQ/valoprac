@@ -1,5 +1,5 @@
 {
-  "13.57": {
+  "13.58": {
     "title": "Engine mode: build a map and step inside",
     "description": "Place crates and walls to build a map, then walk, shoot and throw things in it. The physics engine is also much faster on large maps.",
     "changes": [
@@ -9,6 +9,17 @@
       "Change gravity, run speed, jump power, weight, friction and bounce as you go. Five sample maps, such as a playground, dominoes and a jump course, are included.",
       "Maps are kept in this browser and can be exported to and read from a file.",
       "The physics engine finds walls and obstacles faster. Movement and hit detection in existing training are unchanged."
+    ]
+  },
+  "13.57": {
+    "title": "Deathmatch, and a shorter training list",
+    "description": "Bots that keep coming back until the clock runs out, and 14 trainings instead of 25 to choose from.",
+    "changes": [
+      "Deathmatch: three to five bots for three or five minutes on 13 maps. A bot that falls returns somewhere else after 3 seconds.",
+      "A takedown restores your full health. When you fall you continue from another place after 2 seconds, while the clock keeps running.",
+      "The result shows takedowns, falls, your longest streak and takedowns per minute, next to your last session of the same length.",
+      "The training list is grouped by skill: hitting targets, angle checks, fighting several bots, smoke and flash, and movement. Choose the exact training inside each entry.",
+      "The old corner peeking map is no longer in the list. Your results and replays all stay."
     ]
   },
   "13.56": {

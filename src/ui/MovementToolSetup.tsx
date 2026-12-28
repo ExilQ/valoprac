@@ -4,7 +4,7 @@ import {useApp} from '../app/store';
 import type {PracticeMap} from '../engine/types';
 import {trainingMapTitle} from './trainingPresentation';
 
-const MAPS:readonly PracticeMap[]=['range','tactical','long','garage','site','mid','tower','multi','complex','bunny','wallbang',...TACTICAL_COURSES.map(course=>course.id)];
+const MAPS:readonly PracticeMap[]=['range','long','garage','site','mid','tower','multi','complex','bunny','wallbang',...TACTICAL_COURSES.map(course=>course.id)];
 
 /** Setup of the save, restore and ghost tools for repeating one jump or path. */
 export function MovementToolSetup(){
