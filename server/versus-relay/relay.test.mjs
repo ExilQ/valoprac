@@ -1,26 +1,26 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import http from 'node:http';import {once} from 'node:events';
 import {WebSocket} from 'ws';
-import {attachRelay,MESSAGE_BUDGET,allowedOrigins} from './relay.js';
+import {attachRelay,MESSAGE_BUDGET,MAX_SOCKETS_PER_ADDRESS,allowedOrigins} from './relay.js';
 // 13.10 real-time 1:1 relay on Railway: origin and room checks, roles, forwarding,
 // room size, leaving and the message budget.
 const ORIGIN='https://valoprac.trade';
-async function start(){
+async function start(options={}){
  const server=http.createServer((q,r)=>{r.writeHead(404);r.end();});
- const relay=attachRelay(server,{origins:new Set([ORIGIN])});
+ const relay=attachRelay(server,{origins:new Set([ORIGIN]),...options});
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const base=`ws://127.0.0.1:${server.address().port}`;
  return {relay,base,stop:()=>{relay.close();server.close();}};
 }
 /** Opens a socket and collects what it receives. */
-async function connect(url,origin=ORIGIN){
- const ws=new WebSocket(url,{origin});ws.received=[];
+async function connect(url,origin=ORIGIN,headers={}){
+ const ws=new WebSocket(url,{origin,headers});ws.received=[];
  ws.on('message',d=>ws.received.push(JSON.parse(d.toString())));
  ws.next=async()=>{while(!ws.received.length)await new Promise(r=>setTimeout(r,5));return ws.received.shift();};
  await new Promise((resolve,reject)=>{ws.once('open',resolve);ws.once('unexpected-response',(_,res)=>reject(Object.assign(new Error('rejected'),{status:res.statusCode})));ws.once('error',reject);});
  return ws;
 }
-const status=async(url,origin)=>{try{const ws=await connect(url,origin);ws.close();return 101;}catch(e){return e.status;}};
+const status=async(url,origin,headers)=>{try{const ws=await connect(url,origin,headers);ws.close();return 101;}catch(e){return e.status;}};
 
 test('reads ALLOWED_ORIGINS, falling back to the site',()=>{
  assert.deepEqual([...allowedOrigins('')],['https://valoprac.trade','https://www.valoprac.trade']);
@@ -77,5 +77,30 @@ test('drops a socket that floods the room',async()=>{
   const [code]=await once(host,'close');assert.equal(code,4008);
   assert.ok(guest.received.length<=MESSAGE_BUDGET+1);
   guest.close();
+ }finally{s.stop();}
+});
+
+// Security limits.
+test('a forged X-Forwarded-For does not get around the per-address socket limit',async()=>{
+ const s=await start(),open=[];
+ try{
+  for(let i=0;i<MAX_SOCKETS_PER_ADDRESS;i++)open.push(await connect(`${s.base}/api/versus?room=RMAB${'ABCDEFGH'[i]}2`,ORIGIN,{'x-forwarded-for':`198.51.100.${i}`}));
+  assert.equal(await status(`${s.base}/api/versus?room=RMABZ2`,ORIGIN,{'x-forwarded-for':'198.51.100.99'}),429);
+ }finally{for(const ws of open)ws.close();s.stop();}
+});
+test('an address reconnecting in a loop is turned away for the rest of the minute',async()=>{
+ const s=await start({connectsPerMinute:3});
+ try{
+  for(let i=0;i<3;i++)assert.equal(await status(`${s.base}/api/versus?room=ABC234`),101);
+  assert.equal(await status(`${s.base}/api/versus?room=ABC234`),429);
+ }finally{s.stop();}
+});
+test('the relay stops taking sockets at its overall limit',async()=>{
+ const s=await start({maxSockets:1});
+ try{
+  const first=await connect(`${s.base}/api/versus?room=ABC234`);await first.next();
+  assert.equal(await status(`${s.base}/api/versus?room=XYZ789`),503);
+  first.close();await once(first,'close');await new Promise(r=>setTimeout(r,30));
+  assert.equal(s.relay.open,0);assert.equal(await status(`${s.base}/api/versus?room=XYZ789`),101);
  }finally{s.stop();}
 });
