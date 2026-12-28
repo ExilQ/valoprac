@@ -48,7 +48,7 @@ export const entries:PatchEntry[]=[
   ]
  },
  {
-  version:"13.59",date:"2026-12-29",
+  version:"13.59",date:"2026-12-28",
   title:"직접 만들고 들어가 보는 엔진 모드",
   description:"상자와 벽을 놓아 맵을 만들고, 그 안에 들어가 걷고 쏘고 던져 볼 수 있습니다. 물리엔진도 큰 맵에서 훨씬 빨라졌습니다.",
   changes:[
