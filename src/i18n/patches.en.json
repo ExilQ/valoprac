@@ -1,11 +1,22 @@
 {
-  "13.57": {
+  "13.58": {
     "title": "A more accurate AI coach card",
     "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",
     "changes": [
       "A session where every compared metric went down, or the only compared metric went down, read 'mostly as usual'. The card now names the metric that dropped most.",
       "The 'This session' rows say what they are compared with, for example 'same mode, last 12 sessions', or 'same mode and weapon' when there are enough sessions with that weapon.",
       "The reason for the next practice gives the weakness's recent level and goal, for example 'Biggest weakness: headshot accuracy (recent level 23.6%, goal 55.0%)', so a weakness after a good session makes sense."
+    ]
+  },
+  "13.57": {
+    "title": "Deathmatch, and a shorter training list",
+    "description": "Bots that keep coming back until the clock runs out, and 14 trainings instead of 25 to choose from.",
+    "changes": [
+      "Deathmatch: three to five bots for three or five minutes on 13 maps. A bot that falls returns somewhere else after 3 seconds.",
+      "A takedown restores your full health. When you fall you continue from another place after 2 seconds, while the clock keeps running.",
+      "The result shows takedowns, falls, your longest streak and takedowns per minute, next to your last session of the same length.",
+      "The training list is grouped by skill: hitting targets, angle checks, fighting several bots, smoke and flash, and movement. Choose the exact training inside each entry.",
+      "The old corner peeking map is no longer in the list. Your results and replays all stay."
     ]
   },
   "13.56": {

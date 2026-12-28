@@ -5,6 +5,7 @@ import {useAdaptive} from '../training/adaptive/useAdaptive';
 import {activeVersusLink} from '../versus/active';
 import {smokeSettings,smokeTraining,type SmokeBots,type SmokeTask} from '../training/smoke/smokeTypes';
 import {siteSettings,siteTraining,type SiteTask} from '../training/site/siteTypes';
+import {deathmatchSettings,deathmatchTraining,type DeathmatchBots,type DeathmatchMinutes} from '../training/deathmatch/deathmatchTypes';
 import {clutchSettings,clutchTraining,type ClutchBots} from '../training/clutch/clutchTypes';
 import {holdOptions} from '../training/hold/holdTypes';
 import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
@@ -88,6 +89,8 @@ interface AppState {
   startSite:(map:Settings['practiceMap'],task:SiteTask,bots:number)=>void;
   /** 13.47 smoke and flash: one of the three trainings on a map against so many bots, at the skill chosen in the settings. */
   startSmoke:(map:Settings['practiceMap'],task:SmokeTask,bots:SmokeBots)=>void;
+  /** Deathmatch on a map against so many bots for so many minutes, at the skill chosen in the settings. */
+  startDeathmatch:(map:Settings['practiceMap'],bots:DeathmatchBots,minutes:DeathmatchMinutes)=>void;
   finish:(session:SessionData,keepTraining?:boolean)=>Promise<void>;
   menu:()=>void;
   refreshHistory:()=>Promise<void>;
@@ -176,6 +179,10 @@ export const useApp=create<AppState>((set,get)=>({
     set(released(get()));get().borrowSettings(smokeSettings(map));
     const {defenderAuto,defenderSkill}=get().settings;
     get().startSession({smoke:{version:1,task,bots},...(defenderAuto?{adaptive:useAdaptive.getState().options(smokeTraining(task,bots),defenderSkill)}:{})});},
+  startDeathmatch:(map,bots,minutes)=>{
+    set(released(get()));get().borrowSettings(deathmatchSettings(map));
+    const {defenderAuto,defenderSkill}=get().settings;
+    get().startSession({deathmatch:{version:1,bots,minutes},...(defenderAuto?{adaptive:useAdaptive.getState().options(deathmatchTraining(bots),defenderSkill)}:{})});},
   finish:async(session,keepTraining=false)=>{
     const {drill,history}=get(),daily=drill?.step!=null?useDaily.getState().complete(session,drill.step):null;
     // The goal is judged against the estimates from before this session, so it comes before the coach learns it.

@@ -70,7 +70,8 @@ function validateHeader(r:ReplayRecording){
  if(options.clutch&&(h.initial.mode!=='free'||!isClutchMap(h.map)))fail();
  if(options.site&&(h.initial.mode!=='free'||!isSiteMap(h.map)))fail();
  if(options.smoke&&(h.initial.mode!=='free'||!isSmokeMap(h.map)))fail();
- if(options.adaptive&&!options.clutch&&!options.site&&!options.smoke&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
+ if(options.deathmatch&&(h.initial.mode!=='free'||!isClutchMap(h.map)))fail();
+ if(options.adaptive&&!options.clutch&&!options.site&&!options.smoke&&!options.deathmatch&&(h.initial.mode!=='free'||!isDuelMap(h.map)))fail();
  if(options.hold&&(h.initial.mode!=='free'||!isHoldMap(h.map)))fail();
  if(options.listen?h.initial.mode!=='free'||h.map!==LISTEN_MAP:h.map===LISTEN_MAP)fail();
  if(options.scenario&&(h.initial.mode!=='free'||options.scenario.seed!==h.seed||options.scenario.template!==h.map||options.scenario.player.weapon!==h.initial.weapon))fail();
