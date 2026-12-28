@@ -3,7 +3,8 @@ import { mean, median } from '../shared/stats.ts';
 import { formatMetric } from './diagnose.ts';
 import type { DuelRecord } from './duels.ts';
 import { renderAchievement, type Achievement } from './milestones.ts';
-import { SKILL_ORDER, SKILLS } from './skills.ts';
+import { adjustedObservations } from './context.ts';
+import { SKILL_ORDER, SKILLS, type Observation } from './skills.ts';
 import type { CoachSession, SkillId } from './types.ts';
 
 /**
@@ -36,8 +37,13 @@ const threshold = (df: number) => CHANGE_Z + (CHANGE_Z ** 3 + CHANGE_Z) / (4 * d
 
 interface Point { value: number; trials: number }
 
-function point(skill: SkillId, s: CoachSession): Point | null {
-  const def = SKILLS[skill], o = def.observe(s);
+/** Each session's observation read in the skill's home mode (context.ts), so a week of other modes is no change. */
+function adjusted(skill: SkillId, sessions: readonly CoachSession[]): Map<string, Observation> {
+  return new Map(adjustedObservations(SKILLS[skill], sessions).map((r) => [r.session.id, r.adjusted]));
+}
+
+function point(skill: SkillId, s: CoachSession, seen: Map<string, Observation>): Point | null {
+  const def = SKILLS[skill], o = seen.get(s.id);
   if (!o) return null;
   if (o.kind === 'value') return { value: o.value, trials: 0 };
   return o.trials >= def.minSamples / 2 ? { value: (o.successes / o.trials) * 100, trials: o.trials } : null;
@@ -107,8 +113,9 @@ export function weeklySummary(
 
   const changes: WeeklySummary['changes'] = [];
   for (const skill of SKILL_ORDER) {
-    const a = week.map((s) => point(skill, s)).filter((v): v is Point => v !== null);
-    const b = before.map((s) => point(skill, s)).filter((v): v is Point => v !== null);
+    const seen = adjusted(skill, sessions.filter((s) => s.createdAt <= now));
+    const a = week.map((s) => point(skill, s, seen)).filter((v): v is Point => v !== null);
+    const b = before.map((s) => point(skill, s, seen)).filter((v): v is Point => v !== null);
     if (a.length < MIN_THIS_WEEK || b.length < MIN_BEFORE) continue;
     const def = SKILLS[skill], { now: ma, before: mb, z, df } = compare(a, b, a[0]!.trials > 0);
     const delta = (def.higherIsBetter ? ma - mb : mb - ma) / Math.abs(def.goal - def.floor);

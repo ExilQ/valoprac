@@ -1,5 +1,5 @@
 {
-  "13.56": {
+  "13.57": {
     "title": "Engine mode: build a map and step inside",
     "description": "Place crates and walls to build a map, then walk, shoot and throw things in it. The physics engine is also much faster on large maps.",
     "changes": [
@@ -9,6 +9,17 @@
       "Change gravity, run speed, jump power, weight, friction and bounce as you go. Five sample maps, such as a playground, dominoes and a jump course, are included.",
       "Maps are kept in this browser and can be exported to and read from a file.",
       "The physics engine finds walls and obstacles faster. Movement and hit detection in existing training are unchanged."
+    ]
+  },
+  "13.56": {
+    "title": "The AI coach compares like with like",
+    "description": "The AI coach no longer reads a change of training mode as a change of skill.",
+    "changes": [
+      "The results screen compares a session only with your earlier sessions in the same mode, and the same gun when there are enough. Before, a spray session's headshot rate was almost always called worse than usual and a precision session's better.",
+      "A rate is called better or worse than usual only when the gap is bigger than one session's luck.",
+      "Skill estimates, the growth outlook, the weekly summary and drill goals read headshot and first shot as precision-mode numbers, and braking as braking-mode numbers, learned from your own records. A week of spray drills no longer reads as a drop in headshot skill.",
+      "The growth outlook and skill trends read up to your last 30 sessions when your recent sessions still follow the same line. A steady, slow improvement is now shown as improving with an estimate of sessions to go, instead of being called stuck.",
+      "After this update the coach sets its skill steps again quietly from the new numbers, so you will not see a step reached only because the numbers changed."
     ]
   },
   "13.55": {
