@@ -30,7 +30,7 @@ import {ENEMY_HIGHLIGHT_CHANGED,loadEnemyHighlight} from '../../config/enemyHigh
 import {FIELD_CHARACTER_GEOMETRY,LEGACY_CHARACTER_GEOMETRY,usesWeaponHold} from '../targets/characterProfile';
 import {CharacterBodies,bodyLevelsInUse,fieldRestParts,sculptedBodyAsset} from './body/CharacterBodies';
 import {crumpleBody} from './body/bodyDeath';
-import {BODY_ASSET_URL,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
+import {BODY_ASSETS,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
 import {loadBodyLevelMaps} from './body/bodyMaps';
 import {Target as RestTarget,type Target} from '../targets/Target';
 import {SeededRandom} from '../simulation/random';
@@ -652,17 +652,21 @@ export class RangeRenderer {
     this.bodyParts=Array.from({length:count},()=>Array.from({length:11},()=>new THREE.Matrix4()));
     if(version!==FIELD_CHARACTER_GEOMETRY||count===0||typeof fetch==='undefined')return;
     const build=++this.bodyBuild,head=byFamily.get('composite'),outfit=byFamily.get('fabric');if(!head||!outfit)return;
-    void sculptedBodyAsset(()=>loadBodyAsset()).then(async asset=>{
+    // 13.53: each look is its own asset (the training bot's head is a helmet, not a painted face).
+    const look=this.settings.botAppearance==='agent'?'agent':'trainingBot',url=BODY_ASSETS[look].url;
+    void sculptedBodyAsset(url,()=>loadBodyAsset(url)).then(async asset=>{
       if(!asset||build!==this.bodyBuild||!this.characterBatches)return;
       // 13.12: the baked maps of the levels this preset draws (the rest keep vertex colours).
-      const appearance=this.settings.botAppearance==='agent'?'agent':'trainingBot',anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      const anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
       const used=new Set(this.settings.graphicsPreset==='minimum'?[]:bodyLevelsInUse(this.settings.graphicsPreset,asset.lods.length));
       const maps=await Promise.all(asset.lods.map((lod,i)=>{const files=lod.userData.texture as BodyTextureFiles|undefined;
-        return files&&used.has(i)?loadBodyLevelMaps(files,appearance,BODY_ASSET_URL.replace(/[^/]*$/,''),asset.header.sourceHash,anisotropy):null;}));
+        return files&&used.has(i)?loadBodyLevelMaps(files,url.replace(/[^/]*$/,''),asset.header.sourceHash,anisotropy):null;}));
       if(build!==this.bodyBuild||!this.characterBatches){for(const m of maps)if(m){m.albedo.dispose();m.normal.dispose();m.orm.dispose();}return;}
-      const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(applyBotAppearance(g,this.settings.botAppearance),VISUAL_MATERIALS.fabric.metersPerTile);return g;};
+      // The asset carries its look's own colours: no recolouring.
+      const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(g,VISUAL_MATERIALS.fabric.metersPerTile);return g;};
       const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
-      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps);
+      this.useShadowProxyLayer();
+      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps,SHADOW_PROXY_LAYER);
       this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
     });
   }
@@ -1039,7 +1043,7 @@ export class RangeRenderer {
     if(this.shadowProxyBuilt||!this.shadowProxyAllowed)return;this.shadowProxyBuilt=true;
     this.scene.updateMatrixWorld(true);const groups=new Map<string,{side:THREE.Side;shadowSide:THREE.Side|null;parts:THREE.BufferGeometry[]}>(),sources:THREE.Mesh[]=[];
     this.scene.traverse(object=>{
-      if(!(object instanceof THREE.Mesh)||object instanceof THREE.InstancedMesh||(object as {isBatchedMesh?:boolean}).isBatchedMesh||!object.castShadow||object.morphTargetInfluences)return;
+      if(!(object instanceof THREE.Mesh)||object instanceof THREE.InstancedMesh||object instanceof THREE.SkinnedMesh||(object as {isBatchedMesh?:boolean}).isBatchedMesh||!object.castShadow||object.morphTargetInfluences)return;
       const materials=(Array.isArray(object.material)?object.material:[object.material]) as THREE.Material[],first=materials[0],position=object.geometry.getAttribute('position');
       if(!first||!position||materials.some(m=>m.transparent||m.alphaTest>0||(m as THREE.MeshStandardMaterial).alphaMap||(m as THREE.MeshStandardMaterial).displacementMap||m.side!==first.side||m.shadowSide!==first.shadowSide||m.clippingPlanes?.length))return;
       const positions=new Float32Array(position.count*3);for(let i=0;i<position.count;i++){positions[i*3]=position.getX(i);positions[i*3+1]=position.getY(i);positions[i*3+2]=position.getZ(i);}
@@ -1055,8 +1059,15 @@ export class RangeRenderer {
       this.scene.add(proxy);this.shadowProxies.push(proxy);
     }
     for(const source of sources)source.castShadow=false;
-    // Three builds the colour render list before the shadow pass, so the proxy
-    // layer is visible to the camera only while the shadow map renders.
+    this.useShadowProxyLayer();
+  }
+  private shadowLayerReady=false;
+  /**
+   * Three builds the colour render list before the shadow pass, so the proxy layer is visible to the camera
+   * only while the shadow map renders. 13.53: the sculpted bodies' shadow copies use it too.
+   */
+  private useShadowProxyLayer(){
+    if(this.shadowLayerReady)return;this.shadowLayerReady=true;
     const shadowMap=this.renderer.shadowMap,render=shadowMap.render.bind(shadowMap);
     shadowMap.render=(lights,scene,camera)=>{const mask=camera.layers.mask;camera.layers.enable(SHADOW_PROXY_LAYER);try{render(lights,scene,camera);}finally{camera.layers.mask=mask;}};
   }

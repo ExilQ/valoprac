@@ -2,128 +2,192 @@
  "lossless": true,
  "maps": {
   "field-agent-body-0-agent.png": {
-   "png": "ba2a761100c9da89ebba1d14c877537eb6dcb5f691f545e1a150396f03e067fe",
-   "webp": "1fcb22de03033de2429fdf5c5032c61af894cbb8fc6bb673e4b432c86b603fb1",
-   "size": [
-    2048,
-    2048
-   ]
-  },
-  "field-agent-body-0-bot.png": {
-   "png": "445dcf336caf1f222d856aaa16931f6ad6d85fd349fd974ef4b84333b517e0c6",
-   "webp": "77cd4c3abc7e8c55172220ba10b39bfe49653be59edc708a8cbbcc54d61f260d",
+   "png": "46774de8b3f01d455b182df6627cf28863d655c469fd184835e1a9a591f29253",
+   "webp": "6b6a1248e5f4738ae91930f55848a40ba1230cdf6593566d75d4b45a4028c4c7",
    "size": [
     2048,
     2048
    ]
   },
   "field-agent-body-0-normal.png": {
-   "png": "767b78aa14255c4f08f141cbcbd9207bc3709419f88b87dfecc9a17927ccf7e3",
-   "webp": "0cec464ee1e535dce6cb2c7b259648484bc50e08d34a21063031515000338548",
+   "png": "acbdde4cc6cc01d46061d597c76b7be85bbb0ac3455a640e0236771a5e9390cb",
+   "webp": "d483bcd989d36ab1cbdbd56ad29e9771896db5a5573d3994dfa0b85ece5a32e2",
    "size": [
-    2048,
-    2048
+    4096,
+    4096
    ]
   },
   "field-agent-body-0-orm.png": {
-   "png": "48f7444fb035f9da048ec7182cffddaa02791182fb4cb477faef997e14d4c94f",
-   "webp": "e6c7abc46058481f4dcccf53025a4615399e5f13cbdbccb777d1444d45ea8d33",
+   "png": "b5bf346b1c1fcd6ff7323ca15b298deda640cc2b9daa68a08d9cb6d38b723a6a",
+   "webp": "4926e3fada96fd9480b2325437b034866bfffd8a2da729da4c299ef9a822de61",
    "size": [
     2048,
     2048
    ]
   },
   "field-agent-body-1-agent.png": {
-   "png": "93814e3f22e7a8f56ddacf216649bf0c46b025562c3951c80fae905d300a86a0",
-   "webp": "e741ead40ef20ddd6d9883e18f800a90f3765f9f2ca9f0de4f00858eac6f48ad",
-   "size": [
-    1024,
-    1024
-   ]
-  },
-  "field-agent-body-1-bot.png": {
-   "png": "9c670de70dd0aeec07d36de710bed8fbf5c5fcdd267946d152eaaf12922cfe2a",
-   "webp": "2b4623b9e28a43cafccdf17950ec5b1df98923de1793ec78444a5809a65b884e",
+   "png": "9c6a164a10207e7e233527ea009b7f140d507b2400ecee8f7ccbfc19a9db7454",
+   "webp": "b05d83eaa8590b8ca0dbcf0c102d0a4844c0ce8b76e767859fcf80ce060b5869",
    "size": [
     1024,
     1024
    ]
   },
   "field-agent-body-1-normal.png": {
-   "png": "6e8e124f43b9759f04c2e3395395f63d4eb355ad60cb1dcddf151582b92df17e",
-   "webp": "f24161c2c0418590e7c1514cdbfb81a7b4ce013ddc60c5d04045b01a3a5e2af4",
+   "png": "5ab7cda6db182f269879a6d11caac148cdee8095811c06779eac02863bc77da9",
+   "webp": "995a39b75bdaec5ea66c59306edfc78be8b6364784df5045fda2deb603c8bfeb",
    "size": [
-    1024,
-    1024
+    2048,
+    2048
    ]
   },
   "field-agent-body-1-orm.png": {
-   "png": "c9d3e12d00e2ced4ef4e82e4f7ec22d2034e4785c87345bfafc84d97b1c1b7d4",
-   "webp": "907a7afefb58cefcf5899b2030e8065a0e7e2e45a62cbd1aa2f1af259acd6198",
+   "png": "c602ef45f806ba935392c3e6094acf48c02c8294a661c56565c2b6963aedf40b",
+   "webp": "4dc86cd4b9bde92794d9336791709c060365f02a488ea45b0e33491381fdae50",
    "size": [
     1024,
     1024
    ]
   },
   "field-agent-body-2-agent.png": {
-   "png": "f21a9af81671bbe8845bb604560a9da2a6d909772a312d71e94a3817a6b9bf20",
-   "webp": "88534579723df7b18e6c915c1f435838c1647867c9233f223c2474d62ec08f51",
-   "size": [
-    512,
-    512
-   ]
-  },
-  "field-agent-body-2-bot.png": {
-   "png": "dd5255f47f32c707abcdb579182da404db1c68a0b43dc3c109cfd8309568467d",
-   "webp": "16d2bb465d9c5a654914537e8389199738f7ab0d65043ca84f20ad538f15ac3e",
+   "png": "9474032fa3e7a541b8529ed0b86b99d2b9cbb35b6f1462abf38b15d081215aa5",
+   "webp": "c2d2091ed20e08dc9c4f228ae8dfa95d29d0c94998256ac23b9bb3716bc81689",
    "size": [
     512,
     512
    ]
   },
   "field-agent-body-2-normal.png": {
-   "png": "916b69468de2dc5622ec3cd18fb8a2a2d1b216a2254e6e7703abaf6f4cbfa25d",
-   "webp": "c0f4118108ccff21164acd6cc08e48534e2efe64489db6b216ceba19ca8842fb",
+   "png": "8ae0bee4042b8ab098e7e8a4c28e0878dbd2f8a0faeb6d6ab0d45995d55babda",
+   "webp": "d2bdaefa6bbec95c15caf1224859abfda46aee955e7a2b4cbfd4841ddd0a044e",
    "size": [
     512,
     512
    ]
   },
   "field-agent-body-2-orm.png": {
-   "png": "0429a247c714e418a259fe00187aa50b57dc35c21d9669123937385ef17b74f1",
-   "webp": "306728656631b907e47a02c0252ca40efe7dbabaaae2de40974facc4aa24c0b0",
+   "png": "18c58f9227f9b72d70490341b12bff4c43e85d8bf21f7a62b5bc90a0d6ee1aad",
+   "webp": "02e7aa3538ef5616b2fa38ad95e728ce51860322129ceb0c64ad1d8460c68cb3",
    "size": [
     512,
     512
    ]
   },
   "field-agent-body-3-agent.png": {
-   "png": "ea6dc8800492b59a2414faa48d9a6641d7f4e8467e48b7b18a7b00499a3aa528",
-   "webp": "01c3c3140db78d7fd2971de0034b22e3eb82c3fd138e1351f802c501d2b0091b",
-   "size": [
-    256,
-    256
-   ]
-  },
-  "field-agent-body-3-bot.png": {
-   "png": "438fd92acc57813ec59c9102b6cccac355c7e38514aac311330140c5dcba1487",
-   "webp": "500d6d847a02a7f108cc29b102cbf66daca4b7f9474943035d12d92795fdee05",
+   "png": "96836e06ad3c289cb084e9621b57c857693deef6de5ca046ed67bececa487e2b",
+   "webp": "05906e776bf5590600e125e28541be17e0f0b92be36d6dfea6c3134c9fdbb968",
    "size": [
     256,
     256
    ]
   },
   "field-agent-body-3-normal.png": {
-   "png": "5fbab181d2fa97d09afec494843defa721703538246ff5750c45f811cf17126c",
-   "webp": "67a4a2a442d6fabda646c0229c7fab6ce2d091bbed952ca5a12ec3dcc9e9c5bc",
+   "png": "c83a1edd8f8c09917d3493c299aa5f273b063977d52aa63637d2f801eff8718c",
+   "webp": "f116ba72c6a5657493bada96ed6dc584bdf71f437b97e8775f9057589832d51e",
    "size": [
     256,
     256
    ]
   },
   "field-agent-body-3-orm.png": {
-   "png": "40447417ab3dcc70e327d68e4276d6bef2cb4cf0fc24f0274bf5ffef9c649631",
-   "webp": "d4a4fe2ae69bcf68523ed05d39aaa054450138189ffc5de3f03f191a0037c7ae",
+   "png": "9c11088a6c29350d38fceeb020a073118951f9685e8adb6f80ee6e6217747304",
+   "webp": "f90bf1b58e640a0d30453e8666331f6762219f82c96c6bce3e479e49341a0b31",
+   "size": [
+    256,
+    256
+   ]
+  },
+  "training-bot-body-0-bot.png": {
+   "png": "a94f604de7d62fad9471e80f5192207c2c532f496d18c2e0bfe4f20550acc4f4",
+   "webp": "e8ee2387fc628c5e788c3f5efc64e0b0ee1759297283045463e303cd430d1b97",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "training-bot-body-0-normal.png": {
+   "png": "b6d09655ade034586a4a8367d05833f30942c499e0cd2999b0d98d9be6cef9f2",
+   "webp": "e54c0864880dc020f107117f97e1799d9667ad09eab5ff5b9c1f2ac485a5950a",
+   "size": [
+    4096,
+    4096
+   ]
+  },
+  "training-bot-body-0-orm.png": {
+   "png": "c771c2d171cef0e673a07742ea53d08531de21424424b1a5cfd2c80d6f3fe3d5",
+   "webp": "82746e5c0a59c45a48cba4ed0680045a832152887f0cf271e969ef18a531ad69",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "training-bot-body-1-bot.png": {
+   "png": "df9905c3bd6d571a29ec68d08de0ae3d2b1a51628f36cdbfdc8555ae1a53bdcb",
+   "webp": "1294480f9d321f1a9d306d11c355d67ad36d1aa3cdf465b54470da1f03c84371",
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  "training-bot-body-1-normal.png": {
+   "png": "194aab0519608ed92c223a033ed88bbb53de369abdbd638fbd23801900e90af7",
+   "webp": "a74dc8ff3f6139108479ee338fb74958f643ad435f8d4785bb691884a02f54c9",
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  "training-bot-body-1-orm.png": {
+   "png": "12a70cc89c1d1fc8aa03f2a23a82c19551625ef927c4afaad5b7a8b27526d15d",
+   "webp": "6b799bf765f3a8ab1493efd2e3d22ecbfb79fc97497a1fe2edec8093bead028f",
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  "training-bot-body-2-bot.png": {
+   "png": "fb7f29ebc122e8f129977267efd16215d5d8a94eeccfb16f6781c4b95f32d9b4",
+   "webp": "34750609fcd18f487b224b1f6a7484c5e5ffde2bcdac788ca764a91ceabc77d0",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "training-bot-body-2-normal.png": {
+   "png": "773ab69fd30680c8d822c054ede139ee06d0a15178b766bd39ea2da0f3c449d5",
+   "webp": "4bf57d73a48d3ae59901c800b22e57c2d09301215fecb87745593f23cb0b8bd9",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "training-bot-body-2-orm.png": {
+   "png": "5eb451aa29642e71d926b1dd1fd12889bf869ff8f4ed6cdcbab3d79dd677d127",
+   "webp": "f72957ec0f55ced44bac14f6b174f1ca1abbcbcb1f0c3e1bc362361ba2c7b6b8",
+   "size": [
+    512,
+    512
+   ]
+  },
+  "training-bot-body-3-bot.png": {
+   "png": "df97ffa087663ff1e8911f7a6e5b851e2aaf4274e88b89058ae9b0e7610c6d7b",
+   "webp": "ab1eb6bab8bdb98ae178f4b401e32de4a54364b043417d6a1609ba47e931d11c",
+   "size": [
+    256,
+    256
+   ]
+  },
+  "training-bot-body-3-normal.png": {
+   "png": "32b88da98ca37a188d1e3c1f42918e06dfcb011e7d8503b0bf592f1ab111e2e5",
+   "webp": "c0b9598663e1d4d12a9669dbf36613532968fb6c908d4f72947c9b0112c4ed2e",
+   "size": [
+    256,
+    256
+   ]
+  },
+  "training-bot-body-3-orm.png": {
+   "png": "4c29fc3f9a7e14bd9209e9f543865552a3e49fabd4ed8d4d2cee706b3c4f8c94",
+   "webp": "8587a8917916d819f6632cb8b8c9ce113aa73d3063f56e344b402feeb0a9af94",
    "size": [
     256,
     256

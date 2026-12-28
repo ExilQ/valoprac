@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "release": "13.0.52",
-  "patchLabel": "13.52",
-  "generatedAt": "2026-12-28T10:33:07.233Z",
+  "release": "13.0.53",
+  "patchLabel": "13.53",
+  "generatedAt": "2026-12-28T12:30:29.223Z",
   "tests": {
-    "application": 3376,
+    "application": 3386,
     "hosting": 63,
     "passed": true,
     "renderSchedules": [
@@ -35,8 +35,8 @@
     "casts": 20000,
     "triangles": 2883,
     "bvhNodes": 789,
-    "elapsedMilliseconds": 312.16053899999974,
-    "meanMicroseconds": 15.608026949999989,
+    "elapsedMilliseconds": 296.6053689999999,
+    "meanMicroseconds": 14.830268449999995,
     "gpuTested": false,
     "inputLatencyMeasured": false
   },

@@ -19,7 +19,8 @@ def sha(data):return hashlib.sha256(data).hexdigest()
 
 def main():
     entries={}
-    for png_path in sorted(glob.glob(os.path.join(DIR,'field-agent-body-*.png'))):
+    # 13.53: the training bot has its own body and maps beside the field agent's.
+    for png_path in sorted(glob.glob(os.path.join(DIR,'field-agent-body-*.png'))+glob.glob(os.path.join(DIR,'training-bot-body-*.png'))):
         png=open(png_path,'rb').read();image=Image.open(io.BytesIO(png));image.load()
         out=io.BytesIO();image.save(out,'WEBP',lossless=True,quality=100,method=6,exact=True);webp=out.getvalue()
         back=Image.open(io.BytesIO(webp));back.load()

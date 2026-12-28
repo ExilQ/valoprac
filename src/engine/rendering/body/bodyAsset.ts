@@ -9,23 +9,33 @@ import {atlasTangents,restoreUv,weldedNormals} from './bodyAtlas';
  */
 export const BODY_ASSET_MAGIC='valoprac-body';
 export const BODY_ASSET_VERSION=3;
-export const BODY_ASSET_URL='/models/field-agent-body.bin';
-/** Maps of a textured level: tangent-space normal, occlusion/roughness/metalness, and a colour map per appearance. */
-export interface BodyTextureFiles {normal:string;orm:string;albedo:{agent:string;trainingBot:string};}
-export const bodyTextureFiles=(level:number):BodyTextureFiles=>{const name=(kind:string)=>`field-agent-body-${level}-${kind}.png`;
-  return {normal:name('normal'),orm:name('orm'),albedo:{agent:name('agent'),trainingBot:name('bot')}};};
+/**
+ * 13.53: one asset per look. The field agent and the training bot have their own shape (the bot's head is a
+ * helmet and visor, not the agent's face painted grey), so each is baked from its own sculpt, with its own
+ * maps and its own colours; a page loads only the look it shows.
+ */
+export type BodyLook='agent'|'trainingBot';
+export const BODY_ASSETS:Record<BodyLook,{url:string;prefix:string;albedo:string}>={
+  agent:{url:'/models/field-agent-body.bin',prefix:'field-agent-body',albedo:'agent'},
+  trainingBot:{url:'/models/training-bot-body.bin',prefix:'training-bot-body',albedo:'bot'},
+};
+export const BODY_ASSET_URL=BODY_ASSETS.agent.url;
+/** Maps of a textured level: tangent-space normal, occlusion/roughness/metalness, and the look's colour map. */
+export interface BodyTextureFiles {normal:string;orm:string;albedo:string;}
+export const bodyTextureFiles=(level:number,look:BodyLook='agent'):BodyTextureFiles=>{const {prefix,albedo}=BODY_ASSETS[look],name=(kind:string)=>`${prefix}-${level}-${kind}.png`;
+  return {normal:name('normal'),orm:name('orm'),albedo:name(albedo)};};
 /** Where a level's streams start in the data (meshCodec streams, then finish, bone and weight bytes in its vertex order). */
 export interface BodyAssetLod {vertices:number;triangles:number;edges:number;codes:number;positions:number;finish:number;bones:number;weights:number;
   /** Textured levels: 16-bit u, v per vertex, and the level's maps (file names next to the asset, `size` texels square). */
-  uv?:number;texture?:BodyTextureFiles&{size:number};}
+  uv?:number;texture?:BodyTextureFiles&{size:number;colorSize?:number};}
 export interface BodyAssetHeader {
   magic:string;version:number;sourceHash:string;boneCount:number;
   /** Per finish: linear colour bytes r, g, b, then roughness and metalness bytes. */
   finishes:number[][];step:number;lods:BodyAssetLod[];
 }
 export interface BodyAsset {header:BodyAssetHeader;lods:BufferGeometry[];}
-/** Finishes drawn with the head material (skin, lips, hair, brows, eyes); the rest is the outfit. */
-export const HEAD_FINISHES:ReadonlySet<number>=new Set([0,1,2,3,4,5,6,7]);
+/** Finishes drawn with the head material (skin, lips, hair, brows, eyes; 13.53 the bot helmet, mask, visor and glow); the rest is the outfit. */
+export const HEAD_FINISHES:ReadonlySet<number>=new Set([0,1,2,3,4,5,6,7,23,24,25,26]);
 
 /** Splits the (already decompressed) file into its header and data. */
 export function readBodyHeader(bytes:Uint8Array){

@@ -2,7 +2,7 @@ import {deflateSync} from 'node:zlib';
 import type {BufferGeometry} from 'three';
 import {rasterTriangle} from './bodyAtlas';
 import type {BodyAsset} from './bodyAsset';
-import {createBodySculpt,sample} from './bodySculpt';
+import {createBodySculpt,sample,type BodyVariant} from './bodySculpt';
 import {BAKE} from './bodyBake';
 
 /**
@@ -87,10 +87,10 @@ export function bakeMaps(source:TextureSource,size:number,field:FieldWithFinish,
 
 /** Bakes the maps of every textured level of a decoded asset (the exact positions, normals, tangents and
  * coordinates the browser draws), from the sculpt with its fine detail on. */
-export function bakeBodyTextures(asset:BodyAsset,looks:FinishLooks):{level:number;maps:BakedMaps}[] {
-  const sculpt=createBodySculpt(undefined,{detail:true}),out:{level:number;maps:BakedMaps}[]=[];
+export function bakeBodyTextures(asset:BodyAsset,looks:FinishLooks,variant:BodyVariant='agent',levels?:readonly number[]):{level:number;maps:BakedMaps}[] {
+  const sculpt=createBodySculpt(undefined,{detail:true,variant}),out:{level:number;maps:BakedMaps}[]=[];
   asset.lods.forEach((geometry:BufferGeometry,level)=>{
-    const texture=geometry.userData.texture as {size:number}|undefined;if(!texture)return;
+    const texture=geometry.userData.texture as {size:number}|undefined;if(!texture||(levels&&!levels.includes(level)))return;
     const array=(name:string)=>geometry.getAttribute(name).array as Float32Array;
     const source={positions:array('position'),normals:array('normal'),tangents:array('bodyTangent'),uv:array('bodyUv'),indices:Uint32Array.from(geometry.index!.array)};
     out.push({level,maps:bakeMaps(source,texture.size,sculpt,()=>sample.finish,looks,BAKE.gutters[level])});
@@ -141,4 +141,22 @@ export function encodePng(width:number,height:number,rgb:Uint8Array){
   const parts=[Uint8Array.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',new Uint8Array(deflateSync(raw,{level:9}))),chunk('IEND',new Uint8Array(0))];
   const out=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length;}
   return out;
+}
+
+/**
+ * 13.53: halves an RGB map (2x2 box filter) until it is `to` texels square; colour maps average in linear light.
+ * The atlas coordinates are fractions, so the smaller map lines up with the normal map it was baked with.
+ */
+export function shrinkMap(rgb:Uint8Array,size:number,to:number,srgb:boolean):Uint8Array {
+  const lin=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;lin[i]=srgb?(c<=.04045?c/12.92:((c+.055)/1.055)**2.4):c;}
+  let src=rgb,n=size;
+  while(n>to){
+    const h=n/2,out=new Uint8Array(h*h*3);
+    for(let y=0;y<h;y++)for(let x=0;x<h;x++)for(let k=0;k<3;k++){
+      const a=((y*2)*n+x*2)*3+k,b=a+3,c=a+n*3,d=c+3,v=(lin[src[a]]+lin[src[b]]+lin[src[c]]+lin[src[d]])/4;
+      out[(y*h+x)*3+k]=srgb?toSrgb(v):Math.round(v*255);
+    }
+    src=out;n=h;
+  }
+  return src;
 }
