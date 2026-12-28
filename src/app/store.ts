@@ -13,7 +13,7 @@ import { create } from 'zustand';
 import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
-import { loadHistory, saveSession } from '../storage/history';
+import { loadHistory, saveSession, withSession } from '../storage/history';
 import {challengeSettings,challengeTask} from '../ranking/challenge';
 import {CHALLENGE_DRILL,useRanking} from '../ranking/useRanking';
 import { coachAfterSave,judgeAfterSave } from '../training/coach/coachHook';
@@ -193,7 +193,8 @@ export const useApp=create<AppState>((set,get)=>({
     // 13.26: a linked Google account also gets the replay. Its own module, so the menu does not load it.
     if(session.replay)void import('./replayAccount').then(m=>m.autoSaveReplay(session)).catch(()=>{});
     try{await saveSession(session);
-    await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
+    // 13.57: the saved result joins the list in memory; the whole history is read only when it was never loaded.
+    if(get().records==='ready')set({history:withSession(get().history,session)});else await get().refreshHistory();}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},
   refreshHistory:async()=>{try{set({history:await loadHistory(),records:'ready'});}catch{set({records:'failed',notice:'훈련 기록을 불러오지 못했습니다. 브라우저의 로컬 저장 허용을 확인하세요.'});}}
 }));
