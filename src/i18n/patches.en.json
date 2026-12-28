@@ -1,5 +1,5 @@
 {
-  "13.53": {
+  "13.54": {
     "title": "The AI coach compares like with like",
     "description": "The AI coach no longer reads a change of training mode as a change of skill.",
     "changes": [
@@ -8,6 +8,17 @@
       "Skill estimates, the growth outlook, the weekly summary and drill goals read headshot and first shot as precision-mode numbers, and braking as braking-mode numbers, learned from your own records. A week of spray drills no longer reads as a drop in headshot skill.",
       "The growth outlook and skill trends read up to your last 30 sessions when your recent sessions still follow the same line. A steady, slow improvement is now shown as improving with an estimate of sessions to go, instead of being called stuck.",
       "After this update the coach sets its skill steps again quietly from the new numbers, so you will not see a step reached only because the numbers changed."
+    ]
+  },
+  "13.53": {
+    "title": "Hits you can see",
+    "description": "Bullet holes, hit effects and the training bots are redrawn.",
+    "changes": [
+      "Bullet holes show what they hit: a chipped crater in masonry, a bright dented rim in metal, splinters in wood, cracks in glass.",
+      "Hits throw dust or sparks that match the surface. Hitting a bot gives a short flash, brighter for a headshot.",
+      "A bot's gun flashes when it fires, and its tracer leaves the gun instead of the bot's head.",
+      "Training bots wear a dark visor with a lit line at eye height, and the enemy outline is thinner up close, so their clothes keep their colour.",
+      "A defeated bot drops its gun and breaks up where it lies, and casings bounce and come to rest. Collision, sight and hits are unchanged."
     ]
   },
   "13.52": {
