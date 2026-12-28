@@ -5,8 +5,8 @@ export type SaveState='off'|'saving'|'saved'|'failed';
 export class Autosave {
  private id='';private stored:Scene|null=null;private waiting:Scene|null=null;private timer:ReturnType<typeof setTimeout>|undefined;
  constructor(private write:(id:string,scene:Scene)=>Promise<unknown>,private report:(state:SaveState)=>void,private delay=700){}
- /** Another map is on the table; an edit of the last one that still waits is written first. */
- open(id:string,scene:Scene){this.flush();this.id=id;this.stored=scene;this.report('off');}
+ /** Another map is on the table; an edit of the last one that still waits is written first. One that came from outside is kept at once: it is stored nowhere yet. */
+ open(id:string,scene:Scene,outside=false){this.flush();this.id=id;this.stored=outside?null:scene;this.report('off');if(outside)this.changed(scene);}
  /** Undoing back to an older version counts as an edit: the store holds the newer one. */
  changed(scene:Scene){
   if(!this.id||scene===(this.waiting??this.stored))return;

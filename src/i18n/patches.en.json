@@ -1,5 +1,56 @@
 {
-  "13.57": {
+  "13.64": {
+    "title": "One AI coach",
+    "description": "The AI coach's chat, its problem talk and the coach on the results screen are now one window.",
+    "changes": [
+      "The AI coach button at the top opens one window with two tabs: Chat, which changes settings and opens trainings, and Problem talk, which finds causes and gives routines and tests.",
+      "Training › Ask the AI coach is the same problem talk as that tab, so a conversation continues in either place, and a button there opens the chat.",
+      "The coach card on the results screen has an Ask the AI coach more button that opens the same window."
+    ]
+  },
+  "13.63": {
+    "title": "A new look with map pictures",
+    "description": "The menus, start screen, results and training display have a cleaner design.",
+    "changes": [
+      "Home, the map list and the start screen show pictures of the maps, taken in the game itself.",
+      "Today's training on the home page takes one line, so the start button sits higher up.",
+      "Results show your numbers first. Challenging a friend moved below the coach.",
+      "The training display has no hard frames and larger numbers. The typeface is easier to read.",
+      "Fixed the peeking complex, which could turn black on High and Ultra."
+    ]
+  },
+  "13.62": {
+    "title": "A more accurate AI coach card",
+    "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",
+    "changes": [
+      "A session where every compared metric went down, or the only compared metric went down, read 'mostly as usual'. The card now names the metric that dropped most.",
+      "The 'This session' rows say what they are compared with, for example 'same mode, last 12 sessions', or 'same mode and weapon' when there are enough sessions with that weapon.",
+      "The reason for the next practice gives the weakness's recent level and goal, for example 'Biggest weakness: headshot accuracy (recent level 23.6%, goal 55.0%)', so a weakness after a good session makes sense."
+    ]
+  },
+  "13.61": {
+    "title": "A fairer daily challenge leaderboard",
+    "description": "Each start of today's challenge plays its own targets, and a run that was cut off while being sent is kept and sent later.",
+    "changes": [
+      "Each start of today's challenge now places its targets in its own way, so a run cannot be practised in advance and sent again under other names. The task is the same for everyone.",
+      "A counted run that could not be sent because the connection dropped is kept in this browser and sent by itself when the page opens again, while its ten minutes last.",
+      "A run whose check took too long at a busy moment is checked once more with more time before it is refused.",
+      "One internet address can make up to 30 new nicknames a day. Renaming is not counted.",
+      "Only a player with a counted run can report a nickname or a score."
+    ]
+  },
+  "13.60": {
+    "title": "Keeping your records",
+    "description": "Training is no longer lost when a quick match is found, and a page left open across an update no longer ends on an error screen.",
+    "changes": [
+      "When quick match finds an opponent while you train, the training is ended and saved up to that point before the arena opens. Before, it was dropped unrecorded.",
+      "During the three-second countdown after an opponent is found, you can turn that opponent down.",
+      "A page left open while a new version went up loads the new version by itself, instead of showing an error screen.",
+      "After your first saved session the site asks the browser to keep your records, and it tells you when the browser's storage is nearly full.",
+      "A settings update that could not be saved, because storage was full, is tried again next time instead of being skipped."
+    ]
+  },
+  "13.59": {
     "title": "Engine mode: build a map and step inside",
     "description": "Place crates and walls to build a map, then walk, shoot and throw things in it. The physics engine is also much faster on large maps.",
     "changes": [
@@ -9,6 +60,28 @@
       "Change gravity, run speed, jump power, weight, friction and bounce as you go. Five sample maps, such as a playground, dominoes and a jump course, are included.",
       "Maps are kept in this browser and can be exported to and read from a file.",
       "The physics engine finds walls and obstacles faster. Movement and hit detection in existing training are unchanged."
+    ]
+  },
+  "13.58": {
+    "title": "A training bot of its own",
+    "description": "The training bot gets a body of its own: a helmet with a lit visor band in place of the field agent's face painted grey. The field agent's face, gloves and gear are refined, and bodies cast their shadows from a lighter model. Hit zones are unchanged.",
+    "changes": [
+      "Training bot: a rounded helmet with an orange crest, a smooth face mask, one visor band across the eyes with a lit strip, sensor pods at the sides and a ribbed collar.",
+      "Training bot: orange shoulders and knee pads and a yellow carrier rim; the carrier's webbing rows are dark, so the five yellow stripes are gone.",
+      "Field agent: a head with real proportions (lids, nose, lips, ears, brows, a fade cut), gloves with jointed fingers and a knuckle guard, three magazine pouches, a radio pouch and a thigh holster.",
+      "Knee pads are one solid piece on both looks. The knee used to show through their middle.",
+      "On Medium to Ultra, a body's shadow comes from its 9.5k-triangle level whatever level is drawn. A close bot on Ultra skins about a quarter fewer vertices per frame."
+    ]
+  },
+  "13.57": {
+    "title": "Deathmatch, and a shorter training list",
+    "description": "Bots that keep coming back until the clock runs out, and 14 trainings instead of 25 to choose from.",
+    "changes": [
+      "Deathmatch: three to five bots for three or five minutes on 13 maps. A bot that falls returns somewhere else after 3 seconds.",
+      "A takedown restores your full health. When you fall you continue from another place after 2 seconds, while the clock keeps running.",
+      "The result shows takedowns, falls, your longest streak and takedowns per minute, next to your last session of the same length.",
+      "The training list is grouped by skill: hitting targets, angle checks, fighting several bots, smoke and flash, and movement. Choose the exact training inside each entry.",
+      "The old corner peeking map is no longer in the list. Your results and replays all stay."
     ]
   },
   "13.56": {

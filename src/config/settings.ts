@@ -206,14 +206,22 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
   const settings=loadSettings(storage);
   try{
     const target=storage??localStorage,raw=target.getItem(SETTINGS_KEY),saved=raw!==null;let upgraded=settings;
-    if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);target.setItem(GRAPHICS_MIGRATION_KEY,'1');}
-    if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);target.setItem(LOW_SCALE_MIGRATION_KEY,'1');}
-    if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);target.setItem(ULTRA_DEPTH_MIGRATION_KEY,'1');}
+    // 13.55: the marks that say a move is done are written only after the moved profile is, so a profile the
+    // browser failed to save (full storage) is moved again next time instead of being marked done unmoved.
+    const done:string[]=[];
+    if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);done.push(GRAPHICS_MIGRATION_KEY);}
+    if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);done.push(LOW_SCALE_MIGRATION_KEY);}
+    if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);done.push(ULTRA_DEPTH_MIGRATION_KEY);}
     upgraded=upgradeEliminationRule(upgraded);
-    upgraded=keepChosenHud(upgraded,original);
+    upgraded=keepChosenHud(upgraded,original);upgraded=leaveRetiredMap(upgraded);
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
+    for(const key of done)target.setItem(key,'1');
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
+}
+/** Load-only: the old corner prototype is no longer offered. Its recordings still play, so sanitizeSettings keeps accepting it. */
+export function leaveRetiredMap(settings:Settings):Settings{
+  return settings.practiceMap==='tactical'?{...settings,practiceMap:'complex',peekScenario:'free',drill:'none',targetCount:11,exposureEnabled:true}:settings;
 }
 /** The readouts a player turns on one by one in the custom view. */
 export const HUD_SWITCHES=['practiceHud','brakingHud','footstepHud','soundMinimap','showControlHints','showPerformance'] as const;
