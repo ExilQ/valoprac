@@ -1,4 +1,14 @@
 {
+  "13.54": {
+    "title": "Smoother menus and a softer tab sound",
+    "description": "Small fixes across the menus, the 1:1 lobby and the results screen, and a new sound for moving between tabs.",
+    "changes": [
+      "Moving to another tab or page plays a soft single tap instead of a two-note beep, and after a quiet spell the sound gets ready as you press, so it is not late.",
+      "The training tab bar no longer shows a small stray scroll bar at its right end.",
+      "The room code box in real-time 1:1 takes a whole pasted invite link and keeps only the code. Join stays off until the code is complete, and the box's hint reads normally.",
+      "On the results screen, R trains again. Long sessions show their time as minutes and seconds."
+    ]
+  },
   "13.52": {
     "title": "The AI coach reads records more carefully",
     "description": "The AI coach checks training records and bot fights against a fixed format as it reads them. Nothing on screen changes.",
