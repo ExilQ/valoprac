@@ -36,3 +36,9 @@ fdlibm routines. The original notice, kept in those files:
 > Permission to use, copy, modify, and distribute this
 > software is freely granted, provided that this notice
 > is preserved.
+
+## Box2D v3 (method only)
+
+`src/dynamics` implements the soft-step constraint scheme that Erin Catto
+described and published with Box2D v3 (MIT License, Copyright (c) 2023 Erin
+Catto). No source code was copied.

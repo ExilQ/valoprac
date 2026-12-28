@@ -422,6 +422,30 @@ export class Movement {
   this.hopEventTotal=state.eventTotal;
  }
  clearJumpInput(){this.jumps.clear();}
+ /** Obstacles that move between ticks (platforms, crates near the body), in
+  * addition to the static map. Rulesets from materials-v3 on collide with them. */
+ setMovers(movers:readonly Obstacle[]){this.collision.movers=movers;}
+ /** The obstacle under the feet, or null in the air and on the y=0 floor. */
+ groundObstacle():Obstacle|null{return this.grounded?this.supportContact(this.position.y+.01).obstacle:null;}
+ /** Moves the body with what it stands on, without touching its own velocity.
+  * Walls still stop it, and it does not rise into a ceiling. Returns true when it moved the whole way. */
+ carry(dx:number,dy:number,dz:number):boolean{
+  if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(dz))return false;
+  const p=this.profile,o=this.collisionOptions,height=this.bodyHeight(),from=this.vec().copy(this.position);let free=true;
+  if(dy){this.position.y+=dy;if(dy>0&&!this.collision.canOccupy(this.position,height,p.radius,p.maxSlopeCos)){this.position.y=from.y;free=false;}}
+  if(dx||dz){o.radius=p.radius;o.bodyHeight=height;o.grounded=false;o.stepHeight=p.stepHeight;o.maxSlopeCos=p.maxSlopeCos;o.minLandingWidth=p.stepMinLandingWidth??.1;
+   if(this.collision.moveHorizontal(this.position,this.vec(dx,0,dz),1,o))free=false;}
+  return free;
+ }
+ /** Adds velocity from outside (a jump pad, a blast). An upward push or a push in
+  * the air starts a new flight whose speed budget covers the pushed speed. */
+ push(x:number,y:number,z:number,time=this.lastTime){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))return;
+  this.velocity.x+=x;this.velocity.y+=y;this.velocity.z+=z;this.speed=this.m.hypot2(this.velocity.x,this.velocity.z);
+  if(this.grounded&&!(y>0)){this.velocity.y=0;return;}
+  this.grounded=false;this.landingPenaltyPending=false;this.recordTakeoff(time,'fall');
+  const takeoff=this.takeoff!;if(takeoff.speedCap!==null)takeoff.speedCap=Math.max(takeoff.speedCap,this.speed);
+ }
  capturePose(map:string,yaw:number,pitch:number,time=this.lastTime):MovementPose {
   return{schema:1,map,physicsVersion:this.physicsVersion,profile:this.profile.id,preset:this.profile.preset,capturedAt:time,position:plain(this.position),velocity:plain(this.velocity),yaw,pitch,crouch:this.crouch,grounded:this.grounded,takeoff:this.takeoff?{...this.takeoff,position:plain(this.takeoff.position),velocity:plain(this.takeoff.velocity)}:null};
  }
