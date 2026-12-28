@@ -5,7 +5,7 @@ import type {ChatAnswer} from '../training/coach/coachChat';
 /** 13.49: the conversation, kept while screens change and trainings run. The assistant itself loads on first use. */
 export type ChatMessage={id:number;from:'player';text:string}|({id:number;from:'coach'}&ChatAnswer);
 /** `busy`: an answer is on its way. `greeting`: the first words are; a question asked meanwhile takes their place. */
-/** 13.55: the one coach window has two parts: the chat that runs the site, and the problem talk of the 훈련 tab. */
+/** 13.62: the one coach window has two parts: the chat that runs the site, and the problem talk of the 훈련 tab. */
 export type AssistantView='chat'|'problems';
 interface AssistantState {open:boolean;view:AssistantView;busy:boolean;greeting:boolean;messages:ChatMessage[];
   toggle:(open:boolean,view?:AssistantView)=>void;greet:()=>Promise<void>;ask:(text:string)=>Promise<boolean>;

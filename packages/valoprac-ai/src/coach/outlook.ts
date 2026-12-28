@@ -1,10 +1,12 @@
 import { josa } from '../shared/korean.ts';
 import { clamp } from '../shared/math.ts';
 import { median, robustTrend } from '../shared/stats.ts';
+import { adjustedObservations } from './context.ts';
 import { estimateSkill, formatMetric } from './diagnose.ts';
 import { drillsFor, type Drill } from './drills.ts';
 import { SKILL_ORDER, SKILLS } from './skills.ts';
 import type { CoachSession, SkillId } from './types.ts';
+import { followsLine } from '../shared/stats.ts';
 
 /**
  * Where each skill is heading. Two answers the diagnosis doesn't give:
@@ -33,7 +35,17 @@ export interface SkillOutlook {
   headline: string;
 }
 
-const WINDOW = 12;
+/**
+ * Sessions a forecast may read. The diagnosis judges its trend on the last 12, which is
+ * right for "is this skill moving lately" but too few to measure a slow pace: over 12
+ * sessions of 120 shots a rate's slope is only known to about ±4 points per 10 sessions,
+ * so a player gaining 2–4 points per 10 sessions got no forecast and often a plateau.
+ */
+const WINDOW = 30;
+/** The most recent sessions: the plateau and a pace that changed are judged on these. */
+const RECENT = 12;
+/** A forecast needs the pace above zero at this one-sided z (95%). */
+const Z_FORECAST = 2;
 /** A plateau needs this many recent sessions with the measurement. */
 const PLATEAU_MIN = 8;
 /** …a gap to the goal of at least this share of the range… */
@@ -46,13 +58,9 @@ const MAX_SESSIONS = 300;
 const MODE_KO: Record<string, string> = { precision: '정밀', braking: '제동', spray: '스프레이', tracking: '추적', free: '자유' };
 
 function series(skill: SkillId, sessions: readonly CoachSession[]) {
-  const def = SKILLS[skill];
-  const ordered = [...sessions].sort((a, b) => a.createdAt - b.createdAt);
-  const rows = ordered.flatMap((s) => {
-    const o = def.observe(s);
-    if (!o) return [];
-    return [{ session: s, value: o.kind === 'rate' ? (o.successes / o.trials) * 100 : o.value, trials: o.kind === 'rate' ? o.trials : null }];
-  });
+  // The same mode- and weapon-adjusted readings the diagnosis uses (context.ts).
+  const rows = adjustedObservations(SKILLS[skill], sessions).map(({ session, adjusted: o }) =>
+    ({ session, value: o.kind === 'rate' ? (o.successes / o.trials) * 100 : o.value, trials: o.kind === 'rate' ? o.trials : null }));
   return rows.slice(-WINDOW);
 }
 
@@ -85,25 +93,36 @@ export function skillOutlook(skill: SkillId, sessions: readonly CoachSession[]):
   }
 
   // Same noise floor as the diagnosis: a rate can't be less noisy than binomial sampling.
-  const values = rows.map((r) => r.value);
+  const all = rows.map((r) => r.value);
   const trials = rows.flatMap((r) => (r.trials === null ? [] : [r.trials]));
-  const p = clamp(median(values) / 100, 0.02, 0.98);
+  const p = clamp(median(all) / 100, 0.02, 0.98);
   const minSd = trials.length ? 100 * Math.sqrt((p * (1 - p)) / median(trials)) : 0;
-  const fit = robustTrend(values.map((_, i) => i), values, minSd);
-  const pace = dir * fit.slope; // display units per session toward the goal
+  const fitOf = (part: typeof rows) => {
+    const values = part.map((r) => r.value);
+    const fit = robustTrend(values.map((_, i) => i), values, minSd);
+    return { part, values, fit, pace: dir * fit.slope };
+  };
+  // The forecast reads every session in the window when the recent ones still follow
+  // the line the earlier ones drew; when they don't (the player stopped, or sped up),
+  // only the recent ones count, so a pace that changed lately is not averaged away.
+  const short = fitOf(rows.slice(-RECENT));
+  const { part, values, fit, pace } = rows.length >= RECENT + PLATEAU_MIN && followsLine(all, RECENT, minSd, dir) ? fitOf(rows) : short;
   const pacePer10 = pace * 10;
-  // The level now, read off the same recent trend the pace comes from: the whole-history
+  // The level now, read off the same trend the pace comes from: the whole-history
   // estimate lags behind a player who has moved, so it would call a reached goal a plateau
-  // and stretch the sessions left. Kept within the recent values so one outlier can't push it out.
+  // and stretch the sessions left. Kept within the values read so one outlier can't push it out.
   const fitted = fit.intercept + fit.slope * (values.length - 1);
   const current = clamp(fitted, Math.min(...values), Math.max(...values));
   const range = Math.abs(def.goal - def.floor);
   const gap = range > 0 ? Math.max(0, (dir * (def.goal - current)) / range) : 0;
-  const now = { ...base, estimate: current } as const;
+  const now = { ...base, sessions: part.length, estimate: current } as const;
   if (gap <= 0.02) return { ...now, ...atGoal };
   const remaining = Math.abs(def.goal - current);
 
-  if (e.trend === 'improving' && pace > 0) {
+  // A forecast is its own question, not the diagnosis's "improving" label: that one also
+  // asks for 10% of the range per 10 sessions, which is about display, and left slow but
+  // real progress without a forecast.
+  if (pace > Z_FORECAST * fit.se) {
     const expected = remaining / pace;
     const slowPace = pace - Z90 * fit.se;
     const slow = slowPace > 0 && remaining / slowPace <= MAX_SESSIONS ? Math.ceil(remaining / slowPace) : null;
@@ -115,17 +134,20 @@ export function skillOutlook(skill: SkillId, sessions: readonly CoachSession[]):
       };
     }
   }
-  if (e.trend === 'declining')
-    return { ...now, state: 'declining', pacePer10, headline: `${josa(label, '이/가')} 최근 ${rows.length}세션 동안 내려가고 있어요 (10세션당 ${fmt(Math.abs(pacePer10))}).` };
+  if (e.trend === 'declining') {
+    const r = short.fit, per10 = dir * r.slope * 10;
+    const cur = clamp(r.intercept + r.slope * (short.values.length - 1), Math.min(...short.values), Math.max(...short.values));
+    return { ...now, sessions: short.part.length, estimate: cur, state: 'declining', pacePer10: per10, headline: `${josa(label, '이/가')} 최근 ${short.part.length}세션 동안 내려가고 있어요 (10세션당 ${fmt(Math.abs(per10))}).` };
+  }
 
   const fastest = pace + Z90 * fit.se;
-  if (rows.length >= PLATEAU_MIN && gap >= PLATEAU_GAP && (fastest <= 0 || remaining / fastest > PLATEAU_SESSIONS)) {
-    const recent = rows.map((r) => r.session);
+  if (part.length >= PLATEAU_MIN && gap >= PLATEAU_GAP && (fastest <= 0 || remaining / fastest > PLATEAU_SESSIONS)) {
+    const recent = part.map((r) => r.session);
     const switchTo = switchDrill(skill, recent);
     const tail = switchTo ? ` 같은 연습을 반복하기보다 '${switchTo.title}'(${MODE_KO[switchTo.mode] ?? switchTo.mode} 모드)로 바꿔 보면 좋아요.` : '';
     return {
       ...now, state: 'plateau', pacePer10, switchTo,
-      headline: `${josa(label, '이/가')} 최근 ${rows.length}세션 동안 ${fmt(current)} 근처에서 멈춰 있어요.${tail}`,
+      headline: `${josa(label, '이/가')} 최근 ${part.length}세션 동안 ${fmt(current)} 근처에서 멈춰 있어요.${tail}`,
     };
   }
   return { ...now, state: 'flat', pacePer10, headline: `${josa(label, '은/는')} 아직 뚜렷하게 오르지도 내리지도 않았어요.` };

@@ -55,5 +55,5 @@ html[data-theme=dark] .history-view,html[data-theme=dark] .results-page{--chart-
 /* 13.54: the key that trains again, shown on the button. */
 .results-page .results-key{margin-inline-start:8px;padding:0 5px;border:1px solid currentColor;border-radius:3px;font:600 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.75}
 @media(pointer:coarse){.results-page .results-key{display:none}}
-/* 13.55: from the result to the same coach as the top bar. */
+/* 13.62: from the result to the same coach as the top bar. */
 .coach-panel .coach-panel-ask{display:inline-flex;align-items:center;gap:7px;justify-self:start;width:max-content;margin-top:14px}

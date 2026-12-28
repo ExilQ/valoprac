@@ -40,7 +40,7 @@ export function CoachPanel({session,history}:{session:SessionData;history:readon
     {view.tip&&<p className="field-note">{view.tip}</p>}
     {view.metrics.some(m=>m.caution)&&<p className="field-note">기록이 적은 지표는 한 세션 값이 크게 흔들릴 수 있어요.</p>}
     </>}
-    {/* 13.55: the same coach as the top bar's, so a question about this result continues there. */}
+    {/* 13.62: the same coach as the top bar's, so a question about this result continues there. */}
     <button type="button" className="secondary-button coach-panel-ask" onClick={()=>openCoach(true,'chat')}><MessageCircle size={15} aria-hidden="true"/> AI 코치에게 더 묻기</button>
   </section>;
 }

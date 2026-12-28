@@ -18,21 +18,20 @@ describe('Korean React screen rendering (server markup, not browser QA)',()=>{
   it('offers every training once with a selected state and a start control',()=>{
     serverState({screen:'menu',activeTab:'training',mode:'free',settings:{...DEFAULT_SETTINGS,practiceMap:'range'}});
     const html=renderToString(<MainMenu/>);
-    for(const title of ['자유 훈련장','시간제 훈련','톡브레이킹 훈련','반동 연습','각체크·피킹','대기샷 훈련','수직 각체크 훈련','버니합 훈련','월샷 훈련',
-      '실력 측정','1분 워밍업','플릭 광장','미세조정 레인','각 체크 정원','프리에임 회랑','복합 전술 훈련','노출 반응','플래시 회피','이동 반복 연습',
-      '1:1 봇 결투','소리로 위치 맞히기','무기별 과제','클러치 훈련','거점 훈련','연막과 섬광 훈련','오늘의 도전'])expect(html).toContain(`<strong>${title}</strong>`);
+    for(const title of ['자유 훈련장','표적 맞히기','반동 연습','무기별 과제','실력 측정','오늘의 도전','각체크·피킹','대기샷 훈련','여러 명과 싸우기','연막과 섬광',
+      '소리로 위치 맞히기','월샷 훈련','톡브레이킹 훈련','점프와 이동 연습','1:1 봇 결투'])expect(html).toContain(`<strong>${title}</strong>`);
     const rows=html.match(/<button[^>]*aria-pressed="(?:true|false)"[^>]*class="mode-card[^"]*"/g)??[];
-    expect(rows).toHaveLength(25);
+    expect(rows).toHaveLength(14);
     expect(html).toMatch(/<a[^>]*href="\/versus\.html"/);
     expect(rows.filter(row=>row.includes('aria-pressed="true"'))).toHaveLength(1);
     expect(html).toContain('훈련 시작');expect(html).toContain('직접 종료할 때까지');
   });
-  for(const mode of ['precision','tracking'] as const)it(`keeps ${mode} available through the timed submode selector`,()=>{
+  for(const mode of ['precision','tracking'] as const)it(`keeps ${mode} available inside the target practice entry`,()=>{
     serverState({mode,screen:'menu',activeTab:'training',settings:{...DEFAULT_SETTINGS,practiceMap:'range'}});
-    const html=renderToString(<MainMenu/>),submodes=html.slice(html.indexOf('aria-label="시간제 세부 훈련"'),html.indexOf('class="session-config"'));
+    const html=renderToString(<MainMenu/>),submodes=html.slice(html.indexOf('aria-label="표적 맞히기 종류"'),html.indexOf('class="session-config"'));
     expect(submodes).toContain('헤드샷 정밀도');expect(submodes).toContain('이동 표적 추적');
     expect(submodes.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(submodes).toContain(`aria-pressed="true">${mode==='precision'?'헤드샷 정밀도':'이동 표적 추적'}`);
+    expect(submodes).toContain(`aria-pressed="true"><strong>${mode==='precision'?'헤드샷 정밀도':'이동 표적 추적'}`);
     for(const duration of [30,60,120])expect(html.replace(/<!--.*?-->/g,'' )).toContain(`${duration}초`);
   });
   it('exposes eight keyboard-addressable settings categories without mixing sensitivity and bindings',()=>{

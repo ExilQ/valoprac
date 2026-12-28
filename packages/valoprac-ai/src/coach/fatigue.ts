@@ -1,6 +1,7 @@
 import { median } from '../shared/stats.ts';
 import { formatMetric } from './diagnose.ts';
-import { SKILL_ORDER, SKILLS } from './skills.ts';
+import { adjustedObservations } from './context.ts';
+import { SKILL_ORDER, SKILLS, type Observation } from './skills.ts';
 import type { CoachSession, SkillId } from './types.ts';
 
 /**
@@ -39,8 +40,10 @@ const BASELINE = 40;      // earlier sessions used as "usual"
 const MIN_BASELINE = 3;   // per skill
 const SCALE_FLOOR = 0.05; // of the skill's floor–goal range, so a very steady player is not flagged by noise
 
-function value(skill: SkillId, s: CoachSession): number | null {
-  const def = SKILLS[skill], o = def.observe(s);
+/** A skill's observations by session, read in its home mode (context.ts): a sitting that moves from precision to spray is not a slump. */
+type Seen = Map<SkillId, Map<string, Observation>>;
+function value(skill: SkillId, s: CoachSession, seen: Seen): number | null {
+  const def = SKILLS[skill], o = seen.get(skill)?.get(s.id);
   if (!o) return null;
   if (o.kind === 'value') return o.value;
   return o.trials >= def.minSamples / 2 ? (o.successes / o.trials) * 100 : null;
@@ -56,13 +59,15 @@ export function detectFatigue(sessions: readonly CoachSession[], now: number, op
   while (start > 0 && ordered[start]!.createdAt - ordered[start - 1]!.createdAt <= gap) start--;
   const sitting = ordered.slice(start), before = ordered.slice(Math.max(0, start - BASELINE), start);
   const first = sitting[0]!;
+  const window = [...before, ...sitting];
+  const seen: Seen = new Map(SKILL_ORDER.map((k) => [k, new Map(adjustedObservations(SKILLS[k], window).map((r) => [r.session.id, r.adjusted]))]));
   const minutes = (last.createdAt - first.createdAt) / MIN + first.durationSec / 60;
   if (sitting.length < (options.minSessions ?? 4) || minutes < (options.minMinutes ?? 20)) return null;
 
   // Per-skill baseline: median and MAD-based scale of the player's earlier sessions.
   const base = new Map<SkillId, { usual: number; scale: number }>();
   for (const skill of SKILL_ORDER) {
-    const vals = before.map((s) => value(skill, s)).filter((v): v is number => v !== null);
+    const vals = before.map((s) => value(skill, s, seen)).filter((v): v is number => v !== null);
     if (vals.length < MIN_BASELINE) continue;
     const usual = median(vals), def = SKILLS[skill];
     const mad = median(vals.map((v) => Math.abs(v - usual))) * 1.4826;
@@ -76,7 +81,7 @@ export function detectFatigue(sessions: readonly CoachSession[], now: number, op
   };
   const scored = sitting
     .map((s) => {
-      const zs = [...base.keys()].map((k) => { const v = value(k, s); return v === null ? null : z(k, v); }).filter((x): x is number => x !== null);
+      const zs = [...base.keys()].map((k) => { const v = value(k, s, seen); return v === null ? null : z(k, v); }).filter((x): x is number => x !== null);
       return zs.length ? { session: s, score: zs.reduce((a, b) => a + b, 0) / zs.length } : null;
     })
     .filter((x): x is { session: CoachSession; score: number } => x !== null);
@@ -91,7 +96,7 @@ export function detectFatigue(sessions: readonly CoachSession[], now: number, op
 
   const skills: FatigueSignal['skills'] = [];
   for (const skill of base.keys()) {
-    const vals = tail.map((t) => value(skill, t.session)).filter((v): v is number => v !== null);
+    const vals = tail.map((t) => value(skill, t.session, seen)).filter((v): v is number => v !== null);
     if (!vals.length) continue;
     const recent = vals.reduce((a, b) => a + b, 0) / vals.length;
     if (z(skill, recent) < -0.5) {

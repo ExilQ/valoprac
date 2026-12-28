@@ -49,7 +49,7 @@ export function AssistantPanel({onClose}:{onClose:()=>void}){
   return createPortal(<section className="assistant-panel" role="dialog" aria-label="AI 코치" onKeyDown={keys}>
     <header><h2><Sparkles size={16} aria-hidden="true"/> AI 코치</h2>
       <button type="button" className="assistant-close" aria-label="AI 코치 닫기" onClick={onClose} data-sound="back"><X size={18} aria-hidden="true"/></button></header>
-    {/* 13.55: one coach, two parts. Both keep their conversation while the other is shown. */}
+    {/* 13.62: one coach, two parts. Both keep their conversation while the other is shown. */}
     <div className="assistant-views" role="tablist" aria-label="AI 코치">{VIEWS.map(({id,label,Icon})=><button key={id} type="button" role="tab" id={`assistant-tab-${id}`}
       aria-selected={view===id} aria-controls={`assistant-view-${id}`} onClick={()=>toggle(true,id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>
     {view==='problems'?<div className="assistant-problems" id="assistant-view-problems" role="tabpanel" aria-labelledby="assistant-tab-problems">

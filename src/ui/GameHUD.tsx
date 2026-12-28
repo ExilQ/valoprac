@@ -3,6 +3,7 @@ import {altLabel} from './altLabel';
 import {DuelHud} from './DuelReport';
 import {HoldHud} from './HoldSetup';
 import {ClutchHud} from './ClutchTraining';
+import {DeathmatchHud} from './DeathmatchTraining';
 import {SiteHud} from './SiteTraining';
 import {SmokeHud} from './SmokeTraining';
 import {ListenHud} from './ListenHud';
@@ -146,6 +147,7 @@ export function GameHUD({runtime,settings,telemetry,mode,weapon}:{runtime:HudRun
    {telemetry.hold&&<HoldHud live={telemetry.hold}/>}
    {telemetry.squad&&(telemetry.site?<SiteHud live={telemetry.squad} site={telemetry.site} settings={settings} adaptive={show.coaching?telemetry.adaptive:undefined}/>
     :telemetry.smoke?<SmokeHud live={telemetry.squad} smoke={telemetry.smoke} adaptive={show.coaching?telemetry.adaptive:undefined}/>
+    :telemetry.squad.deathmatch?<DeathmatchHud live={telemetry.squad} adaptive={show.coaching?telemetry.adaptive:undefined}/>
     :<ClutchHud live={telemetry.squad} adaptive={show.coaching?telemetry.adaptive:undefined}/>)}
    {show.physics&&<MovementProfileStatus settings={settings} movement={movement}/>}
    <GameplayDiagnostics runtime={runtime} placement="training" statusOnly={!show.coaching}/>
