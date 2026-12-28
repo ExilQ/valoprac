@@ -24,10 +24,21 @@ vec3 visorView=normalize(vViewPosition),visorNormal=normalize(vVisorNormal);
 visorNormal=normalize(visorNormal+visorView*max(0.0,0.45-dot(visorNormal,visorView)));
 normal=normalize(mix(normal,visorNormal,visorBand));
 totalEmissiveRadiance+=vec3(1.0,0.86,0.5)*visorLine*1.5;`;
-export function useBotVisor(material:MeshStandardMaterial){
+/**
+ * 13.58: the training bot's own body (bodySculpt.ts botHead) has its visor band in its shape and maps, so only the
+ * lit line is added, along its glass strip (`line` mode): no painted band.
+ */
+export const BOT_GLOW={eye:1.692,line:.0032,front:.02,half:.064} as const;
+const LINE_FRAGMENT=`
+float visorPixel=max(fwidth(vBodyRest.y),0.0006);
+float visorLine=1.0-smoothstep(${f(BOT_GLOW.line)}-visorPixel*0.5,${f(BOT_GLOW.line)}+visorPixel,abs(vBodyRest.y-${f(BOT_GLOW.eye)}));
+visorLine*=smoothstep(${f(BOT_GLOW.front)},${f(BOT_GLOW.front+.015)},vBodyRest.z)*(1.0-smoothstep(${f(BOT_GLOW.half-.006)},${f(BOT_GLOW.half)},abs(vBodyRest.x)))*vVisorOn;
+totalEmissiveRadiance+=vec3(1.0,0.86,0.5)*visorLine*1.5;`;
+export type BotVisorMode='band'|'line';
+export function useBotVisor(material:MeshStandardMaterial,mode:BotVisorMode='band'){
   if(material.userData.botVisor)return material;
   const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey=()=>`${previousKey()}+bot-visor-1`;
+  material.customProgramCacheKey=()=>`${previousKey()}+bot-visor-${mode}-1`;
   material.onBeforeCompile=(shader,renderer)=>{
     previous.call(material,shader,renderer);
     // One smooth curve round the head, so the sockets and the nose under it do not show in its reflections.
@@ -42,8 +53,8 @@ vVisorOn=0.0;
 vVisorNormal=normalMatrix*vVisorNormal;`);
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <common>','#include <common>\nvarying vec3 vVisorNormal;\nvarying float vVisorOn;')
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>${FRAGMENT}`);
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>${mode==='line'?LINE_FRAGMENT:FRAGMENT}`);
   };
-  material.userData.botVisor=true;
+  material.userData.botVisor=mode;
   return material;
 }

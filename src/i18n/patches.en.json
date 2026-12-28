@@ -1,11 +1,22 @@
 {
-  "13.58": {
+  "13.59": {
     "title": "A more accurate AI coach card",
     "description": "The AI coach card on the results screen calls a weaker session weaker, says what it compared with, and gives the weakness with its recent level.",
     "changes": [
       "A session where every compared metric went down, or the only compared metric went down, read 'mostly as usual'. The card now names the metric that dropped most.",
       "The 'This session' rows say what they are compared with, for example 'same mode, last 12 sessions', or 'same mode and weapon' when there are enough sessions with that weapon.",
       "The reason for the next practice gives the weakness's recent level and goal, for example 'Biggest weakness: headshot accuracy (recent level 23.6%, goal 55.0%)', so a weakness after a good session makes sense."
+    ]
+  },
+  "13.58": {
+    "title": "A training bot of its own",
+    "description": "The training bot gets a body of its own: a helmet with a lit visor band in place of the field agent's face painted grey. The field agent's face, gloves and gear are refined, and bodies cast their shadows from a lighter model. Hit zones are unchanged.",
+    "changes": [
+      "Training bot: a rounded helmet with an orange crest, a smooth face mask, one visor band across the eyes with a lit strip, sensor pods at the sides and a ribbed collar.",
+      "Training bot: orange shoulders and knee pads and a yellow carrier rim; the carrier's webbing rows are dark, so the five yellow stripes are gone.",
+      "Field agent: a head with real proportions (lids, nose, lips, ears, brows, a fade cut), gloves with jointed fingers and a knuckle guard, three magazine pouches, a radio pouch and a thigh holster.",
+      "Knee pads are one solid piece on both looks. The knee used to show through their middle.",
+      "On Medium to Ultra, a body's shadow comes from its 9.5k-triangle level whatever level is drawn. A close bot on Ultra skins about a quarter fewer vertices per frame."
     ]
   },
   "13.57": {
