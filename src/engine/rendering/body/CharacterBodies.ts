@@ -3,6 +3,8 @@ import type {BodyAsset} from './bodyAsset';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
 import {useDualQuaternionSkinning} from './bodySkinning';
 import {bodyMapsMaterial,type BodyLevelMaps} from './bodyMaps';
+import {useBotVisor,type BotVisorMode} from './botVisor';
+import {useBodyFade,writeBodyFade} from './bodyFade';
 import {useEnemyRim,type EnemyRimUniforms} from '../CharacterMaterial';
 
 /**
@@ -16,7 +18,7 @@ export type BodyDetail='minimum'|'low'|'medium'|'high'|'ultra';
 /** Distances (m) at which each finer level gives way to the next: close-up, near, mid, far. */
 const LOD_RANGES:Record<BodyDetail,readonly number[]>={minimum:[0,0,0],low:[0,0,9],medium:[0,6,18],high:[3,10,26],ultra:[5,14,34]};
 /**
- * 13.53: the finest level the shadow map draws. The sun's shadow texels are centimetres wide and the shadow
+ * 13.55: the finest level the shadow map draws. The sun's shadow texels are centimetres wide and the shadow
  * pass offsets by 2.5 to 4 cm along the normal, so the close-up levels add nothing there; a 10k level casts
  * the same shadow at a tenth of the skinned vertices or less.
  */
@@ -47,23 +49,26 @@ export class CharacterBodies {
    * shadow-only copy of every level there, sharing its skeleton, and the drawn level casts no shadow itself.
    */
   constructor(asset:BodyAsset,count:number,materials:BodyMaterials,prepare:(geometry:THREE.BufferGeometry)=>THREE.BufferGeometry,restParts:readonly THREE.Matrix4[],
-    maps:readonly (BodyLevelMaps|null|undefined)[]=[],shadowLayer?:number){
+    maps:readonly (BodyLevelMaps|null|undefined)[]=[],visor:BotVisorMode|false=false,shadowLayer?:number){
     this.group.name='sculpted characters';
     this.geometries=asset.lods.map(lod=>prepare(splitHead(lod)));
     const inverses=restBodyRig(restParts).map(m=>m.clone().invert());
     // Joints keep their volume when they bend (bodySkinning.ts); the part meshes sharing these materials are not skinned.
-    useDualQuaternionSkinning(materials.head);useDualQuaternionSkinning(materials.outfit);
+    for(const material of [materials.head,materials.outfit])useBodyFade(useDualQuaternionSkinning(material) as THREE.MeshStandardMaterial,BODY_BONE_COUNT);
+    if(visor)useBotVisor(materials.head,visor);
     const levelMaterials=this.geometries.map((geometry,lod)=>{
       const level=maps[lod];if(!level||!geometry.getAttribute('bodyUv'))return [materials.head,materials.outfit];
       this.owned.textures.push(level.albedo,level.normal,level.orm);
-      return [materials.head,materials.outfit].map(source=>{
+      return [materials.head,materials.outfit].map((source,part)=>{
         const material=bodyMapsMaterial(source,level,lod),rim=source.userData.enemyRim as EnemyRimUniforms|undefined;
-        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);this.owned.materials.push(material);return material;
+        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);useBodyFade(material,BODY_BONE_COUNT);if(visor&&part===0)useBotVisor(material,visor);
+        this.owned.materials.push(material);return material;
       });
     });
     for(let i=0;i<count;i++){
-      const bones=Array.from({length:BODY_BONE_COUNT},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
-      const skeleton=new THREE.Skeleton(bones,inverses.map(m=>m.clone()));
+      // One bone more than the rig: it carries how much of the body has faded (bodyFade.ts).
+      const bones=Array.from({length:BODY_BONE_COUNT+1},()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
+      const skeleton=new THREE.Skeleton(bones,[...inverses.map(m=>m.clone()),new THREE.Matrix4()]);
       const sphere=new THREE.Sphere(new THREE.Vector3(),1.25);
       const meshes=this.geometries.map((geometry,lod)=>{
         const mesh=new THREE.SkinnedMesh(geometry,levelMaterials[lod]);
@@ -89,17 +94,19 @@ export class CharacterBodies {
    * Poses target `index` from its 11 part matrices (unscaled, death fall applied) and picks a level
    * of detail by camera distance; `visible` false hides it.
    */
-  update(index:number,parts:readonly THREE.Matrix4[],state:{ground:number;scale:number;air:number;limp:number},visible:boolean,distance:number,
+  update(index:number,parts:readonly THREE.Matrix4[],state:{ground:number;scale:number;air:number;limp:number;fade?:number},visible:boolean,distance:number,
     detail:BodyDetail,shadows:boolean){
     const body=this.bodies[index];if(!body)return;
     const ranges=LOD_RANGES[detail],last=body.meshes.length-1;let lod=0;while(lod<last&&lod<ranges.length&&distance>=ranges[lod])lod++;
-    // 13.53: with a shadow layer the drawn level casts no shadow; its shadow copy at SHADOW_LEVEL or coarser does.
-    const proxy=body.shadows.length>0,cast=Math.min(last,Math.max(lod,SHADOW_LEVEL[detail]));
-    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=shadows&&!proxy;mesh.receiveShadow=true;});
-    body.shadows.forEach((mesh,i)=>{mesh.visible=visible&&shadows&&i===cast;});
+    // 13.55: with a shadow layer the drawn level casts no shadow; its shadow copy at SHADOW_LEVEL or coarser does.
+    // A body that has mostly faded away casts none (13.53).
+    const proxy=body.shadows.length>0,cast=Math.min(last,Math.max(lod,SHADOW_LEVEL[detail])),casting=shadows&&(state.fade??0)<.45;
+    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=casting&&!proxy;mesh.receiveShadow=true;});
+    body.shadows.forEach((mesh,i)=>{mesh.visible=visible&&casting&&i===cast;});
     if(!visible)return;
     poseBodyRig({parts,ground:state.ground,scale:state.scale,air:state.air,limp:state.limp},this.rig);
     for(let b=0;b<BODY_BONE_COUNT;b++)body.bones[b].matrixWorld.copy(this.rig[b]);
+    writeBodyFade(body.bones[BODY_BONE_COUNT],state.fade??0);
     body.sphere.center.setFromMatrixPosition(this.rig[11]);body.sphere.radius=1.25*state.scale;
   }
   hideAll(){for(const body of this.bodies)for(const mesh of [...body.meshes,...body.shadows])mesh.visible=false;}

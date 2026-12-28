@@ -18,7 +18,7 @@ const LITE=!shipped('public/models/arsenal-hd/manifest.json');
 describe('lite release assets',()=>{
   it('keeps the body and the maps Medium and Low draw',()=>{
     for(const pattern of config.keep)expect(glob(pattern).length,pattern).toBeGreaterThan(0);
-    // 13.53: each look has its own body (field agent, training bot).
+    // 13.55: each look has its own body (field agent, training bot).
     for(const [prefix,albedo] of [['field-agent-body','agent'],['training-bot-body','bot']])for(const level of [1,2,3])for(const kind of [albedo,'normal','orm'])
       expect(existsSync(`public/models/${prefix}-${level}-${kind}.webp`),`${prefix} ${level} ${kind}`).toBe(true);
   });

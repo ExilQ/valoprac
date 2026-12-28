@@ -13,7 +13,7 @@ import {clamp,ellipsoid,noise3,polygon2,roundBox,roundCone,smax,smin,smoothstep,
  */
 
 /**
- * Surface finishes. `color` is the field agent's palette (AgentSilhouette.ts); 13.53: `bot` is the training
+ * Surface finishes. `color` is the field agent's palette (AgentSilhouette.ts); 13.55: `bot` is the training
  * bot's own colour for the same finish (its asset is baked with these, no recolouring). The bot reads by value,
  * as in BotAppearance.ts: a charcoal suit, a dark helmet with a lit visor band, high-visibility orange shoulders,
  * knee pads and crest, and a yellow carrier rim.
@@ -41,7 +41,7 @@ export const BODY_FINISHES=[
   {name:'steel',color:0x8d9895,bot:METAL,roughness:.41,metalness:.34},
   {name:'plate',color:0x293c46,bot:SUIT_MID,roughness:.56,metalness:.12},
   {name:'bevel',color:0x52646a,bot:YELLOW,roughness:.48,metalness:.16},
-  // 13.53: webbing rows and pads no longer share the rim's finish (the bot's rows were all yellow).
+  // 13.55: webbing rows and pads no longer share the rim's finish (the bot's rows were all yellow).
   {name:'webbing',color:0x3b4e57,bot:SUIT_DARK,roughness:.62,metalness:.06},
   {name:'pad',color:0x30434c,bot:ORANGE,roughness:.6,metalness:.08},
   // Training bot head: helmet shell, face mask, visor glass with its lit band.
@@ -98,7 +98,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
   }));
   const arm=[-1,1].map(s=>({s,top:V(s*.284,1.36,0),elbow:V(s*.29,.995,.018)}));
   const neckLow=V(0,1.445,-.012),neckHigh=V(0,1.61,-.022);
-  // Face landmarks (13.53): eye line 1.689, brow 1.712, nose base 1.636, mouth 1.611, chin 1.58.
+  // Face landmarks (13.55): eye line 1.689, brow 1.712, nose base 1.636, mouth 1.611, chin 1.58.
   const jawAngle=V(.066,1.622,-.018),jawFront=V(.024,1.585,.084),cheekIn=V(.044,1.671,.097),cheekOut=V(.072,1.667,.036);
   const browIn=V(.012,1.709,.111),browOut=V(.058,1.713,.09),noseTop=V(0,1.701,.112),noseTip=V(0,1.645,.13);
   const neckMuscleTop=V(.058,1.648,-.024),neckMuscleLow=V(.014,1.474,.034);
@@ -182,7 +182,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
 
 
   /**
-   * 13.53 training-bot head (original design): a rounded helmet shell with a low crest, a smooth face mask
+   * 13.55 training-bot head (original design): a rounded helmet shell with a low crest, a smooth face mask
    * under it, one recessed visor band across the eye line with a lit strip, and a sensor pod in place of
    * each ear. No human features: the old bot was the agent's face painted grey.
    */
@@ -280,7 +280,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     // Carrier shoulder straps over the yoke.
     const strap=Math.abs(ax-.115-(1.43-y)*.05);
     if(y>1.37&&strap<.028){d-=.008*smoothstep(.028,.02,strap);finish=strap>.021?F.bevel:F.plate;}
-    // 13.53: three magazine pouches on the front panel (flaps, orange pull tabs) and a radio pouch on the back.
+    // 13.55: three magazine pouches on the front panel (flaps, orange pull tabs) and a radio pouch on the back.
     const mx=Math.abs(x-Math.round(x/.058)*.058);
     if(Math.abs(x)<.09&&y>1.08&&y<1.235&&z>.05){
       const mag=roundBox(mx,y,z,0,1.155,.105,.0245,.06,.026,.007);
@@ -337,7 +337,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     f=smin(f,ellipsoid(lx,ly,lz,cx+.006,-.045,.012,.047,.06,.044),.025);
     let ff=F.jacket;
     f+=.0012*Math.sin(ly*190)*smoothstep(-.02,-.06,ly)*smoothstep(-.14,-.1,ly);
-    // Glove (13.53): gauntlet with a wrist strap, shaped palm and back, three-segment fingers with a
+    // Glove (13.55): gauntlet with a wrist strap, shaped palm and back, three-segment fingers with a
     // knuckle guard, and a jointed thumb. Fingers stay separate (small blends) so they read at close range.
     const gauntlet=roundCone(lx,ly,lz,V(cx,-.138,.004),V(cx-.001,-.168,.01),.0345,.029);
     const strap=torusY(lx,ly,lz,cx,-.153,.006,.031,.0055,1,1.12);
@@ -398,7 +398,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
     // Cargo pocket on the outer thigh with a flap line.
     if(s<0&&sx>.14&&y>.53&&y<.68&&Math.abs(z)<.055){d-=.006*smoothstep(.14,.155,sx);finish=F.fold;
       if(Math.abs(y-.655)<.003)d+=.002;}
-    // 13.53: drop-leg holster on the right thigh: two straps, a moulded shell and the pistol grip above it.
+    // 13.55: drop-leg holster on the right thigh: two straps, a moulded shell and the pistol grip above it.
     if(s>0&&y>.52&&y<.79&&sx>.06){
       for(const sy of [.585,.665])if(Math.abs(y-sy)<.0085){d-=.0035*smoothstep(.0085,.006,Math.abs(y-sy));finish=F.sole;}
       let holster=roundBox(sx,y,z,.2,.625,.004,.01,.068,.036,.008);
@@ -408,7 +408,7 @@ export function createBodySculpt(rig:BodyRestRig=FIELD_REST_RIG,options:{detail?
       if(grip<d){d=smin(d,grip,.003);finish=F.sole;}
     }
     // Knee pad and shin guard (plate) on the front.
-    // 13.53: the pad stands clear of the knee (the knee showed through its middle).
+    // 13.55: the pad stands clear of the knee (the knee showed through its middle).
     const kneePad=ellipsoid(sx,y,z,.112,.452,.068,.054,.06,.024);
     if(kneePad<d+.001){d=smin(d,kneePad,.006);finish=F.pad;}
     if(z>.02&&y>.24&&y<.39&&Math.abs(sx-.112)<.04){d-=.005;finish=F.plate;}
