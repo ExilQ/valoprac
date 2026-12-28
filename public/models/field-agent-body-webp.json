@@ -26,24 +26,24 @@
    ]
   },
   "field-agent-body-1-agent.png": {
-   "png": "9c6a164a10207e7e233527ea009b7f140d507b2400ecee8f7ccbfc19a9db7454",
-   "webp": "b05d83eaa8590b8ca0dbcf0c102d0a4844c0ce8b76e767859fcf80ce060b5869",
+   "png": "63787088876e7aec39c68184fe76f68ead0676b0da687ad1eeb12e0aeb232145",
+   "webp": "24fbecd1060b679db95cb157bacd51312c52d1dfa3cbc578f4a9d256a83b1d7f",
    "size": [
     1024,
     1024
    ]
   },
   "field-agent-body-1-normal.png": {
-   "png": "5ab7cda6db182f269879a6d11caac148cdee8095811c06779eac02863bc77da9",
-   "webp": "995a39b75bdaec5ea66c59306edfc78be8b6364784df5045fda2deb603c8bfeb",
+   "png": "d0d33e47d645f1b3eb5296f602799ddde84347ec4b4152142f365f6f4263ded8",
+   "webp": "01b00e49bf2c569ac492de748e24912e03e8c15f56d85b2723e7781409c6a268",
    "size": [
-    2048,
-    2048
+    1024,
+    1024
    ]
   },
   "field-agent-body-1-orm.png": {
-   "png": "c602ef45f806ba935392c3e6094acf48c02c8294a661c56565c2b6963aedf40b",
-   "webp": "4dc86cd4b9bde92794d9336791709c060365f02a488ea45b0e33491381fdae50",
+   "png": "f4727a7370f6ad7c70834c2bb4b9837a30d54d78f636f1a3ad38a77f18b3cf53",
+   "webp": "e638102f73f5cb9ca99ce58ccab65bcccf03d39ce8ddf3823a5558fcb2f77bbf",
    "size": [
     1024,
     1024
@@ -122,24 +122,24 @@
    ]
   },
   "training-bot-body-1-bot.png": {
-   "png": "df9905c3bd6d571a29ec68d08de0ae3d2b1a51628f36cdbfdc8555ae1a53bdcb",
-   "webp": "1294480f9d321f1a9d306d11c355d67ad36d1aa3cdf465b54470da1f03c84371",
+   "png": "9944c9bf0164053485ab2f873d36dcf7d5b0bdd48b8948dad44529451d781e58",
+   "webp": "aa0d736685324b24c414b8d2d6c7b5358fb79d434adc2ba091020d7ff2845801",
    "size": [
     1024,
     1024
    ]
   },
   "training-bot-body-1-normal.png": {
-   "png": "194aab0519608ed92c223a033ed88bbb53de369abdbd638fbd23801900e90af7",
-   "webp": "a74dc8ff3f6139108479ee338fb74958f643ad435f8d4785bb691884a02f54c9",
+   "png": "0e11159123058168122722604fa0dab269f849c3d3e82d65d4d320c2904cd841",
+   "webp": "081f4916419b94bab932270891c5e2babb6030ccf1ef46c7a545846a58ae5db0",
    "size": [
-    2048,
-    2048
+    1024,
+    1024
    ]
   },
   "training-bot-body-1-orm.png": {
-   "png": "12a70cc89c1d1fc8aa03f2a23a82c19551625ef927c4afaad5b7a8b27526d15d",
-   "webp": "6b799bf765f3a8ab1493efd2e3d22ecbfb79fc97497a1fe2edec8093bead028f",
+   "png": "84e78a244e22fffc6b329dd7ff5fe5060bdd2742ce9d78343ffc857226842f1c",
+   "webp": "5510a165f9b30f5f5c5f133ab3f94e68b21835d48b580154f9269920c8d7db29",
    "size": [
     1024,
     1024

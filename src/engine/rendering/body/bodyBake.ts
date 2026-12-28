@@ -21,8 +21,8 @@ import type {Vec3} from './sdf';
 /** 13.53: the two far levels, which Low draws, are a little under 10k and 3k so they keep 13.52's vertex count (the bot's
  * helmet, crest and pods split a few more atlas seams). */
 export const BAKE={cell:.003,lods:[110000,36000,9500,2700],
-  /** Atlas side (texels) of each level's normal map. */
-  textures:[4096,2048,512,256],
+  /** Atlas side (texels) of each level's normal map (13.53: the 36k level stays at 1024, so the lite release keeps its size). */
+  textures:[4096,1024,512,256],
   /**
    * 13.53: side of each level's colour and occlusion/roughness/metalness maps. They carry finish borders and soft
    * shading, not relief, so the close-up levels keep them at half the normal map's side (a quarter of the memory);
