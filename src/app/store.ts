@@ -10,7 +10,7 @@ import {holdOptions} from '../training/hold/holdTypes';
 import {LISTEN_DRILL,LISTEN_SETTINGS} from '../training/listen/listenTypes';
 import {automaticGraphicsPatch} from '../config/graphicsPolicy';
 import { create } from 'zustand';
-import { loadSettingsForApplication, persistSettings, sanitizeSettings } from '../config/settings';
+import { loadSettingsForApplication, persistSettings, sanitizeSettings, upgradeEliminationRule } from '../config/settings';
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
 import { loadHistory, saveSession } from '../storage/history';
@@ -201,6 +201,15 @@ export const useApp=create<AppState>((set,get)=>({
 useApp.subscribe((state,previous)=>{if(state.locked&&!previous.locked&&state.screen==='training'&&state.sessionOptions.skillTest)useSkillTest.getState().begin();});
 // Leaving the stage by any route (menu, another page, the browser's Back) ends the drill.
 useApp.subscribe(state=>{if(state.drill&&state.screen!=='training')useApp.setState(released(state));});
+// 13.54: headshot-only lasts for the training it was chosen for. A drill that borrows the rule keeps it on the results
+// page (a challenge starts again from there), but what it gives back is damage mode too.
+useApp.subscribe((state,previous)=>{
+  if(previous.screen!=='training'||state.screen==='training')return;
+  const {settings,borrowed}=useApp.getState(),loan=borrowed.eliminationRule;
+  if(loan?.own==='head')useApp.setState({borrowed:{...borrowed,eliminationRule:{...loan,own:'damage'}}});
+  if(settings.eliminationRule==='head'&&loan?.used!=='head')useApp.setState({settings:upgradeEliminationRule(settings)});
+  const now=useApp.getState();if(now.settings!==settings||now.borrowed!==borrowed)persistSettings(ownSettings(now.settings,now.borrowed));
+});
 // Back in the menu, a finished or abandoned task gives the player's own settings back. The results page keeps
 // them borrowed, because a challenge starts again from there.
 useApp.subscribe((state,previous)=>{

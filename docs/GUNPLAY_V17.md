@@ -38,6 +38,7 @@ The sideways sway is now bounded (2 to 3 deg to either side); before, the Phanto
 - Bucky: the alternate shot waits for the pump when pressed early or held; it fires once per press.
 - Shotguns: every pellet is traced, drawn and marked; earlier versions simulated all pellets but drew one.
 - Timed modes count body damage under the elimination rule the player chose; headshot precision stays headshot-only.
+  Since 13.54 a headshot-only choice lasts for one training; the next one starts in damage mode.
 - A reload or a dropped scope ends a toggled aim. The aim request used to be restored behind the player's back,
   so the next right-click turned aiming off instead of on.
 - Warden: aiming shows a combat optic (1.5x) with its own reticle.
