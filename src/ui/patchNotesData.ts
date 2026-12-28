@@ -12,7 +12,7 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
-  version:"13.56",date:"2026-12-28",
+  version:"13.53",date:"2026-12-28",
   title:"더 공정한 오늘의 도전 순위",
   description:"오늘의 도전은 시작할 때마다 표적 배치가 따로 정해지고, 보내다 끊긴 기록은 남겨 두었다가 다시 보냅니다.",
   changes:[
