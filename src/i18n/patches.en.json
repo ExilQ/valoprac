@@ -1,5 +1,5 @@
 {
-  "13.58": {
+  "13.59": {
     "title": "A new look with map pictures",
     "description": "The menus, start screen, results and training display have a cleaner design.",
     "changes": [
@@ -8,6 +8,17 @@
       "Results show your numbers first. Challenging a friend moved below the coach.",
       "The training display has no hard frames and larger numbers. The typeface is easier to read.",
       "Fixed the peeking complex, which could turn black on High and Ultra."
+    ]
+  },
+  "13.58": {
+    "title": "A training bot of its own",
+    "description": "The training bot gets a body of its own: a helmet with a lit visor band in place of the field agent's face painted grey. The field agent's face, gloves and gear are refined, and bodies cast their shadows from a lighter model. Hit zones are unchanged.",
+    "changes": [
+      "Training bot: a rounded helmet with an orange crest, a smooth face mask, one visor band across the eyes with a lit strip, sensor pods at the sides and a ribbed collar.",
+      "Training bot: orange shoulders and knee pads and a yellow carrier rim; the carrier's webbing rows are dark, so the five yellow stripes are gone.",
+      "Field agent: a head with real proportions (lids, nose, lips, ears, brows, a fade cut), gloves with jointed fingers and a knuckle guard, three magazine pouches, a radio pouch and a thigh holster.",
+      "Knee pads are one solid piece on both looks. The knee used to show through their middle.",
+      "On Medium to Ultra, a body's shadow comes from its 9.5k-triangle level whatever level is drawn. A close bot on Ultra skins about a quarter fewer vertices per frame."
     ]
   },
   "13.57": {

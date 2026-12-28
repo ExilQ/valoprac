@@ -7,14 +7,20 @@
     "public/models/field-agent-body-*.png",
     "public/models/field-agent-body-0-*.webp",
     "public/map-pictures",
-    "public/fonts"
+    "public/fonts",
+    "public/models/training-bot-body-*.png",
+    "public/models/training-bot-body-0-*.webp"
   ],
   "keep": [
     "public/models/field-agent-body.bin",
     "public/models/field-agent-body-webp.json",
     "public/models/field-agent-body-1-*.webp",
     "public/models/field-agent-body-2-*.webp",
-    "public/models/field-agent-body-3-*.webp"
+    "public/models/field-agent-body-3-*.webp",
+    "public/models/training-bot-body.bin",
+    "public/models/training-bot-body-1-*.webp",
+    "public/models/training-bot-body-2-*.webp",
+    "public/models/training-bot-body-3-*.webp"
   ],
   "budgetBytes": 15000000
 }
