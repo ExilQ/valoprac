@@ -29,3 +29,8 @@ routes, stored data and the list of trainings are unchanged.
 The tactical lab drew black on High and Ultra: its capture point lay exactly in the centre planes of the map, and
 the pre-filtered capture held 23,766 NaN values. `arenaCapturePosition` stands 9 to 13 cm beside it; the count is 0.
 Seen on a software renderer; whether a given graphics card showed it was not checked.
+
+## Where the pictures are served
+
+`/map-pictures/` is served by Cloudflare only, like `/models/`. The ChatGPT Sites copy packs every file into one
+script with a 10 MiB compressed limit, so it leaves the pictures out and shows a plain field instead.
