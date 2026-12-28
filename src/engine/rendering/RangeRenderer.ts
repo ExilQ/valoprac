@@ -9,6 +9,8 @@ import {arenaPattern,loadArenaPatterns,type ArenaPatternSpec} from '../../config
 import {arenaLight,arenaPalette} from '../../config/arenaAppearance';
 import {colorGradeFor,gradedPreset,NEUTRAL_GRADE} from '../../config/colorGrade';
 import {arenaSky,DEFAULT_CLOUDS,SKY_CLOUDS,skySeed} from './ArenaAtmosphere';
+import {arenaBackdrop,backdropKind} from './ArenaBackdrop';
+import {createWindowGlass,writeWindowUV} from './WindowGlass';
 import {arenaGroundPaint} from './ArenaGroundPaint';
 import {floorImpactSurface,floorImpactSurfaceAt} from '../collision/floorImpact';
 import {SURFACES,SURFACE_PARTICLE_PROFILES,type SurfaceId} from '../../config/surfaces';
@@ -120,7 +122,7 @@ export class RangeRenderer {
   /** Display-only: a replay bot-view hides the bot whose eyes the camera uses. */
   hiddenTarget:number|null=null;
   readonly capabilities:GraphicsCapabilities;
-  renderer:THREE.WebGLRenderer;scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(75,1,0.05,180);
+  renderer:THREE.WebGLRenderer;scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(75,1,0.05,420);
   private weaponScene=new THREE.Scene();private weaponCamera=new THREE.PerspectiveCamera(55,1,.03,4);
   private size=new THREE.Vector3();private position=new THREE.Vector3();
   private geometries=new Set<THREE.BufferGeometry>();private materials=new Set<THREE.Material>();private textures=new Set<THREE.Texture>();
@@ -136,7 +138,11 @@ export class RangeRenderer {
   /** 12.49 Minimum: dynamic resolution and a flat sky (the equirectangular sky
    * shades every pixel before any geometry; a clear colour costs nothing). */
   private readonly dynamicResolution=new DynamicResolution({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/60});
-  private skyTexture:THREE.Texture|null=null;private readonly flatSky=new THREE.Color();
+  private skyTexture:THREE.Texture|null=null;private skyWidth=0;
+  /** 13.51: scenery outside the map, and the glass of every window (see ArenaBackdrop, WindowGlass). */
+  private backdrop:THREE.Mesh|null=null;private glass:ReturnType<typeof createWindowGlass>|null=null;
+  private get windowGlass(){return this.glass??=createWindowGlass();}
+  private readonly flatSky=new THREE.Color();
   private characterBatches:CharacterBatches|null=null;
   private targetBatches:CharacterBatchObject[]=[];
   private targetMeshes:THREE.Mesh[][]=[];
@@ -255,6 +261,7 @@ export class RangeRenderer {
     this.shadowProxyAllowed=options.shadowProxy!==false;
     this.batchStaticArchitecture();
     this.fitSunShadow();
+    this.buildBackdrop();
     this.syncMetalEnvironment();
     this.applySettings(settings);
     this.observer=new ResizeObserver(()=>{this.resize();this.needsDraw=true;});this.observer.observe(host);this.resize();
@@ -513,6 +520,18 @@ export class RangeRenderer {
     });
     this.materials.add(painted);
     return this.box(w,h,d,x,y,z,painted,finishes);
+  }
+  /** 13.51: added after the shadow fit, the static batches and the capture list, so it changes none of them. */
+  private buildBackdrop(){
+    const map=this.simulation.practiceMap,light=arenaLight(map),bounds=map==='range'?[-12,-30,24,40]:this.simulation.level?.bounds??[-24,-24,48,48];
+    const sun=this.sun.position.clone().sub(this.sun.target.position);
+    const geometry=arenaBackdrop(backdropKind(map),{bounds,seed:skySeed(map),horizon:light.horizon,sunColor:light.sun,sun});
+    // Shaded and hazed when built. The painted sky skips tone mapping in the forward pass, so this does too.
+    const material=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false});
+    const mesh=this.backdrop=new THREE.Mesh(geometry,material);
+    mesh.name='VALOPRAC distant scenery';mesh.matrixAutoUpdate=false;
+    this.geometries.add(geometry);this.materials.add(material);this.scene.add(mesh);
+    this.captureDynamic?.push(mesh);
   }
   private buildGroundPaint(){
     const geometry=arenaGroundPaint(this.simulation.practiceMap);
@@ -914,10 +933,15 @@ export class RangeRenderer {
   }
   /** 12.63 painted sky with the sun where the shadows say it is (ArenaAtmosphere.ts). */
   private paintedSky(){
-    if(this.skyTexture)return this.skyTexture;
+    // 13.51: High and Ultra paint the sky at twice the resolution; Low and Medium keep the smaller one.
+    const width=this.settings.graphicsPreset==='high'||this.settings.graphicsPreset==='ultra'?2048:1024;
+    if(this.skyTexture&&this.skyWidth===width)return this.skyTexture;
+    if(this.skyTexture){this.textures.delete(this.skyTexture);this.skyTexture.dispose();}
+    this.skyWidth=width;
     const map=this.simulation.practiceMap,light=arenaLight(map);
     const toSun=this.sun.position.clone().sub(this.sun.target.position);
-    const sky=this.skyTexture=arenaSky(light.zenith,light.horizon,{sun:toSun,sunColor:light.sun,clouds:SKY_CLOUDS[map]??DEFAULT_CLOUDS,seed:skySeed(map)});
+    const sky=this.skyTexture=arenaSky(light.zenith,light.horizon,{sun:toSun,sunColor:light.sun,clouds:SKY_CLOUDS[map]??DEFAULT_CLOUDS,seed:skySeed(map),width});
+    this.windowGlass.uniforms.valopracGlassSky.value=sky;
     this.textures.add(sky);return sky;
   }
   /** Light-space fit of the sun's shadow camera to everything that casts or receives shadows (ShadowFit.ts). */
@@ -937,7 +961,7 @@ export class RangeRenderer {
     if(this.simulation.practiceMap!=='range'){this.architecture=tacticalArchitecture(this.simulation.practiceMap,this.simulation.obstacles,g=>{this.geometries.add(g);
       return g;},m=>{this.materials.add(m);
       return m;},t=>{this.textures.add(t);
-      return t;},this.materialLibrary,this.patterns);
+      return t;},this.materialLibrary,this.patterns,this.windowGlass.material);
       this.scene.add(this.architecture);}
   }
   private buildRangePolish(){
@@ -982,11 +1006,12 @@ export class RangeRenderer {
     return m;}
   private buildArchitecturalLayers(){
     const style=arenaPalette(this.simulation.practiceMap);
-    const frame=this.archMaterial('metal',style.trim,.63),inset=this.archMaterial('inset',style.coverPanel,.8),warm=this.archMaterial('warm',style.accent,.88);
+    this.materials.add(this.windowGlass.material);
+    const frame=this.archMaterial('metal',style.trim,.63),glass=this.windowGlass.material,warm=this.archMaterial('warm',style.accent,.88);
     if(this.simulation.practiceMap==='range'){
       // High clerestory openings and paired ribs compose an original training
       // campus. All new forms are above combat height or outside the play area.
-      for(const x of [-11.98,11.98])for(let z=3;z>-29;z-=6){this.box(.025,1.08,3.6,x,3.4,z,inset);
+      for(const x of [-11.98,11.98])for(let z=3;z>-29;z-=6){{const pane=this.box(.025,1.08,3.6,x,3.4,z,glass);writeWindowUV(pane.geometry,x,3.4,z);}
         this.box(.04,.055,3.75,x,2.84,z,frame);
         this.box(.04,.055,3.75,x,3.96,z,frame);
         for(const k of [-1,0,1])this.box(.05,1.12,.045,x,3.4,z+k,frame);}
@@ -1110,6 +1135,10 @@ export class RangeRenderer {
           ao.updateGtaoMaterial({radius:deep?.9:.6,distanceExponent:1.5,thickness:1,scale:1,samples:deep?12:8});
           ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:8});
           ao.blendIntensity=deep?1:.85;
+          // 13.51: the scenery outside the map takes no part: at its distance the pass only finds depth noise.
+          const occlude=ao.render.bind(ao);
+          ao.render=(...args:Parameters<GTAOPass['render']>)=>{const scenery=this.backdrop,shown=!!scenery?.visible;if(scenery)scenery.visible=false;
+            try{occlude(...args);}finally{if(scenery)scenery.visible=shown;}};
           const fullSize=ao.setSize.bind(ao);
           ao.setSize=(width:number,height:number)=>fullSize(Math.max(1,Math.ceil(width/2)),Math.max(1,Math.ceil(height/2)));
           this.composer.addPass(ao);}
@@ -1122,7 +1151,7 @@ export class RangeRenderer {
     for(const id of this.builtWeapons)this.visuals[id].accent.emissiveIntensity=settings.premiumTheme?0.65:0.08;
     // Minimum: flat lit materials and no floor contact discs/rings.
     const minimum=settings.graphicsPreset==='minimum';
-    this.scene.background=minimum?this.flatSky:this.paintedSky();
+    this.scene.background=minimum?this.flatSky:this.paintedSky();if(this.backdrop)this.backdrop.visible=!minimum;
     if(minimum){this.gpuResolution=this.intervalResolution=false;this.gpuResolutionKey='minimum';
       this.dynamicResolution.configure({floor:DYNAMIC_RESOLUTION.floor,budgetMs:1000/(settings.frameLimit>0?Math.min(settings.frameLimit,60):60)});}
     else this.configureGpuResolution(settings);
