@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "release": "13.0.62",
-  "patchLabel": "13.62",
-  "generatedAt": "2026-12-28T15:45:07.345Z",
+  "release": "13.0.63",
+  "patchLabel": "13.63",
+  "generatedAt": "2026-12-28T16:26:18.492Z",
   "captureRelease": "11.0.0",
   "capturePatchLabel": "11.00",
   "captureEvidenceDirectory": "docs/interface-11.00",
   "direction": "Precision Utility",
   "tests": {
-    "application": 3516,
+    "application": 3524,
     "hosting": 63,
     "passed": true,
     "renderSchedules": [
