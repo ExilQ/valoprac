@@ -7,11 +7,11 @@ import {COMPLEX_LEVEL} from './complex';
 import {MECHANICS_LEVELS} from './mechanics';
 import {LEVEL_IDS,LEVEL_SPECS as specs} from '../../config/tactical';
 export {LEVEL_IDS} from '../../config/tactical';
-import {Box3,Ray,Vector3} from 'three';
+import {Box3,Vector3} from 'three';
 import type {PracticeMap,Vec3,WeaponId} from '../types';
-import {environmentOccluded,type Obstacle} from '../collision/environment';
-import {registerStaticObstacles,staticBroadphaseFor} from '../collision/StaticBroadphase';
-import {LEGACY_SIMULATION_RULES,type SimulationRulesId} from '../simulation/rules';
+import type {Obstacle} from '../collision/environment';
+import {registerStaticObstacles} from '../collision/StaticBroadphase';
+import {standingSpace,visibleBetween} from '../collision/space';
 export interface AngleSector {
  id:string;label:string;position:Vec3;jitter:number;radius:number;
  zoneId?:string;weapon?:WeaponId;facingYaw?:number;
@@ -79,20 +79,6 @@ function courseLevel(id:string,geometry:MapGeometryVersion){
 for(const level of [...Object.values(LEVELS),...Object.values(MECHANICS_LEVELS),COMPLEX_LEVEL,LISTEN_LEVEL])registerStaticObstacles(level.obstacles);
 /** Map geometry only changes the tactical courses; every other map has one geometry. */
 export const levelFor=(id:string,geometry:MapGeometryVersion=CURRENT_MAP_GEOMETRY):TacticalLevel|null=>courseLevel(id,geometry)??LEVELS[id as typeof LEVEL_IDS[number]]??MECHANICS_LEVELS[id as keyof typeof MECHANICS_LEVELS]??(id==='complex'?COMPLEX_LEVEL:id===LISTEN_LEVEL.id?LISTEN_LEVEL:null);
-const ray=new Ray(),from=new Vector3(),to=new Vector3();
-export function visibleBetween(obstacles:Obstacle[],a:Vec3,b:Vec3,rules:SimulationRulesId=LEGACY_SIMULATION_RULES){from.set(a.x,a.y,a.z);
-  to.set(b.x,b.y,b.z).sub(from);
-  const d=to.length();
-  if(d<1e-6)return true;
-  ray.set(from,to.multiplyScalar(1/d));
-  return !Number.isNaN(d)&&!environmentOccluded(ray,d-1e-5,obstacles,rules);}
-const standingCandidates:number[]=[];
-export function standingSpace(obstacles:Obstacle[],p:Vec3,radius=.3,height=1.85){const index=obstacles.length>=16?staticBroadphaseFor(obstacles):null;
-  if(index)index.queryAabb(p.x-radius,p.y,p.z-radius,p.x+radius,p.y+height,p.z+radius,standingCandidates);
-  for(let i=0,n=index?standingCandidates.length:obstacles.length;i<n;i++){const o=obstacles[index?standingCandidates[i]:i];
-  if(o.ramp)continue;
-  const b=o.box;
-  if(p.y>=b.max.y-1e-6||p.y+height<=b.min.y)continue;
-  if(p.x+radius>b.min.x&&p.x-radius<b.max.x&&p.z+radius>b.min.z&&p.z-radius<b.max.z)return false;}
-  return true;}
+// VWE 11.1: sight and room to stand are the engine's own queries.
+export {visibleBetween,standingSpace};
 export function validateLevel(level:TacticalLevel){return level.route.map(p=>({position:p,visible:level.angles.filter(a=>visibleBetween(level.obstacles,{x:p.x,y:p.y+1.64,z:p.z},{x:a.position.x,y:a.position.y+1.68,z:a.position.z})).map(a=>a.id)}));}

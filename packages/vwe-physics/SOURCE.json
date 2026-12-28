@@ -1,6 +1,6 @@
 {
  "repository": "ExilQ/VWE-physics",
- "commit": "c77634de0910c6458cce20fa18b8fe75d4874ede",
+ "commit": "a25b8e05a7a3d98af1b5ebb0b4b4c753e900a034",
  "files": {
   "THIRD_PARTY_NOTICES.md": "2c1d815bd214eb8fc125301c4e5a3c9019d3222d4991f28a42f7d32634ead805",
   "src/ballistics/ballistics.ts": "887150745859672afdd0b1f62519422608d78f51d0d6e05f4a0c034ef3b2fe55",
@@ -17,7 +17,7 @@
   "src/dynamics/DynamicsWorld.ts": "3879ec752a2bca8a47399e12a5a98468ba55dc3b0bd2969a4397444e29fff4ff",
   "src/dynamics/collide.ts": "b3bf9e109bdda66e2e04a3868db30bd7c7a1c1f34ddafcac44c1bc443c624a9d",
   "src/dynamics/hull.ts": "06078353130ae423fcb7efd3329a4e47f6ba4adac78e647932e897f085bd3311",
-  "src/index.ts": "4bf2697271fe5387abeeebe601a6b868196ddd01803ada532a9c45645954abbc",
+  "src/index.ts": "bdcf34bea9fbb7e3b74ac566ac83e5a9bd85119085489fb49768200d4e2ed397",
   "src/input/InputCommandBuffer.ts": "e353d55263dd93390e30edb32326ba9bb65a9b8f2d74d48de8f2278f1e5363ad",
   "src/math/box3.ts": "6d58e5d0ade9feee3eb28e4465a7c13fb370882e55e28ac8fbbc7ec26ac8832f",
   "src/math/mathlib.ts": "12aceb72fc054cb86bef9d816cfb93c3ee609afbdaf09a5335ffb5c99b9212ec",
@@ -30,6 +30,9 @@
   "src/movement/Movement.ts": "e319aea0a110d0a58bf9ede611830c4585a7ec5f4c9bdae15d0180309c744cd7",
   "src/movement/input.ts": "79cda4fe4fb7d5497787276e800fcecbd270df948df4c876fedea87dbf249174",
   "src/movement/solvers.ts": "2b332dd974bfea7ec260b64e467e51b1b3346582d953e4af9584d541b1543941",
+  "src/nav/NavGrid.ts": "fc86c63da54753c0a2b83031c228e2d04bf28e9d23113a895a7a1b84e14e5bef",
+  "src/nav/ground.ts": "07319c4d5bf053936df255de8c4f50844224e1f3fa8d368efcca558afeb3603e",
+  "src/nav/localRoute.ts": "3b73d9518364b51c25972eb27d8c66758e51b3b46ba4cb2a6767274b9439267d",
   "src/rules.ts": "7f46b0d9b2c3c4aefc3a77340af72fc1d34c473721eaf0f9460e0ffb4ebc2bae",
   "src/scene/Sandbox.ts": "1b19dc5b624c63525cb64a8a50f33e7c51c74923c1ce99f1b7b1e1ebd844e109",
   "src/scene/scene.ts": "77b6e4eb586a6b78553c2050a3fb24d56ba818b57003935bcbad37e735162c5a",
@@ -40,9 +43,10 @@
   "src/weapons/Weapon.ts": "7383c23166e2f6eeb2520f2422671bb947fda5fabaa9d7cdd43ba1a71020df34",
   "src/weapons/trajectory.ts": "2805c5f640950a0edb6bea1767c9e38d87933480b53ac0c60c03454d09beb807",
   "src/weapons/types.ts": "d3134686f8bc75431dda50c28421499bcbeddd329531186563f79d09b8d0d978",
-  "src/world/World.ts": "07090b252559b5054cde5abbe038b53bf2a84c7d5619c3badb5aeea3e79e5af0",
+  "src/world/World.ts": "cbce41d93df8ac1e97da92cc256713d4f19bb9d913ed3f6ac35b6551f83d5e67",
   "src/world/broadphase.ts": "05c2e83aed55161c71b41f6bba6d40fe02a3a1d919972a3247688309c209a4ac",
   "src/world/obstacle.ts": "1bc996e894994847039daa305b36f78afd349adb27718d264aa500022b93e1cc",
-  "src/world/queries.ts": "79daa34a488d65fcd3e03d6f1fd329e700a4d023634a94431bba508590b9135b"
+  "src/world/queries.ts": "79daa34a488d65fcd3e03d6f1fd329e700a4d023634a94431bba508590b9135b",
+  "src/world/space.ts": "d50ddac5c1f064e05295611525bdff17d6c1b4bb72d4b493b66d9aeff0f5bbbf"
  }
 }

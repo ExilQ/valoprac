@@ -12,6 +12,10 @@ export {SURFACES,SURFACE_IDS,PENETRATION_CLASSES,surfaceForObstacle,type Surface
 export {surfaceHeight,boxObstacle,type Obstacle} from './world/obstacle';
 export {StaticBroadphase,registerStaticObstacles,staticBroadphaseFor} from './world/broadphase';
 export {nearestEnvironmentHit,environmentOccluded} from './world/queries';
+export {standingSpace,visibleBetween} from './world/space';
+export {groundNear,roomOn,WALK_RISE,BODY_HEIGHT,type GroundOptions} from './nav/ground';
+export {walkSegment,localRoute,type WalkSpace} from './nav/localRoute';
+export {NavGrid,PathSmoother,NAV_STEP} from './nav/NavGrid';
 export {World} from './world/World';
 export {Movement,type MovementState,type HopEvent,type HopSnapshot,type TakeoffState,type MovementPose,type MovementRestore,type MovementRestoreFailure} from './movement/Movement';
 export {CollisionController,type GroundContact,type HorizontalCollisionOptions} from './movement/CollisionController';
