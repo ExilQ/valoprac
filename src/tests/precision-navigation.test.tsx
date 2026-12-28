@@ -38,7 +38,7 @@ describe('Precision Utility navigation preserves training routes and real map da
   state({settings:{...DEFAULT_SETTINGS,practiceMap:'complex'}});const level=levelFor('complex')!,before=JSON.stringify(level),html=renderToStaticMarkup(<MapLibrary/>);
   for(const id of LEVEL_IDS)expect(html).toContain(LEVEL_SPECS[id].title);
   for(const z of PEEK_ZONES)expect(html).toContain(z.name);
-  for(const name of ['기본 사격장','기존 코너 피킹','관성 이동 코스','재질 관통 사격장','오퍼레이터 대응'])expect(html).toContain(name);
+  for(const name of ['기본 사격장','관성 이동 코스','재질 관통 사격장','오퍼레이터 대응'])expect(html).toContain(name);
   expect(JSON.stringify(level)).toBe(before);expect(html).toContain('원본 이동·충돌 정보');expect(html).not.toContain('COUNTERPLAY');
  });
  it('renders collision-derived plans without creating fake weapon or map statistics',()=>{

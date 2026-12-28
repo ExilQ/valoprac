@@ -213,11 +213,15 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
     if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);done.push(LOW_SCALE_MIGRATION_KEY);}
     if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);done.push(ULTRA_DEPTH_MIGRATION_KEY);}
     upgraded=upgradeEliminationRule(upgraded);
-    upgraded=keepChosenHud(upgraded,original);
+    upgraded=keepChosenHud(upgraded,original);upgraded=leaveRetiredMap(upgraded);
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
     for(const key of done)target.setItem(key,'1');
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
+}
+/** Load-only: the old corner prototype is no longer offered. Its recordings still play, so sanitizeSettings keeps accepting it. */
+export function leaveRetiredMap(settings:Settings):Settings{
+  return settings.practiceMap==='tactical'?{...settings,practiceMap:'complex',peekScenario:'free',drill:'none',targetCount:11,exposureEnabled:true}:settings;
 }
 /** The readouts a player turns on one by one in the custom view. */
 export const HUD_SWITCHES=['practiceHud','brakingHud','footstepHud','soundMinimap','showControlHints','showPerformance'] as const;
