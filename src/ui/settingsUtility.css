@@ -27,6 +27,8 @@
 .precision-settings .settings-field-heading output{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .precision-settings .settings-field-heading output small{font-size:12px;margin-left:4px}
 .precision-settings .settings-control-pair{display:grid;grid-template-columns:minmax(0,1fr) 78px;align-items:center;gap:16px}
+.precision-settings .settings-control-pair.has-unit{grid-template-columns:minmax(0,1fr) 78px auto;column-gap:10px}
+.precision-settings .settings-value-unit{min-width:22px;font-size:12px;color:var(--muted);white-space:nowrap}
 .precision-settings .settings-control-pair input[type=range]{min-width:0;width:100%;height:24px;margin:0;accent-color:var(--accent);padding:0}
 .precision-settings .settings-value-input{width:100%;min-width:0;height:40px;padding:7px 8px;text-align:right;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:2px;font-variant-numeric:tabular-nums;font-size:14px}
 .precision-settings .practice-select select,.precision-settings .number-field input,.precision-settings .binding-grid input,.precision-settings .scope-key-field input{min-height:40px;font-size:14px;border-radius:2px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}

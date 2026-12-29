@@ -84,6 +84,8 @@ const MESSAGES={
  'match.watchRound':{ko:'{round}라운드 보기',en:'Watch round {round}'},
  'match.roundWon':{ko:'{round}라운드 승리',en:'Round {round} won'},
  'match.roundLost':{ko:'{round}라운드 패배',en:'Round {round} lost'},
+ 'theme.toLight':{ko:'밝은 테마로 바꾸기',en:'Switch to the light theme'},
+ 'theme.toDark':{ko:'어두운 테마로 바꾸기',en:'Switch to the dark theme'},
  'locale.loading':{ko:'영어 화면을 불러옵니다…',en:'Loading the English interface…'},
 } as const;
 export function message(id:keyof typeof MESSAGES,values:Record<string,string|number>={}){
