@@ -108,6 +108,13 @@ describe('engine mode: editing',()=>{
   e.align(['fallen','tube'],2,-2);expect(where().slice(0,2)).toEqual([[1,.1,-2],[1,.2,-2]]);e.move(['fallen'],[0,-3,0]);expect(where()[0]).toEqual([1,.1,-2]);
   e.resize('fallen',[.6,4,.2],[1,.3,-2]);expect(where()[0]).toEqual([1,.3,-2]);
  });
+ it('lets a crouching player pass under a ball, and keeps weightless things still in a gravity zone',()=>{
+  const e=new Editor({...emptyScene(),spawn:{position:[0,0,0],yaw:0},objects:[{id:'low',type:'sphere',motion:'dynamic',position:[0,1.65,0],size:[.2,.2,.2],gravityScale:0},
+   {id:'still',type:'sphere',motion:'dynamic',position:[6,10,0],size:[.5,.5,.5],gravityScale:0}],zones:[{id:'g',type:'gravity',position:[6,10,0],size:[4,4,4],strength:.25}]});
+  const s=new PlaySession({...e.scene,spawn:{position:[0,0,3],yaw:0}},'walk',KEYS),y=(id:string)=>s.sandbox.bodies.get(id)!.position(new Vec3()).y;s.key(KEYS.crouch,true);run(s,1);
+   s.key(KEYS.forward,true);run(s,2);
+  expect(s.sandbox.player.position.z).toBeLessThan(-.5);expect(y('low')).toBeCloseTo(1.65,6);expect(y('still')).toBeCloseTo(10,6);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});
