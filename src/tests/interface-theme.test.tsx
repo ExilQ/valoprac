@@ -30,7 +30,7 @@ function environment({preference,dark=false,blocked=false,supported=true}:{prefe
 afterEach(()=>{disposeTheme();vi.unstubAllGlobals();});
 
 describe('Independent Precision Utility presentation themes',()=>{
- it('13.65: follows the operating system until a choice is saved, without creating a settings write',()=>{
+ it('13.67: follows the operating system until a choice is saved, without creating a settings write',()=>{
   const e=environment({dark:true});initializeTheme();
   expect(getThemeState()).toEqual({preference:'system',resolved:'dark',systemAvailable:true});
   expect(e.attrs.get('data-theme')).toBe('dark');expect(e.attrs.get('data-theme-preference')).toBe('system');expect(e.storage.writes).toEqual([]);

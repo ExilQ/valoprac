@@ -45,7 +45,7 @@ const PRIMARY_NAVIGATION=[
 const TRAINING_VIEWS:readonly string[]=['training','coach','maps','tools'];
 const SECTION_TITLES={training:'훈련',coach:'AI 코치에게 묻기',versus:'1:1 대결',maps:'맵으로 고르기',weapons:'무기',aim:'정밀 감도 연구실',history:'훈련 기록',settings:'설정',tools:'직접 만들기'} as const;
 
-/** 13.65: the top bar shows where you are only when the page heading doesn't already say it. */
+/** 13.67: the top bar shows where you are only when the page heading doesn't already say it. */
 export function topbarTrail(screen:string,tab:keyof typeof SECTION_TITLES){
  if(screen==='results')return '훈련 기록 › 훈련 결과';
  return TRAINING_VIEWS.includes(tab)&&tab!=='training'?`훈련 › ${SECTION_TITLES[tab]}`:'';

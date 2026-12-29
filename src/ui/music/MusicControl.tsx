@@ -40,7 +40,7 @@ export function MusicControl(){
     return()=>{document.removeEventListener('pointerdown',close);
       document.removeEventListener('keydown',key);};},[open]);
   return <div className="music-control" ref={root}>
-    {/* 13.65: the button says what it is (music); the track name moves to the tooltip and the panel. */}
+    {/* 13.67: the button says what it is (music); the track name moves to the tooltip and the panel. */}
     <button className="music-button" aria-expanded={open} aria-controls={`${id}-panel`}
       aria-label={`메뉴 음악: ${label(choice)}`} title={`메뉴 음악 · ${label(choice)}`} onClick={()=>setOpen(v=>!v)} data-sound={open?'back':'nav'}>
       {choice==='off'?<VolumeX size={16} aria-hidden="true"/>:<Music size={16} aria-hidden="true"/>}<span className="music-button-label">{choice==='off'?'음악 끔':'음악'}</span>

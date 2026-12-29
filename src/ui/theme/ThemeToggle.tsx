@@ -2,7 +2,7 @@ import {Moon,Sun} from 'lucide-react';
 import {message,useLocale} from '../../i18n/locale';
 import {setThemePreference,useTheme} from './theme';
 
-/** 13.65: one tap between the light and dark look from the top bar. "Follow the system" stays in settings. */
+/** 13.67: one tap between the light and dark look from the top bar. "Follow the system" stays in settings. */
 export function ThemeToggle(){
  useLocale();
  const theme=useTheme(),dark=theme.resolved==='dark',label=message(dark?'theme.toLight':'theme.toDark');

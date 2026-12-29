@@ -1,6 +1,5 @@
-import {Box3,Vector3} from 'three';
 import type {PeekScenario,Vec3,WeaponId} from '../types';
-import type {Obstacle} from '../collision/environment';
+import {MapBuilder,type MapSolid} from '../collision/mapBuilder';
 import type {AngleSector,TacticalLevel} from './levels';
 
 export interface PeekZone {
@@ -14,11 +13,11 @@ const scenarios:PeekScenario[]=['wide','shoulder','jiggle','crouch','jump','vert
 const names=['와이드 피킹','숄더 피킹','지글 피킹','앉기 피킹','점프 피킹','고저차 피킹','각쪼개기','복합 피킹'];
 const focus=['스윙 거리와 제동 후 첫 발','사격 유도와 볼트 회복창 활용','짧은 정보 노출과 반복 피킹 위험','엄폐 높이와 실제 머리 위치','공중 정보 수집과 안전한 복귀','계단·경사로·상단 방어각','한 번에 한 사선만 드러내기','교차 사선·소리·재배치'];
 export const PEEK_ZONES:PeekZone[]=[];
-export const COMPLEX_OBSTACLES:Obstacle[]=[];
-const box=(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,kind:'wall'|'cover'='wall',color=0x9aa8a5)=>{
- const o:Obstacle={box:new Box3(new Vector3(Math.min(x1,x2),y1,Math.min(z1,z2)),new Vector3(Math.max(x1,x2),y2,Math.max(z1,z2))),kind,color,surfaceId:kind==='cover'?'paintedMetal':'plasteredConcrete'};
- COMPLEX_OBSTACLES.push(o);return o;
-};
+const map=new MapBuilder('complex');
+const box=(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,kind:'wall'|'cover'='wall',color=0x9aa8a5)=>
+ map.solid(x1,y1,z1,x2,y2,z2,kind,color,{surface:kind==='cover'?'paintedMetal':'plasteredConcrete'});
+/** Concrete to walk on: steps, decks and ramps. */
+const floor=(x1:number,z1:number,x2:number,top:number,z2:number,ramp?:MapSolid['ramp'])=>map.solid(x1,0,z1,x2,top,z2,'cover',0x9aa8a5,{surface:'concrete',ramp});
 const angles:AngleSector[]=[];
 // One connected building: 16m central gallery, two 7m rear service galleries,
 // and both outer return routes. Bay boundaries are collision, not teleport rooms.
@@ -62,16 +61,16 @@ for(let i=0;i<8;i++){
   box(x-3.7,0,sign*12,x-2.5,i===3?1.35:3.2,sign*22,'cover',0x697f83);
   const targetDepth=i===1||i===4?34:i===2?23:30;let height=0;
   if(i===5){
-   height=2.4;box(x-1,0,27,x+10,2.4,37,'cover').surfaceId='concrete';
-   const ramp=box(x+6,0,14,x+8.4,2.4,27,'cover');ramp.ramp={axis:'z',low:0,high:2.4,ascending:1};ramp.surfaceId='concrete';
+   height=2.4;floor(x-1,27,x+10,2.4,37);
+   floor(x+6,14,x+8.4,2.4,27,{axis:'z',ascending:1});
    // Twelve 20cm risers run the entire 13m approach and meet the platform.
-   for(let k=0;k<12;k++)box(x-.8,0,14+k*13/12,x+1,(k+1)*.2,14+(k+1)*13/12,'cover').surfaceId='concrete';
-   const rear=box(x+5.7,0,37,x+8.3,2.4,43,'cover');rear.ramp={axis:'z',low:0,high:2.4,ascending:-1};rear.surfaceId='concrete';
+   for(let k=0;k<12;k++)floor(x-.8,14+k*13/12,x+1,(k+1)*.2,14+(k+1)*13/12);
+   floor(x+5.7,37,x+8.3,2.4,43,{axis:'z',ascending:-1});
   }
   if(i===7){
-   height=1.2;box(x+2,0,27,x+10,1.2,36,'cover').surfaceId='concrete';
-   const ramp=box(x+7,0,16,x+9,1.2,27,'cover');ramp.ramp={axis:'z',low:0,high:1.2,ascending:1};ramp.surfaceId='concrete';
-   const rear=box(x+5.7,0,36,x+8.3,1.2,43,'cover');rear.ramp={axis:'z',low:0,high:1.2,ascending:-1};rear.surfaceId='concrete';
+   height=1.2;floor(x+2,27,x+10,1.2,36);
+   floor(x+7,16,x+9,1.2,27,{axis:'z',ascending:1});
+   floor(x+5.7,36,x+8.3,1.2,43,{axis:'z',ascending:-1});
    addAngle(2,-7,31,0,'rifleB');box(x-.5,0,19,x+1,1.1,23,'cover');
   }
   if(i===3){box(x-9,0,sign*25,x-4,.92,sign*26,'cover');box(x+.5,0,sign*18,x+2,1.35,sign*20,'cover');}
@@ -92,6 +91,7 @@ for(let i=0;i<8;i++){
   }
  }
 }
+export const COMPLEX_OBSTACLES=map.finish();
 export const COMPLEX_LEVEL:TacticalLevel={id:'complex',title:'전술 피킹 연구실',family:'연결형 전술 시설',description:'8개 구역 · 중앙 갤러리와 후방 우회로 · 실제 이동·가시성·무기별 방어전',obstacles:COMPLEX_OBSTACLES,spawn:{x:-46,y:0,z:0},route:PEEK_ZONES.flatMap(zone=>[{x:zone.entry.x,y:0,z:0},...zone.route,...zone.route.slice(0,-1).reverse(),{x:zone.entry.x,y:0,z:0}]),angles,bounds:[-50,-46,100,92]};
 /** Collision-clear common circulation, connecting all eight front and rear doors. */
 export const COMPLEX_CIRCULATION:Vec3[][]=[

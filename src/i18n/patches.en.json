@@ -1,4 +1,31 @@
 {
+  "13.67": {
+    "title": "Dark mode that follows your computer",
+    "description": "The site starts in your computer's light or dark look, and the top bar has a switch. Settings, the music button and the top bar are easier to read.",
+    "changes": [
+      "If you have never picked a theme, the site follows your computer. The sun and moon button in the top bar switches between light and dark in one press. A theme you already picked stays as it is.",
+      "The top bar shows where you are only when the page heading doesn't, like Training › Pick by map, and hides it on phones.",
+      "Each settings slider shows its value once, in the number box, with the unit next to it.",
+      "The music button says Music (or Music off). The track name is in its tooltip and in the music panel."
+    ]
+  },
+  "13.66": {
+    "title": "VALOPRAC runs on the VWE engine",
+    "description": "Training maps, bot paths, hits, casings and dropped guns now run on the VWE engine. Aim, hits and bot movement are unchanged.",
+    "changes": [
+      "Engine mode opens training maps: File > Training maps makes a copy with the start point, the doorway and a target where each bot stands. Editing it does not change the training map.",
+      "Casings hit walls, crates and ramps, then bounce and roll. A defeated bot's gun falls and comes to rest the same way.",
+      "Hits, bot paths and saved replays give the same results as before."
+    ]
+  },
+  "13.65": {
+    "title": "Engine mode physics put right",
+    "description": "In the engine mode, crouching and gravity zones now behave the way they look.",
+    "changes": [
+      "While you crouch, things above your head that you do not touch are no longer pushed away.",
+      "Gravity zones change the weight that each thing's own gravity setting gives it. A thing set to zero stays where it floats."
+    ]
+  },
   "13.64": {
     "title": "One AI coach",
     "description": "The AI coach's chat, its problem talk and the coach on the results screen are now one window.",
