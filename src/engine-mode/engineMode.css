@@ -89,6 +89,7 @@
 .em-samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .engine-mode .em-samples button{flex-direction:column;align-items:flex-start;gap:2px;width:100%;height:100%;padding:10px 12px;text-align:left;white-space:normal}
 .em-samples span{color:var(--muted);font-size:12.5px}
+.em-maps{display:flex;gap:8px;margin-top:8px}.em-maps select{flex:1;min-width:0}
 .em-saved li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .em-saved li>span{flex:1;min-width:0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .em-saved strong{display:block;color:var(--ink);font-size:14px}

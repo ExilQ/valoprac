@@ -16,7 +16,12 @@ export interface SceneObject {
  /** Quaternion x, y, z, w. Dynamic objects only: the map itself is axis-aligned. */
  rotation?:Quad;
  ramp?:{axis:'x'|'z';ascending:1|-1};
- surface?:SurfaceId;color?:string;
+ /** Static solids: the exact faces, for a map measured from edge to edge whose centre and size round differently in the
+  * last bit. Used only while they agree with position and size, so an editor that moves the solid may leave them behind. */
+ faces?:{min:Triple;max:Triple};
+ /** Static solids. 'cover' is what a walking body may use as a floor (see groundNear); the default is 'wall'. */
+ kind?:'cover'|'wall';
+ surface?:SurfaceId;/** Bullet material when it is not the one the surface has. */material?:SurfaceId;color?:string;
  /** kg/m3; the default is 300, a wooden crate. */
  density?:number;friction?:number;restitution?:number;gravityScale?:number;
  /** Counts hits, for shooting targets. */
@@ -91,6 +96,10 @@ export function parseScene(input:unknown):SceneResult{
   if(q.rotation!==undefined&&motion==='dynamic'){const a=q.rotation;if(!Array.isArray(a)||a.length!==4)r.fail(`${path}.rotation`,'type','expected four numbers');
    else{const n=a.map((c,k)=>r.number(c,`${path}.rotation[${k}]`,-1.001,1.001,0)) as Quad;const l=Math.sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]+n[3]*n[3]);if(l<.5)r.fail(`${path}.rotation`,'range','not a rotation');else out.rotation=[n[0]/l,n[1]/l,n[2]/l,n[3]/l];}}
   if(type==='ramp'){const a=r.object(q.ramp,`${path}.ramp`);if(a){const up=a.ascending;if(up!==1&&up!==-1)r.fail(`${path}.ramp.ascending`,'choice','expected 1 or -1');out.ramp={axis:r.choice(a.axis,`${path}.ramp.axis`,['x','z']),ascending:up===-1?-1:1};}}
+  if(motion==='static'){
+   if(q.kind!==undefined)out.kind=r.choice<'cover'|'wall'>(q.kind,`${path}.kind`,['cover','wall']);
+   if(q.material!==undefined)out.material=r.choice(q.material,`${path}.material`,Object.keys(SURFACES) as SurfaceId[]);
+   if(q.faces!==undefined){const f=r.object(q.faces,`${path}.faces`);if(f){const faces={min:r.triple(f.min,`${path}.faces.min`,-2*E,2*E),max:r.triple(f.max,`${path}.faces.max`,-2*E,2*E)};if(facesAgree(out.position,out.size,faces))out.faces=faces;}}}
   if(q.surface!==undefined)out.surface=r.choice(q.surface,`${path}.surface`,Object.keys(SURFACES) as SurfaceId[]);
   if(q.color!==undefined){if(typeof q.color==='string'&&COLOR.test(q.color))out.color=q.color.toLowerCase();else r.fail(`${path}.color`,'type','expected a color such as #44aa88');}
   for(const [key,min,max] of [['density',1,20000],['friction',0,2],['restitution',0,1],['gravityScale',-2,4]] as const){const n=r.optional(q,key,path,min,max);if(n!==undefined)out[key]=n;}
@@ -114,6 +123,11 @@ export function parseScene(input:unknown):SceneResult{
   if(type==='teleport'){out.target=r.triple(q.target,`${path}.target`,-E,E);if(out.target[1]<0)r.fail(`${path}.target[1]`,'range','the floor is at 0');}
   scene.zones.push(out);});
  return r.errors.length?{ok:false,errors:r.errors}:{ok:true,scene};
+}
+const SAME=1e-9;
+/** True when the faces are those of a box of this centre and size, up to rounding. */
+export function facesAgree(position:Triple,size:Triple,{min,max}:{min:Triple;max:Triple}):boolean{
+ for(let k=0;k<3;k++)if(!(Math.abs(position[k]-size[k]/2-min[k])<=SAME&&Math.abs(position[k]+size[k]/2-max[k])<=SAME))return false;return true;
 }
 /** Smallest, largest and default strength of each zone that has one. */
 export const ZONE_STRENGTH:Readonly<Partial<Record<SceneZoneType,readonly [number,number,number]>>>=Object.freeze({jump:[1,40,12],speed:[.1,5,1.6],wind:[0,100,30],gravity:[-2,4,.3]});

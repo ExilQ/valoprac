@@ -36,8 +36,12 @@ export {VITALS,VITALS_TOTAL,LOW_HEALTH,splitVitals,displayVitals,damageEvent,dam
 export {damageAt,type DamageBand,type DamageProfile} from './combat/damage';
 export * from './characters/profile';
 export {buildTriangleHitMesh,intersectTriangleHitMesh,type TriangleHitMesh,type HitMeshNode,type HitMeshRegion,type HitMeshSource} from './characters/hitMesh';
+export {castCharacter,hitMeshBounds,missesPosedPart} from './characters/posedCharacter';
+export {PoseHistory,poseInFrame,type PoseFrame,type CharacterPose,type PosedTarget,type PoseMatrix,type PoseVector,type FrameProvenance} from './characters/poseHistory';
+export {Mat4,type MatrixLike} from './math/mat4';
 export {DynamicsWorld,RigidBody,Joint,hullRay,type BodyShape,type BodyOptions,type BodyHit,type JointOptions,type DynamicsOptions,type DynamicsSnapshot,type Impact,type QuatLike} from './dynamics/DynamicsWorld';
 export {Hull,FACES as HULL_FACES,EDGES as HULL_EDGES} from './dynamics/hull';
-export {parseScene,serializeScene,emptyScene,SCENE_LIMITS,DEFAULT_SCENE_SETTINGS,ZONE_STRENGTH,type Scene,type SceneObject,type SceneJoint,type SceneZone,type SceneSettings,type SceneError,type SceneErrorCode,type SceneResult,type SceneObjectType,type SceneMotion,type SceneJointType,
+export {facesAgree,parseScene,serializeScene,emptyScene,SCENE_LIMITS,DEFAULT_SCENE_SETTINGS,ZONE_STRENGTH,type Scene,type SceneObject,type SceneJoint,type SceneZone,type SceneSettings,type SceneError,type SceneErrorCode,type SceneResult,type SceneObjectType,type SceneMotion,type SceneJointType,
  type SceneZoneType,type Triple,type Quad} from './scene/scene';
-export {Sandbox,sceneObstacles,sceneShape,moverCenter,type SandboxInput,type SandboxEvent,type SandboxSnapshot} from './scene/Sandbox';
+export {SceneBuilder,sceneObstacles,obstacleOf,fitBox,type SolidOptions} from './scene/build';
+export {Sandbox,sceneShape,moverCenter,type SandboxInput,type SandboxEvent,type SandboxSnapshot} from './scene/Sandbox';

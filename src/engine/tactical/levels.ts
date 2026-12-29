@@ -7,10 +7,10 @@ import {COMPLEX_LEVEL} from './complex';
 import {MECHANICS_LEVELS} from './mechanics';
 import {LEVEL_IDS,LEVEL_SPECS as specs} from '../../config/tactical';
 export {LEVEL_IDS} from '../../config/tactical';
-import {Box3,Vector3} from 'three';
 import type {PracticeMap,Vec3,WeaponId} from '../types';
 import type {Obstacle} from '../collision/environment';
-import {registerStaticObstacles} from '../collision/StaticBroadphase';
+import {MapBuilder,type MapSolid} from '../collision/mapBuilder';
+import type {SurfaceId} from '../../config/surfaces';
 import {standingSpace,visibleBetween} from '../collision/space';
 export interface AngleSector {
  id:string;label:string;position:Vec3;jitter:number;radius:number;
@@ -35,10 +35,10 @@ export interface TacticalLevel {id:PracticeMap;
   geometry?:MapGeometryVersion;}
 
 export function makeLevel(id:typeof LEVEL_IDS[number]):TacticalLevel{
- const s=specs[id],obstacles:Obstacle[]=[];
- const add=(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,kind:'wall'|'cover'='wall',color=0x596e75)=>{const o:Obstacle={box:new Box3(new Vector3(x1,y1,z1),new Vector3(x2,y2,z2)),kind,color,surfaceId:kind==='cover'?'paintedMetal':'plasteredConcrete'};
-   obstacles.push(o);
-   return o;};
+ const s=specs[id],map=new MapBuilder(id);
+ const add=(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,kind:'wall'|'cover'='wall',color=0x596e75,
+  surface:SurfaceId=kind==='cover'?'paintedMetal':'plasteredConcrete',ramp?:MapSolid['ramp'])=>
+  map.solid(x1,y1,z1,x2,y2,z2,kind,color,{surface,ramp});
  const width=s.width,last=2*width;
  add(-width/2-.4,0,-s.depth-.7,last+width/2+.4,6,-s.depth, 'wall',0x334950);
  add(-width/2-.4,0,7,last+width/2+.4,4,7.4);
@@ -51,9 +51,9 @@ export function makeLevel(id:typeof LEVEL_IDS[number]):TacticalLevel{
   add(x-width/2,0,-.35,x-door,5.8,.35);add(x+door,0,-.35,x+width/2,5.8,.35);
   if(i<2){if(id==='site'){add(x+width/2-.18,0,back+3,x+width/2+.18,5.8,0);}else add(x+width/2-.18,0,back,x+width/2+.18,5.8,0);}
   if(h>0){
-   const rampEnd=-6,platformStart=-6;add(x-width/2+.2,0,back,x+width/2-.2,h,platformStart,'cover',0x48656e).surfaceId='concrete';
-   if(id==='tower'&&i===0){for(let k=0;k<6;k++)add(x-.95,0,-(k+1),x+.95,(k+1)*.2,-k,'cover',0x75908d).surfaceId='concrete';}
-   else{const r=add(x-1.05,0,rampEnd,x+1.05,h,.5,'cover',0x6b898a);r.ramp={axis:'z',low:0,high:h,ascending:-1};r.surfaceId='concrete';}
+   const rampEnd=-6,platformStart=-6;add(x-width/2+.2,0,back,x+width/2-.2,h,platformStart,'cover',0x48656e,'concrete');
+   if(id==='tower'&&i===0){for(let k=0;k<6;k++)add(x-.95,0,-(k+1),x+.95,(k+1)*.2,-k,'cover',0x75908d,'concrete');}
+   else add(x-1.05,0,rampEnd,x+1.05,h,.5,'cover',0x6b898a,'concrete',{axis:'z',ascending:-1});
    // A clear upper landing is navigable and blocks bullets at the same physical height.
   }
   const offset=i%2===0?.4:-.4;
@@ -66,17 +66,16 @@ export function makeLevel(id:typeof LEVEL_IDS[number]):TacticalLevel{
   add(x+width/2-2.2,h,sideZ,x+width/2-.6,h+(id==='garage'?.82:id==='site'?1.15:.98),sideZ+1.6,'cover',id==='site'?0x8a8b72:0x59777a);
   route.push({x:x-2,y:0,z:5},{x,y:0,z:5},{x:x+2,y:0,z:5});
  }
- return {id,title:s.title,family:s.family,description:s.description,obstacles,angles,route,spawn:route[0],bounds:[-width/2-.5,-s.depth-1,last+width+1,s.depth+9]};
+ return {id,title:s.title,family:s.family,description:s.description,obstacles:map.finish(),angles,route,spawn:route[0],bounds:[-width/2-.5,-s.depth-1,last+width+1,s.depth+9]};
 }
 export const LEVELS=Object.fromEntries(LEVEL_IDS.map(id=>[id,makeLevel(id)])) as Record<typeof LEVEL_IDS[number],TacticalLevel>;
 const courseLevels=new Map<string,TacticalLevel>();
 function courseLevel(id:string,geometry:MapGeometryVersion){
  const course=courseFor(id);if(!course)return undefined;
  const key=id+'@'+geometry;let level=courseLevels.get(key);
- if(!level){level=buildCourse(course,geometry);registerStaticObstacles(level.obstacles);courseLevels.set(key,level);}
+ if(!level){level=buildCourse(course,geometry);courseLevels.set(key,level);}
  return level;
 }
-for(const level of [...Object.values(LEVELS),...Object.values(MECHANICS_LEVELS),COMPLEX_LEVEL,LISTEN_LEVEL])registerStaticObstacles(level.obstacles);
 /** Map geometry only changes the tactical courses; every other map has one geometry. */
 export const levelFor=(id:string,geometry:MapGeometryVersion=CURRENT_MAP_GEOMETRY):TacticalLevel|null=>courseLevel(id,geometry)??LEVELS[id as typeof LEVEL_IDS[number]]??MECHANICS_LEVELS[id as keyof typeof MECHANICS_LEVELS]??(id==='complex'?COMPLEX_LEVEL:id===LISTEN_LEVEL.id?LISTEN_LEVEL:null);
 // VWE 11.1: sight and room to stand are the engine's own queries.

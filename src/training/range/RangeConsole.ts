@@ -1,6 +1,5 @@
-import {Box3,Vector3} from 'three';
 import type {Obstacle} from '../../engine/collision/environment';
-import {registerStaticObstacles} from '../../engine/collision/StaticBroadphase';
+import {MapBuilder,withSolids} from '../../engine/collision/mapBuilder';
 import type {Behavior,Settings} from '../../engine/types';
 import {SeededRandom} from '../../engine/simulation/random';
 
@@ -40,19 +39,18 @@ export const FLICK_PROFILES:Readonly<Record<FlickDifficulty,FlickProfile>>=Objec
 const PLAYER_Z=5;
 const DIFFICULTY_BY_BUTTON:Partial<Record<RangeConsoleButtonId,FlickDifficulty>>={'flick-easy':'easy','flick-normal':'normal','flick-hard':'hard'};
 
-function solid(xMin:number,yMin:number,zMin:number,xMax:number,yMax:number,zMax:number,surfaceId:'concrete'|'reinforced',color:number):Obstacle{
- return{box:new Box3(new Vector3(xMin,yMin,zMin),new Vector3(xMax,yMax,zMax)),color,kind:'cover',material:surfaceId,surfaceId};
-}
 /** The panel does not let rounds through: a button press never hits a target behind it. */
-const CONSOLE_OBSTACLES:readonly Obstacle[]=Object.freeze([
- solid(RANGE_LEDGE.xMin,0,RANGE_LEDGE.zMin,RANGE_LEDGE.xMax,RANGE_LEDGE.height,RANGE_LEDGE.zMax,'concrete',0x56636a),
- solid(RANGE_PANEL.xMin,RANGE_PANEL.yMin,RANGE_PANEL.zMin,RANGE_PANEL.xMax,RANGE_PANEL.yMax,RANGE_PANEL.zMax,'reinforced',0x2b3439)
-]);
+const consoleSolids=()=>{
+ const map=new MapBuilder('console'),{xMin,xMax,zMin,zMax,height}=RANGE_LEDGE,p=RANGE_PANEL;
+ map.solid(xMin,0,zMin,xMax,height,zMax,'cover',0x56636a,{surface:'concrete',material:'concrete',name:'ledge'}).id='console-ledge';
+ map.solid(p.xMin,p.yMin,p.zMin,p.xMax,p.yMax,p.zMax,'cover',0x2b3439,{surface:'reinforced',material:'reinforced',name:'panel'}).id='console-panel';
+ return map;
+};
 const withConsole=new WeakMap<readonly Obstacle[],Obstacle[]>();
 /** The map's obstacles plus the ledge and panel. One array per map, so the static index is built once. */
 export function rangeConsoleObstacles(base:readonly Obstacle[]):Obstacle[]{
  let list=withConsole.get(base);
- if(!list){list=[...base,...CONSOLE_OBSTACLES];registerStaticObstacles(list);withConsole.set(base,list);}
+ if(!list){list=withSolids(base,consoleSolids());withConsole.set(base,list);}
  return list;
 }
 export interface ButtonRect {id:RangeConsoleButtonId;row:number;column:number;xMin:number;xMax:number;yMin:number;yMax:number;}

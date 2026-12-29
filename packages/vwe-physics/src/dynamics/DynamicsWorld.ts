@@ -89,6 +89,8 @@ export class RigidBody {
  /** For a body another controller moves: sets where it is and how fast, and
   * leaves sleeping neighbours alone until it really moves into them. */
  follow(x:number,y:number,z:number,vx:number,vy:number,vz:number){this.world.follow(this.slot,x,y,z,vx,vy,vz);}
+ /** New height of an upright box that does not turn (a character that crouches); `follow` places it next. */
+ setHalfHeight(y:number){this.world.setHalfHeight(this.slot,y);}
  /** Impulse in newton seconds, at a world point (the centre when omitted). */
  applyImpulse(x:number,y:number,z:number,at?:Vec3Like){this.world.impulse(this.slot,x,y,z,at);}
 }
@@ -156,7 +158,7 @@ export class DynamicsWorld {
   f[i+GS]=o.gravityScale??1;f[i+FR]=o.friction??.6;f[i+RE]=o.restitution??0;f[i+LD]=o.linearDamping??0;f[i+AD]=o.angularDamping??.05;
   if(o.velocity){f[i+VX]=o.velocity.x;f[i+VY]=o.velocity.y;f[i+VZ]=o.velocity.z;}
   if(o.angularVelocity){f[i+WX]=o.angularVelocity.x;f[i+WY]=o.angularVelocity.y;f[i+WZ]=o.angularVelocity.z;}
-  const handle=new RigidBody(this,slot,s,motion);this.handles[slot]=handle;this.hulls[slot]=s.type==='box'?new Hull():null;this.cores[slot]=s.type==='box'?null:new Float64Array(6);
+  const handle=new RigidBody(this,slot,s.type==='box'?{type:'box',half:{x:s.half.x,y:s.half.y,z:s.half.z}}:{...s},motion);this.handles[slot]=handle;this.hulls[slot]=s.type==='box'?new Hull():null;this.cores[slot]=s.type==='box'?null:new Float64Array(6);
   this.order.push(slot);this.place(slot,o.position,o.rotation??{x:0,y:0,z:0,w:1});return handle;
  }
  remove(body:RigidBody){
@@ -176,6 +178,13 @@ export class DynamicsWorld {
  }
  /** @internal */
  follow(slot:number,x:number,y:number,z:number,vx:number,vy:number,vz:number){const f=this.f,i=slot*S;this.asleep[slot]=0;f[i+PX]=x;f[i+PY]=y;f[i+PZ]=z;f[i+VX]=vx;f[i+VY]=vy;f[i+VZ]=vz;this.refresh(slot);}
+ /** @internal */
+ setHalfHeight(slot:number,y:number){
+  const f=this.f,i=slot*S,x=f[i+HX],z=f[i+HZ];if(this.form[slot]!==BOX||f[i+LX]||f[i+LY]||f[i+LZ])throw new Error('only a box with fixed rotation changes height');
+  if(!(y>0)||!Number.isFinite(y))throw new RangeError('height must be positive');
+  const shape=this.handles[slot]!.shape;if(shape.type==='box')shape.half={x:shape.half.x,y,z:shape.half.z};
+  f[i+HY]=y;f[i+RADIUS]=Math.sqrt(x*x+y*y+z*z);f[i+CORE]=Math.min(x,y,z);this.refresh(slot);
+ }
  /** @internal */
  impulse(slot:number,x:number,y:number,z:number,at?:Vec3Like){
   const f=this.f,i=slot*S;if(this.kind[slot]!==DYNAMIC)return;this.wake(slot);
@@ -374,8 +383,9 @@ export class DynamicsWorld {
  private integratePositions(h:number){
   const f=this.f;
   for(let s=1;s<this.top;s++){if(!this.kind[s]||this.asleep[s])continue;const i=s*S;
-   const speed=f[i+VX]*f[i+VX]+f[i+VY]*f[i+VY]+f[i+VZ]*f[i+VZ];if(speed>MAX_SPEED*MAX_SPEED){const k=MAX_SPEED/Math.sqrt(speed);f[i+VX]*=k;f[i+VY]*=k;f[i+VZ]*=k;}
-   const rate=f[i+WX]*f[i+WX]+f[i+WY]*f[i+WY]+f[i+WZ]*f[i+WZ];if(rate>MAX_SPIN*MAX_SPIN){const k=MAX_SPIN/Math.sqrt(rate);f[i+WX]*=k;f[i+WY]*=k;f[i+WZ]*=k;}
+   // The caps keep loose bodies stable. A kinematic body goes exactly where its owner sends it.
+   const loose=this.kind[s]===DYNAMIC,speed=f[i+VX]*f[i+VX]+f[i+VY]*f[i+VY]+f[i+VZ]*f[i+VZ];if(loose&&speed>MAX_SPEED*MAX_SPEED){const k=MAX_SPEED/Math.sqrt(speed);f[i+VX]*=k;f[i+VY]*=k;f[i+VZ]*=k;}
+   const rate=f[i+WX]*f[i+WX]+f[i+WY]*f[i+WY]+f[i+WZ]*f[i+WZ];if(loose&&rate>MAX_SPIN*MAX_SPIN){const k=MAX_SPIN/Math.sqrt(rate);f[i+WX]*=k;f[i+WY]*=k;f[i+WZ]*=k;}
    const dx=f[i+VX]*h,dy=f[i+VY]*h,dz=f[i+VZ]*h;f[i+DX]+=dx;f[i+DY]+=dy;f[i+DZ]+=dz;f[i+PX]+=dx;f[i+PY]+=dy;f[i+PZ]+=dz;
    if(rate===0)continue;
    const a=f[i+WX]*h,b=f[i+WY]*h,c=f[i+WZ]*h;f[i+TX]+=a;f[i+TY]+=b;f[i+TZ]+=c;
