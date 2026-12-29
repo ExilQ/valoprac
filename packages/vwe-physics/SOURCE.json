@@ -1,6 +1,6 @@
 {
  "repository": "ExilQ/VWE-physics",
- "commit": "c77634de0910c6458cce20fa18b8fe75d4874ede",
+ "commit": "73d5b8e4851aa0dd9e368725cd8978dbfd4fc556",
  "files": {
   "THIRD_PARTY_NOTICES.md": "2c1d815bd214eb8fc125301c4e5a3c9019d3222d4991f28a42f7d32634ead805",
   "src/ballistics/ballistics.ts": "887150745859672afdd0b1f62519422608d78f51d0d6e05f4a0c034ef3b2fe55",
@@ -14,7 +14,7 @@
   "src/config/reference.ts": "66914a973290627d5bb910591bdccbf764583cd4188984fc19c3b9ef514d1d36",
   "src/config/surfaces.ts": "66b58d601d4b77eabf399bd33a444a32b001e40ecfbf586ecb3f5d38dde1a534",
   "src/config/training.ts": "e52a3f961346905319bacd208482bcd07fa5b9c7f88a1f5885b89a35701c72f1",
-  "src/dynamics/DynamicsWorld.ts": "3879ec752a2bca8a47399e12a5a98468ba55dc3b0bd2969a4397444e29fff4ff",
+  "src/dynamics/DynamicsWorld.ts": "f107d79435b26ca8124f2b76f16e9e159a4b36b71ea4b1110925651605d2f2cc",
   "src/dynamics/collide.ts": "b3bf9e109bdda66e2e04a3868db30bd7c7a1c1f34ddafcac44c1bc443c624a9d",
   "src/dynamics/hull.ts": "06078353130ae423fcb7efd3329a4e47f6ba4adac78e647932e897f085bd3311",
   "src/index.ts": "4bf2697271fe5387abeeebe601a6b868196ddd01803ada532a9c45645954abbc",
@@ -31,7 +31,7 @@
   "src/movement/input.ts": "79cda4fe4fb7d5497787276e800fcecbd270df948df4c876fedea87dbf249174",
   "src/movement/solvers.ts": "2b332dd974bfea7ec260b64e467e51b1b3346582d953e4af9584d541b1543941",
   "src/rules.ts": "7f46b0d9b2c3c4aefc3a77340af72fc1d34c473721eaf0f9460e0ffb4ebc2bae",
-  "src/scene/Sandbox.ts": "1b19dc5b624c63525cb64a8a50f33e7c51c74923c1ce99f1b7b1e1ebd844e109",
+  "src/scene/Sandbox.ts": "601f30f68a483c1d7a42b6d65eff2e4e04017b33eff01633a7f27fee0da448ca",
   "src/scene/scene.ts": "77b6e4eb586a6b78553c2050a3fb24d56ba818b57003935bcbad37e735162c5a",
   "src/step/FixedStepper.ts": "6c49a42026aa9003842379ae8aafc68266815bbd5d21a403dfcb5b4114c2a41e",
   "src/step/random.ts": "f89568cb0568fabb82d1b4487bcac0b57cf6b1284edbdcd4c9ff1f481c85d0a7",

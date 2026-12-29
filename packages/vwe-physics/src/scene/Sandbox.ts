@@ -85,7 +85,7 @@ export class Sandbox {
   return body;
  }
  /** Adds a dynamic object while the scene runs and returns its id. */
- spawnObject(o:Omit<SceneObject,'id'|'motion'>):string{let id:string;do id=`spawned-${++this.spawned}`;while(this.bodies.has(id));this.create({...o,id,motion:'dynamic'});return id;}
+ spawnObject(o:Omit<SceneObject,'id'|'motion'>):string{let id:string;do id=`spawned-${++this.spawned}`;while(this.bodies.has(id)||this.scene.objects.some(q=>q.id===id));this.create({...o,id,motion:'dynamic'});return id;}
  removeObject(id:string){const b=this.bodies.get(id);if(!b||b.motion==='kinematic')return;if(this.held===b)this.held=null;this.dynamics.remove(b);this.bodies.delete(id);}
  clearEvents(){this.events.length=0;}
  respawn(reason:'asked'|'crushed'|'lost'='asked'){
@@ -95,7 +95,11 @@ export class Sandbox {
  /** Eye position of the current tick. */
  eye(out=new Vec3()):Vec3{return out.set(this.player.position.x,this.player.position.y+this.player.eyeHeight,this.player.position.z);}
  aim(out=new Vec3(),yaw=this.yaw,pitch=this.pitch):Vec3{const m=PORTABLE_MATH_LIB,c=m.cos(pitch);return out.set(-m.sin(yaw)*c,m.sin(pitch),-m.cos(yaw)*c);}
- private placeProxy(){const p=this.player;this.proxy.follow(p.position.x,p.position.y+.925,p.position.z,p.velocity.x,p.velocity.y,p.velocity.z);}
+ /** As tall as the movement solver takes the player to be. */
+ private get height(){return this.player.crouch>.5?1.35:1.85;}
+ private tall=1.85;
+ private placeProxy(){const p=this.player,height=this.height;if(height!==this.tall){this.tall=height;this.proxy.setHalfHeight(height/2);}
+  this.proxy.follow(p.position.x,p.position.y+height/2,p.position.z,p.velocity.x,p.velocity.y,p.velocity.z);}
 
  step(input:SandboxInput){
   const dt=this.dt,player=this.player;this.ticks++;const time=this.time;this.yaw=input.yaw;this.pitch=input.pitch;
@@ -104,7 +108,7 @@ export class Sandbox {
   player.speedModifier=this.runFactor;player.step(input,input.yaw,dt,time);
   // Rendering interpolates from where the body really was, not from after the ride.
   player.previous.set(px,py,pz);
-  this.pushCrates();this.carryHeld();this.stepBodies();this.stepZones();
+  this.weighBodies();this.pushCrates();this.carryHeld();this.stepBodies();this.stepZones();
   const p=player.position,far=this.outside(p);if(far)this.respawn('lost');
  }
  private outside(p:Vec3Like){return !(Math.abs(p.x)<1000&&Math.abs(p.z)<1000&&p.y<1000);}
@@ -117,7 +121,7 @@ export class Sandbox {
    b.min.set(center[0]-hx,center[1]-hy,center[2]-hz);b.max.set(center[0]+hx,center[1]+hy,center[2]+hz);
    if(ground===m.obstacle){player.carry(m.dx,m.dy,m.dz);if(player.grounded&&Math.abs(p.y-b.max.y)<.05)p.y=b.max.y;continue;}
    // A mover that runs into the player shoves them out along its own motion.
-   const height=player.crouch>.5?1.35:1.85,ox=Math.min(p.x+radius-b.min.x,b.max.x-p.x+radius),oy=Math.min(p.y+height-b.min.y,b.max.y-p.y),oz=Math.min(p.z+radius-b.min.z,b.max.z-p.z+radius);
+   const height=this.height,ox=Math.min(p.x+radius-b.min.x,b.max.x-p.x+radius),oy=Math.min(p.y+height-b.min.y,b.max.y-p.y),oz=Math.min(p.z+radius-b.min.z,b.max.z-p.z+radius);
    if(ox<=1e-6||oy<=1e-6||oz<=1e-6||!(m.dx||m.dy||m.dz))continue;
    const free=Math.abs(m.dx)>=Math.max(Math.abs(m.dy),Math.abs(m.dz))?player.carry(Math.sign(m.dx)*(ox+1e-4),0,0):Math.abs(m.dz)>=Math.abs(m.dy)?player.carry(0,0,Math.sign(m.dz)*(oz+1e-4)):m.dy>0&&b.max.y-p.y<.6?player.carry(0,b.max.y-p.y+1e-4,0):false;
    if(!free&&Math.min(ox,oy,oz)>.15)this.respawn('crushed');
@@ -137,7 +141,7 @@ export class Sandbox {
    const o=this.pool[used]??(this.pool[used]={box:new Box3(new Vec3(),new Vec3()),kind:'cover'}),shrink=body.shape.type==='box'&&upright(body)?1:.72,cx=(b[0]+b[3])/2,cz=(b[2]+b[5])/2;
    o.box.min.set(cx-w/2*shrink,b[1],cz-d/2*shrink);o.box.max.set(cx+w/2*shrink,b[4],cz+d/2*shrink);
    // Overlapping already (thrown or fallen on the player): the rigid contact parts them.
-   const r=this.player.profile.radius,deep=Math.min(p.x+r-o.box.min.x,o.box.max.x-p.x+r,p.z+r-o.box.min.z,o.box.max.z-p.z+r,p.y+1.85-o.box.min.y,o.box.max.y-p.y);
+   const r=this.player.profile.radius,deep=Math.min(p.x+r-o.box.min.x,o.box.max.x-p.x+r,p.z+r-o.box.min.z,o.box.max.z-p.z+r,p.y+this.height-o.box.min.y,o.box.max.y-p.y);
    if(deep>.04)continue;
    this.nearBodies[used++]=body;near.push(o);
   }
@@ -151,7 +155,7 @@ export class Sandbox {
  private pushCrates(){
   const p=this.player,wish=p.desiredDirection,amount=Math.sqrt(wish.x*wish.x+wish.z*wish.z);if(amount<.05)return;const r=p.profile.radius+.02,at=p.position;
   for(let i=0;i<this.nearBodies.length;i++){const body=this.nearBodies[i],b=this.pool[i].box;
-   if(at.y+1.7<b.min.y||at.y>b.max.y-.05||at.x+r<b.min.x||at.x-r>b.max.x||at.z+r<b.min.z||at.z-r>b.max.z)continue;
+   if(at.y+this.height-.15<b.min.y||at.y>b.max.y-.05||at.x+r<b.min.x||at.x-r>b.max.x||at.z+r<b.min.z||at.z-r>b.max.z)continue;
    // The face the player leans on is the one with the smallest gap.
    const left=Math.abs(at.x+r-b.min.x),right=Math.abs(b.max.x-at.x+r),back=Math.abs(at.z+r-b.min.z),front=Math.abs(b.max.z-at.z+r),least=Math.min(left,right,back,front);
    const nx=least===left?1:least===right?-1:0,nz=nx?0:least===back?1:-1,into=(wish.x*nx+wish.z*nz)/amount;if(into<=.1)continue;
@@ -167,6 +171,13 @@ export class Sandbox {
   const hard=Math.sqrt(dx*dx+dz*dz);if(hard>.25){const k=Math.min(1,6/hard);p.push(dx*k,0,dz*k);}
   if(!p.grounded&&dy>gravity*2+.5&&by<=0)p.push(0,Math.min(8,dy),0);
   for(const hit of this.dynamics.impacts){const o=hit.a===this.proxy?hit.b:hit.a;if(!o)continue;this.events.push({type:'impact',position:{x:hit.x,y:hit.y,z:hit.z},impulse:hit.impulse,speed:hit.speed,object:(o.userData as SceneObject|null)?.id??null});}
+ }
+ /** Gravity zones scale what each body already feels, so a floating one stays afloat and nothing drifts between ticks. */
+ private weighBodies(){
+  if(!this.zones.some(z=>z.def.type==='gravity'))return;
+  for(const body of this.dynamics.bodies()){if(body===this.proxy||body.motion==='kinematic')continue;
+   let k=(body.userData as SceneObject|null)?.gravityScale??1;for(const z of this.zones)if(z.def.type==='gravity'&&z.inside.has(body.slot))k*=z.def.strength??0;
+   if(body.gravityScale!==k)body.gravityScale=k;}
  }
  private stepZones(){
   const p=this.player,at=p.position;this.runFactor=1;
@@ -186,8 +197,7 @@ export class Sandbox {
     if(!was)z.inside.add(body.slot);const v=body.velocity(scratch2);
     if(def.type==='jump'){if(!was)body.setVelocity(v.x,Math.max(v.y,s),v.z);else if(Math.abs(v.y)<.2)z.inside.delete(body.slot);}
     else if(def.type==='wind'){const d=def.direction??[0,1,0],k=s*this.dt;body.setVelocity(v.x+d[0]*k,v.y+d[1]*k,v.z+d[2]*k);}
-    else if(def.type==='gravity')body.setVelocity(v.x,v.y+(1-s)*this.scene.settings.gravity*this.dt,v.z);
-    else{const t=def.target??def.position;body.teleport({x:t[0],y:t[1]+(c.y-min[1]),z:t[2]});z.inside.delete(body.slot);}}
+    else if(def.type==='teleport'){const t=def.target??def.position;body.teleport({x:t[0],y:t[1]+(c.y-min[1]),z:t[2]});z.inside.delete(body.slot);}}
   }
  }
  // ------------------------------------------------------------------ actions
