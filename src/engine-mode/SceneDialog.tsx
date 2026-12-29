@@ -2,10 +2,22 @@ import {useEffect,useRef,useState} from 'react';
 import type {Scene} from '@vwe/physics';
 import {SAMPLES,type SampleId} from './pieces';
 import {deleteScene,listScenes,loadScene,type SavedScene} from './storage';
+import {translateText} from '../i18n/locale';
 import {fill,type EngineWords} from './strings';
 
 interface Props {words:EngineWords;current:string;onClose:()=>void;onOpen:(scene:Scene,id:string|null)=>void;onExport:()=>void;onImport:(file:File)=>void;}
-/** Samples, the maps kept in this browser, and files. */
+type Maps=typeof import('../engine/tactical/mapScene');
+/** The training maps. Their code comes only when this dialog opens. */
+function TrainingMaps({words:w,onOpen}:Pick<Props,'words'|'onOpen'>){
+ const [maps,setMaps]=useState<Maps|null>(null),[id,setId]=useState('');
+ useEffect(()=>{let gone=false;void import('../engine/tactical/mapScene').then(m=>{if(!gone)setMaps(m);}).catch(()=>{});return()=>{gone=true;};},[]);
+ const chosen=maps?.SCENE_MAPS.find(m=>m===id)??maps?.SCENE_MAPS[0];
+ return <><h3>{w.trainingMaps}</h3><p className="em-note">{w.trainingMapsHint}</p><div className="em-maps">
+  <select aria-label={w.trainingMaps} disabled={!maps} value={chosen??''} onChange={e=>setId(e.target.value)}>
+   {maps?.SCENE_MAPS.map(m=><option key={m} value={m}>{translateText(maps.mapTitle(m))}</option>)}</select>
+  <button type="button" disabled={!chosen} onClick={()=>{if(maps&&chosen)onOpen(maps.mapScene(chosen,translateText(maps.mapTitle(chosen))),null);}}>{w.open}</button></div></>;
+}
+/** Samples, training maps, the maps kept in this browser, and files. */
 export function SceneDialog({words:w,current,onClose,onOpen,onExport,onImport}:Props){
  const dialog=useRef<HTMLDialogElement>(null),file=useRef<HTMLInputElement>(null),[list,setList]=useState<SavedScene[]|null>(null),[asking,setAsking]=useState<string|null>(null),
   [off,setOff]=useState(false);
@@ -16,6 +28,7 @@ export function SceneDialog({words:w,current,onClose,onOpen,onExport,onImport}:P
   <header><h2>{w.menuTitle}</h2><button type="button" onClick={()=>dialog.current?.close()}>{w.close}</button></header>
   <h3>{w.samples}</h3><ul className="em-samples">{(Object.keys(SAMPLES) as SampleId[]).map(id=>
    <li key={id}><button type="button" onClick={()=>onOpen(SAMPLES[id](w.sampleName[id]),null)}><strong>{w.sampleName[id]}</strong><span>{w.sampleHint[id]}</span></button></li>)}</ul>
+  <TrainingMaps words={w} onOpen={onOpen}/>
   <h3>{w.mine}</h3>{off&&<p className="em-note">{w.storageOff}</p>}{list&&!list.length&&!off&&<p className="em-note">{w.noneSaved}</p>}
   <ul className="em-saved">{list?.map(s=><li key={s.id} aria-current={s.id===current||undefined}>
    <span><strong>{s.name}</strong> {fill(w.things2,{count:s.objects})} · {new Date(s.updatedAt).toLocaleString(document.documentElement.lang||undefined)}</span>

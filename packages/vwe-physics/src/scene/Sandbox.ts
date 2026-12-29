@@ -8,6 +8,7 @@ import {Movement,type MovementState} from '../movement/Movement';
 import type {Obstacle} from '../world/obstacle';
 import {environmentOccluded,nearestEnvironmentHit} from '../world/queries';
 import {registerStaticObstacles} from '../world/broadphase';
+import {obstacleOf} from './build';
 import {traceBallisticRay,type BallisticTrace} from '../ballistics/ballistics';
 import {CURRENT_SIMULATION_RULES} from '../rules';
 import {DynamicsWorld,type BodyShape,type DynamicsSnapshot,type Joint,type RigidBody} from '../dynamics/DynamicsWorld';
@@ -27,14 +28,6 @@ interface Zone {def:SceneZone;min:Triple;max:Triple;/** Bodies inside at the las
 export interface SandboxSnapshot {ticks:number;startedAt:number;finished:boolean;dynamics:DynamicsSnapshot;player:MovementState;zones:{inside:number[];player:boolean}[];hits:[string,number][];}
 
 const RATE=120,PLAYER_MASS=80,REACH=2.4,STAND_ON=.35,GRAB_REACH=6;
-/** Scene obstacles in the engine's static form. */
-export function sceneObstacles(scene:Scene):Obstacle[]{
- return scene.objects.filter(o=>o.motion==='static').map(o=>obstacleOf(o));
-}
-function obstacleOf(o:SceneObject):Obstacle{
- const [x,y,z]=o.position,[w,h,d]=o.size,box=Box3.fromCenter(x,y,z,w,h,d),out:Obstacle={box,kind:'wall'};if(o.surface)out.surfaceId=o.surface;
- if(o.type==='ramp'&&o.ramp)out.ramp={axis:o.ramp.axis,low:box.min.y,high:box.max.y,ascending:o.ramp.ascending};return out;
-}
 export function sceneShape(o:SceneObject):BodyShape{
  const [w,h,d]=o.size;if(o.type==='sphere')return{type:'sphere',radius:w/2};
  if(o.type==='capsule')return{type:'capsule',radius:w/2,halfHeight:Math.max(0,h/2-w/2)};return{type:'box',half:{x:w/2,y:h/2,z:d/2}};
@@ -58,7 +51,7 @@ export class Sandbox {
  private movers:Mover[]=[];private zones:Zone[];private proxy:RigidBody;private pool:Obstacle[]=[];private near:Obstacle[]=[];private nearBodies:RigidBody[]=[];
  private held:RigidBody|null=null;private holdDistance=2.5;private yaw=0;private pitch=0;private runFactor=1;private spawned=0;
  constructor(readonly scene:Scene){
-  this.obstacles=sceneObstacles(scene);registerStaticObstacles(this.obstacles);const s=scene.settings;
+  this.obstacles=scene.objects.filter(o=>o.motion==='static').map(obstacleOf);registerStaticObstacles(this.obstacles);const s=scene.settings;
   this.dynamics=new DynamicsWorld(this.obstacles,{gravity:s.gravity});
   for(const o of scene.objects)if(o.motion!=='static')this.create(o);
   for(const j of scene.joints){const a=this.bodies.get(j.a),b=j.b===null?null:this.bodies.get(j.b);if(!a||b===undefined)continue;

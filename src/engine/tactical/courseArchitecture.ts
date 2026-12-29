@@ -1,7 +1,6 @@
-import {Box3,Vector3} from 'three';
 import type {CourseTheme} from '../../config/mapCourses';
 import type {SurfaceId} from '../../config/surfaces';
-import type {Obstacle} from '../collision/environment';
+import type {MapBuilder,MapSolid} from '../collision/mapBuilder';
 
 /** 13.12 map architecture. Map geometry is versioned apart from the simulation
  * rules: replays keep the geometry they were recorded on. grid-1 is the plan's
@@ -111,16 +110,13 @@ interface ArchSpec {id:string;rows:readonly string[];cell:number;height:number;s
 /** Adds architecture-2 solids for a tactical course. `routeCells` are the plan cells
  * on the walk to every sector; nothing new is placed in them. Returns the plan the
  * renderer kit needs. The base (perimeter, decks, ramps) is added by the caller. */
-export function buildArchitecture(spec:ArchSpec,obstacles:Obstacle[],routeCells:ReadonlySet<number>):CourseArchitecture{
+export function buildArchitecture(spec:ArchSpec,map:MapBuilder,routeCells:ReadonlySet<number>):CourseArchitecture{
  const {rows,cell}=spec,width=rows[0].length,depth=rows.length,tiles=rows.join('');
  const at=(c:number,r:number)=>c<0||r<0||c>=width||r>=depth?undefined:tiles[r*width+c];
  const cx=(c:number)=>(c-(width-1)/2)*cell,cz=(r:number)=>5+(r-depth+1)*cell;
  const wallColor=spec.palette[0],coverColor=spec.palette[1];
- const add=(x0:number,y0:number,z0:number,x1:number,y1:number,z1:number,kind:Obstacle['kind'],surfaceId:SurfaceId,art:ArtPiece)=>{
-  const o:Obstacle={box:new Box3(new Vector3(Math.min(x0,x1),y0,Math.min(z0,z1)),new Vector3(Math.max(x0,x1),y1,Math.max(z0,z1))),kind,surfaceId,
-   color:kind==='wall'?wallColor:coverColor,art};
-  obstacles.push(o);return o;
- };
+ const add=(x0:number,y0:number,z0:number,x1:number,y1:number,z1:number,kind:MapSolid['kind'],surface:SurfaceId,art:ArtPiece)=>
+  map.solid(x0,y0,z0,x1,y1,z1,kind,kind==='wall'?wallColor:coverColor,{surface,art});
  // Buildings: connected wall cells share one height, chosen from the plan.
  const component=new Int32Array(tiles.length).fill(-1),heights:number[]=[];
  for(let i=0;i<tiles.length;i++){
@@ -189,7 +185,7 @@ export function buildArchitecture(spec:ArchSpec,obstacles:Obstacle[],routeCells:
    const fx=cx(c)+dc*cell/2,fz=cz(r)+dr*cell/2;
    // Face plane coordinate and the run interval of this cell along the face.
    const u0=(ax?cz(r):cx(c))-cell/2,u1=u0+cell;
-   const box=(a0:number,a1:number,out0:number,out1:number,y0:number,y1:number,type:ArtPiece['type'],kind:Obstacle['kind']='wall')=>{
+   const box=(a0:number,a1:number,out0:number,out1:number,y0:number,y1:number,type:ArtPiece['type'],kind:MapSolid['kind']='wall')=>{
     const plane=ax?fx:fz,o0=plane+(dc+dr)*out0,o1=plane+(dc+dr)*out1;
     return ax?add(o0,y0,a0,o1,y1,a1,kind,spec.wall,{type,side:s,seed:archHash(spec.id,4000+i*4+SIDES.indexOf(s))})
      :add(a0,y0,o0,a1,y1,o1,kind,spec.wall,{type,side:s,seed:archHash(spec.id,4000+i*4+SIDES.indexOf(s))});
@@ -226,7 +222,7 @@ export function buildArchitecture(spec:ArchSpec,obstacles:Obstacle[],routeCells:
  }
  // Composite cover in every + cell; the footprint stays within the plan's cover cell.
  let group=0;
- const place=(parts:Part[],x:number,z:number,rot:boolean,flip:boolean,kind:Obstacle['kind'],type:ArtPiece['type'],design:string,seed:number,side?:Side)=>{
+ const place=(parts:Part[],x:number,z:number,rot:boolean,flip:boolean,kind:MapSolid['kind'],type:ArtPiece['type'],design:string,seed:number,side?:Side)=>{
   const g=group++;
   for(const [px,pz,w,d,y0,h,surface] of parts){
    const lx=(flip?-1:1)*px,lz=pz,ww=rot?d:w,dd=rot?w:d,ox=rot?lz:lx,oz=rot?lx:lz;
