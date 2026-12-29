@@ -6,6 +6,7 @@ import '../ui/graphicsNotice.css';
 import {LegalNotice} from '../ui/LegalNotice';
 import {PatchNotes} from '../ui/PatchNotes';
 import {AssistantButton} from '../ui/AssistantButton';
+import {ThemeToggle} from '../ui/theme/ThemeToggle';
 import {lazy,Suspense,useEffect,useRef} from 'react';
 import {Crosshair,SlidersHorizontal,History as HistoryIcon,ArrowUpRight,Target,LayoutGrid,Swords} from 'lucide-react';
 import {useNavigation} from './useNavigation';
@@ -44,6 +45,12 @@ const PRIMARY_NAVIGATION=[
 const TRAINING_VIEWS:readonly string[]=['training','coach','maps','tools'];
 const SECTION_TITLES={training:'훈련',coach:'AI 코치에게 묻기',versus:'1:1 대결',maps:'맵으로 고르기',weapons:'무기',aim:'정밀 감도 연구실',history:'훈련 기록',settings:'설정',tools:'직접 만들기'} as const;
 
+/** 13.65: the top bar shows where you are only when the page heading doesn't already say it. */
+export function topbarTrail(screen:string,tab:keyof typeof SECTION_TITLES){
+ if(screen==='results')return '훈련 기록 › 훈련 결과';
+ return TRAINING_VIEWS.includes(tab)&&tab!=='training'?`훈련 › ${SECTION_TITLES[tab]}`:'';
+}
+
 export function App(){
  const locale=useLocale(),mouse=useHasMouse();useNavigation();useInterfaceAudio();useMenuMusic();
  const stage=useApp(s=>s.stage),screen=useApp(s=>s.screen),tab=useApp(s=>s.activeTab),setTab=useApp(s=>s.setTab),refresh=useApp(s=>s.refreshHistory),notice=useApp(s=>s.notice);
@@ -64,7 +71,7 @@ export function App(){
      setTab(id);}}}><Icon size={18} strokeWidth={1.6}/><span className="utility-nav-label">{label}</span><span className="utility-nav-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span></a>)}</nav>
    <div className="sidebar-bottom"><a href="/guide.html" target="_blank" rel="noreferrer">조작 방법과 검증 현황<ArrowUpRight size={13}/></a><p className="utility-local-note"><i aria-hidden="true"/>기록은 이 브라우저에 저장됩니다.</p></div>
   </aside>
-  <div className="main-shell"><header className="topbar utility-topbar"><span>{screen==='results'?'훈련 결과':SECTION_TITLES[tab]}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><AssistantButton/><MusicControl/><LanguageSelect/><PatchNotes/></div></header>
+  <div className="main-shell"><header className="topbar utility-topbar"><span className="topbar-trail">{topbarTrail(screen,tab)}</span><div><span className="local-badge"><i/>계정 없이 바로 훈련</span><AssistantButton/><ThemeToggle/><MusicControl/><LanguageSelect/><PatchNotes/></div></header>
    <GraphicsNotice/>{(screen==='results'||tab!=='versus')&&<QuickMatchBadge cancel/>}{notice&&screen!=='results'&&<div className="global-notice" role="status">{notice}</div>}
    <main id="app-content" className="utility-content" tabIndex={-1} ref={content}><Suspense fallback={<p className="utility-loading" role="status">화면을 준비합니다…</p>}>{needsMouse?<PhoneStage versus={screen==='menu'}/>:screen==='results'?<Results/>:tab==='training'?<Home/>:tab==='coach'?<ProblemCoach/>:tab==='versus'?<VersusPage/>:tab==='maps'?<Suspense fallback={<p className="utility-loading" role="status">맵을 준비합니다…</p>}><MapLibrary/></Suspense>:tab==='tools'?<Suspense fallback={<p className="utility-loading" role="status">훈련 도구를 준비합니다…</p>}><TrainingPlatform/></Suspense>:tab==='settings'?<SettingsPanel routed/>:tab==='weapons'?<WeaponSelection/>:tab==='aim'?<Suspense fallback={<p className="utility-loading" role="status">감도 연구실을 준비합니다…</p>}><AimDashboard/></Suspense>:<History/>}</Suspense></main>
    <LegalNotice/>

@@ -92,8 +92,11 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
  useEffect(()=>{if(!routed)return;const show=()=>{const entry=takeRequestedSetting();if(entry)openResult(entry);};show();return onSettingRequest(show);},[routed]);
  const changeNumber=(key:NumericKeys,value:number)=>{if(Number.isFinite(value))update({[key]:value,...(key==='renderScale'?{autoGraphics:false}:{})});};
  const number=(key:NumericKeys,label:string,min:number,max:number,step:number,suffix='')=><div className="range-field settings-number-field">
-  <div className="settings-field-heading"><label htmlFor={`${id}-${key}`}>{label}</label><output htmlFor={`${id}-${key}`}>{Number(s[key].toFixed(3))}{suffix&&<small>{suffix}</small>}</output></div>
-  <div className="settings-control-pair"><input id={`${id}-${key}`} aria-label={label} type="range" min={min} max={max} step={step} value={s[key]} onChange={e=>changeNumber(key,+e.target.value)}/><NumberInput className="settings-value-input" label={`${label} 값`} min={min} max={max} step={step} value={s[key]} onValue={n=>changeNumber(key,n)}/></div>
+  {/* 13.65: the value shows once, in the number box; the unit sits beside it. */}
+  <div className="settings-field-heading"><label htmlFor={`${id}-${key}`}>{label}</label></div>
+  <div className={`settings-control-pair${suffix?' has-unit':''}`}><input id={`${id}-${key}`} aria-label={label} type="range" min={min} max={max} step={step} value={s[key]} onChange={e=>changeNumber(key,+e.target.value)}/>
+   <NumberInput className="settings-value-input" label={`${label} 값`} min={min} max={max} step={step} value={s[key]} onValue={n=>changeNumber(key,n)}/>
+   {suffix&&<span className="settings-value-unit">{suffix}</span>}</div>
  </div>;
  const toggle=(key:BooleanKeys,label:string)=><label className="toggle-field"><span>{label}</span><input type="checkbox" checked={s[key]} onChange={e=>update({[key]:e.target.checked})}/><i aria-hidden="true"/></label>;
  const compact=useSyncExternalStore(subscribeToCompactSettings,isCompactSettings,desktopSettings);
