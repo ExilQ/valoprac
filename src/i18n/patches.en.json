@@ -1,4 +1,11 @@
 {
+  "13.68": {
+    "title": "Engine mode zones without gravity",
+    "description": "In the engine mode, things placed in a zone without gravity now hang where they are.",
+    "changes": [
+      "A thing placed or dropped inside a gravity zone feels the zone's gravity from the start. Before, things sank very slowly even in a zone without gravity."
+    ]
+  },
   "13.67": {
     "title": "Dark mode that follows your computer",
     "description": "The site starts in your computer's light or dark look, and the top bar has a switch. Settings, the music button and the top bar are easier to read.",

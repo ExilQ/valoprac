@@ -12,6 +12,14 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
+  version:"13.68",date:"2026-12-29",
+  title:"엔진 모드 무중력 구역",
+  description:"엔진 모드의 무중력 구역에 놓은 물체가 그 자리에 떠 있습니다.",
+  changes:[
+   "중력 구역 안에 놓거나 떨어뜨린 물체에 처음부터 구역의 중력이 걸립니다. 전에는 무중력 구역에서도 물체가 아주 천천히 가라앉았습니다."
+  ]
+ },
+ {
   version:"13.67",date:"2026-12-29",
   title:"컴퓨터 설정을 따르는 어두운 테마",
   description:"처음에는 컴퓨터의 밝은·어두운 설정을 따르고, 윗줄 버튼으로 바로 바꿀 수 있습니다. 설정 숫자, 음악 버튼, 윗줄도 더 읽기 쉬워졌습니다.",
