@@ -81,6 +81,8 @@ export class RigidBody {
  get friction(){return this.world.f[this.at+FR];}set friction(v:number){this.world.f[this.at+FR]=v;}
  get restitution(){return this.world.f[this.at+RE];}set restitution(v:number){this.world.f[this.at+RE]=v;}
  get gravityScale(){return this.world.f[this.at+GS];}set gravityScale(v:number){this.world.f[this.at+GS]=v;this.wake();}
+ /** Sets `gravityScale` on a body that keeps sleeping if it does: for putting back a state it already had. */
+ restoreGravityScale(v:number){this.world.f[this.at+GS]=v;}
  wake(){this.world.wake(this.slot);}
  setVelocity(x:number,y:number,z:number){const f=this.world.f,i=this.at;f[i+VX]=x;f[i+VY]=y;f[i+VZ]=z;this.wake();}
  setAngularVelocity(x:number,y:number,z:number){const f=this.world.f,i=this.at;f[i+WX]=x;f[i+WY]=y;f[i+WZ]=z;this.wake();}

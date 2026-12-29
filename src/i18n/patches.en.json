@@ -1,4 +1,11 @@
 {
+  "13.67": {
+    "title": "Engine mode zones without gravity",
+    "description": "In the engine mode, things placed in a zone without gravity now hang where they are.",
+    "changes": [
+      "A thing placed or dropped inside a gravity zone feels the zone's gravity from the start. Before, things sank very slowly even in a zone without gravity."
+    ]
+  },
   "13.66": {
     "title": "VALOPRAC runs on the VWE engine",
     "description": "Training maps, bot paths, hits, casings and dropped guns now run on the VWE engine. Aim, hits and bot movement are unchanged.",

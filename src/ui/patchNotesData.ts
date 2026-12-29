@@ -12,6 +12,14 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
+  version:"13.67",date:"2026-12-29",
+  title:"엔진 모드 무중력 구역",
+  description:"엔진 모드의 무중력 구역에 놓은 물체가 그 자리에 떠 있습니다.",
+  changes:[
+   "중력 구역 안에 놓거나 떨어뜨린 물체에 처음부터 구역의 중력이 걸립니다. 전에는 무중력 구역에서도 물체가 아주 천천히 가라앉았습니다."
+  ]
+ },
+ {
   version:"13.66",date:"2026-12-29",
   title:"VWE 엔진 위에서 돌아가는 VALOPRAC",
   description:"훈련 맵, 봇 길 찾기, 명중 계산, 탄피와 떨어진 총이 VWE 엔진에서 돌아갑니다. 조준감, 명중 판정, 봇 움직임은 그대로입니다.",

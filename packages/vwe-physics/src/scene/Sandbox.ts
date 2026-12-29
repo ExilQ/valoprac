@@ -165,12 +165,13 @@ export class Sandbox {
   if(!p.grounded&&dy>gravity*2+.5&&by<=0)p.push(0,Math.min(8,dy),0);
   for(const hit of this.dynamics.impacts){const o=hit.a===this.proxy?hit.b:hit.a;if(!o)continue;this.events.push({type:'impact',position:{x:hit.x,y:hit.y,z:hit.z},impulse:hit.impulse,speed:hit.speed,object:(o.userData as SceneObject|null)?.id??null});}
  }
- /** Gravity zones scale what each body already feels, so a floating one stays afloat and nothing drifts between ticks. */
- private weighBodies(){
+ /** Gravity zones scale what each body already feels. Where a body is now decides, so one that is placed or dropped in a zone never feels a tick without it. */
+ private weighBodies(restoring=false){
   if(!this.zones.some(z=>z.def.type==='gravity'))return;
-  for(const body of this.dynamics.bodies()){if(body===this.proxy||body.motion==='kinematic')continue;
-   let k=(body.userData as SceneObject|null)?.gravityScale??1;for(const z of this.zones)if(z.def.type==='gravity'&&z.inside.has(body.slot))k*=z.def.strength??0;
-   if(body.gravityScale!==k)body.gravityScale=k;}
+  for(const body of this.dynamics.bodies()){if(body===this.proxy||body.motion==='kinematic')continue;const c=body.position(scratch);
+   let k=(body.userData as SceneObject|null)?.gravityScale??1;
+   for(const z of this.zones)if(z.def.type==='gravity'&&c.x>z.min[0]&&c.x<z.max[0]&&c.y>z.min[1]&&c.y<z.max[1]&&c.z>z.min[2]&&c.z<z.max[2])k*=z.def.strength??0;
+   if(body.gravityScale===k)continue;if(restoring)body.restoreGravityScale(k);else body.gravityScale=k;}
  }
  private stepZones(){
   const p=this.player,at=p.position;this.runFactor=1;
@@ -184,7 +185,7 @@ export class Sandbox {
     case'teleport':{const t=def.target??def.position;p.position.set(t[0],t[1],t[2]);p.previous.copy(p.position);p.grounded=false;this.placeProxy();break;}
     case'goal':if(!this.finished){this.finished=true;this.events.push({type:'goal',seconds:(this.ticks-this.startedAt)*this.dt});}break;
    }
-   if(def.type==='speed'||def.type==='goal')continue;
+   if(def.type==='speed'||def.type==='goal'||def.type==='gravity')continue;
    for(const body of this.dynamics.bodies()){if(body===this.proxy||body.motion==='kinematic')continue;const c=body.position(scratch),inside=c.x>min[0]&&c.x<max[0]&&c.y>min[1]&&c.y<max[1]&&c.z>min[2]&&c.z<max[2],was=z.inside.has(body.slot);
     if(!inside){if(was)z.inside.delete(body.slot);continue;}
     if(!was)z.inside.add(body.slot);const v=body.velocity(scratch2);
@@ -238,7 +239,7 @@ export class Sandbox {
  restore(s:SandboxSnapshot){
   this.dynamics.restore(s.dynamics);this.player.loadState(s.player);this.ticks=s.ticks;this.startedAt=s.startedAt;this.finished=s.finished;this.held=null;this.runFactor=1;
   s.zones.forEach((z,i)=>{this.zones[i].inside=new Set(z.inside);this.zones[i].player=z.player;if(z.player&&this.zones[i].def.type==='speed')this.runFactor=this.zones[i].def.strength??1;});
-  this.hits.clear();for(const [id,n] of s.hits)this.hits.set(id,n);
+  this.weighBodies(true);this.hits.clear();for(const [id,n] of s.hits)this.hits.set(id,n);
   for(const m of this.movers){const b=m.obstacle.box,c=moverCenter(m,this.time),hx=(b.max.x-b.min.x)/2,hy=(b.max.y-b.min.y)/2,hz=(b.max.z-b.min.z)/2;b.min.set(c[0]-hx,c[1]-hy,c[2]-hz);b.max.set(c[0]+hx,c[1]+hy,c[2]+hz);}
   this.nearBodies.length=0;this.player.setMovers([]);
  }
