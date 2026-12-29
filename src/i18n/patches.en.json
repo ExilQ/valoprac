@@ -1,4 +1,13 @@
 {
+  "13.66": {
+    "title": "VALOPRAC runs on the VWE engine",
+    "description": "Training maps, bot paths, hits, casings and dropped guns now run on the VWE engine. Aim, hits and bot movement are unchanged.",
+    "changes": [
+      "Engine mode opens training maps: File > Training maps makes a copy with the start point, the doorway and a target where each bot stands. Editing it does not change the training map.",
+      "Casings hit walls, crates and ramps, then bounce and roll. A defeated bot's gun falls and comes to rest the same way.",
+      "Hits, bot paths and saved replays give the same results as before."
+    ]
+  },
   "13.65": {
     "title": "Engine mode physics put right",
     "description": "In the engine mode, crouching and gravity zones now behave the way they look.",
