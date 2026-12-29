@@ -1,9 +1,19 @@
 {
-  "13.67": {
+  "13.68": {
     "title": "Engine mode zones without gravity",
     "description": "In the engine mode, things placed in a zone without gravity now hang where they are.",
     "changes": [
       "A thing placed or dropped inside a gravity zone feels the zone's gravity from the start. Before, things sank very slowly even in a zone without gravity."
+    ]
+  },
+  "13.67": {
+    "title": "Dark mode that follows your computer",
+    "description": "The site starts in your computer's light or dark look, and the top bar has a switch. Settings, the music button and the top bar are easier to read.",
+    "changes": [
+      "If you have never picked a theme, the site follows your computer. The sun and moon button in the top bar switches between light and dark in one press. A theme you already picked stays as it is.",
+      "The top bar shows where you are only when the page heading doesn't, like Training › Pick by map, and hides it on phones.",
+      "Each settings slider shows its value once, in the number box, with the unit next to it.",
+      "The music button says Music (or Music off). The track name is in its tooltip and in the music panel."
     ]
   },
   "13.66": {

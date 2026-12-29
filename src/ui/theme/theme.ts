@@ -19,8 +19,8 @@ export function isThemePreference(value:unknown):value is ThemePreference {
  return value==='light'||value==='dark'||value==='system';
 }
 function storedPreference():ThemePreference {
- try{const value=window.localStorage.getItem(THEME_STORAGE_KEY);return isThemePreference(value)?value:'light';}
- catch{return 'light';}
+ try{const value=window.localStorage.getItem(THEME_STORAGE_KEY);return isThemePreference(value)?value:'system';}
+ catch{return 'system';}
 }
 function applyDocument(next:ThemeState){
  if(typeof document==='undefined')return;
@@ -65,7 +65,7 @@ export function initializeTheme(){
   if(event.key!==THEME_STORAGE_KEY&&event.key!==null)return;
   // A sibling tab can change the presentation preference or clear local data.
   const value=event.key===null?null:event.newValue;
-  update(isThemePreference(value)?value:'light');
+  update(isThemePreference(value)?value:'system');
  };
  window.addEventListener('storage',storage);removeStorage=()=>window.removeEventListener('storage',storage);
  update(storedPreference());

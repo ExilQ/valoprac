@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "release": "13.0.67",
-  "patchLabel": "13.67",
-  "generatedAt": "2026-12-29T10:05:01.529Z",
+  "release": "13.0.68",
+  "patchLabel": "13.68",
+  "generatedAt": "2026-12-29T14:03:57.013Z",
   "captureRelease": "11.0.0",
   "capturePatchLabel": "11.00",
   "captureEvidenceDirectory": "docs/interface-11.00",
   "direction": "Precision Utility",
   "tests": {
-    "application": 3716,
+    "application": 3721,
     "hosting": 63,
     "passed": true,
     "renderSchedules": [
@@ -19,7 +19,7 @@
     "neutralRuntimeUsesDOMAdapter": true
   },
   "themes": {
-    "default": "light",
+    "default": "system",
     "options": [
       "light",
       "dark",
