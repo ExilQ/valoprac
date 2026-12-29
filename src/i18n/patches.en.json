@@ -4,7 +4,7 @@
     "description": "In the engine mode, crouching and gravity zones now behave the way they look.",
     "changes": [
       "While you crouch, things above your head that you do not touch are no longer pushed away.",
-      "Gravity zones change the weight that each thing's own gravity setting gives it. A thing set to zero stays where it floats, and nothing sinks slowly in a zone without gravity."
+      "Gravity zones change the weight that each thing's own gravity setting gives it. A thing set to zero stays where it floats."
     ]
   },
   "13.64": {
