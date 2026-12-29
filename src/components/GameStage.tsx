@@ -38,13 +38,15 @@ import {DrillConditionsText} from '../ui/DrillOutcome';
 import {PauseMenu} from '../ui/PauseMenu';
 import {QuickMatchBadge,QuickMatchPanel} from '../ui/QuickMatchStatus';
 import '../ui/trainingBrief.css';
+import {MapPicture} from '../ui/MapPicture';
 import {freshSeed} from '../engine/freshSeed';
-// 13.57: the HUD changes about 11 times a second while training. These parts take only plain values (or none),
+import {clearActiveTraining,setActiveTraining} from '../app/activeTraining';
+// 13.67: the HUD changes about 11 times a second while training. These parts take only plain values (or none),
 // so they draw again only when those change.
 const StillPatchNotes=memo(PatchNotes),StillCrosshair=memo(Crosshair),StillOptic=memo(OpticOverlay),StillMatchBadge=memo(QuickMatchBadge);
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
 export function GameStage({preview=false}:{preview?:boolean}){
-  const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),launch=useRef<HTMLButtonElement>(null);
+  const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),launch=useRef<HTMLButtonElement>(null),interrupting=useRef(false);
   const [telemetry,setTelemetry]=useState<Telemetry>(INITIAL_TELEMETRY),[error,setError]=useState(''),[review,setReview]=useState<ReplayRecording|null>(null),
     [inspectHud,setInspectHud]=useState(false),[shop,setShop]=useState(false);
   const mode=useApp(s=>s.mode),weapon=useApp(s=>s.weapon),primaryWeapon=useApp(s=>s.primaryWeapon),secondaryWeapon=useApp(s=>s.secondaryWeapon),settings=useApp(s=>s.settings),
@@ -54,7 +56,7 @@ export function GameStage({preview=false}:{preview?:boolean}){
   const challenge=useApp(s=>!preview&&s.drill?.id===CHALLENGE_DRILL);
   useEffect(()=>{
     if(!host.current)return;
-    let r:Runtime;
+    let r:Runtime,saver:(()=>boolean)|null=null;
     // 13.13: a fixed seed made every training repeat the same bot timings and
     // paths. Free sessions draw a new seed (recorded in the replay header);
     // exercises, scenarios, challenges and the seed setting keep their own.
@@ -63,14 +65,19 @@ export function GameStage({preview=false}:{preview?:boolean}){
     try{r=new Runtime(host.current,mode,weapon,reseed&&settings.randomSeed?{...settings,seed:reseed()}:settings,preview,setTelemetry,locked=>{
       useApp.setState({locked,paused:!locked});
       if(locked&&!preview)window.dispatchEvent(new Event('valoprac:training-started'));
-    },setError,data=>{void finish(data,!preview&&!!options.exercise&&!challenge);},
+    },setError,data=>{void finish(data,interrupting.current||!preview&&!!options.exercise&&!challenge,interrupting.current);},
       id=>useApp.getState().setWeapon(id),undefined,preview?{}:options,
       run&&task?{rules:run.rules,settings:challengeSettings(task,run.seed)}:null);runtime.current=r;r.reseed=reseed;
       r.setPrimary(useApp.getState().primaryWeapon);r.setSidearm(useApp.getState().secondaryWeapon);
       r.onShop=()=>{if(!challenge&&!options.skillTest&&!options.listen&&!options.weaponTask)setShop(true);};
-      r.onRangeConsole=patch=>useApp.getState().updateSettings(patch);useApp.getState().reportGraphics(r.renderer.capabilities);}
+      r.onRangeConsole=patch=>useApp.getState().updateSettings(patch);useApp.getState().reportGraphics(r.renderer.capabilities);
+      // 13.55: a quick match found while training ends this training first, and its record is kept as far as it went.
+      // A ranked challenge or a skill test part keeps its own rules (no partial attempt), and a 1:1 match is not training.
+      if(!preview&&!challenge&&!options.skillTest){saver=()=>{const sim=r.simulation;
+        if(sim.completed||sim.versus||sim.time<=0)return false;
+        interrupting.current=true;try{r.finish();}finally{interrupting.current=false;}return true;};setActiveTraining(saver);}}
     catch(error){console.error(error);setError('입체 그래픽을 시작하지 못했습니다. 하드웨어 가속과 그래픽 지원을 확인하세요.');return;}
-    return ()=>{runtime.current=null;r.dispose();};
+    return ()=>{runtime.current=null;if(saver)clearActiveTraining(saver);r.dispose();};
   },[mode,preview,finish,preview?settings.practiceMap:null,preview?null:options,challenge]);
   useEffect(()=>{runtime.current?.configure(settings);},[settings]);
   useEffect(()=>{runtime.current?.switchWeapon(weapon);},[weapon]);
@@ -146,18 +153,18 @@ export function GameStage({preview=false}:{preview?:boolean}){
         overview={<div className="pause-view-panel">
           {telemetry.adaptive&&<AdaptivePause live={telemetry.adaptive} onShift={direction=>runtime.current?.shiftDifficulty(direction)}/>}
           <GraphicsNotice/><QuickMatchPanel/><EnvironmentCheck runtime={runtime.current} telemetry={telemetry}/>
-          {!challenge&&!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
+          {!challenge&&!options.clutch&&!options.site&&!options.smoke&&!options.deathmatch&&<MovementPracticePanel settings={settings} snapshot={telemetry.movementPractice??null} onSettings={update}
             onAction={action=>{runtime.current?.performMovementAction(action);}}
             onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
               ghostError={telemetry.ghostError} ghost={runtime.current?.getMovementGhost()??null}/>}
           {review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review} initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person"
             onClose={()=>setReview(null)}/></Suspense>}
-          {!fixed&&!options.listen&&!options.clutch&&!options.site&&!options.smoke&&<details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary>
+          {!fixed&&!options.listen&&!options.clutch&&!options.site&&!options.smoke&&!options.deathmatch&&<details className="pause-settings" open={mode==='free'}><summary>표적 설정 · 기록 초기화</summary>
             <PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
             onResetStats={()=>runtime.current?.resetStatistics()}/></details>}</div>}/>}
       {!locked&&!inspectHud&&!shop&&!(started&&!death&&!exerciseResult)&&<div className="pause-overlay">{exerciseResult?<div className="pause-card"><ExerciseResults session={exerciseResult}
         onRetry={retryExercise} onDetails={()=>{navigate('/results.html');useApp.setState({screen:'results'});}} onExit={menu}/></div>:<div className="pause-card"><div className="pause-intro">
-        <header className="training-brief">
+        <header className="training-brief map-hero"><MapPicture map={settings.practiceMap} large/>
           <div className="training-brief-language"><LanguageSelect/></div>
           {!started&&<><DailyBrief/><SkillTestBrief/><ChallengeBrief/><WeaponTaskBrief/></>}
           <p className="training-brief-state">
@@ -190,13 +197,13 @@ export function GameStage({preview=false}:{preview?:boolean}){
                 disabled={telemetry.graphicsReady===false} onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();resume();}}><Play size={17}
                   fill="currentColor"/>{telemetry.graphicsReady===false?'훈련 그래픽 준비 중…':death?'같은 맵에서 즉시 재시도':started?'훈련 계속하기':'클릭하여 훈련 시작'}</button>{error&&telemetry.graphicsReady===false&&<button className="secondary-button"
                     onClick={()=>{setError('');
-                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div>{!challenge&&!options.clutch&&!options.site&&!options.smoke&&<MovementPracticePanel settings={settings}
+                      runtime.current?.prepareGraphics();}}>그래픽 다시 준비</button>}<small>마우스가 잠깁니다. <kbd>Esc</kbd>로 해제할 수 있습니다.</small></div>{!challenge&&!options.clutch&&!options.site&&!options.smoke&&!options.deathmatch&&<MovementPracticePanel settings={settings}
                         snapshot={telemetry.movementPractice??null} onSettings={update} onAction={action=>{runtime.current?.performMovementAction(action);}}
                           onBuildGhost={()=>{void runtime.current?.prepareMovementGhost();}} onReview={()=>setReview(runtime.current?.replaySnapshot()??null)} ghostStatus={telemetry.ghostStatus}
                             ghostError={telemetry.ghostError}
                               ghost={runtime.current?.getMovementGhost()??null}/>}{review&&<Suspense fallback={<p role="status">이동 시도 검토를 준비합니다…</p>}><ReplayViewer recording={review}
                                 initialTime={telemetry.movementPractice?.last?.startTime??0} initialCamera="third-person" onClose={()=>setReview(null)}/></Suspense>}
-                                {!fixed&&!options.listen&&!options.clutch&&!options.site&&!options.smoke&&<details className="pause-settings"
+                                {!fixed&&!options.listen&&!options.clutch&&!options.site&&!options.smoke&&!options.deathmatch&&<details className="pause-settings"
                                   open={mode==='free'}><summary>무기 선택 · 표적 설정</summary><PracticeControls free={mode==='free'} onResetTargets={()=>runtime.current?.resetTargets()}
                                     onResetStats={()=>runtime.current?.resetStatistics()}/></details>}<details className="pause-settings"><summary>환경 설정 · 조작·감도·화면·사운드</summary><SettingsPanel/></details><button className="secondary-button"
                                       onClick={()=>{if(runtime.current?.simulation.exposure.death)runtime.current.retryTactical();

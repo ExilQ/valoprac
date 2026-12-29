@@ -12,7 +12,7 @@ export function AssistantButton(){
   if(locale!=='ko')return null;
   const close=()=>{toggle(false);button.current?.focus();};
   return <>
-    <button type="button" ref={button} className="assistant-button" aria-haspopup="dialog" aria-expanded={open} title="AI 코치와 대화"
+    <button type="button" ref={button} className="assistant-button" aria-haspopup="dialog" aria-expanded={open} title="AI 코치 · 대화와 고민 상담"
       onClick={()=>open?close():toggle(true)} data-sound={open?'back':'nav'}>
       <Sparkles size={16} aria-hidden="true"/><span>AI 코치</span>
     </button>

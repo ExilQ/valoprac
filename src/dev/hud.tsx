@@ -13,7 +13,7 @@ import {BrowserInput} from '../engine/input/Input';
 import {INITIAL_TELEMETRY} from '../engine/Runtime';
 import '../ui/styles.css';import '../ui/tokens.css';import '../ui/tactical.css';
 import '../ui/premium.css';import '../ui/operator.css';
-import '../ui/precisionUtility.css';
+import '../ui/precisionUtility.css';import '../ui/designRefresh.css';import '../ui/gameLook.css';import '../ui/fonts/fonts.css';
 initializeTheme();
 const query=new URLSearchParams(location.search);
 if(query.has('suite')){

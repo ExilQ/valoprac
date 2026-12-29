@@ -16,6 +16,7 @@ CREATE INDEX IF NOT EXISTS runs_board ON runs(day,state,score DESC);
 CREATE INDEX IF NOT EXISTS runs_player ON runs(player,day);
 CREATE INDEX IF NOT EXISTS runs_play ON runs(play);
 CREATE TABLE IF NOT EXISTS address_use(day TEXT NOT NULL,address TEXT NOT NULL,starts INTEGER NOT NULL,PRIMARY KEY(day,address)) STRICT;
+CREATE TABLE IF NOT EXISTS address_names(day TEXT NOT NULL,address TEXT NOT NULL,players INTEGER NOT NULL,PRIMARY KEY(day,address)) STRICT;
 CREATE TABLE IF NOT EXISTS reports(target TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,reporter TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
  kind TEXT NOT NULL,address TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(target,reporter,kind)) STRICT;
 `;
@@ -34,6 +35,11 @@ export class Store {
  atomic(work){this.db.exec('BEGIN IMMEDIATE');try{const v=work();this.db.exec('COMMIT');return v;}catch(error){this.db.exec('ROLLBACK');throw error;}}
  close(){this.db.close();}
 
+ /** 13.56: when tickets started to carry their own seed. Set once, the first time a version that knows it starts. */
+ ownSeedsSince(now){
+  this.q("INSERT OR IGNORE INTO facts VALUES('own-seeds-since',?)").run(String(now));
+  return Number(this.q("SELECT value FROM facts WHERE key='own-seeds-since'").get().value);
+ }
  /** A secret made once and kept with the data, for a service that was given none. */
  secret(){
   this.q("INSERT OR IGNORE INTO facts VALUES('secret',?)").run(randomBytes(32).toString('hex'));
@@ -51,12 +57,17 @@ export class Store {
  }
 
  player(id){return this.q('SELECT * FROM players WHERE id=?').get(id);}
- /** false when somebody has a name that reads the same. */
- setName(id,name,skeleton,day,now){
+ /** false when somebody has a name that reads the same; 'address' (13.56) when this address made its new players for the day. */
+ setName(id,name,skeleton,day,now,{address=null,limit=Infinity}={}){
   return this.atomic(()=>{
    const taken=this.q('SELECT id FROM players WHERE skeleton=?').get(skeleton);
    if(taken&&taken.id!==id)return false;
    const before=this.player(id);
+   if(!before&&address){
+    const made=this.q('SELECT players FROM address_names WHERE day=? AND address=?').get(day,address)?.players??0;
+    if(made>=limit)return 'address';
+    this.q('INSERT INTO address_names VALUES(?,?,1) ON CONFLICT(day,address) DO UPDATE SET players=players+1').run(day,address);
+   }
    if(!before)this.q('INSERT INTO players(id,tag,name,skeleton,renamed_day,renames,seen) VALUES(?,?,?,?,?,0,?)').run(id,randomBytes(9).toString('base64url'),name,skeleton,day,now);
    else if(before.name!==name){
     this.q('UPDATE players SET name=?,skeleton=?,masked=0,renames=CASE WHEN renamed_day=? THEN renames+1 ELSE 1 END,renamed_day=?,seen=? WHERE id=?').run(name,skeleton,day,day,now,id);
@@ -83,7 +94,7 @@ export class Store {
  waiting(){return this.q("SELECT COUNT(*) AS n FROM runs WHERE state='waiting'").get().n;}
  /** The run that has waited longest. Counts the try first: a file that takes the process down is not tried for ever. */
  next(){
-  const row=this.q("SELECT id,day,file,tries FROM runs WHERE state='waiting' ORDER BY sent,id LIMIT 1").get();
+  const row=this.q("SELECT id,day,issued,file,tries FROM runs WHERE state='waiting' ORDER BY sent,id LIMIT 1").get();
   if(row)this.q('UPDATE runs SET tries=tries+1 WHERE id=?').run(row.id);
   return row;
  }
@@ -120,6 +131,7 @@ export class Store {
   return this.atomic(()=>{
    const target=this.q('SELECT id FROM players WHERE tag=?').get(tag)?.id;
    if(!target||target===reporter)return false;
+   if(!this.q("SELECT 1 AS x FROM runs WHERE player=? AND state='counted' LIMIT 1").get(reporter))return 'unproven';
    this.q('INSERT OR IGNORE INTO reports VALUES(?,?,?,?,?)').run(target,reporter,kind,address,now);
    const from=this.q('SELECT COUNT(DISTINCT address) AS n FROM reports WHERE target=? AND kind=?').get(target,kind).n;
    // A score is not hidden by reports: friends could remove whoever is ahead of them. It goes to the review list.
@@ -160,6 +172,7 @@ export class Store {
    this.q('DELETE FROM reports WHERE at<?').run(old);
    this.q('DELETE FROM players WHERE seen<? AND NOT EXISTS(SELECT 1 FROM runs WHERE player=players.id)').run(old);
    this.q('DELETE FROM address_use WHERE day<?').run(today);
+   this.q('DELETE FROM address_names WHERE day<?').run(today);
    this.q('UPDATE days SET salt=NULL WHERE day<?').run(today);
    this.q('DELETE FROM days WHERE day<? AND NOT EXISTS(SELECT 1 FROM runs WHERE runs.day=days.day)').run(today);
    // Too much data in total: the oldest replays go first. The scores stay.

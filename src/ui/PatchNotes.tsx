@@ -1,4 +1,4 @@
-// 13.57: the button stays on every screen; the notes themselves (PatchNotesContent) load when opened.
+// 13.67: the button stays on every screen; the notes themselves (PatchNotesContent) load when opened.
 import {lazy,Suspense,useEffect,useId,useRef,useState} from 'react';
 import {History} from 'lucide-react';
 

@@ -36,7 +36,7 @@ export function QuickMatchBadge({cancel=false}:{cancel?:boolean}){
  if(!active)return null;
  return <div className={`quick-match-badge${s.status==='paired'?' found':''}`} role="status" aria-live="polite">
   <Search size={14} aria-hidden="true"/><QuickLine s={s} now={now}/>
-  {cancel&&s.status!=='paired'&&<button type="button" className="secondary-button" onClick={()=>s.leave()}>찾기 취소</button>}
+  {cancel&&<button type="button" className="secondary-button" onClick={()=>s.leave()}>{s.status==='paired'?'이번 상대 거절':'찾기 취소'}</button>}
  </div>;
 }
 
@@ -49,7 +49,8 @@ export function QuickMatchPanel(){
    :'1:1 방에 있는 동안에는 자동찾기를 할 수 없습니다. 방에서 나가면 찾을 수 있습니다.'}</p>
    :searching?<>
     <p role="status"><QuickLine s={s} now={now}/></p>
-    {s.status!=='paired'&&<button type="button" className="secondary-button" onClick={()=>s.leave()}><LogOut size={15}/> 찾기 취소</button>}
+    {/* 13.55: an opponent found during the countdown can still be turned down. */}
+    <button type="button" className="secondary-button" onClick={()=>s.leave()}><LogOut size={15}/> {s.status==='paired'?'이번 상대 거절':'찾기 취소'}</button>
    </>
    :<>
     <p className="field-note">훈련을 계속하면서 다른 사람을 찾습니다. 상대를 찾으면 바로 결투장으로 이동합니다.</p>

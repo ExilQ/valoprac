@@ -15,13 +15,17 @@ export class Checker {
    const day=this.store.savedDay(row.day);
    if(row.tries>=TRIES||!day){this.store.refuse(row.id,'file');continue;}
    let verdict;
-   try{verdict=await this.check({file:row.file,day,seed:this.seedOf(row.day)});}
+   // 13.56: the second try of a run that ran out of time gets twice as long (a busy machine, not a bad file).
+   try{verdict=await this.check({file:row.file,day,seed:this.seedOf(row)},row.tries>0?this.timeout*2:this.timeout);}
    catch(error){
     // The worker did not start, which says nothing about the file: leave the run waiting and try again.
     this.log('check worker did not start',error);this.store.again(row.id);
     if(!this.closed)this.retry=setTimeout(()=>this.wake(),RETRY_MS);return;}
    if(this.closed)return;
-   if(verdict.ok)this.store.finish(row.id,verdict.run);else this.store.refuse(row.id,verdict.reason);
+   if(verdict.ok)this.store.finish(row.id,verdict.run);
+   // 13.56: a run that was too slow once waits for its second try instead of being refused for good.
+   else if(verdict.reason==='slow'&&row.tries+1<TRIES)continue;
+   else this.store.refuse(row.id,verdict.reason);
   }}finally{this.busy=false;}
   // The simulation takes memory that is paid for; let it go when nobody is playing.
   this.idle=setTimeout(()=>this.drop(),IDLE_MS);this.idle.unref();
@@ -33,9 +37,9 @@ export class Checker {
   worker.on('error',()=>{});worker.once('exit',()=>{if(this.worker===worker)this.worker=null;});
   return this.worker=worker;
  }
- async check(job){
+ async check(job,timeout=this.timeout){
   const worker=await this.ready();
-  try{const verdict=answer(worker,this.timeout);worker.postMessage(job);return await verdict;}
+  try{const verdict=answer(worker,timeout);worker.postMessage(job);return await verdict;}
   catch(error){this.drop();return {ok:false,reason:error.message==='timeout'?'slow':'file'};}
  }
  drop(){const {worker}=this;this.worker=null;worker?.terminate();}

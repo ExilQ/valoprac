@@ -20,9 +20,9 @@ describe('Named training entry points and visible tactical-map selection',()=>{
   expect(selectedTraining(choice.mode,settings)).toBe('tactical');
  });
  const cases:[Mode,Partial<Settings>,string][]=[
-  ['free',{practiceMap:'range'},'자유 훈련장'],['free',{practiceMap:'bunny',drill:'bunny'},'버니합 훈련'],['free',{practiceMap:'wallbang',drill:'wallbang'},'월샷 훈련'],['precision',{},'시간제 훈련'],['tracking',{},'시간제 훈련'],
+  ['free',{practiceMap:'range'},'자유 훈련장'],['free',{practiceMap:'bunny',drill:'bunny'},'점프와 이동 연습'],['free',{practiceMap:'wallbang',drill:'wallbang'},'월샷 훈련'],['precision',{},'표적 맞히기'],['tracking',{},'표적 맞히기'],
   ['braking',{drill:'tapAD'},'톡브레이킹 훈련'],['spray',{},'반동 연습'],
-  ['free',{practiceMap:'mid',drill:'vertical'},'수직 각체크 훈련'],
+  ['free',{practiceMap:'mid',drill:'vertical'},'각체크·피킹'],
   ['free',{practiceMap:'garage',drill:'corner'},'각체크·피킹'],['free',{practiceMap:'complex',drill:'none'},'각체크·피킹']
  ];
  for(const[mode,settings,label]of cases)it(`highlights the training section and only ${label} for ${mode}/${settings.practiceMap??'range'}`,()=>{

@@ -87,7 +87,7 @@ async function driveFailure(response){
 }
 
 /**
- * 13.57: the per-isolate count above only sees the requests that reach this copy of the Worker. Cloudflare's Rate
+ * 13.67: the per-isolate count above only sees the requests that reach this copy of the Worker. Cloudflare's Rate
  * Limiting bindings count across them: ACCOUNT_LIMIT per linked account (the refresh token, hashed so the key holds
  * no secret) and ADDRESS_LIMIT per address. Without the bindings (tests, local runs) nothing more is counted; a
  * binding that fails lets the request through rather than lock everyone out.

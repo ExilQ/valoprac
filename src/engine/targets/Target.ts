@@ -1,13 +1,14 @@
 import {BOT_DIFFICULTY} from './locomotion';
 import {stride} from './stride';
-import {intersectCharacterPart,missesCharacterPart} from './CharacterShape';
+import {characterMeshes} from './CharacterShape';
 import {FIELD_CHARACTER_GEOMETRY,usesBodyFacing,usesCrouchStance,usesSpanReturn,usesDistinctStrafes,usesDirectionalGait,usesTailoredRig,
   type CharacterGeometryVersion} from './characterProfile';
 import {AIR_TUCK,FOOTWORK,airLegs,emptyGaitPose,gaitAdvance,gaitPose,travelTwist} from './gait';
 import {tagPace,type Tag} from '../../config/combat';
 import {MOVEMENT} from '../../config/movement';
-import { Box3, Matrix4, Object3D, Ray, Sphere, Vector3 } from 'three';
-import type { Behavior, HitZone } from '../types';
+import { Box3, Matrix4, Object3D, Sphere, Vector3 } from 'three';
+import {castCharacter} from '@vwe/physics';
+import type { Behavior, HitZone, Vec3 } from '../types';
 import { SeededRandom } from '../simulation/random';
 export interface HitPart {zone:HitZone;node:Object3D;shape:'sphere'|'box';size:Vector3;inverse:Matrix4;box:Box3;sphere:Sphere}
 const MIXED_PATTERNS=['short','long','reactive','stopGo','wide','crouch'] as const;
@@ -25,7 +26,6 @@ const MIXED_TURNS=2;
 function mixedCentre(anchor:number,x:number,pattern:Behavior){
   const room=Math.max(0,WIDE_SWING_SPAN-swingSpan(pattern,true));return Math.min(anchor+room,Math.max(anchor-room,x));
 }
-const localRay=new Ray(),localHit=new Vector3(),worldHit=new Vector3(),model=new Matrix4(),modelInverse=new Matrix4();
 /** Fastest a field-agent-5 body turns toward where it looks (rad/s): half a turn in ~0.26 s. */
 export const BODY_TURN_RATE=12;
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -38,7 +38,6 @@ export class Target {
   root=new Object3D();parts:HitPart[]=[];head!:HitPart;previous=new Vector3();anchor=new Vector3();
   upper=new Object3D();leftHip=new Object3D();rightHip=new Object3D();leftKnee=new Object3D();rightKnee=new Object3D();
   leftArm=new Object3D();rightArm=new Object3D();
-  private hitResult:{zone:HitZone;distance:number}={zone:'miss',distance:Infinity};
   difficulty:'easy'|'normal'|'hard'='normal';
   enabled=true;
   scale=1;
@@ -271,19 +270,16 @@ export class Target {
     const out=FOOTWORK_RESULT;out.twist=rel;out.march=march;out.stepped=stepped;out.spin=(this.legSpin??0)*(this.legTurning?1:march);return out;
   }
   headPosition(out:Vector3){return out.setFromMatrixPosition(this.head.node.matrixWorld);}
-  intersect(ray:Ray,out:Vector3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{
-    if(!this.active)return null;let distance=Infinity;let zone:HitZone='miss';
-    for(let i=0;i<this.parts.length;i++){
-      const p=this.parts[i];
-      if(matrices){if(!matrices[i]||missesCharacterPart(ray,matrices[i],null,i,this.characterGeometry))continue;model.copy(matrices[i]);}
-      else{if(missesCharacterPart(ray,p.node.matrixWorld,p.size,i,this.characterGeometry))continue;model.copy(p.node.matrixWorld).scale(p.size);}
-      modelInverse.copy(model).invert();localRay.copy(ray).applyMatrix4(modelInverse);
-      const hit=intersectCharacterPart(localRay,i,localHit,this.characterGeometry);
-      if(hit){worldHit.copy(localHit).applyMatrix4(model);
-        const d=ray.origin.distanceTo(worldHit);
-        if(d<distance-1e-6||(Math.abs(d-distance)<1e-6&&hit.zone==='head')){distance=d;
-        zone=hit.zone;
-        out.copy(worldHit);}}
-    }this.hitResult.zone=zone;this.hitResult.distance=distance;return Number.isFinite(distance)?this.hitResult:null;
+  /** What the last ray found. Replay checksums cover this field, so it keeps its name and its values. */
+  private hitResult:{zone:HitZone;distance:number}={zone:'miss',distance:Infinity};
+  /** The live pose of every part: the nodes' own matrices. Truly private, so it stays out of the checksums. */
+  #live:{matrices:Matrix4[];sizes:Vector3[]}={matrices:[],sizes:[]};
+  /** Where a ray first meets this body, in its live pose or in `matrices`, the ones it was drawn with. */
+  intersect(ray:{origin:Vec3;direction:Vec3},out:Vec3,matrices?:readonly Matrix4[]):{zone:HitZone;distance:number}|null{
+    if(!this.active)return null;
+    const count=this.parts.length,last=this.hitResult;
+    if(!matrices&&this.#live.sizes.length!==count)this.#live={matrices:this.parts.map(p=>p.node.matrixWorld),sizes:this.parts.map(p=>p.size)};
+    const hit=castCharacter(ray,characterMeshes(count,this.characterGeometry),matrices??this.#live.matrices,matrices?null:this.#live.sizes,out,'head');
+    last.zone=hit?.zone??'miss';last.distance=hit?.distance??Infinity;return hit?last:null;
   }
 }

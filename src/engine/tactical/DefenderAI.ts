@@ -6,11 +6,11 @@ import {VALORANT_REFERENCE} from '../../config/valorantReference';
 import {motionPose,type RecordedMotion} from '../../training/scenarios/recordedMotion';
 import type {DefenderPolicy} from '../../training/scenarios/defenderPolicy';
 import {Box3,Matrix4,Ray,Sphere,Vector3} from 'three';
+import {groundNear,HOST_MATH_LIB,localRoute} from '@vwe/physics';
 import {emptyInput,type Settings,type Vec3,type WeaponId,type ShotEvent} from '../types';
 import type {WeaponProfile} from '../../config/weapons';
 import type {Target} from '../targets/Target';
 import type {Obstacle} from '../collision/environment';
-import {surfaceHeight} from '../collision/environment';
 import {traceBallisticRay,type PenetrationSegment} from '../collision/Ballistics';
 import {Weapon} from '../weapons/Weapon';
 import {GunplayRecoil} from '../weapons/GunplayRecoil';
@@ -26,12 +26,10 @@ import {SURFACES} from '../../config/surfaces';
 import {zoneAt} from './complex';
 import {SeededRandom} from '../simulation/random';
 import {CURRENT_SIMULATION_RULES,usesCombatRules,usesStanceRules,usesCurrentWeapons,usesFootworkRules,usesReferenceRules,type SimulationRulesId} from '../simulation/rules';
-import {staticBroadphaseFor} from '../collision/StaticBroadphase';
 import {damageAt,weaponProfilesFor} from '../../config/weapons';
 import {BotMovementController,chooseStyle,type BotMovementStyleId} from './botMovementStyles';
 import {HoldPeekController,type HoldPeekPlan} from './HoldPeekController';
 import {FootworkController} from './footwork/FootworkController';
-import {roomOn} from '../../training/squad/NavGrid';
 import type {SquadMind} from '../../training/squad/SquadMind';
 
 export type DefenderState='holding'|'listening'|'alert'|'tracking'|'firing'|'recovering'|'repositioning'|'re-peeking'|'returning'|'eliminated';
@@ -219,7 +217,9 @@ export function playerVisibilitySamples(p:PlayerBody,out:Vec3[]=Array.from({leng
   toWorld(p,.13,.3,0,out[7]);
   toWorld(p,0,.72-clamp(p.crouch,0,1)*.2,0,out[8]);
   return out;}
-const visibilitySamples=Array.from({length:9},()=>({x:0,y:0,z:0})),groundCandidates:number[]=[],routeCandidates:number[]=[],navigationPoint=new Vector3();
+const visibilitySamples=Array.from({length:9},()=>({x:0,y:0,z:0}));
+/** Bots of a group cross the whole map, so they also use the crest of a ramp beside a deck. */
+const SQUAD_GROUND={crest:true} as const;
 /** First physical intersection with the current translated/yawed/crouched body. */
 export function intersectPlayerBody(ray:Ray,p:PlayerBody,out:Vector3){
  inverse.makeRotationY(p.yaw);inverse.setPosition(p.position.x,p.position.y,p.position.z);inverse.invert();localRay.copy(ray).applyMatrix4(inverse);
@@ -555,53 +555,10 @@ export class DefenderAI {
   if(epoch!==this.epoch)return;
   if(time+1e-9>=m.nextRecoilObservation){m.nextRecoilObservation=time+.04;m.recoilHistory.push({time,pitch:gun.recoil.pitch,yaw:gun.recoil.yaw});if(m.recoilHistory.length>40)m.recoilHistory.shift();}
  }
- /** A supported floor height close enough to traverse without flying or climbing walls. */
- private ground(x:number,z:number,fromY:number):number|null{
-  const index=staticBroadphaseFor(this.obstacles);if(index)index.queryAabb(x-.001,-Infinity,z-.001,x+.001,Infinity,z+.001,groundCandidates);
-  let best:number|null=0<=fromY+.31&&0>=fromY-.31&&standingSpace(this.obstacles,{x,y:0,z},.3)?0:null;
-  for(let i=0,n=index?groundCandidates.length:this.obstacles.length;i<n;i++){const o=this.obstacles[index?groundCandidates[i]:i],b=o.box;
-    if((o.kind!=='cover'&&!o.ramp)||x<b.min.x-.001||x>b.max.x+.001||z<b.min.z-.001||z>b.max.z+.001)continue;
-    const y=surfaceHeight(o,x,z);
-    if(y<=fromY+.31&&y>=fromY-.31&&(this.squad?roomOn(this.obstacles,o,{x,y,z},.3):standingSpace(this.obstacles,{x,y,z},.3)))best=best===null?y:Math.max(best,y);}
-  return best;
- }
- private segment(a:Vec3,b:Vec3):Vec3[]|null{
-  const d=distance2(a,b),n=Math.max(1,Math.ceil(d/.12));let y=a.y;const path:Vec3[]=[];
-  for(let i=1;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n,next=this.ground(x,z,y);if(next===null)return null;y=next;path.push({x,y,z});}
-  return Math.abs(y-b.y)<=.32?path:null;
- }
+ /** VWE 11.1: the floor a bot can step onto, and ways around nearby corners, are the engine's. */
+ private ground(x:number,z:number,fromY:number):number|null{return groundNear(this.obstacles,x,z,fromY,this.squad?SQUAD_GROUND:undefined);}
  /** Short visibility graph only when deciding to reposition, never per simulation tick. */
- private route(a:Vec3,b:Vec3):Vec3[]|null{
-  const direct=this.segment(a,b);if(direct)return[b];
-  const nodes:Vec3[]=[vec(a),vec(b)],nearby:Obstacle[]=[];
-  navigationPoint.set(a.x,a.y,a.z);
-  const index=staticBroadphaseFor(this.obstacles);
-  if(index)index.queryAabb(a.x-5,a.y-5,a.z-5,a.x+5,a.y+5,a.z+5,routeCandidates);
-  for(let i=0,n=index?routeCandidates.length:this.obstacles.length;i<n&&nearby.length<10;i++){const o=this.obstacles[index?routeCandidates[i]:i];
-    if(o.box.distanceToPoint(navigationPoint)<5&&o.box.max.y>a.y+.35)nearby.push(o);}
-  for(const o of nearby){for(const x of [o.box.min.x-.36,o.box.max.x+.36])for(const z of [o.box.min.z-.36,o.box.max.z+.36]){if(Math.hypot(x-a.x,z-a.z)>8)continue;
-    const y=this.ground(x,z,a.y);
-    if(y!==null)nodes.push({x,y,z});}}
-  // L waypoints cover corridor turns without assuming endpoints can be connected.
-  for(const point of [{x:a.x,y:a.y,z:b.z},{x:b.x,y:a.y,z:a.z}]){const y=this.ground(point.x,point.z,a.y);if(y!==null)nodes.push({...point,y});}
-  const cost=nodes.map(()=>Infinity),prev=nodes.map(()=>-1),done=new Set<number>(),edges=new Map<string,boolean>();cost[0]=0;
-  for(let count=0;count<nodes.length;count++){let at=-1;
-    for(let i=0;i<nodes.length;i++)if(!done.has(i)&&(at<0||cost[i]<cost[at]))at=i;
-    if(at<0||!Number.isFinite(cost[at]))break;
-    if(at===1){const result:Vec3[]=[];
-    for(let j=1;j>0;j=prev[j])result.unshift(nodes[j]);
-    return result;}
-    done.add(at);
-   for(let j=1;j<nodes.length;j++){if(done.has(j)||distance2(nodes[at],nodes[j])>8)continue;
-     const proposed=cost[at]+distance2(nodes[at],nodes[j]);
-     if(proposed>=cost[j])continue;
-     const key=`${at}:${j}`,valid=edges.get(key)??!!this.segment(nodes[at],nodes[j]);
-     edges.set(key,valid);
-     if(valid){cost[j]=proposed;
-     prev[j]=at;}}
-  }
-  return null;
- }
+ private route(a:Vec3,b:Vec3):Vec3[]|null{return localRoute({obstacles:this.obstacles,math:HOST_MATH_LIB,ground:(x,z,y)=>this.ground(x,z,y)},a,b);}
  private reposition(t:Target,m:Memory,time:number){
   m.decision=time+1;
   if(!m.known)return;

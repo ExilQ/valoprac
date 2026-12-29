@@ -17,6 +17,12 @@ export interface SkillDefinition {
   floor: number;
   /** Minimum effective samples before diagnosing. */
   minSamples: number;
+  /**
+   * The mode the skill's measuring drill runs in. Readings from other modes are
+   * shifted to what they would be here (context.ts), so the estimate and goal
+   * mean the same thing whatever the player practised lately.
+   */
+  home?: string;
   observe(session: CoachSession): Observation | null;
   /** Review Lab tag keywords (lower-case, Korean and English) that point at this skill. */
   tagKeywords: string[];
@@ -26,7 +32,7 @@ const pct = (n: number | undefined) => (n === undefined || !Number.isFinite(n) ?
 
 export const SKILLS: Record<SkillId, SkillDefinition> = {
   headshot: {
-    id: 'headshot', label: '헤드샷 정밀도', unit: '%', higherIsBetter: true, goal: 55, floor: 15, minSamples: 40,
+    id: 'headshot', label: '헤드샷 정밀도', unit: '%', higherIsBetter: true, goal: 55, floor: 15, minSamples: 40, home: 'precision',
     observe: (s) => {
       const shots = s.summary.shots ?? 0;
       const heads = s.summary.heads ?? (pct(s.summary.headshotAccuracy) !== undefined ? Math.round((s.summary.headshotAccuracy! / 100) * shots) : undefined);
@@ -35,7 +41,7 @@ export const SKILLS: Record<SkillId, SkillDefinition> = {
     tagKeywords: ['headshot', '헤드', '머리', 'aim', '에임', '조준'],
   },
   firstShot: {
-    id: 'firstShot', label: '첫 발 정확도', unit: '%', higherIsBetter: true, goal: 50, floor: 10, minSamples: 15,
+    id: 'firstShot', label: '첫 발 정확도', unit: '%', higherIsBetter: true, goal: 50, floor: 10, minSamples: 15, home: 'precision',
     observe: (s) => {
       const rate = pct(s.summary.firstShotHeadshot);
       // The first-shot count is only known from the raw log; otherwise each
@@ -46,7 +52,7 @@ export const SKILLS: Record<SkillId, SkillDefinition> = {
     tagKeywords: ['first', 'first-shot', '첫발', '첫 발', '선제', 'whiff', '헛방'],
   },
   braking: {
-    id: 'braking', label: '제동 후 사격 타이밍', unit: '%', higherIsBetter: false, goal: 10, floor: 60, minSamples: 20,
+    id: 'braking', label: '제동 후 사격 타이밍', unit: '%', higherIsBetter: false, goal: 10, floor: 60, minSamples: 20, home: 'braking',
     observe: (s) => {
       const n = s.summary.brakingSamples ?? 0;
       return n > 0 && s.summary.earlyShots !== undefined ? { kind: 'rate', successes: s.summary.earlyShots, trials: n } : null;

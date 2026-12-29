@@ -184,14 +184,13 @@ const GRAPHICS_MIGRATION_KEY='valoprac-graphics-presets-v3';
 const LOW_SCALE_MIGRATION_KEY='valoprac-graphics-low-v76';
 /** VWE 8.4: Ultra-only, like the Low scale move. */
 const ULTRA_DEPTH_MIGRATION_KEY='valoprac-graphics-ultra-v84';
-/** 13.25: until then the fundamentals maps and suggested drills left profiles on headshot-only (13.13 used '-v16'). */
-const KILL_RULE_MIGRATION_KEY='valoprac-kill-rule-v17';
 /**
- * 13.13, load-only like upgradeGraphicsPreset: free practice used to default to
- * headshot-only, so body shots never removed a bot. New profiles and profiles
- * still on headshot-only move once to damage mode; a later choice of
- * headshot-only is kept. DEFAULT_SETTINGS keeps 'head' because replay headers
- * and recorded fixtures are validated against it.
+ * Headshot-only belongs to one training: body shots then never remove a bot, while
+ * the knife still does, which read as broken guns when the choice (or a stray round
+ * on the range console's button) outlived its training. 13.55: every load and every
+ * training left behind goes back to damage mode (13.13 and 13.25 moved a profile once).
+ * DEFAULT_SETTINGS keeps 'head' because replay headers and recorded fixtures are
+ * validated against it.
  */
 export function upgradeEliminationRule(settings:Settings):Settings{
   return settings.eliminationRule==='head'?{...settings,eliminationRule:'damage'}:settings;
@@ -207,17 +206,22 @@ export function loadSettingsForApplication(storage?:Pick<Storage,'getItem'|'setI
   const settings=loadSettings(storage);
   try{
     const target=storage??localStorage,raw=target.getItem(SETTINGS_KEY),saved=raw!==null;let upgraded=settings;
-    if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);target.setItem(GRAPHICS_MIGRATION_KEY,'1');}
-    if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);target.setItem(LOW_SCALE_MIGRATION_KEY,'1');}
-    if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);target.setItem(ULTRA_DEPTH_MIGRATION_KEY,'1');}
-    // An unsaved new profile reads DEFAULT_SETTINGS' 'head' on every load, so it moves on every load.
-    // A saved profile moves once; a headshot-only choice made after that is the player's own and stays.
-    if(!saved||target.getItem(KILL_RULE_MIGRATION_KEY)!=='1')upgraded=upgradeEliminationRule(upgraded);
-    target.setItem(KILL_RULE_MIGRATION_KEY,'1');
-    upgraded=keepChosenHud(upgraded,original);
+    // 13.55: the marks that say a move is done are written only after the moved profile is, so a profile the
+    // browser failed to save (full storage) is moved again next time instead of being marked done unmoved.
+    const done:string[]=[];
+    if(target.getItem(GRAPHICS_MIGRATION_KEY)!=='1'){upgraded=upgradeGraphicsPreset(upgraded);done.push(GRAPHICS_MIGRATION_KEY);}
+    if(target.getItem(LOW_SCALE_MIGRATION_KEY)!=='1'){upgraded=upgradeLowScale(upgraded);done.push(LOW_SCALE_MIGRATION_KEY);}
+    if(target.getItem(ULTRA_DEPTH_MIGRATION_KEY)!=='1'){upgraded=upgradeUltraDepth(upgraded);done.push(ULTRA_DEPTH_MIGRATION_KEY);}
+    upgraded=upgradeEliminationRule(upgraded);
+    upgraded=keepChosenHud(upgraded,original);upgraded=leaveRetiredMap(upgraded);
     if(upgraded!==settings&&saved)target.setItem(SETTINGS_KEY,JSON.stringify(upgraded));
+    for(const key of done)target.setItem(key,'1');
     return upgraded;
   }catch{return upgradeEliminationRule(upgradeUltraDepth(upgradeLowScale(upgradeGraphicsPreset(settings))));}
+}
+/** Load-only: the old corner prototype is no longer offered. Its recordings still play, so sanitizeSettings keeps accepting it. */
+export function leaveRetiredMap(settings:Settings):Settings{
+  return settings.practiceMap==='tactical'?{...settings,practiceMap:'complex',peekScenario:'free',drill:'none',targetCount:11,exposureEnabled:true}:settings;
 }
 /** The readouts a player turns on one by one in the custom view. */
 export const HUD_SWITCHES=['practiceHud','brakingHud','footstepHud','soundMinimap','showControlHints','showPerformance'] as const;

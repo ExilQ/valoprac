@@ -12,7 +12,7 @@ import {arenaSky,DEFAULT_CLOUDS,SKY_CLOUDS,skySeed} from './ArenaAtmosphere';
 import {arenaBackdrop,backdropKind} from './ArenaBackdrop';
 import {bodyBurst,ImpactField,muzzleBurst,surfaceBurst} from './ImpactField';
 import {bulletHoleGeometry,bulletHoleMaterial,HOLE_KIND} from './BulletHoles';
-import {casingFloor,casingGeometry,casingKind,SHELL_LIFE,stepShell,type CasingKind} from './ShellCasings';
+import {CASING_SIZE,casingGeometry,casingKind,SHELL_LIFE,type CasingKind} from './ShellCasings';
 import {defenderMuzzle} from './DefenderWeaponGeometry';
 import {createWindowGlass,writeWindowUV} from './WindowGlass';
 import {arenaGroundPaint} from './ArenaGroundPaint';
@@ -36,8 +36,8 @@ import {CharacterBodies,bodyLevelsInUse,fieldRestParts,sculptedBodyAsset} from '
 import {crumpleBody} from './body/bodyDeath';
 import {bodyFade} from './body/bodyFade';
 import {muzzleOf,type HeldMuzzle} from './heldMuzzle';
-import {DROP_SECONDS,droppedWeapon} from './droppedWeapon';
-import {BODY_ASSET_URL,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
+import {CasingPhysics,DROP_SECONDS,DroppedGuns,type CasingMesh} from './PropPhysics';
+import {BODY_ASSETS,loadBodyAsset,type BodyTextureFiles} from './body/bodyAsset';
 import {loadBodyLevelMaps} from './body/bodyMaps';
 import {Target as RestTarget,type Target} from '../targets/Target';
 import {SeededRandom} from '../simulation/random';
@@ -64,7 +64,7 @@ import {ViewmodelRecoil} from './ViewmodelRecoil';
 import {BOUNCE_SHARE,SkyOcclusion} from './SkyOcclusion';
 import {VIEWMODEL_LIGHTS,VIEWMODEL_MINIMUM_FILL,viewmodelLights,viewmodelMinimumFill} from './ViewmodelLighting';
 import {applyShadowFit,fitDirectionalShadow,shadowCoverage} from './ShadowFit';
-import {addUnrealVignette,captureArena,installUnrealFilmic,setVignetteAspect,unrealLookFor} from './UnrealLook';
+import {addUnrealVignette,captureArena,arenaCapturePosition,installUnrealFilmic,setVignetteAspect,unrealLookFor} from './UnrealLook';
 installUnrealFilmic();
 import {colorBatchSignature,mergeStaticArchitecture} from './StaticGeometry';
 import {GroundContacts} from './GroundContacts';
@@ -115,6 +115,8 @@ export const FLOOR_TILE=4;
 export function floorSegments(length:number){const n=Math.max(1,Math.ceil(length/FLOOR_TILE));return n%2?n:n+1;}
 /** Share of the fill light's irradiance an average surface keeps when it is folded into the sky light (Low). */
 const FILL_FOLD=.35;
+/** A casing is drawn along y; the barrel points down -z. */
+const CASING_AXIS=new THREE.Vector3(1,0,0);
 export class RangeRenderer {
   /** Dev graphics bench only: hide the optional architecture finishes (VWE 7.4 A/B timing). */
   benchArtDetailOff=false;
@@ -192,7 +194,8 @@ export class RangeRenderer {
   private surfaceMaterials:THREE.MeshStandardMaterial[]=[];
   /** 13.53: a casing shaped like the round it held (ShellCasings). */
   private casings:Partial<Record<CasingKind,{geometry:THREE.BufferGeometry;material:THREE.Material[]}>>={};
-  private shells:{mesh:THREE.Mesh;velocity:THREE.Vector3;until:number;floor:number}[]=[];private shellIndex=0;
+  private shells:CasingMesh[]=[];private shellIndex=0;
+  private readonly casingPhysics=new CasingPhysics();private readonly droppedGuns=new DroppedGuns();private readonly casingVelocity=new THREE.Vector3();
   private knife:KnifeVisual|null=null;private meleeSwing:{kind:'slash'|'stab';start:number;combo:number}|null=null;private lastMelee:{kind:'slash'|'stab';start:number;combo:number}|null=null;
   /** 13.10: simulation time the knife inspection (Y) started, null when none runs. */
   private knifeInspectStart:number|null=null;
@@ -460,7 +463,7 @@ export class RangeRenderer {
     return new SkyOcclusion(this.simulation.obstacles,this.simulation.level?.bounds,toSun,bounce,sunUp+fillUp>0?sunUp/(sunUp+fillUp):0);
   }
   /** Eye height at the middle of the playable area (the range: mid-lane). */
-  private capturePosition(){const b=this.simulation.level?.bounds;return b?new THREE.Vector3(b[0]+b[2]/2,1.6,b[1]+b[3]/2):new THREE.Vector3(0,1.6,-12);}
+  private capturePosition(){return arenaCapturePosition(this.simulation.level?.bounds);}
   /** Low keeps the arena without an environment map (cheaper fragments), but a
    * metal surface lit only directly renders near-black (steel decks measured
    * luminance 12 on Low vs 55 on Medium). Give only metallic arena materials
@@ -665,17 +668,22 @@ export class RangeRenderer {
     this.bodyParts=Array.from({length:count},()=>Array.from({length:11},()=>new THREE.Matrix4()));
     if(version!==FIELD_CHARACTER_GEOMETRY||count===0||typeof fetch==='undefined')return;
     const build=++this.bodyBuild,head=byFamily.get('composite'),outfit=byFamily.get('fabric');if(!head||!outfit)return;
-    void sculptedBodyAsset(()=>loadBodyAsset()).then(async asset=>{
+    // 13.58: each look is its own asset (the training bot's head is a helmet, not a painted face).
+    const look=this.settings.botAppearance==='agent'?'agent':'trainingBot',url=BODY_ASSETS[look].url;
+    void sculptedBodyAsset(url,()=>loadBodyAsset(url)).then(async asset=>{
       if(!asset||build!==this.bodyBuild||!this.characterBatches)return;
       // 13.12: the baked maps of the levels this preset draws (the rest keep vertex colours).
-      const appearance=this.settings.botAppearance==='agent'?'agent':'trainingBot',anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      const anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
       const used=new Set(this.settings.graphicsPreset==='minimum'?[]:bodyLevelsInUse(this.settings.graphicsPreset,asset.lods.length));
       const maps=await Promise.all(asset.lods.map((lod,i)=>{const files=lod.userData.texture as BodyTextureFiles|undefined;
-        return files&&used.has(i)?loadBodyLevelMaps(files,appearance,BODY_ASSET_URL.replace(/[^/]*$/,''),asset.header.sourceHash,anisotropy):null;}));
+        return files&&used.has(i)?loadBodyLevelMaps(files,url.replace(/[^/]*$/,''),asset.header.sourceHash,anisotropy):null;}));
       if(build!==this.bodyBuild||!this.characterBatches){for(const m of maps)if(m){m.albedo.dispose();m.normal.dispose();m.orm.dispose();}return;}
-      const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(applyBotAppearance(g,this.settings.botAppearance),VISUAL_MATERIALS.fabric.metersPerTile);return g;};
+      // The asset carries its look's own colours: no recolouring.
+      const prepare=(g:THREE.BufferGeometry)=>{writeWorldScaleUV(g,VISUAL_MATERIALS.fabric.metersPerTile);return g;};
       const rest=fieldRestParts(()=>new RestTarget(0,'stationary',new SeededRandom(0)));
-      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps,this.settings.botAppearance!=='agent');
+      this.useShadowProxyLayer();
+      // 13.58: the bot's body carries its visor band in its shape; only the lit line is added (botVisor.ts).
+      this.bodies=new CharacterBodies(asset,count,{head,outfit},prepare,rest,maps,look==='trainingBot'?'line':false,SHADOW_PROXY_LAYER);
       this.bodyGroup.add(this.bodies.group);this.needsDraw=true;this.shadowDirty=true;
     });
   }
@@ -685,6 +693,7 @@ export class RangeRenderer {
     for(const id of WEAPON_ORDER){const geometry=defenderWeaponGeometry(id);
       writeWorldScaleUV(geometry,VISUAL_MATERIALS['painted-metal'].metersPerTile);
       this.geometries.add(geometry);
+      geometry.computeBoundingBox();
       const batch=new THREE.InstancedMesh(geometry,material,this.simulation.targets.length);
       batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       batch.frustumCulled=false;
@@ -709,7 +718,7 @@ export class RangeRenderer {
       // 13.53: a dead bot's gun falls to the floor and stays there as long as the body does.
       for(const t of this.simulation.targets){const held=this.heldMuzzles.get(t.id),age=this.simulation.time-t.deadAt;
         if(!held||held.weapon!==id||!t.enabled||t.active||age<0||age>=DROP_SECONDS||equipped>=this.simulation.targets.length)continue;
-        batch.setMatrixAt(equipped++,droppedWeapon(held.matrix,age,t.position.y,this.heldMatrix));}
+        batch.setMatrixAt(equipped++,this.droppedGuns.pose(t.id,this.simulation.obstacles,t.deadAt,age,held.matrix,batch.geometry.boundingBox!,this.heldMatrix));}
       // Upload only when a held weapon moved: an unchanged pose needs no buffer write or shadow pass.
       const array=batch.instanceMatrix.array as Float32Array,previous=this.defenderWeaponPoses.get(id),length=equipped*16;
       let changed=!previous||batch.count!==equipped;if(!changed)for(let i=0;i<length;i++)if(previous![i]!==array[i]){changed=true;break;}
@@ -866,7 +875,7 @@ export class RangeRenderer {
     for(const kind of ['pistol','rifle','shotgun'] as const){const geometry=casingGeometry(kind);this.geometries.add(geometry);
       this.casings[kind]={geometry,material:kind==='shotgun'?[hull,m]:[m,m]};}
     for(let i=0;i<24;i++){const mesh=new THREE.Mesh(this.casings.rifle!.geometry,this.casings.rifle!.material);
-      mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,velocity:new THREE.Vector3(),until:0,floor:0});}
+      mesh.visible=false;this.scene.add(mesh);this.shells.push({mesh,body:null,until:0});}
     this.debrisGeometries={'wood-chips':new THREE.BoxGeometry(.012,.004,.024),'metal-sparks':new THREE.OctahedronGeometry(.009,0),'masonry-dust':new THREE.IcosahedronGeometry(.01,0),
       'glass-shards':new THREE.TetrahedronGeometry(.014,0)};
     for(const geometry of Object.values(this.debrisGeometries))this.geometries.add(geometry);
@@ -893,6 +902,7 @@ export class RangeRenderer {
     this.adsBlend=0;
     this.gunSlide=0;
     for(const p of [...this.sparks,...this.shells])p.mesh.visible=false;
+    this.casingPhysics?.clear();this.droppedGuns?.clear();
     for(const p of this.surfaceImpacts)p.visible=false;
     this.decalsDirty=true;
     for(const entry of this.impacts){entry.shot=null;
@@ -1061,7 +1071,7 @@ export class RangeRenderer {
     if(this.shadowProxyBuilt||!this.shadowProxyAllowed)return;this.shadowProxyBuilt=true;
     this.scene.updateMatrixWorld(true);const groups=new Map<string,{side:THREE.Side;shadowSide:THREE.Side|null;parts:THREE.BufferGeometry[]}>(),sources:THREE.Mesh[]=[];
     this.scene.traverse(object=>{
-      if(!(object instanceof THREE.Mesh)||object instanceof THREE.InstancedMesh||(object as {isBatchedMesh?:boolean}).isBatchedMesh||!object.castShadow||object.morphTargetInfluences)return;
+      if(!(object instanceof THREE.Mesh)||object instanceof THREE.InstancedMesh||object instanceof THREE.SkinnedMesh||(object as {isBatchedMesh?:boolean}).isBatchedMesh||!object.castShadow||object.morphTargetInfluences)return;
       const materials=(Array.isArray(object.material)?object.material:[object.material]) as THREE.Material[],first=materials[0],position=object.geometry.getAttribute('position');
       if(!first||!position||materials.some(m=>m.transparent||m.alphaTest>0||(m as THREE.MeshStandardMaterial).alphaMap||(m as THREE.MeshStandardMaterial).displacementMap||m.side!==first.side||m.shadowSide!==first.shadowSide||m.clippingPlanes?.length))return;
       const positions=new Float32Array(position.count*3);for(let i=0;i<position.count;i++){positions[i*3]=position.getX(i);positions[i*3+1]=position.getY(i);positions[i*3+2]=position.getZ(i);}
@@ -1077,8 +1087,15 @@ export class RangeRenderer {
       this.scene.add(proxy);this.shadowProxies.push(proxy);
     }
     for(const source of sources)source.castShadow=false;
-    // Three builds the colour render list before the shadow pass, so the proxy
-    // layer is visible to the camera only while the shadow map renders.
+    this.useShadowProxyLayer();
+  }
+  private shadowLayerReady=false;
+  /**
+   * Three builds the colour render list before the shadow pass, so the proxy layer is visible to the camera
+   * only while the shadow map renders. 13.58: the sculpted bodies' shadow copies use it too.
+   */
+  private useShadowProxyLayer(){
+    if(this.shadowLayerReady)return;this.shadowLayerReady=true;
     const shadowMap=this.renderer.shadowMap,render=shadowMap.render.bind(shadowMap);
     shadowMap.render=(lights,scene,camera)=>{const mask=camera.layers.mask;camera.layers.enable(SHADOW_PROXY_LAYER);try{render(lights,scene,camera);}finally{camera.layers.mask=mask;}};
   }
@@ -1309,9 +1326,12 @@ export class RangeRenderer {
     if(shot.weapon!=='sheriff'&&this.settings.effectsQuality!=='low'){
       const shell=this.shells[this.shellIndex++%this.shells.length];
       shell.mesh.position.set(0.16,-0.12,-0.2).applyMatrix4(this.camera.matrixWorld);
-      shell.velocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);
-      shell.floor=casingFloor(this.simulation.obstacles,shell.mesh.position,shell.velocity);
-      const casing=this.casings?.[casingKind(shot.weapon)];if(casing){shell.mesh.geometry=casing.geometry;shell.mesh.material=casing.material;}
+      this.casingVelocity.set(1.5,1.8,-0.3).applyQuaternion(this.camera.quaternion);
+      const kind=casingKind(shot.weapon),casing=this.casings?.[kind],[length,radius]=CASING_SIZE[kind];
+      // It leaves lying along the barrel, as the round did.
+      shell.mesh.quaternion.setFromAxisAngle(CASING_AXIS,-Math.PI/2).premultiply(this.camera.quaternion);
+      this.casingPhysics.throw(this.simulation.obstacles,shell,this.casingVelocity,length,radius);
+      if(casing){shell.mesh.geometry=casing.geometry;shell.mesh.material=casing.material;}
       shell.until=this.simulation.time+SHELL_LIFE;
       shell.mesh.visible=true;
     }
@@ -1529,11 +1549,8 @@ export class RangeRenderer {
     this.updateCharacters(alpha);
     if(this.tracerField.update(s.time,this.viewport.width||1920,this.viewport.height||1080))this.invalidate();
     if(this.impactField?.update(s.time,this.viewport.width||1920,this.viewport.height||1080))this.invalidate();
-    for(const shell of this.shells){if(!shell.mesh.visible)continue;
-      if(s.time>=shell.until){shell.mesh.visible=false;
-      continue;}
-      const dt=s.running?Math.min(elapsed,0.05):0;
-      stepShell(shell,shell.floor,dt);}
+    for(const shell of this.shells)if(shell.mesh.visible&&s.time>=shell.until){shell.mesh.visible=false;this.casingPhysics.remove(shell);}
+    if(s.running)this.casingPhysics.update(Math.min(elapsed,.05));
     for(const p of this.sparks){if(!p.mesh.visible)continue;
       if(s.time>=p.until){p.mesh.visible=false;
       continue;}
@@ -1658,6 +1675,6 @@ export class RangeRenderer {
     this.textures.clear();
     this.archMaterials.clear();
     this.targetMeshes.length=this.targetMatrices.length=this.renderedTargetPositions.length=0;
-    this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.surfaceMaterials.length=0;
+    this.targetBatches.length=this.surfaceImpacts.length=this.impacts.length=this.sparks.length=this.shells.length=this.surfaceMaterials.length=0;this.casingPhysics.clear();this.droppedGuns.clear();
     this.defenderWeapons.clear();}
 }

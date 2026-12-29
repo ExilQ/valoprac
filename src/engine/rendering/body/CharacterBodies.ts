@@ -3,7 +3,7 @@ import type {BodyAsset} from './bodyAsset';
 import {BODY_BONE_COUNT,poseBodyRig,restBodyRig} from './bodyRig';
 import {useDualQuaternionSkinning} from './bodySkinning';
 import {bodyMapsMaterial,type BodyLevelMaps} from './bodyMaps';
-import {useBotVisor} from './botVisor';
+import {useBotVisor,type BotVisorMode} from './botVisor';
 import {useBodyFade,writeBodyFade} from './bodyFade';
 import {useEnemyRim,type EnemyRimUniforms} from '../CharacterMaterial';
 
@@ -17,6 +17,12 @@ export interface BodyMaterials {head:THREE.MeshStandardMaterial;outfit:THREE.Mes
 export type BodyDetail='minimum'|'low'|'medium'|'high'|'ultra';
 /** Distances (m) at which each finer level gives way to the next: close-up, near, mid, far. */
 const LOD_RANGES:Record<BodyDetail,readonly number[]>={minimum:[0,0,0],low:[0,0,9],medium:[0,6,18],high:[3,10,26],ultra:[5,14,34]};
+/**
+ * 13.58: the finest level the shadow map draws. The sun's shadow texels are centimetres wide and the shadow
+ * pass offsets by 2.5 to 4 cm along the normal, so the close-up levels add nothing there; a 10k level casts
+ * the same shadow at a tenth of the skinned vertices or less.
+ */
+export const SHADOW_LEVEL:Record<BodyDetail,number>={minimum:3,low:3,medium:2,high:2,ultra:2};
 
 /** Levels a preset ever draws (a level whose range is empty is skipped), so only their maps are fetched. */
 export function bodyLevelsInUse(detail:BodyDetail,levels:number){
@@ -25,7 +31,7 @@ export function bodyLevelsInUse(detail:BodyDetail,levels:number){
   return used;
 }
 
-interface Body {skeleton:THREE.Skeleton;meshes:THREE.SkinnedMesh[];bones:THREE.Bone[];sphere:THREE.Sphere;}
+interface Body {skeleton:THREE.Skeleton;meshes:THREE.SkinnedMesh[];shadows:THREE.SkinnedMesh[];bones:THREE.Bone[];sphere:THREE.Sphere;}
 
 export class CharacterBodies {
   readonly group=new THREE.Group();
@@ -38,20 +44,24 @@ export class CharacterBodies {
    * `maps` holds each level's baked maps (bodyMaps.ts) where they loaded; a level without them draws the
    * vertex colours with the shared character materials.
    */
+  /**
+   * `shadowLayer`: the layer only the shadow map renders (RangeRenderer's SHADOW_PROXY_LAYER). Each body keeps a
+   * shadow-only copy of every level there, sharing its skeleton, and the drawn level casts no shadow itself.
+   */
   constructor(asset:BodyAsset,count:number,materials:BodyMaterials,prepare:(geometry:THREE.BufferGeometry)=>THREE.BufferGeometry,restParts:readonly THREE.Matrix4[],
-    maps:readonly (BodyLevelMaps|null|undefined)[]=[],visor=false){
+    maps:readonly (BodyLevelMaps|null|undefined)[]=[],visor:BotVisorMode|false=false,shadowLayer?:number){
     this.group.name='sculpted characters';
     this.geometries=asset.lods.map(lod=>prepare(splitHead(lod)));
     const inverses=restBodyRig(restParts).map(m=>m.clone().invert());
     // Joints keep their volume when they bend (bodySkinning.ts); the part meshes sharing these materials are not skinned.
     for(const material of [materials.head,materials.outfit])useBodyFade(useDualQuaternionSkinning(material) as THREE.MeshStandardMaterial,BODY_BONE_COUNT);
-    if(visor)useBotVisor(materials.head);
+    if(visor)useBotVisor(materials.head,visor);
     const levelMaterials=this.geometries.map((geometry,lod)=>{
       const level=maps[lod];if(!level||!geometry.getAttribute('bodyUv'))return [materials.head,materials.outfit];
       this.owned.textures.push(level.albedo,level.normal,level.orm);
       return [materials.head,materials.outfit].map((source,part)=>{
         const material=bodyMapsMaterial(source,level,lod),rim=source.userData.enemyRim as EnemyRimUniforms|undefined;
-        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);useBodyFade(material,BODY_BONE_COUNT);if(visor&&part===0)useBotVisor(material);
+        if(rim)useEnemyRim(material,rim);useDualQuaternionSkinning(material);useBodyFade(material,BODY_BONE_COUNT);if(visor&&part===0)useBotVisor(material,visor);
         this.owned.materials.push(material);return material;
       });
     });
@@ -69,7 +79,15 @@ export class CharacterBodies {
         mesh.boundingSphere=sphere;
         this.group.add(mesh);return mesh;
       });
-      this.bodies.push({skeleton,meshes,bones,sphere});
+      const shadows=shadowLayer===undefined?[]:this.geometries.map((geometry,lod)=>{
+        // The shadow pass uses its own depth material, so the plain character materials do.
+        const mesh=new THREE.SkinnedMesh(geometry,[materials.head,materials.outfit]);
+        mesh.name=`sculpted character ${i} shadow ${lod}`;mesh.layers.set(shadowLayer);
+        mesh.bindMode=THREE.DetachedBindMode;mesh.bind(skeleton,new THREE.Matrix4());
+        mesh.matrixAutoUpdate=false;mesh.visible=false;mesh.castShadow=true;mesh.receiveShadow=false;mesh.boundingSphere=sphere;
+        this.group.add(mesh);return mesh;
+      });
+      this.bodies.push({skeleton,meshes,shadows,bones,sphere});
     }
   }
   /**
@@ -80,14 +98,18 @@ export class CharacterBodies {
     detail:BodyDetail,shadows:boolean){
     const body=this.bodies[index];if(!body)return;
     const ranges=LOD_RANGES[detail],last=body.meshes.length-1;let lod=0;while(lod<last&&lod<ranges.length&&distance>=ranges[lod])lod++;
-    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=shadows&&(state.fade??0)<.45;mesh.receiveShadow=true;});
+    // 13.58: with a shadow layer the drawn level casts no shadow; its shadow copy at SHADOW_LEVEL or coarser does.
+    // A body that has mostly faded away casts none (13.53).
+    const proxy=body.shadows.length>0,cast=Math.min(last,Math.max(lod,SHADOW_LEVEL[detail])),casting=shadows&&(state.fade??0)<.45;
+    body.meshes.forEach((mesh,i)=>{mesh.visible=visible&&i===lod;mesh.castShadow=casting&&!proxy;mesh.receiveShadow=true;});
+    body.shadows.forEach((mesh,i)=>{mesh.visible=visible&&casting&&i===cast;});
     if(!visible)return;
     poseBodyRig({parts,ground:state.ground,scale:state.scale,air:state.air,limp:state.limp},this.rig);
     for(let b=0;b<BODY_BONE_COUNT;b++)body.bones[b].matrixWorld.copy(this.rig[b]);
     writeBodyFade(body.bones[BODY_BONE_COUNT],state.fade??0);
     body.sphere.center.setFromMatrixPosition(this.rig[11]);body.sphere.radius=1.25*state.scale;
   }
-  hideAll(){for(const body of this.bodies)for(const mesh of body.meshes)mesh.visible=false;}
+  hideAll(){for(const body of this.bodies)for(const mesh of [...body.meshes,...body.shadows])mesh.visible=false;}
   /** Levels drawn with their baked maps (for stats and tests). */
   get textured(){return this.bodies[0]?.meshes.map(m=>Array.isArray(m.material)&&this.owned.materials.includes(m.material[0]))??[];}
   /** Triangles drawn per level (for stats and tests). */
@@ -118,6 +140,6 @@ export function fieldRestParts(make:()=>{root:THREE.Object3D;parts:readonly {nod
   const t=make();t.root.position.set(0,0,0);t.root.scale.setScalar(1);t.root.updateMatrixWorld(true);
   return t.parts.map(p=>p.node.matrixWorld.clone());
 }
-let pending:Promise<BodyAsset|null>|null=null;
-/** The asset, fetched once per page. */
-export function sculptedBodyAsset(load:()=>Promise<BodyAsset|null>){return pending??=load();}
+const pending=new Map<string,Promise<BodyAsset|null>>();
+/** Each look's asset, fetched once per page. */
+export function sculptedBodyAsset(url:string,load:()=>Promise<BodyAsset|null>){let p=pending.get(url);if(!p){p=load();pending.set(url,p);}return p;}

@@ -19,7 +19,7 @@ test('the Worker runs first for documents and APIs but not for hashed bundles',(
  assert.ok(Array.isArray(first),'run_worker_first must list routes, not run the Worker for every request');
  assert.ok(first.includes('/*'),'documents and APIs still go through the Worker (CSP hashes, 404 pages, /api/usage)');
  assert.ok(first.includes('!/assets/*'),'hashed bundles are served as free static asset requests');
- assert.ok(first.includes('!/models/*'),'13.57: model files are free static asset requests too');
+ assert.ok(first.includes('!/models/*'),'13.67: model files are free static asset requests too');
  assert.ok(first.every(p=>['/*','!/assets/*','!/models/*'].includes(p)),'nothing else may skip the Worker without a matching _headers rule');
 });
 test('bundles served without the Worker keep every security header and immutable caching',()=>{
@@ -27,7 +27,7 @@ test('bundles served without the Worker keep every security header and immutable
  assert.ok(all&&assets);
  for(const [name,value] of Object.entries(SECURITY_HEADERS))assert.equal(all[name.toLowerCase()],value,name);
  assert.equal(assets['cache-control'],'public, max-age=31536000, immutable');
- // 13.57: models skip the Worker. Only the images named after their bytes are kept for a year; one Cache-Control per path,
+ // 13.67: models skip the Worker. Only the images named after their bytes are kept for a year; one Cache-Control per path,
  // because Cloudflare joins the values of every rule that matches.
  const models=rules.get('/models/*'),textures=rules.get('/models/form-study/textures/*');
  assert.ok(models&&textures);assert.equal(models['cache-control'],undefined);

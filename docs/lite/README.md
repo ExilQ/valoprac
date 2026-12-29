@@ -30,6 +30,8 @@ Listed in `scripts/lite/heavy-assets.json`. For each one the game already has a 
 | `public/models/surfaces` (baked 1024/2048 map textures) | ~57 MB | procedural map materials (High and Ultra only used them) |
 | body PNG maps (WebP copies stay) | ~6 MB | the lossless WebP copies, same pixels |
 | body level 0 maps (2048 px) | ~2.9 MB | vertex colours on the closest level (High and Ultra only draw level 0) |
+| `public/map-pictures` (map pictures in the menus) | ~2.9 MB | a plain striped field |
+| `public/fonts` (Pretendard, Barlow Condensed) | ~3.0 MB | the system font |
 
 Medium and Low draw the same body as the full build. The renderer, tone mapping, lighting and
 every graphics preset are unchanged; only the files above are missing, and each loader treats a
