@@ -1,4 +1,12 @@
 {
+  "13.65": {
+    "title": "Engine mode physics put right",
+    "description": "In the engine mode, crouching and gravity zones now behave the way they look.",
+    "changes": [
+      "While you crouch, things above your head that you do not touch are no longer pushed away.",
+      "Gravity zones change the weight that each thing's own gravity setting gives it. A thing set to zero stays where it floats."
+    ]
+  },
   "13.64": {
     "title": "One AI coach",
     "description": "The AI coach's chat, its problem talk and the coach on the results screen are now one window.",

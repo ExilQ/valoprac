@@ -12,6 +12,15 @@ export type PatchSize='major'|'minor';
 
 export const entries:PatchEntry[]=[
  {
+  version:"13.65",date:"2026-12-29",
+  title:"엔진 모드 물리 바로잡기",
+  description:"엔진 모드에서 앉기와 중력 구역이 보이는 대로 움직입니다.",
+  changes:[
+   "앉아 있을 때 머리 위에 닿지 않은 물체가 밀려나지 않습니다.",
+   "중력 구역은 물체마다 정한 중력 배율에 맞춰 무게를 바꿉니다. 배율이 0인 물체는 떠 있던 자리에 그대로 머뭅니다."
+  ]
+ },
+ {
   version:"13.64",date:"2026-12-29",
   title:"하나로 합친 AI 코치",
   description:"AI 코치의 대화, 고민 상담, 결과 화면의 코치가 한 창으로 합쳐졌습니다.",
