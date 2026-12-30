@@ -183,3 +183,6 @@ body{font-size:14px;line-height:1.5}
 @media(forced-colors:active){.theme-toggle{border:1px solid ButtonText}}
 /* 13.67: on a phone the top bar keeps only its buttons; the page heading says where you are. */
 @media(max-width:680px){.precision-shell .utility-topbar .topbar-trail{display:none}}
+/* 13.70: on a phone the language picker moves to Settings › General, leaving the top bar to its buttons. */
+@media(max-width:680px){.precision-shell .utility-topbar .topbar-language{display:none}}
+.precision-settings .settings-language-card .app-language select{max-width:160px}
