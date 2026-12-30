@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {PatchNotes} from '../ui/PatchNotes';
+import PatchNotesContent from '../ui/PatchNotesContent';
 import {entries,filterPatchEntries} from '../ui/patchNotesData';
 import englishPatches from '../i18n/patches.en.json';
 
@@ -48,13 +49,16 @@ describe('Readable, searchable patch history',()=>{
   expect(filterPatchEntries('minor','06.01',english).map(entry=>entry.version)).toEqual(['6.01']);
  });
  it('provides a labeled native dialog, search, filter states and initially expanded latest release without losing history',()=>{
-  const html=renderToStaticMarkup(<PatchNotes/>);
+  // 13.57: the button renders at once; the notes load when the dialog opens.
+  const button=renderToStaticMarkup(<PatchNotes/>);
+  expect(button).toContain('aria-haspopup="dialog"');expect(button).toMatch(/<dialog[^>]* aria-labelledby="[^"]+"/);expect(button).not.toContain('패치노트 검색');
+  const html=button+renderToStaticMarkup(<PatchNotesContent titleId="patch-notes-title" onClose={()=>{}}/>);
   expect(html).toContain('aria-haspopup="dialog"');expect(html).toContain('aria-label="패치노트 닫기"');
   expect(html).toContain('패치노트 검색');expect(html).toContain('type="search"');expect(html).toContain('aria-pressed="true"');
   expect(html.match(/<details[^>]* open=""/g)).toHaveLength(1);
   expect(html).toContain('최신 업데이트');expect(html).toContain('큰 패치');expect(html).toContain('작은 패치');
   expect(html).not.toMatch(/운영 업데이트|시제품 기록|open\s*vaim/i);
   for(const entry of entries){expect(html.toLowerCase()).toContain(`datetime="${entry.date}"`);expect(html).toContain(entry.version);expect(html).toContain(entry.description);}
-  const titleId=html.match(/aria-labelledby="([^"]+)"/)![1];expect(html).toContain(`<h2 id="${titleId}">패치노트</h2>`);
+  expect(html).toContain('<h2 id="patch-notes-title">패치노트</h2>');
  });
 });

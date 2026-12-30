@@ -14,7 +14,7 @@ import { create } from 'zustand';
 import { loadSettingsForApplication, persistSettings, sanitizeSettings, upgradeEliminationRule } from '../config/settings';
 import type { Settings, Mode, WeaponId, GunId, SessionData } from '../engine/types';
 import { isPrimary,isSidearm } from '../config/weapons';
-import { loadHistory, saveSession } from '../storage/history';
+import { loadHistory, saveSession, withSession } from '../storage/history';
 import {keepStorage,nearlyFull,NEARLY_FULL_NOTICE} from '../storage/persist';
 import {challengeSettings,challengeTask} from '../ranking/challenge';
 import {CHALLENGE_DRILL,useRanking} from '../ranking/useRanking';
@@ -203,7 +203,8 @@ export const useApp=create<AppState>((set,get)=>({
     // 13.26: a linked Google account also gets the replay. Its own module, so the menu does not load it.
     if(session.replay)void import('./replayAccount').then(m=>m.autoSaveReplay(session)).catch(()=>{});
     try{await saveSession(session);
-    await get().refreshHistory();
+    // 13.69: the saved result joins the list in memory; the whole history is read only when it was never loaded.
+    if(get().records==='ready')set({history:withSession(get().history,session)});else await get().refreshHistory();
     // 13.55: ask once to keep the records from being cleared, and warn before the space runs out.
     void keepStorage();if(await nearlyFull())set({notice:NEARLY_FULL_NOTICE});}catch{set({notice:'이번 결과를 저장하지 못했습니다. 현재 결과는 화면에서 확인할 수 있습니다.'});}},
   menu:()=>{navigate('/');set({screen:'menu',activeTab:'training',locked:false,paused:true,sessionOptions:{},seedPinned:false});},

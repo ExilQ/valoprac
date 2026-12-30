@@ -23132,6 +23132,11 @@
       "en": "You can report once you have a counted run of today's challenge."
     },
     {
+      "id": "msg_9dd186b9f699",
+      "source": "패치노트를 불러옵니다…",
+      "en": "Loading the patch notes…"
+    },
+    {
       "id": "msg_a120486cb8bd",
       "source": "요청이 너무 잦습니다. 1분 뒤에 다시 하세요.",
       "en": "Too many requests. Try again in a minute."
