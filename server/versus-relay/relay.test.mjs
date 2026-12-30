@@ -235,3 +235,82 @@ test('a waiting player is not forwarded anywhere and still may not flood',async(
   assert.equal(await waiting.closed,CLOSE.flood);await new Promise(r=>setTimeout(r,30));assert.equal(s.relay.queued,0);
  }finally{s.stop();}
 });
+
+// 13.70: seats kept for a broken connection, and the way back into them.
+const settle=(ms=30)=>new Promise(r=>setTimeout(r,ms));
+test('a player who asked for it gets a seat token and comes back into the same room and role',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}/api/versus?room=ABC234&r=1`);const hello=await host.next();
+  assert.equal(hello.role,'host');assert.match(hello.token,/^[0-9a-f-]{36}$/);
+  const guest=await connect(`${s.base}/api/versus?room=ABC234&r=1`);const g=await guest.next();await host.next();
+  assert.notEqual(g.token,hello.token);
+  guest.terminate();
+  assert.deepEqual(await host.next(),{t:'peer',present:false,away:true});
+  // The seat is taken while it is kept: a third player is turned away.
+  const third=await connect(`${s.base}/api/versus?room=ABC234`);assert.deepEqual(await third.next(),{t:'full'});
+  const back=await connect(`${s.base}/api/versus?resume=${g.token}`);
+  assert.deepEqual(await back.next(),{t:'hello',role:'guest',peer:true,token:g.token,resumed:true});
+  assert.deepEqual(await host.next(),{t:'peer',present:true,back:true});
+  host.send(JSON.stringify({t:'s',n:1}));assert.deepEqual(await back.next(),{t:'s',n:1});
+  back.send(JSON.stringify({t:'s',n:2}));assert.deepEqual(await host.next(),{t:'s',n:2});
+  host.close();back.close();
+ }finally{s.stop();}
+});
+test('a kept seat lapses after the wait, and then the other player hears that it left',async()=>{
+ const s=await start({resumeMs:60});
+ try{
+  const host=await connect(`${s.base}/api/versus?queue=1&v=2&r=1`);await host.next();
+  const guest=await connect(`${s.base}/api/versus?queue=1&v=2&r=1`,ORIGIN,{'x-real-ip':'203.0.113.9'});const g=await guest.next();await host.next();
+  assert.equal(g.open,true);
+  guest.terminate();
+  assert.deepEqual(await host.next(),{t:'peer',present:false,away:true});
+  assert.deepEqual(await host.next(),{t:'peer',present:false});
+  assert.equal(await host.closed,CLOSE.opponentLeft);
+  const late=await connect(`${s.base}/api/versus?resume=${g.token}`);
+  assert.equal(await late.closed,CLOSE.noSeat);
+  assert.equal(s.relay.rooms.size,0);
+ }finally{s.stop();}
+});
+test('no seat is kept when a player of the room did not ask, or left on purpose',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}/api/versus?room=ABC234&r=1`);await host.next();
+  const old=await connect(`${s.base}/api/versus?room=ABC234`);assert.equal((await old.next()).token,undefined);await host.next();
+  old.terminate();
+  assert.deepEqual(await host.next(),{t:'peer',present:false});
+  const guest=await connect(`${s.base}/api/versus?room=ABC234&r=1`);await guest.next();await host.next();
+  guest.close(1000,'left');
+  assert.deepEqual(await host.next(),{t:'peer',present:false});
+  host.close();
+ }finally{s.stop();}
+});
+test('a resume replaces a socket the relay still thinks is open, and a made-up token gets no seat',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}/api/versus?room=ABC234&r=1`);const h=await host.next();
+  const guest=await connect(`${s.base}/api/versus?room=ABC234&r=1`);await guest.next();await host.next();
+  const again=await connect(`${s.base}/api/versus?resume=${h.token}`);
+  assert.equal((await again.next()).resumed,true);
+  assert.deepEqual(await guest.next(),{t:'peer',present:true,back:true});
+  await host.closed;await settle();
+  // The old socket closing does not free the seat or tell the guest anything.
+  assert.equal(guest.received.length,0);
+  guest.send(JSON.stringify({t:'s',n:3}));assert.deepEqual(await again.next(),{t:'s',n:3});
+  const forged=await connect(`${s.base}/api/versus?resume=00000000-0000-4000-8000-000000000000`);
+  assert.equal(await forged.closed,CLOSE.noSeat);
+  assert.equal(await status(`${s.base}/api/versus?resume=nope`),400);
+  again.close();guest.close();
+ }finally{s.stop();}
+});
+test('the relay answers a check of the connection to the sender only',async()=>{
+ const s=await start();
+ try{
+  const host=await connect(`${s.base}/api/versus?room=ABC234&r=1`);await host.next();
+  const guest=await connect(`${s.base}/api/versus?room=ABC234&r=1`);await guest.next();await host.next();
+  host.send('{"t":"z"}');assert.deepEqual(await host.next(),{t:'z'});
+  await settle();assert.equal(guest.received.length,0);
+  assert.equal(forwardable('{"t":"z"}'),false);
+  host.close();guest.close();
+ }finally{s.stop();}
+});

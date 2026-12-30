@@ -34,5 +34,19 @@ can join it. It sends `{t:'queued'}` while a player waits and
   2 players waiting, and the whole line holds at most 2000. The per-address
   socket and connection-rate limits apply as for party rooms.
 
+Coming back (13.70): a page that adds `r=1` to a room or queue address gets a
+seat `token` in its `hello`. If its socket breaks (any close but 1000 or the
+flood close) while it is in a room where every player asked for a token, the
+relay keeps the seat for 20 s (`RESUME_MS`) and tells the other player
+`{t:'peer',present:false,away:true}`. The page comes back at
+`/api/versus?resume=TOKEN` and gets `{t:'hello',...,resumed:true}`; the other
+player gets `{t:'peer',present:true,back:true}`. A resume replaces a socket the
+relay still thinks is open. A kept seat counts as taken, so nobody else can
+join it. When the wait runs out the relay lets the seat go as if the player had
+left (`{t:'peer',present:false}`, and 4002 in a quick-match room); a token
+without a seat is closed with 4004. A page may send `{"t":"z"}` to check its own
+connection: the relay answers the sender with the same text and forwards
+nothing.
+
 Local run: `npm install && ALLOW_LOCAL_ORIGINS=1 npm start`, then start the
 site with `VITE_VERSUS_URL=ws://localhost:8080 pnpm dev`. Tests: `npm test`.

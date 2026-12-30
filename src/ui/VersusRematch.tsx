@@ -13,6 +13,8 @@ export function VersusRematch(){
  // A party room waits for a player who dropped out; a quick-match room is gone once they leave.
  const state=!open?s.status==='left'?'상대가 나갔습니다. 이 방에서는 더 할 수 없습니다.':s.status==='closed'?'대결 서버와 연결이 끊겨 방이 닫혔습니다.'
    :s.status==='outdated'?s.error:'방이 닫혔습니다.'
+  :s.reconnecting?'연결이 끊겨 다시 연결하는 중…'
+  :s.peerAway?'상대 연결이 끊겨 돌아오기를 기다리는 중…'
   :!s.peer?'상대가 방을 나갔습니다. 방 코드로 다시 들어올 수 있습니다.'
   :!s.compatible?'상대와 연결을 확인하는 중…'
   :s.ready?'상대가 누르기를 기다리는 중입니다.':s.peerReady?'상대가 다시 붙기를 눌렀습니다.':'둘 다 누르면 바로 시작합니다.';
