@@ -27,7 +27,7 @@ export interface VersusLive {waiting:boolean;opponentPaused:boolean;
   opponentLeft?:boolean;
   /** This player lost the connection to the relay, so the match cannot go on. */
   connectionLost?:boolean;
-  /** 13.70: this player's connection broke and it is coming back; or the other player's did. */
+  /** 13.72: this player's connection broke and it is coming back; or the other player's did. */
   reconnecting?:boolean;opponentAway?:boolean;
   /** Round trip to the other player (ms). */
   latency?:number|null;

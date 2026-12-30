@@ -8,7 +8,7 @@
 // the kind of each message, to drop any that pose as the relay's own (13.50); the
 // players check the rest of what they receive (src/versus/protocol.ts). Rooms and
 // the queue live in memory only.
-// 13.70: a page that asks for it (r=1) gets a seat token in its greeting. When its
+// 13.72: a page that asks for it (r=1) gets a seat token in its greeting. When its
 // connection breaks during a room whose players all asked, the relay keeps the seat
 // for RESUME_MS and tells the other player it is away; the page comes back at
 // /api/versus?resume=TOKEN into the same room and role. A page can also ask the relay
@@ -35,11 +35,11 @@ export const MAX_QUEUE=2000;
 export const QUEUE_TIMEOUT_MS=120000;
 /** Close codes the client reads. */
 export const CLOSE={full:4001,opponentLeft:4002,noOpponent:4003,noSeat:4004,flood:4008};
-/** 13.70: how long the relay keeps a seat for a player whose connection broke (ms). */
+/** 13.72: how long the relay keeps a seat for a player whose connection broke (ms). */
 export const RESUME_MS=20000;
-/** 13.70: seat tokens are random UUIDs. */
+/** 13.72: seat tokens are random UUIDs. */
 export const TOKEN_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** 13.70: a player's check of its own connection; the relay answers the sender with the same text. */
+/** 13.72: a player's check of its own connection; the relay answers the sender with the same text. */
 export const ALIVE='{"t":"z"}';
 export const PATHS=new Set(['/api/versus','/versus']);
 export const DEFAULT_ORIGINS=['https://valoprac.trade','https://www.valoprac.trade'];
@@ -73,7 +73,7 @@ const LOCAL=/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.env.ALLOW_LOCAL_ORIGINS==='1',now=()=>Date.now(),maxSockets=MAX_SOCKETS,
  connectsPerMinute=CONNECTS_PER_MINUTE,queueTimeout=QUEUE_TIMEOUT_MS,maxQueue=MAX_QUEUE,loneRoomMs=LONE_ROOM_MS,resumeMs=RESUME_MS}={}){
  const rooms=new Map(),perAddress=new Map(),queuedPerAddress=new Map(),connects=new RateWindow(connectsPerMinute,{now});
- /** 13.70: seat token -> player, for players who asked to come back after a broken connection. */
+ /** 13.72: seat token -> player, for players who asked to come back after a broken connection. */
  const seats=new Map();
  /** Quick-match lines, one per protocol version, oldest first; and every open socket. */
  const lines=new Map(),members=new Set();
@@ -134,7 +134,7 @@ export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.
    if(++member.count>MESSAGE_BUDGET){ws.close(CLOSE.flood,'too many messages');return;}
    if(isBinary)return;
    const text=data.toString('utf8');
-   // 13.70: the player checks its own connection; only it hears the answer.
+   // 13.72: the player checks its own connection; only it hears the answer.
    if(text===ALIVE){safeSend(ws,ALIVE);return;}
    if(text.length>MAX_MESSAGE_LENGTH||!forwardable(text))return;
    // A player still waiting in the queue has nobody to talk to; one whose seat is kept hears nothing.
@@ -157,7 +157,7 @@ export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.
   members.delete(member);if(member.token)seats.delete(member.token);leave(member);
  }
  /**
-  * 13.70: keeps a broken player's seat for a while when everyone in its room can come back;
+  * 13.72: keeps a broken player's seat for a while when everyone in its room can come back;
   * the other player hears that it is away, not gone. True when the seat is kept.
   */
  function hold(member){
@@ -168,7 +168,7 @@ export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.
   for(const other of room.members)if(other!==member)safeSend(other.ws,JSON.stringify({t:'peer',present:false,away:true}));
   return true;
  }
- /** 13.70: a player comes back with its seat token, into the same room and role. */
+ /** 13.72: a player comes back with its seat token, into the same room and role. */
  function rejoin(ws,address,token){
   const member=seats.get(token);
   if(!member||!member.room){ws.on('error',()=>{});ws.close(CLOSE.noSeat,'no seat');return;}
@@ -185,7 +185,7 @@ export function attachRelay(server,{origins=allowedOrigins(),allowLocal=process.
 
  /** Party code: joins room `code` as host or guest, or is turned away when two are in it. */
  function join(member,code){
-  // 13.70: a kept seat is taken, though nobody is connected to it.
+  // 13.72: a kept seat is taken, though nobody is connected to it.
   let room=rooms.get(code);const others=room?[...room.members].filter(m=>m.held||m.ws?.readyState===1):[];
   if(others.length>=2){safeSend(member.ws,JSON.stringify({t:'full'}));member.ws.close(CLOSE.full,'full');return;}
   if(!room){room={code,members:new Set(),open:false,aloneSince:null};rooms.set(code,room);}

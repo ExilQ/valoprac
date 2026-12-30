@@ -1,5 +1,5 @@
 {
-  "13.70": {
+  "13.72": {
     "title": "1:1 reconnects by itself",
     "description": "When a 1:1 connection drops for a moment, the match waits up to about 20 seconds and carries on where it was, instead of ending.",
     "changes": [
@@ -8,6 +8,23 @@
       "Once a second the page checks its own connection to the server, so a connection that died without closing is noticed within a few seconds. Before, it could take up to 10 seconds of silence.",
       "After a reconnect, both sides send their last death and match result again, so a round decided during the drop still counts, and counts once.",
       "This works when both players have this version or later. Against an older page, a drop still ends the match as before."
+    ]
+  },
+  "13.71": {
+    "title": "Leaner styles",
+    "description": "331 style rules that a later rule always replaced are gone. The screens look the same.",
+    "changes": [
+      "Removed 331 style declarations that could never take effect because a later rule with the same selector set them again, about 8 KB of style source.",
+      "A check now stops new ones from coming back, so a style you change is the style that applies."
+    ]
+  },
+  "13.70": {
+    "title": "A calmer phone top bar",
+    "description": "On a phone the language picker moves to Settings, and the music button reads Music in English.",
+    "changes": [
+      "On screens 680 px wide or less, the top bar keeps only its buttons. The language picker is in Settings › General.",
+      "Wider screens keep the language picker in the top bar as well.",
+      "In English the music button now reads Music instead of the Korean word."
     ]
   },
   "13.69": {

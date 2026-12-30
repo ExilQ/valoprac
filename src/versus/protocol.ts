@@ -72,13 +72,13 @@ export type PeerMessage=StateMessage|ShotMessage|DiedMessage|HelloMessage|RulesM
  * came) and `open` on hello (a quick-match room, which ends when either player leaves).
  */
 export type RelayMessage={t:'hello';role:Role;peer:boolean;open?:boolean;
-  /** 13.70: the seat token to come back with, the greeting of a resumed seat, and the other player away. */
+  /** 13.72: the seat token to come back with, the greeting of a resumed seat, and the other player away. */
   token?:string;resumed?:boolean;away?:boolean}
-  /** 13.70: `away` is a broken connection whose seat the relay keeps; `back` is that player returning. */
+  /** 13.72: `away` is a broken connection whose seat the relay keeps; `back` is that player returning. */
   |{t:'peer';present:boolean;away?:boolean;back?:boolean}|{t:'full'}|{t:'queued'}|{t:'timeout'}
-  /** 13.70: the relay's answer to this player's check of its own connection. */
+  /** 13.72: the relay's answer to this player's check of its own connection. */
   |{t:'z'};
-/** 13.70: a seat token from the relay. */
+/** 13.72: a seat token from the relay. */
 export const SEAT_TOKEN=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function isRoomCode(value:unknown):value is string{

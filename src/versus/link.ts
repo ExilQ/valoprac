@@ -21,7 +21,7 @@
  * starts match after match in the same room. The link also measures the round
  * trip between the players once a second and notices when the other falls silent.
  *
- * 13.70: auto-reconnect. The relay hands this page a seat token. When this page's
+ * 13.72: auto-reconnect. The relay hands this page a seat token. When this page's
  * connection breaks in a room, the link dials back with it (RECONNECT_DELAYS) for up
  * to RECONNECT_WINDOW and carries on in the same room, the match included; meanwhile
  * the other player sees it as away. Once a second the link also asks the relay
@@ -66,17 +66,17 @@ export const PAUSE_LIMIT=30_000,PAUSE_TOTAL=90_000;
 export const WIELD_WINDOW=300;
 /** A page on version 1 never greets: how long to wait for the greeting (ms). */
 export const GREETING_LIMIT=6000;
-/** 13.70: waits before each try to come back (ms); the last repeats. */
+/** 13.72: waits before each try to come back (ms); the last repeats. */
 export const RECONNECT_DELAYS:readonly number[]=[500,1000,2000,4000];
-/** 13.70: how long the link tries to come back (ms), a little less than the relay keeps the seat (RESUME_MS). */
+/** 13.72: how long the link tries to come back (ms), a little less than the relay keeps the seat (RESUME_MS). */
 export const RECONNECT_WINDOW=18_000;
-/** 13.70: the relay's answer to a check of this page's connection is overdue after this long (ms). */
+/** 13.72: the relay's answer to a check of this page's connection is overdue after this long (ms). */
 export const ALIVE_LIMIT=4000;
-/** 13.70: the other player away longer than this ends the match, should the relay not say so (ms). */
+/** 13.72: the other player away longer than this ends the match, should the relay not say so (ms). */
 export const AWAY_LIMIT=25_000;
-/** 13.70: close codes after which coming back makes no sense: full room, the other left, nobody came, no seat, flood. */
+/** 13.72: close codes after which coming back makes no sense: full room, the other left, nobody came, no seat, flood. */
 const FINAL_CLOSES=new Set([1000,4001,4002,4003,4004,4008]);
-/** 13.70: what is sent again after coming back, newest of each kind. */
+/** 13.72: what is sent again after coming back, newest of each kind. */
 const RESENT=new Set<PeerMessage['t']>(['k','e','r','u','go']);
 /** Most messages of a kind taken per second, and in one burst; the rest are dropped. */
 const RATE_LIMITS:Partial<Record<PeerMessage['t'],[rate:number,burst:number]>>={h:[1,4],u:[10,20],r:[5,10],go:[2,5],e:[2,5],p:[3,6],q:[3,6]};
@@ -95,9 +95,9 @@ export interface VersusFeed {readonly role:Role;readonly setup?:MatchSetup;sampl
   gone?():boolean;
   /** This player's own connection to the relay ended. */
   lost?():boolean;
-  /** 13.70: this player's connection broke and the link is coming back. */
+  /** 13.72: this player's connection broke and the link is coming back. */
   rejoining?():boolean;
-  /** 13.70: the other player's connection broke; its seat is kept for a while. */
+  /** 13.72: the other player's connection broke; its seat is kept for a while. */
   away?():boolean;
   /** Round trip to the other player (ms), or null before the first measurement. */
   latency?(now:number):number|null;
@@ -127,7 +127,7 @@ export function versusSocketURL(code:string,base:string=VERSUS_RELAY_URL){
 export function versusQueueURL(base:string=VERSUS_RELAY_URL){
   return `${base.replace(/\/+$/,'')}/api/versus?queue=1&v=${VERSUS_PROTOCOL}`;
 }
-/** 13.70: back into a kept seat. */
+/** 13.72: back into a kept seat. */
 export function versusResumeURL(token:string,base:string=VERSUS_RELAY_URL){
   return `${base.replace(/\/+$/,'')}/api/versus?resume=${encodeURIComponent(token)}`;
 }
@@ -163,22 +163,22 @@ export class VersusLink implements VersusFeed {
   /** 13.50: when the other player's states began to say paused in this match, and its paused time before that (ms). */
   private pausedSince:number|null=null;private pausedTotal=0;
   private timer:ReturnType<typeof setInterval>|null=null;private socket:SocketLike;
-  /** 13.70: this page is trying to come back after its connection broke. */
+  /** 13.72: this page is trying to come back after its connection broke. */
   reconnecting=false;
-  /** 13.70: the other player's connection broke; the relay keeps its seat for a while. */
+  /** 13.72: the other player's connection broke; the relay keeps its seat for a while. */
   peerAway=false;
   private token:string|null=null;private quitting=false;private retry:ReturnType<typeof setTimeout>|null=null;
   private reconnectUntil:number|null=null;private attempts=0;private awaySince:number|null=null;
-  /** 13.70: when the oldest unanswered check of this page's connection was sent. */
+  /** 13.72: when the oldest unanswered check of this page's connection was sent. */
   private aliveAsked:number|null=null;private aliveAt=-Infinity;
-  /** 13.70: the latest message of each kind in RESENT, and the life of the other player's last death counted. */
+  /** 13.72: the latest message of each kind in RESENT, and the life of the other player's last death counted. */
   private readonly lastSent=new Map<PeerMessage['t'],PeerMessage>();private deathLife=-1;
   /** Quick match: no room code; the relay picks the other player. */
   readonly quick:boolean;
   constructor(readonly code:string|null,socket?:SocketLike,private readonly now:()=>number=()=>performance.now(),
     private readonly dial:Dial=url=>new WebSocket(url)){
     this.quick=code===null;
-    // 13.70: r=1 asks the relay for a seat token.
+    // 13.72: r=1 asks the relay for a seat token.
     this.socket=socket??this.dial(`${code===null?versusQueueURL():versusSocketURL(code)}&r=1`);
     this.attach(this.socket);
   }
@@ -195,7 +195,7 @@ export class VersusLink implements VersusFeed {
     this.reconnecting=false;this.reconnectUntil=null;
     this.stopTimer();this.end('connection');if(!ENDED_STATUSES.includes(this.status))this.set('closed');
   }
-  /** 13.70: plans the next try to come back; false when there is nothing to come back to. */
+  /** 13.72: plans the next try to come back; false when there is nothing to come back to. */
   private resume(code?:number){
     // A try that failed is still in the room the page was in.
     const inRoom=this.reconnecting||this.helloSeen&&(this.status==='paired'||this.status==='waiting');
@@ -209,13 +209,13 @@ export class VersusLink implements VersusFeed {
       this.aliveAsked=null;this.helloSeen=false;this.socket=this.dial(versusResumeURL(this.token));this.attach(this.socket);},wait);
     return true;
   }
-  /** 13.70: this page's connection stopped answering without closing: let go of it and come back. */
+  /** 13.72: this page's connection stopped answering without closing: let go of it and come back. */
   private drop(){
     const old=this.socket;old.onopen=old.onmessage=old.onclose=old.onerror=null;
     try{old.close(4000,'stalled');}catch{/* already closed */}
     this.closed();
   }
-  /** 13.70: back in the seat: carry on with the room as it was, and send again what the other may have missed. */
+  /** 13.72: back in the seat: carry on with the room as it was, and send again what the other may have missed. */
   private resumed(peer:boolean,away:boolean){
     this.reconnecting=false;this.reconnectUntil=null;this.attempts=0;this.aliveAt=this.now();
     this.peer=peer;this.setAway(peer&&away);this.heardAt=this.now();
@@ -231,7 +231,7 @@ export class VersusLink implements VersusFeed {
     const relay=parseRelayMessage(data);
     if(relay){
       if(relay.t==='z'){this.aliveAsked=null;this.aliveAt=this.now();return;}
-      // 13.70: the greeting of a seat this page came back to.
+      // 13.72: the greeting of a seat this page came back to.
       if(relay.t==='hello'&&relay.resumed&&this.reconnecting&&!this.helloSeen){this.helloSeen=true;this.resumed(relay.peer,!!relay.away);return;}
       // 13.50: the relay drops players' messages of its kinds; this page also never believes a second
       // greeting, or a wait, timeout or full room once it is in a room.
@@ -240,7 +240,7 @@ export class VersusLink implements VersusFeed {
       else if(relay.t==='timeout')this.set('timeout');
       else if(relay.t==='hello'){this.helloSeen=true;this.role=relay.role;this.peer=relay.peer;this.token=relay.token??null;this.aliveAt=this.now();
         if(relay.peer)this.greet();this.set(relay.peer?'paired':'waiting');}
-      // 13.70: the other player's connection broke and the relay keeps its seat: the match waits for it.
+      // 13.72: the other player's connection broke and the relay keeps its seat: the match waits for it.
       else if(relay.t==='peer'&&relay.away){if(this.peer){this.setAway(true);this.onChange?.();}}
       else if(relay.t==='peer'&&relay.back&&this.peer){this.setAway(false);this.resendMissed();this.onChange?.();}
       else if(relay.t==='peer'){this.peer=relay.present;this.setAway(false);if(!relay.present){this.clearStates();this.forgetPeer();this.end('opponent');}
@@ -264,7 +264,7 @@ export class VersusLink implements VersusFeed {
     switch(m.t){
       case 's':{const at=this.now();this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();this.paused(m.g===0,at);return;}
       case 'f':this.handlers.shot?.(m);return;
-      // 13.70: a death sent again after a reconnect counts once.
+      // 13.72: a death sent again after a reconnect counts once.
       case 'k':if(m.l===this.deathLife)return;this.deathLife=m.l;this.handlers.died?.(m);return;
       case 'p':this.send({t:'q',i:m.i});return;
       case 'q':this.echoed(m.i);return;
@@ -325,7 +325,7 @@ export class VersusLink implements VersusFeed {
     this.setup=m.setup;this.begin();this.onChange?.();this.onGo?.(m);
   }
   private begin(){this.started=this.setup.map;this.match++;this.ended=null;this.ready=this.peerReady=false;this.heardAt=this.now();this.clearStates();
-    // 13.70: deaths of the last match are not sent again, nor counted against this one.
+    // 13.72: deaths of the last match are not sent again, nor counted against this one.
     this.lastSent.delete('k');this.deathLife=-1;
     this.pausedSince=null;this.pausedTotal=0;}
   /** 13.50: counts the other player's paused time in a running match. */
@@ -351,19 +351,19 @@ export class VersusLink implements VersusFeed {
     if(this.socket.readyState!==1)return false;try{this.socket.send(JSON.stringify(m));return true;}catch{return false;}}
   tick(){
     const now=this.now();
-    // 13.70: ask the relay whether this page's connection still works; no answer in time means it broke.
+    // 13.72: ask the relay whether this page's connection still works; no answer in time means it broke.
     if(this.token&&!this.reconnecting&&this.socket.readyState===1){
       if(this.aliveAsked!==null&&now-this.aliveAsked>ALIVE_LIMIT){this.drop();return;}
       if(now-this.aliveAt>=PING_INTERVAL&&this.aliveAsked===null){this.aliveAsked=now;try{this.socket.send('{"t":"z"}');}catch{/* closing */}}
     }
     const state=this.provider?.();if(state)this.send(state);
     if(!this.peer||!this.compatible)return;
-    // 13.70: while either side is away the match waits; past AWAY_LIMIT it ends unfinished.
+    // 13.72: while either side is away the match waits; past AWAY_LIMIT it ends unfinished.
     if(this.reconnecting)return;
     if(this.peerAway){if(this.started&&now-(this.awaySince??now)>AWAY_LIMIT)this.end('connection');return;}
     if(now-this.pingAt>=PING_INTERVAL){this.pingAt=now;const i=this.pingId=(this.pingId+1)%1e6;this.pings.set(i,now);
       if(this.pings.size>10)this.pings.delete(this.pings.keys().next().value!);this.send({t:'p',i});}
-    // 13.70: with a relay that keeps seats, the other player may be coming back on a connection the relay has not seen break yet.
+    // 13.72: with a relay that keeps seats, the other player may be coming back on a connection the relay has not seen break yet.
     if(this.started&&now-this.heardAt>(this.token?AWAY_LIMIT:SILENCE_LIMIT))this.end('connection');
     // 13.50: a pause past its limit ends the match unfinished (it does not count as a loss for anyone).
     if(this.started&&this.pauseLeft(now)===0)this.end('opponent');

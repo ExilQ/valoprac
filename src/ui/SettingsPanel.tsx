@@ -22,6 +22,7 @@ import {MovementPhysicsSettings,movementPhysicsLabel} from './MovementPhysicsSet
 import {AdvancedSettings} from './AdvancedSettings';
 import {Tabs} from '../components/utility/Controls';
 import {ThemeSelector} from './theme/ThemeSelector';
+import {LanguageSelect} from '../i18n/LanguageSelect';
 import {FLASH_VIEWS,loadFlashView,storeFlashView,type FlashView} from '../config/flashView';
 import {loadEnemyHighlight,storeEnemyHighlight,type EnemyHighlight} from '../config/enemyHighlight';
 import {translateText} from '../i18n/locale';
@@ -167,6 +168,8 @@ export function SettingsPanel({initialTab='sensitivity',routed=false}:{initialTa
      <FootstepSettings/>
      <details className="settings-disclosure"><summary>현재 이동 모델의 보정 수치</summary><div className="setting-readout"><span>현재 이동 물리엔진</span><strong>{movementPhysicsLabel(s)}</strong></div><div className="mechanics-values"><span>기본 지상 속도 <b>{formatPhysicsReadout(physics.maxSpeed)} 미터/초</b></span><span>{s.movementPhysics==='counterStrike'?'지상 가속 계수':'지상 가속도'} <b>{formatPhysicsReadout(physics.groundAcceleration)}{s.movementPhysics==='counterStrike'?'':' 미터/초²'}</b></span><span>마찰 계수 <b>{formatPhysicsReadout(physics.friction)} /초</b></span><span>공중 가속 {s.movementPhysics==='counterStrike'?'계수':''} <b>{formatPhysicsReadout(physics.airAcceleration)}{s.movementPhysics==='counterStrike'?'':' 미터/초²'}</b></span><span>중력 <b>{formatPhysicsReadout(physics.gravity)} 미터/초²</b></span><span>점프 충격 속도 <b>{formatPhysicsReadout(physics.jumpImpulse)} 미터/초</b></span><span>실제 점프 입력 창 <b>{Math.round((physics.jumpBufferSeconds??0)*1000)}밀리초</b></span><span>정확도 속도 기준 <b>{formatPhysicsReadout(physics.accuracyVelocityThreshold)} 미터/초</b></span></div><p className="field-note">독립 보정 모델이며 실제 게임의 비공개 상수와 동일함을 뜻하지 않습니다. 무기·걷기·앉기 조건은 최종 속도에, 연사·착지 오차는 사격에 별도로 적용됩니다.</p></details></>}
     {tab==='general'&&<div className="settings-grid"><section className="settings-card settings-theme-card"><h3>화면 테마</h3><ThemeSelector/></section>
+     {/* 13.70: on a phone the language picker lives here, not in the top bar. */}
+     <section className="settings-card settings-language-card"><h3>언어 · Language</h3><LanguageSelect/><p className="field-note">화면과 안내 글의 언어입니다. 훈련 기록과 설정은 그대로입니다.</p></section>
      <section className="settings-card"><h3>데이터 보관</h3><p className="field-note">설정과 훈련 기록은 이 브라우저에 저장됩니다. <a href="/statistics.html">훈련 기록</a>에서 구글 계정을 연동하면 다른 컴퓨터와 같게 유지됩니다.</p>
       <SettingsFile/>
       <div className="setting-readout"><span>현재 훈련 엔진</span><strong>브라우저 입체 렌더링</strong></div></section>

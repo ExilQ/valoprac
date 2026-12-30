@@ -236,7 +236,7 @@ test('a waiting player is not forwarded anywhere and still may not flood',async(
  }finally{s.stop();}
 });
 
-// 13.70: seats kept for a broken connection, and the way back into them.
+// 13.72: seats kept for a broken connection, and the way back into them.
 const settle=(ms=30)=>new Promise(r=>setTimeout(r,ms));
 test('a player who asked for it gets a seat token and comes back into the same room and role',async()=>{
  const s=await start();

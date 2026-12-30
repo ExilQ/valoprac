@@ -42,7 +42,7 @@ export interface VersusState {
   compatible:boolean;
   /** Round trip to the other player (ms). */
   latency:number|null;
-  /** 13.70: this page is coming back after its connection broke; the other player's broke. */
+  /** 13.72: this page is coming back after its connection broke; the other player's broke. */
   reconnecting:boolean;peerAway:boolean;
   /** Matches won and lost in this room; void ones count for neither. */
   score:{wins:number;losses:number};

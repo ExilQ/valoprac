@@ -2,7 +2,7 @@ import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {ALIVE_LIMIT,AWAY_LIMIT,RECONNECT_DELAYS,RECONNECT_WINDOW,SILENCE_LIMIT,VersusLink,versusResumeURL} from '../versus/link';
 import {parseRelayMessage} from '../versus/protocol';
 
-// 13.70 real-time 1:1 auto-reconnect: a page whose connection breaks comes back into its seat
+// 13.72 real-time 1:1 auto-reconnect: a page whose connection breaks comes back into its seat
 // and its match; the other player waits for it; what may have been missed is sent again once.
 
 const TOKEN='0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -29,7 +29,7 @@ function match({token=TOKEN as string|null}={}){
 beforeEach(()=>{vi.useFakeTimers();});
 afterEach(()=>{vi.useRealTimers();});
 
-describe('13.70 relay messages',()=>{
+describe('13.72 relay messages',()=>{
  it('reads the seat token, a resumed greeting and the other player away or back',()=>{
   expect(parseRelayMessage(say({t:'hello',role:'guest',peer:true,token:TOKEN,resumed:true,away:true}))).toEqual({t:'hello',role:'guest',peer:true,token:TOKEN,resumed:true,away:true});
   expect(parseRelayMessage(say({t:'hello',role:'guest',peer:true,token:'not a token'}))).toEqual({t:'hello',role:'guest',peer:true});
@@ -46,7 +46,7 @@ describe('13.70 relay messages',()=>{
  });
 });
 
-describe('13.70 coming back after a broken connection',()=>{
+describe('13.72 coming back after a broken connection',()=>{
  it('keeps the match, dials back with the token and carries on where it was',()=>{
   const {link,sockets,ended,last}=match();
   sockets[0].drop();
@@ -101,7 +101,7 @@ describe('13.70 coming back after a broken connection',()=>{
  });
 });
 
-describe('13.70 the other player away',()=>{
+describe('13.72 the other player away',()=>{
  it('waits for it instead of ending the match, and sends again what it may have missed',()=>{
   const {link,sockets,ended,clock}=match();
   sockets[0].hear({t:'peer',present:false,away:true});

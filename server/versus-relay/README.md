@@ -34,7 +34,7 @@ can join it. It sends `{t:'queued'}` while a player waits and
   2 players waiting, and the whole line holds at most 2000. The per-address
   socket and connection-rate limits apply as for party rooms.
 
-Coming back (13.70): a page that adds `r=1` to a room or queue address gets a
+Coming back (13.72): a page that adds `r=1` to a room or queue address gets a
 seat `token` in its `hello`. If its socket breaks (any close but 1000 or the
 flood close) while it is in a room where every player asked for a token, the
 relay keeps the seat for 20 s (`RESUME_MS`) and tells the other player
