@@ -2,9 +2,9 @@
   "schema": 1,
   "release": "13.0.71",
   "patchLabel": "13.71",
-  "generatedAt": "2026-12-30T11:15:37.146Z",
+  "generatedAt": "2026-12-30T19:06:43.346Z",
   "tests": {
-    "application": 3726,
+    "application": 3727,
     "hosting": 64,
     "passed": true,
     "renderSchedules": [
@@ -35,8 +35,8 @@
     "casts": 20000,
     "triangles": 2883,
     "bvhNodes": 789,
-    "elapsedMilliseconds": 236.40382499999987,
-    "meanMicroseconds": 11.820191249999993,
+    "elapsedMilliseconds": 366.56137499999977,
+    "meanMicroseconds": 18.32806874999999,
     "gpuTested": false,
     "inputLatencyMeasured": false
   },
