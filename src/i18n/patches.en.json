@@ -1,4 +1,12 @@
 {
+  "13.71": {
+    "title": "Leaner styles",
+    "description": "331 style rules that a later rule always replaced are gone. The screens look the same.",
+    "changes": [
+      "Removed 331 style declarations that could never take effect because a later rule with the same selector set them again, about 8 KB of style source.",
+      "A check now stops new ones from coming back, so a style you change is the style that applies."
+    ]
+  },
   "13.70": {
     "title": "A calmer phone top bar",
     "description": "On a phone the language picker moves to Settings, and the music button reads Music in English.",

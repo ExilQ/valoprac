@@ -19,7 +19,9 @@ describe('map cards follow the theme',()=>{
   expect(read('premium.css')).toContain('.tactical-map-grid button{background:transparent');
   expect(refinement).toContain(':root[data-theme] .tactical-map-grid>button{color:var(--ink)}');
   expect(refinement).toContain(':root[data-theme] .tactical-map-grid>button small{color:var(--muted)}');
-  expect(refinement).toMatch(/:root\[data-theme\] \.tactical-map-grid>button\[aria-pressed=true\]\{[^}]*background:var\(--accent-soft\);color:var\(--accent\)\}/);
+  // 13.71: the selected card's surface is set once, by gameLook.css (loaded later); refinement keeps its text colour.
+  expect(refinement).toContain(':root[data-theme] .tactical-map-grid>button[aria-pressed=true]{color:var(--accent)}');
+  expect(read('gameLook.css')).toMatch(/:root\[data-theme\] \.tactical-map-grid>button\[aria-pressed=true\]\{[^}]*background:var\(--accent-soft\)/);
  });
  it('those tokens read at WCAG AA on the card surface in both themes',()=>{
   for(const theme of ['light','dark'] as const){const t=tokens(theme);
