@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "release": "13.0.68",
-  "patchLabel": "13.68",
-  "generatedAt": "2026-12-30T08:52:21.456Z",
+  "release": "13.0.70",
+  "patchLabel": "13.70",
+  "generatedAt": "2026-12-30T10:52:40.244Z",
   "tests": {
-    "application": 3722,
-    "hosting": 63,
+    "application": 3725,
+    "hosting": 64,
     "passed": true,
     "renderSchedules": [
       60,
@@ -17330,7 +17330,7 @@
         "hits": 103,
         "deaths": 0
       },
-      "gzipBytes": 8079,
+      "gzipBytes": 8080,
       "method": "Deterministic scripted test input aims at the real target; product contains no automatic aiming or movement."
     },
     "flash": {
@@ -18260,7 +18260,7 @@
         "routeSamples": 101,
         "maxThreats": 1,
         "codeBytes": 790,
-        "replayGzipBytes": 3383
+        "replayGzipBytes": 3381
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18276,7 +18276,7 @@
         "routeSamples": 116,
         "maxThreats": 1,
         "codeBytes": 742,
-        "replayGzipBytes": 3307
+        "replayGzipBytes": 3306
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18388,7 +18388,7 @@
         "routeSamples": 291,
         "maxThreats": 1,
         "codeBytes": 834,
-        "replayGzipBytes": 6240
+        "replayGzipBytes": 6239
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18436,7 +18436,7 @@
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 1000,
-        "replayGzipBytes": 7338
+        "replayGzipBytes": 7340
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18452,7 +18452,7 @@
         "routeSamples": 441,
         "maxThreats": 1,
         "codeBytes": 998,
-        "replayGzipBytes": 7341
+        "replayGzipBytes": 7342
       },
       {
         "benchmark": "scenario-common-replay",
@@ -18468,7 +18468,7 @@
         "routeSamples": 566,
         "maxThreats": 1,
         "codeBytes": 1008,
-        "replayGzipBytes": 7728
+        "replayGzipBytes": 7726
       },
       {
         "benchmark": "scenario-common-replay",

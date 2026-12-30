@@ -23132,6 +23132,11 @@
       "en": "You can report once you have a counted run of today's challenge."
     },
     {
+      "id": "msg_9dd186b9f699",
+      "source": "패치노트를 불러옵니다…",
+      "en": "Loading the patch notes…"
+    },
+    {
       "id": "msg_a120486cb8bd",
       "source": "요청이 너무 잦습니다. 1분 뒤에 다시 하세요.",
       "en": "Too many requests. Try again in a minute."
@@ -23370,6 +23375,21 @@
       "id": "msg_bf6ab2a06e31",
       "source": "엔진 모드 열기",
       "en": "Open the engine mode"
+    },
+    {
+      "id": "msg_88caa317d968",
+      "source": "음악",
+      "en": "Music"
+    },
+    {
+      "id": "msg_bb665cb2d449",
+      "source": "언어 · Language",
+      "en": "Language"
+    },
+    {
+      "id": "msg_c311e312dfdd",
+      "source": "화면과 안내 글의 언어입니다. 훈련 기록과 설정은 그대로입니다.",
+      "en": "The language of the screens and guides. Your training history and settings stay as they are."
     }
   ]
 }
