@@ -1,4 +1,4 @@
-// 13.67: the patch notes and their data (some 90 KB) load when the player opens them, not with the first screen.
+// 13.69: the patch notes and their data (some 90 KB) load when the player opens them, not with the first screen.
 import {englishPatch,useLocale} from '../i18n/locale';
 import {useRef,useState} from 'react';
 import {ArrowUpRight,ChevronDown,Search,X} from 'lucide-react';

@@ -41,7 +41,7 @@ import '../ui/trainingBrief.css';
 import {MapPicture} from '../ui/MapPicture';
 import {freshSeed} from '../engine/freshSeed';
 import {clearActiveTraining,setActiveTraining} from '../app/activeTraining';
-// 13.67: the HUD changes about 11 times a second while training. These parts take only plain values (or none),
+// 13.69: the HUD changes about 11 times a second while training. These parts take only plain values (or none),
 // so they draw again only when those change.
 const StillPatchNotes=memo(PatchNotes),StillCrosshair=memo(Crosshair),StillOptic=memo(OpticOverlay),StillMatchBadge=memo(QuickMatchBadge);
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));

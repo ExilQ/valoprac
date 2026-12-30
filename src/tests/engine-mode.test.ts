@@ -115,6 +115,11 @@ describe('engine mode: editing',()=>{
    s.key(KEYS.forward,true);run(s,2);
   expect(s.sandbox.player.position.z).toBeLessThan(-.5);expect(y('low')).toBeCloseTo(1.65,6);expect(y('still')).toBeCloseTo(10,6);
  });
+ it('keeps a thing placed in a zone without gravity where it is',()=>{
+  const s=new PlaySession({...emptyScene(),objects:[{id:'b',type:'sphere',motion:'dynamic',position:[6,10,0],size:[.5,.5,.5]}],
+   zones:[{id:'g',type:'gravity',position:[6,10,0],size:[4,4,4],strength:0}]},'watch',KEYS);
+  run(s,3);expect(s.sandbox.bodies.get('b')!.position(new Vec3()).y).toBeCloseTo(10,6);
+ });
  it('four quarter turns bring everything back',()=>{
   const e=new Editor(emptyScene()),ids=e.insert(PIECES.stairs(),[2,0,1])!,before=structuredClone(e.scene.objects);e.select(ids);for(let i=0;i<4;i++)e.quarterTurn();
   e.scene.objects.forEach((o,i)=>{o.position.forEach((v,k)=>expect(v).toBeCloseTo(before[i].position[k]));expect(o.size).toEqual(before[i].size);});

@@ -30,10 +30,10 @@ function environment({preference,dark=false,blocked=false,supported=true}:{prefe
 afterEach(()=>{disposeTheme();vi.unstubAllGlobals();});
 
 describe('Independent Precision Utility presentation themes',()=>{
- it('defaults to light even for a dark operating system, without creating a settings write',()=>{
+ it('13.67: follows the operating system until a choice is saved, without creating a settings write',()=>{
   const e=environment({dark:true});initializeTheme();
-  expect(getThemeState()).toEqual({preference:'light',resolved:'light',systemAvailable:true});
-  expect(e.attrs.get('data-theme')).toBe('light');expect(e.attrs.get('data-theme-preference')).toBe('light');expect(e.storage.writes).toEqual([]);
+  expect(getThemeState()).toEqual({preference:'system',resolved:'dark',systemAvailable:true});
+  expect(e.attrs.get('data-theme')).toBe('dark');expect(e.attrs.get('data-theme-preference')).toBe('system');expect(e.storage.writes).toEqual([]);
  });
  it('restores a bounded saved choice before mounting and retains one stable subscription',()=>{
   const e=environment({preference:'dark'});initializeTheme();const before=getThemeState();expect(e.attrs.get('data-theme')).toBe('dark');
@@ -55,7 +55,7 @@ describe('Independent Precision Utility presentation themes',()=>{
  });
  it('works with denied storage, absent system API and malformed saved data',()=>{
   const e=environment({preference:'<script>dark</script>',blocked:true,supported:false});initializeTheme();
-  expect(getThemeState()).toEqual({preference:'light',resolved:'light',systemAvailable:false});setThemePreference('dark');expect(e.attrs.get('data-theme')).toBe('dark');
+  expect(getThemeState()).toEqual({preference:'system',resolved:'light',systemAvailable:false});setThemePreference('dark');expect(e.attrs.get('data-theme')).toBe('dark');
   setThemePreference('system');expect(getThemeState().resolved).toBe('light');expect(e.attrs.get('data-theme-preference')).toBe('system');
   const state=getThemeState();expect(()=>setThemePreference('unsafe' as never)).toThrow('Unsupported interface theme');expect(getThemeState()).toBe(state);
  });
@@ -63,7 +63,7 @@ describe('Independent Precision Utility presentation themes',()=>{
   const e=environment();e.storage.values.set('tactical-aim-settings-v1','retained');initializeTheme();
   const send=(key:string|null,newValue:string|null)=>{const event=new Event('storage');Object.defineProperties(event,{key:{value:key},newValue:{value:newValue}});e.win.dispatchEvent(event);};
   send('tactical-aim-settings-v1','dark');expect(getThemeState().resolved).toBe('light');send(THEME_STORAGE_KEY,'dark');expect(getThemeState().resolved).toBe('dark');
-  send(null,null);expect(getThemeState().preference).toBe('light');expect(e.storage.writes).toEqual([]);expect(e.storage.values.get('tactical-aim-settings-v1')).toBe('retained');
+  send(null,null);expect(getThemeState().preference).toBe('system');expect(e.storage.writes).toEqual([]);expect(e.storage.values.get('tactical-aim-settings-v1')).toBe('retained');
  });
  it('releases system/storage event listeners when the presentation shell is disposed',()=>{
   const e=environment({preference:'system'});initializeTheme();const before=getThemeState();disposeTheme();e.media.change(true);
@@ -88,9 +88,10 @@ describe('Independent Precision Utility presentation themes',()=>{
   expect(e.storage.writes.every(write=>write.key===THEME_STORAGE_KEY)).toBe(true);const replay=recorder.finish()!;expect((await new ReplayPlayer(replay).verify()).passed).toBe(true);
  });
  it('executes the exact head bootstrap before React with the same light/dark/system resolution',()=>{
-  for(const [preference,dark,expected] of [[null,true,'light'],['dark',false,'dark'],['system',true,'dark'],['system',false,'light'],['invalid',true,'light']] as const){
+  const cases=[[null,true,'dark'],[null,false,'light'],['light',true,'light'],['dark',false,'dark'],['system',true,'dark'],['system',false,'light'],['invalid',true,'dark']] as const;
+  for(const [preference,dark,expected] of cases){
    const attrs=new Map<string,string>();runInNewContext(THEME_BOOTSTRAP_SCRIPT,{localStorage:{getItem:()=>preference},window:{matchMedia:()=>({matches:dark})},document:{documentElement:{setAttribute:(key:string,value:string)=>attrs.set(key,value)}}});
-   expect(attrs.get('data-theme')).toBe(expected);expect(attrs.get('data-theme-preference')).toBe(preference==='dark'||preference==='system'?preference:'light');
+   expect(attrs.get('data-theme')).toBe(expected);expect(attrs.get('data-theme-preference')).toBe(preference==='dark'||preference==='light'?preference:'system');
   }
  });
 });

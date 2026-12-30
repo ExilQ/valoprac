@@ -58,7 +58,7 @@ async function readAll():Promise<StoredSession[]>{const db=await open();return n
   tx.oncomplete=()=>resolve(records.sort((a,b)=>b.createdAt-a.createdAt));tx.onerror=()=>reject(aborted(tx));tx.onabort=()=>reject(aborted(tx));
 });}
 /**
- * 13.67: the list as loadHistory would read it after saveSession(session), worked out from the list in memory, so a
+ * 13.69: the list as loadHistory would read it after saveSession(session), worked out from the list in memory, so a
  * finished training does not read the whole history again (up to 3,000 results, some 30 MB).
  */
 export function withSession(history:readonly SessionData[],session:SessionData,keep:Retention=RETENTION):SessionData[]{
