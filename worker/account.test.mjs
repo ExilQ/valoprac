@@ -125,6 +125,15 @@ test('sync takes only its own names, gzip within the limit, this site and a link
  for(const [path,method] of [['/api/sync','GET'],['/api/sync/settings','PUT']])assert.equal((await site.go(path,{method,headers:{'sec-fetch-site':'cross-site'}})).status,403);
  assert.equal(site.google.files.size,0);
 });
+test('13.57: the shared counters turn a linked account or an address away, and a broken counter does not',async()=>{
+ const asked=[],counter=(answer)=>({limit:async({key})=>{asked.push(key);if(answer instanceof Error)throw answer;return {success:answer};}});
+ const site=setup({env:{...env,ACCOUNT_LIMIT:counter(true),ADDRESS_LIMIT:counter(true)}});await site.link();
+ const sync=()=>site.go('/api/sync',{headers:{'cf-connecting-ip':'203.0.113.9'}});
+ assert.equal((await sync()).status,200);assert.equal(asked.length,2);assert.match(asked[0],/^[0-9a-f]{24}$/);assert.equal(asked[1],'203.0.113.9');
+ site.env={...site.env,ACCOUNT_LIMIT:counter(false)};const busy=await sync();assert.equal(busy.status,429);assert.equal((await busy.json()).code,'busy');
+ site.env={...site.env,ACCOUNT_LIMIT:counter(true),ADDRESS_LIMIT:counter(false)};assert.equal((await sync()).status,429);
+ site.env={...site.env,ACCOUNT_LIMIT:counter(new Error('down')),ADDRESS_LIMIT:counter(new Error('down'))};assert.equal((await sync()).status,200);
+});
 test('the Cloudflare Worker routes the account API and nothing beside it',async()=>{
  const get=path=>worker.fetch(new Request(origin+path,{headers:{'sec-fetch-site':'same-origin'}}),{ASSETS:{fetch:async()=>new Response('asset',{status:404})}});
  assert.deepEqual(await (await get('/api/account')).json(),{available:false,linked:false});assert.equal((await get('/api/replays')).status,503);

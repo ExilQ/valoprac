@@ -86,6 +86,19 @@ async function driveFailure(response){
  return new Failure(502,'google');
 }
 
+/**
+ * 13.69: the per-isolate count above only sees the requests that reach this copy of the Worker. Cloudflare's Rate
+ * Limiting bindings count across them: ACCOUNT_LIMIT per linked account (the refresh token, hashed so the key holds
+ * no secret) and ADDRESS_LIMIT per address. Without the bindings (tests, local runs) nothing more is counted; a
+ * binding that fails lets the request through rather than lock everyone out.
+ */
+async function shared(env,refresh,request){
+ const ask=async(binding,key)=>{if(typeof binding?.limit!=='function')return true;try{return (await binding.limit({key})).success!==false;}catch{return true;}};
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('account-limit:'+refresh)));
+ const account=Array.from(digest.subarray(0,12),b=>b.toString(16).padStart(2,'0')).join('');
+ const address=request.headers.get('cf-connecting-ip')??'';
+ return await ask(env.ACCOUNT_LIMIT,account)&&(!address||await ask(env.ADDRESS_LIMIT,address));
+}
 export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...args)=>fetch(...args)}={}){
  /** Access tokens by refresh token, for this isolate only: saves a round trip per request, never written anywhere. */
  const tokens=new Map(),uses=new Map();
@@ -251,7 +264,7 @@ export function createAccountHandler({origin=ORIGIN,google=GOOGLE,fetcher=(...ar
   if(!area)return admissionReply(404,{code:'missing'});
   if(!ready)return admissionReply(503,{code:'setup'});
   if(!account)return admissionReply(401,{code:'relink'});
-  if(!permit(account.refresh,120,now))return admissionReply(429,{code:'busy'});
+  if(!permit(account.refresh,120,now)||!await shared(env,account.refresh,request))return admissionReply(429,{code:'busy'});
   try{return await (area==='sync'?sync:replays)(request,env,url,account.refresh,now);}
   catch(error){
    const failure=error instanceof Failure?error:new Failure(502,'google'),reply=admissionReply(failure.status,{code:failure.code});

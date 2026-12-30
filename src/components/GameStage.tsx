@@ -17,7 +17,7 @@ import {FlashOverlay} from './FlashOverlay';
 import {aspectValue} from '../config/aspect';
 import {PatchNotes} from '../ui/PatchNotes';
 import {useEffectiveHudScale} from '../ui/hudScale';
-import {lazy,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react';
+import {lazy,memo,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react';
 import { Pause, Play, RotateCcw, Crosshair as CrosshairIcon, LogOut, AlertCircle } from 'lucide-react';
 import { useApp } from '../app/store';
 import { Runtime, INITIAL_TELEMETRY, type Telemetry } from '../engine/Runtime';
@@ -41,6 +41,9 @@ import '../ui/trainingBrief.css';
 import {MapPicture} from '../ui/MapPicture';
 import {freshSeed} from '../engine/freshSeed';
 import {clearActiveTraining,setActiveTraining} from '../app/activeTraining';
+// 13.69: the HUD changes about 11 times a second while training. These parts take only plain values (or none),
+// so they draw again only when those change.
+const StillPatchNotes=memo(PatchNotes),StillCrosshair=memo(Crosshair),StillOptic=memo(OpticOverlay),StillMatchBadge=memo(QuickMatchBadge);
 const ReplayViewer=lazy(()=>import('../ui/ReplayViewer').then(m=>({default:m.ReplayViewer})));
 export function GameStage({preview=false}:{preview?:boolean}){
   const host=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),launch=useRef<HTMLButtonElement>(null),interrupting=useRef(false);
@@ -115,16 +118,16 @@ export function GameStage({preview=false}:{preview?:boolean}){
     <div ref={host} className="webgl-host"/>
     {preview?<><div className="range-shade"/><div className="range-caption"><span className="status-dot"/> 3D 훈련장 미리보기</div><div className="range-target-label"><CrosshairIcon size={14}/> 정밀 판정 · 고정 시간 간격</div>{error&&<p className="preview-error">{error}</p>}</>:<>
 
-      <PatchNotes/><ExerciseHUD report={telemetry.exercise}/>
+      <StillPatchNotes/><ExerciseHUD report={telemetry.exercise}/>
       <FlashOverlay runtime={runtime.current}/>
       <DamageOverlay runtime={runtime.current} health={telemetry.health}/>
       <GameHUD runtime={runtime.current} settings={settings} telemetry={telemetry} mode={mode} weapon={weapon}/>
-      <QuickMatchBadge/><WeaponTaskHint live={telemetry.weaponTask}/>
+      <StillMatchBadge/><WeaponTaskHint live={telemetry.weaponTask}/>
       {weapon==='operator'&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} state={telemetry.operatorState} zoomBinding={settings.operatorZoomBinding}/>}
       {weapon!=='operator'&&weapon!=='knife'&&ALL_WEAPONS[weapon].alt?.scope&&<ScopeOverlay amount={telemetry.scopeAmount??0} zoom={telemetry.scopeZoom??1} fixed={{name:ALL_WEAPONS[weapon].name,
         zoom:ALL_WEAPONS[weapon].adsZoom}}/>}
-      {weapon!=='knife'&&hasCombatOptic(weapon)&&<OpticOverlay amount={telemetry.scopeAmount??0} name={ALL_WEAPONS[weapon].name} zoom={ALL_WEAPONS[weapon].adsZoom}/>}
-      {((weapon!=='operator'&&!ALL_WEAPONS[weapon].alt?.scope&&!hasCombatOptic(weapon))||(telemetry.scopeAmount??0)<.1)&&<Crosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}
+      {weapon!=='knife'&&hasCombatOptic(weapon)&&<StillOptic amount={telemetry.scopeAmount??0} name={ALL_WEAPONS[weapon].name} zoom={ALL_WEAPONS[weapon].adsZoom}/>}
+      {((weapon!=='operator'&&!ALL_WEAPONS[weapon].alt?.scope&&!hasCombatOptic(weapon))||(telemetry.scopeAmount??0)<.1)&&<StillCrosshair weapon={weapon} ads={telemetry.ads} settings={settings} hit={telemetry.hitAge<0.16}/>}
 
       {settings.showHeadshotConfirmation&&telemetry.hitAge<0.3&&<div className={`hit-confirm ${telemetry.hit==='head'?'head':''}`}>{telemetry.hit==='head'?'헤드샷':telemetry.hit==='torso'?'몸통 명중':'팔다리 명중'}</div>}
       {settings.hudView!=='focus'&&telemetry.early&&<div className="early-feedback">{telemetry.grounded?'제동 전 사격 · 이동 오차 발생':'공중 사격 · 오차 증가'}</div>}

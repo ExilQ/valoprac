@@ -11,6 +11,9 @@
   // headers, immutable caching). Static asset requests are free and never
   // count toward the Workers daily request limit, so a flood of asset
   // requests cannot use it up and make every page answer 429 for the day.
+  // 13.69: the model files under /models/ (some 300, about 400 MB) skip the
+  // Worker the same way: they are plain binary files that need no CSP hash or
+  // 404 page, and their headers also come from public/_headers.
   // worker/wrangler-config.test.mjs keeps this and _headers in step.
   "name": "valoprac",
   "main": "worker/cloudflare.js",
@@ -20,7 +23,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
-    "run_worker_first": ["/*", "!/assets/*"]
+    "run_worker_first": ["/*", "!/assets/*", "!/models/*"]
   },
   // Production usage metrics: keep this dashboard resource bound across deploys.
   "d1_databases": [{
@@ -29,6 +32,12 @@
     "database_id": "5b7908ae-3ef0-47e5-8132-ad2654d92b74",
     "migrations_dir": "drizzle"
   }],
+  // 13.69: Google sync limits counted across every copy of the Worker (worker/account.js, shared()).
+  // namespace_id is this account's own number for each counter; the limits are per minute.
+  "ratelimits": [
+    { "name": "ACCOUNT_LIMIT", "namespace_id": "1357", "simple": { "limit": 120, "period": 60 } },
+    { "name": "ADDRESS_LIMIT", "namespace_id": "1358", "simple": { "limit": 300, "period": 60 } }
+  ],
   // The real-time 1:1 relay runs on Railway (server/versus-relay), not on a Durable Object.
   "observability": { "enabled": true }
 }
