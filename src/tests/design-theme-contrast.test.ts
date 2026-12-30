@@ -19,7 +19,7 @@ describe('map cards follow the theme',()=>{
   expect(read('premium.css')).toContain('.tactical-map-grid button{background:transparent');
   expect(refinement).toContain(':root[data-theme] .tactical-map-grid>button{color:var(--ink)}');
   expect(refinement).toContain(':root[data-theme] .tactical-map-grid>button small{color:var(--muted)}');
-  // 13.70: the selected card's surface is set once, by gameLook.css (loaded later); refinement keeps its text colour.
+  // 13.71: the selected card's surface is set once, by gameLook.css (loaded later); refinement keeps its text colour.
   expect(refinement).toContain(':root[data-theme] .tactical-map-grid>button[aria-pressed=true]{color:var(--accent)}');
   expect(read('gameLook.css')).toMatch(/:root\[data-theme\] \.tactical-map-grid>button\[aria-pressed=true\]\{[^}]*background:var\(--accent-soft\)/);
  });
