@@ -58,8 +58,9 @@ const ROUND_RESULT={win:'라운드 승리',loss:'라운드 패배',draw:'동시�
 export function DuelHud({live,versus,adaptive}:{live:DuelLive;versus?:VersusLive;adaptive?:AdaptiveLive}){
   return <section className="duel-hud" aria-label="결투 점수" aria-live="polite">
     <span className="duel-score"><b>{live.wins}</b><small>나</small><i>:</i><small>{versus?'상대':'봇'}</small><b>{live.losses}</b></span>
-    {versus&&(versus.connectionLost||versus.opponentLeft||versus.opponentPaused||versus.waiting)&&<span className="versus-status">
-      {versus.connectionLost?'연결이 끊겼습니다. Esc로 끝내세요':versus.opponentLeft?'상대가 나갔습니다. Esc로 끝내세요':versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
+    {versus&&(versus.connectionLost||versus.reconnecting||versus.opponentAway||versus.opponentLeft||versus.opponentPaused||versus.waiting)&&<span className="versus-status">
+      {versus.connectionLost?'연결이 끊겼습니다. Esc로 끝내세요':versus.reconnecting?'연결이 끊겨 다시 연결하는 중…'
+        :versus.opponentAway?'상대 연결이 끊겨 돌아오기를 기다리는 중…':versus.opponentLeft?'상대가 나갔습니다. Esc로 끝내세요':versus.opponentPaused?'상대가 일시정지했습니다':'상대를 기다리는 중'}</span>}
     <span className="duel-round">{live.between?(ROUND_RESULT[live.lastResult??'loss'])+` · ${live.resumeIn.toFixed(1)}초 뒤 다음 라운드`:`${live.round}라운드`}</span>
     {versus?.setup&&<span className="versus-goal">{ruleLabels(versus.setup).join(' · ')}</span>}
     {versus&&<Latency ms={versus.latency}/>}

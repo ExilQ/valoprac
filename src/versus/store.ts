@@ -42,6 +42,8 @@ export interface VersusState {
   compatible:boolean;
   /** Round trip to the other player (ms). */
   latency:number|null;
+  /** 13.72: this page is coming back after its connection broke; the other player's broke. */
+  reconnecting:boolean;peerAway:boolean;
   /** Matches won and lost in this room; void ones count for neither. */
   score:{wins:number;losses:number};
   /** After a match: when the room closes (Date.now ms). */
@@ -93,8 +95,8 @@ export const onlineBusy=(s:LinkView)=>linkOpen(s)&&(!!s.started||!s.quick||s.rem
 /** Quick match is searching or has just found an opponent, before the match starts. */
 export const quickSearching=(s:LinkView)=>linkOpen(s)&&s.quick&&!s.started&&s.rematchUntil===null;
 
-const EMPTY_ROOM:Pick<VersusState,'setup'|'ready'|'peerReady'|'compatible'|'latency'|'score'|'rematchUntil'>=
-  {setup:DEFAULT_SETUP,ready:false,peerReady:false,compatible:false,latency:null,score:{wins:0,losses:0},rematchUntil:null};
+const EMPTY_ROOM:Pick<VersusState,'setup'|'ready'|'peerReady'|'compatible'|'latency'|'reconnecting'|'peerAway'|'score'|'rematchUntil'>=
+  {setup:DEFAULT_SETUP,ready:false,peerReady:false,compatible:false,latency:null,reconnecting:false,peerAway:false,score:{wins:0,losses:0},rematchUntil:null};
 const randomMap=()=>VERSUS_MAPS[Math.floor(Math.random()*VERSUS_MAPS.length)];
 
 export const useVersus=create<VersusState>((set,get)=>{
@@ -111,7 +113,7 @@ export const useVersus=create<VersusState>((set,get)=>{
         if(!requeue)requeue=setTimeout(()=>{requeue=null;if(get().link===link)connect(null,since);},REQUEUE_DELAY_MS);
         return;}
       set({status,role:link.role,peer:link.peer,started:link.started,setup:link.setup,ready:link.ready,peerReady:link.peerReady,
-        compatible:link.compatible,latency:link.latency(),
+        compatible:link.compatible,latency:link.latency(),reconnecting:link.reconnecting,peerAway:link.peerAway,
         error:status==='full'?'이 방에는 이미 두 명이 있습니다.':status==='error'?'대결 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요.'
           :status==='outdated'?link.outdated==='self'?'새 버전이 나왔습니다. 이 화면을 새로고침해 주세요.'
             :'상대가 이전 버전 화면을 열어 두었습니다. 상대에게 새로고침해 달라고 한 뒤 방을 새로 만드세요.':'',

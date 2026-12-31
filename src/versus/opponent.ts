@@ -27,6 +27,8 @@ export interface VersusLive {waiting:boolean;opponentPaused:boolean;
   opponentLeft?:boolean;
   /** This player lost the connection to the relay, so the match cannot go on. */
   connectionLost?:boolean;
+  /** 13.72: this player's connection broke and it is coming back; or the other player's did. */
+  reconnecting?:boolean;opponentAway?:boolean;
   /** Round trip to the other player (ms). */
   latency?:number|null;
   setup?:MatchSetup;}
@@ -106,6 +108,7 @@ export class VersusOpponent {
   }
   live():VersusLive{const now=this.clock(),s=this.feed.sample(now);
     return {waiting:!this.ready(),opponentPaused:!!s&&!s.playing,...(this.feed.gone?.()?{opponentLeft:true}:{}),...(this.feed.lost?.()?{connectionLost:true}:{}),
+      ...(this.feed.rejoining?.()?{reconnecting:true}:{}),...(this.feed.away?.()?{opponentAway:true}:{}),
       ...(this.feed.latency?{latency:this.feed.latency(now)}:{}),...(this.feed.setup?{setup:this.setup}:{})};}
   report(wins:number,losses:number):VersusReport{
     const firstTo=this.setup.first,outcome=wins>=firstTo?'win':losses>=firstTo?'loss':'void';
