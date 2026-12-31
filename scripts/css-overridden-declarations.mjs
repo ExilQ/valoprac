@@ -24,9 +24,9 @@ const RISKY=/\b(?:[sld]v[hwib]|dv(?:min|max)|cq[iwhb]|cqmin|cqmax)\b|color-mix\(
 const CONDITIONAL=new Set(['media','supports','container']);
 
 function cssFiles(dir){const out=[];for(const d of readdirSync(dir,{withFileTypes:true})){const p=join(dir,d.name);if(d.isDirectory())out.push(...cssFiles(p));else if(p.endsWith('.css'))out.push(p);}return out;}
-function entryOrder(entry){
+export function entryOrder(entry){
  const text=readFileSync(entry,'utf8'),base=entry.split('/').slice(0,-1).join('/');
- return [...text.matchAll(/^import\s+'([^']+\.css)';/gm)].map(m=>join(base,m[1]));
+ return [...text.matchAll(/\bimport\s+'([^']+\.css)'/g)].map(m=>join(base,m[1]));
 }
 const orders=ENTRIES.map(entryOrder);
 /** True when every entry that loads `earlier` also loads `later` after it. */

@@ -53,7 +53,6 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
 :root[data-theme] .precision-home .utility-preview-toggle{background:transparent;padding-inline:0;border-bottom:0}
 
 /* 8. Panels and controls share one radius scale. */
-:root[data-theme] .utility-content :is(.aim-card,.utility-card,.weapon-detail,.history-trend,.empty-state){border-radius:8px}
 :root[data-theme] .utility-content :is(input[type=number],input[type=text],select){border-radius:6px}
 
 /* 10. Button hierarchy: .primary-button was visually identical to .secondary-button. */
@@ -65,7 +64,7 @@ html:lang(en) :is(.utility-content,.utility-sidebar,.utility-topbar){word-break:
 @media (min-width:901px){
  :root[data-theme] main.utility-content>:is(.training-home,.aim-dashboard,.history-view,.weapon-selection,.settings-view,.utility-map-library,.training-platform):first-child{padding-top:32px;padding-inline:36px}
 }
-:root[data-theme] main.utility-content h1:first-of-type{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+:root[data-theme] main.utility-content h1:first-of-type{line-height:1.25}
 
 /* 12. Chart panel content no longer touches the card edge. */
 :root[data-theme] .history-view .history-trend{padding:20px 24px;border:1px solid var(--line);background:var(--surface)}

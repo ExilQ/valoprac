@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "release": "13.0.71",
-  "patchLabel": "13.71",
-  "generatedAt": "2026-12-30T11:15:37.146Z",
+  "release": "13.0.73",
+  "patchLabel": "13.73",
+  "generatedAt": "2026-12-31T11:24:52.524Z",
   "tests": {
-    "application": 3726,
+    "application": 3738,
     "hosting": 64,
     "passed": true,
     "renderSchedules": [

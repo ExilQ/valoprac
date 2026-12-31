@@ -34,7 +34,7 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
   const opponent=new VersusOpponent(link,sim.level!),setup=opponent.setup,guard=new ShotGuard(undefined,setup);
   sim.attachVersus(opponent);
   const recorder=new MatchRecorder(sim,opponent);
-  /** 13.73: the other player has to die once this player's hits pass twice its health. */
+  /** 13.74: the other player has to die once this player's hits pass twice its health. */
   const watch=new GodModeWatch(VERSUS_HEALTH);
   /** combat-v18: how much the other player's hit slows this one; the knife does not. */
   const slowOf=(weapon:ShotMessage['w'],from:Vec3)=>{const p=sim.movement.position;
@@ -55,7 +55,7 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
       // 13.50: and a hit counts only while the shooter's own states say it plays, lives and holds that weapon:
       // a page that told this one it was paused (which freezes this player) could otherwise shoot a still target.
       const fair=(link.active?.()??true)&&(link.wields?.(m.w)??true)
-        // 13.73: and only from where the shooter's states put it, not just after a teleport, and through walls a round can pass.
+        // 13.74: and only from where the shooter's states put it, not just after a teleport, and through walls a round can pass.
         &&(m.h==='miss'||(link.shotFrom?.(m.o)??true)&&!(link.teleported?.()??false)&&lineOfFire(m,sim.obstacles,sim.rules));
       const admitted=guard.admit(m,wireVec(eye()))&&fair,counted=m.h!=='miss'&&admitted&&sim.versusHit(m.d,m.l,slowOf(m.w,origin));
       recorder.shot({time,mine:false,origin,impact,weapon:m.w,zone:counted?m.h:'miss',damage:counted?m.d:0});
@@ -67,7 +67,7 @@ export function bindVersus(sim:Simulation,link:VersusLink,view:VersusView):Versu
   };
   // The match may have stopped while this training was still loading.
   const late=setTimeout(()=>{if(link.ended)over(link.ended);},0);
-  // 13.73: a player who stays alive far past its health ends the match void here (and so, by this page's end of match, there).
+  // 13.74: a player who stays alive far past its health ends the match void here (and so, by this page's end of match, there).
   const watching=setInterval(()=>{const s=opponent.shown;
     if(s&&!opponent.endReason&&watch.broken(s.life,s.alive))over('dispute');},250);
   /** Tells the other player of this player's shot and records it. */

@@ -1,5 +1,5 @@
 {
-  "13.73": {
+  "13.74": {
     "title": "1:1 checks the hits it takes",
     "description": "In a 1:1, your page now checks where each hit came from and whether it could pass the walls, before it counts. A player who doesn't go down after twice their health voids the match.",
     "changes": [
@@ -8,6 +8,15 @@
       "For half a second after the opponent jumps further than anyone can move, their hits don't count.",
       "If your hits add up to twice your opponent's health in one round and they still don't go down for 2 seconds, the match ends void. It doesn't count as a loss for you.",
       "These checks run on each player's own page. A changed page can still aim for its player or see through walls; only a match server that runs both players could stop that."
+    ]
+  },
+  "13.73": {
+    "title": "Style cleanup, corrected",
+    "description": "The 13.71 style cleanup now reads every style file a page loads. Declarations that test pages still needed are back; the main site looks the same.",
+    "changes": [
+      "The cleanup check reads every style import of a page, also several on one line, so it no longer removes rules that a page still uses.",
+      "Rules the internal test pages needed, such as the light-theme text and background colours, are restored.",
+      "The main site was not affected and looks the same."
     ]
   },
   "13.72": {

@@ -1,5 +1,5 @@
 /**
- * 13.73 real-time 1:1 hit checks on the page that is hit.
+ * 13.74 real-time 1:1 hit checks on the page that is hit.
  *
  * The shooter's page decides its own hits and only tells this page where it fired
  * from (o), where the round struck (i), with which weapon and for how much. This
