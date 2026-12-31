@@ -1,4 +1,15 @@
 {
+  "13.73": {
+    "title": "1:1 checks the hits it takes",
+    "description": "In a 1:1, your page now checks where each hit came from and whether it could pass the walls, before it counts. A player who doesn't go down after twice their health voids the match.",
+    "changes": [
+      "A hit counts only if the shooter was really within 1.5 m of where they say they fired from, going by the positions they sent in the last half second.",
+      "A hit counts only if a round could reach you from there through the walls of the arena, and its damage is no more than what the walls leave. A knife hit never goes through a wall.",
+      "For half a second after the opponent jumps further than anyone can move, their hits don't count.",
+      "If your hits add up to twice your opponent's health in one round and they still don't go down for 2 seconds, the match ends void. It doesn't count as a loss for you.",
+      "These checks run on each player's own page. A changed page can still aim for its player or see through walls; only a match server that runs both players could stop that."
+    ]
+  },
   "13.72": {
     "title": "1:1 reconnects by itself",
     "description": "When a 1:1 connection drops for a moment, the match waits up to about 20 seconds and carries on where it was, instead of ending.",

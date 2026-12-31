@@ -69,7 +69,8 @@ export function DuelHud({live,versus,adaptive}:{live:DuelLive;versus?:VersusLive
 }
 
 const VOID_REASON:Record<NonNullable<VersusReport['reason']>,string>={quit:'끝까지 마치지 않아 무효입니다. 패배로 세지 않습니다.',
-  opponent:'상대가 먼저 나가 무효입니다. 패배로 세지 않습니다.',connection:'연결이 끊겨 무효입니다. 패배로 세지 않습니다.'};
+  opponent:'상대가 먼저 나가 무효입니다. 패배로 세지 않습니다.',connection:'연결이 끊겨 무효입니다. 패배로 세지 않습니다.',
+  dispute:'상대가 체력의 두 배를 맞고도 쓰러지지 않아 무효입니다. 패배로 세지 않습니다.'};
 /** 13.10: the outcome of a real-time 1:1 match (the analysis below reads the same rounds). */
 export function VersusResult({report}:{report:VersusReport}){
   const outcome=versusOutcome(report);

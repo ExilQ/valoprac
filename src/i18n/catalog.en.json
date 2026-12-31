@@ -23400,6 +23400,11 @@
       "id": "msg_cfbc24558123",
       "source": "상대 연결이 끊겨 돌아오기를 기다리는 중…",
       "en": "Your opponent's connection dropped. Waiting for them to come back…"
+    },
+    {
+      "id": "msg_0eda6aced0ea",
+      "source": "상대가 체력의 두 배를 맞고도 쓰러지지 않아 무효입니다. 패배로 세지 않습니다.",
+      "en": "Void: your opponent took twice their health and did not go down. It doesn't count as a loss."
     }
   ]
 }

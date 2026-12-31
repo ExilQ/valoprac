@@ -64,6 +64,14 @@ export const SILENCE_LIMIT=10_000;
 export const PAUSE_LIMIT=30_000,PAUSE_TOTAL=90_000;
 /** 13.50: a shot counts only with a weapon the other player's states showed this recently (ms). */
 export const WIELD_WINDOW=300;
+/** 13.73: a hit counts only from within this far (m, across the ground) of where the shooter's states put it in the last ORIGIN_WINDOW ms. */
+export const ORIGIN_REACH=1.5,ORIGIN_WINDOW=500;
+/** 13.73: a shooter's eye sits this far above its feet (m), crouched to jumping. */
+const EYE_ABOVE:[low:number,high:number]=[-.3,2.6];
+/** 13.73: faster than anyone moves (m/s, above every movement profile's top speed), plus this much (m): a jump the link calls a teleport. */
+export const TELEPORT_SPEED=25,TELEPORT_MARGIN=1;
+/** 13.73: hits from a player who just teleported do not count for this long (ms). */
+export const TELEPORT_HOLD=500;
 /** A page on version 1 never greets: how long to wait for the greeting (ms). */
 export const GREETING_LIMIT=6000;
 /** 13.72: waits before each try to come back (ms); the last repeats. */
@@ -85,7 +93,8 @@ export type LinkStatus='connecting'|'searching'|'waiting'|'paired'|'full'|'left'
 /** Statuses that end a link for good: the lobby offers a new room or search. */
 export const ENDED_STATUSES:readonly LinkStatus[]=['full','left','timeout','closed','error','outdated'];
 /** Why a match stopped before its last round: the other player left it, or a connection broke. */
-export type EndReason='opponent'|'connection';
+/** 13.73: `dispute`: the other player took far more than its health and did not die (hitCheck.GodModeWatch). */
+export type EndReason='opponent'|'connection'|'dispute';
 export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;
   /** Off the ground: the sender's flag, or (an older peer) a fast vertical speed. */
   air:boolean;}
@@ -104,7 +113,11 @@ export interface VersusFeed {readonly role:Role;readonly setup?:MatchSetup;sampl
   /** 13.50: the other player is playing (not paused) and alive by its latest state; its shots count only then. */
   active?(now?:number):boolean;
   /** 13.50: the other player's recent states show it holding `weapon`. */
-  wields?(weapon:WeaponId,now?:number):boolean;}
+  wields?(weapon:WeaponId,now?:number):boolean;
+  /** 13.73: the other player's recent states put it where it says it fired from. */
+  shotFrom?(origin:readonly [number,number,number],now?:number):boolean;
+  /** 13.73: the other player just moved further than anyone can. */
+  teleported?(now?:number):boolean;}
 export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;
   /** The match cannot go on, or the other player finished it. */
   over?:(reason:EndReason)=>void;}
@@ -173,6 +186,8 @@ export class VersusLink implements VersusFeed {
   private aliveAsked:number|null=null;private aliveAt=-Infinity;
   /** 13.72: the latest message of each kind in RESENT, and the life of the other player's last death counted. */
   private readonly lastSent=new Map<PeerMessage['t'],PeerMessage>();private deathLife=-1;
+  /** 13.73: when the other player last jumped further than anyone moves, and how often in this link. */
+  private teleportAt=-Infinity;teleports=0;
   /** Quick match: no room code; the relay picks the other player. */
   readonly quick:boolean;
   constructor(readonly code:string|null,socket?:SocketLike,private readonly now:()=>number=()=>performance.now(),
@@ -262,7 +277,7 @@ export class VersusLink implements VersusFeed {
   }
   private handle(m:PeerMessage){
     switch(m.t){
-      case 's':{const at=this.now();this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();this.paused(m.g===0,at);return;}
+      case 's':{const at=this.now();this.watchJump(m,at);this.arrived(at);this.states.push({at,state:m});if(this.states.length>BUFFER)this.states.shift();this.paused(m.g===0,at);return;}
       case 'f':this.handlers.shot?.(m);return;
       // 13.72: a death sent again after a reconnect counts once.
       case 'k':if(m.l===this.deathLife)return;this.deathLife=m.l;this.handlers.died?.(m);return;
@@ -328,6 +343,12 @@ export class VersusLink implements VersusFeed {
     // 13.72: deaths of the last match are not sent again, nor counted against this one.
     this.lastSent.delete('k');this.deathLife=-1;
     this.pausedSince=null;this.pausedTotal=0;}
+  /** 13.73: a state further from the last one, in the same life, than TELEPORT_SPEED allows. */
+  private watchJump(m:StateMessage,at:number){
+    const last=this.states.at(-1);if(!last||last.state.l!==m.l)return;
+    const seconds=Math.max(.05,(at-last.at)/1000),moved=Math.hypot(m.p[0]-last.state.p[0],m.p[1]-last.state.p[1],m.p[2]-last.state.p[2]);
+    if(moved>TELEPORT_SPEED*seconds+TELEPORT_MARGIN){this.teleportAt=at;this.teleports++;}
+  }
   /** 13.50: counts the other player's paused time in a running match. */
   private paused(paused:boolean,at:number){
     if(!this.started)return;
@@ -409,6 +430,13 @@ export class VersusLink implements VersusFeed {
     for(let i=list.length-1;i>=0&&now-list[i].at<=WIELD_WINDOW;i--)if(list[i].state.w===weapon)return true;
     return false;
   }
+  shotFrom(origin:readonly [number,number,number],now=this.now()){
+    for(let i=this.states.length-1;i>=0;i--){const {at,state:s}=this.states[i];if(now-at>ORIGIN_WINDOW)break;
+      const up=origin[1]-s.p[1];
+      if(Math.hypot(origin[0]-s.p[0],origin[2]-s.p[2])<=ORIGIN_REACH&&up>=EYE_ABOVE[0]&&up<=EYE_ABOVE[1])return true;}
+    return false;
+  }
+  teleported(now=this.now()){return now-this.teleportAt<TELEPORT_HOLD;}
   present(now=this.now()){const last=this.states.at(-1);return this.peer&&!!last&&now-last.at<=PRESENCE_TIMEOUT&&last.state.g===1;}
   sample(now=this.now()):RemoteSample|null{
     const list=this.states;if(!this.peer||!list.length)return null;
