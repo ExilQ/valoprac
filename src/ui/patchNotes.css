@@ -1,21 +1,21 @@
 /* Scoped separately so patch history stays readable in menus and during training. */
-:root[data-theme] .patch-notes-dialog{width:min(780px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);border-color:var(--line);border-radius:12px;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+:root[data-theme] .patch-notes-dialog{width:min(780px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);border-color:var(--line);overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
 :root[data-theme] .patch-notes-dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:min(820px,calc(100dvh - 40px))}
 :root[data-theme] .patch-notes-dialog>.patch-notes-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:26px 28px 22px;border-bottom:1px solid var(--line)}
 :root[data-theme] .patch-notes-header>div{min-width:0}
-:root[data-theme] .patch-notes-header h2{margin:12px 0 8px;font-size:26px;line-height:1.35;letter-spacing:-.045em}
+:root[data-theme] .patch-notes-header h2{font-size:26px;line-height:1.35}
 :root[data-theme] .patch-notes-header p{margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
 .patch-notes-eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--accent);font-size:12px;font-weight:600}
 .patch-notes-eyebrow>span{margin-left:5px;padding:2px 7px;border:1px solid var(--line);border-radius:4px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 :root[data-theme] .patch-notes-dialog .patch-notes-close{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-6px -8px 0 0;border:1px solid transparent;background:transparent;border-radius:7px;color:var(--muted);padding:0}
 :root[data-theme] .patch-notes-dialog .patch-notes-close:hover{background:var(--surface-raised);color:var(--ink)}
-:root[data-theme] .patch-notes-dialog>.patch-notes-toolbar{display:grid;gap:14px;padding:16px 28px;border-bottom:1px solid var(--line);max-height:none;overflow:visible}
+:root[data-theme] .patch-notes-dialog>.patch-notes-toolbar{display:grid;padding:16px 28px;border-bottom:1px solid var(--line);max-height:none;overflow:visible}
 .patch-notes-filters{display:flex;flex-wrap:wrap;gap:6px}
-.patch-notes-filters button{display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:13px;font-weight:550}
-.patch-notes-filters button>span{font-size:11px;font-variant-numeric:tabular-nums;opacity:.85}
+.patch-notes-filters button{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:8px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:13px;font-weight:550}
+.patch-notes-filters button>span{font-size:11px;font-variant-numeric:tabular-nums}
 .patch-notes-filters button:hover{background:var(--surface-raised);color:var(--ink)}
 .patch-notes-filters button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:650}
-.patch-notes-search{display:flex;align-items:center;gap:9px;min-width:0;min-height:42px;padding:0 12px;border:1px solid var(--control-border);border-radius:6px;background:var(--bg);color:var(--muted)}
+.patch-notes-search{display:flex;align-items:center;gap:9px;min-width:0;padding:0 12px;border:1px solid var(--control-border);border-radius:6px;background:var(--bg);color:var(--muted)}
 .patch-notes-search:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .patch-notes-search svg{flex:none}
 :root[data-theme] .patch-notes-search input{width:100%;min-width:0;min-height:40px;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:13px;outline:none;box-shadow:none}

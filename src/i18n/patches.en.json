@@ -1,4 +1,13 @@
 {
+  "13.73": {
+    "title": "Style cleanup, corrected",
+    "description": "The 13.71 style cleanup now reads every style file a page loads. Declarations that test pages still needed are back; the main site looks the same.",
+    "changes": [
+      "The cleanup check reads every style import of a page, also several on one line, so it no longer removes rules that a page still uses.",
+      "Rules the internal test pages needed, such as the light-theme text and background colours, are restored.",
+      "The main site was not affected and looks the same."
+    ]
+  },
   "13.72": {
     "title": "1:1 reconnects by itself",
     "description": "When a 1:1 connection drops for a moment, the match waits up to about 20 seconds and carries on where it was, instead of ending.",
