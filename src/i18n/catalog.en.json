@@ -23390,6 +23390,16 @@
       "id": "msg_c311e312dfdd",
       "source": "화면과 안내 글의 언어입니다. 훈련 기록과 설정은 그대로입니다.",
       "en": "The language of the screens and guides. Your training history and settings stay as they are."
+    },
+    {
+      "id": "msg_1e60510603ca",
+      "source": "연결이 끊겨 다시 연결하는 중…",
+      "en": "Connection lost. Reconnecting…"
+    },
+    {
+      "id": "msg_cfbc24558123",
+      "source": "상대 연결이 끊겨 돌아오기를 기다리는 중…",
+      "en": "Your opponent's connection dropped. Waiting for them to come back…"
     }
   ]
 }

@@ -71,7 +71,15 @@ export type PeerMessage=StateMessage|ShotMessage|DiedMessage|HelloMessage|RulesM
  * From the relay itself. Quick match adds `queued` (waiting for an opponent), `timeout` (nobody
  * came) and `open` on hello (a quick-match room, which ends when either player leaves).
  */
-export type RelayMessage={t:'hello';role:Role;peer:boolean;open?:boolean}|{t:'peer';present:boolean}|{t:'full'}|{t:'queued'}|{t:'timeout'};
+export type RelayMessage={t:'hello';role:Role;peer:boolean;open?:boolean;
+  /** 13.72: the seat token to come back with, the greeting of a resumed seat, and the other player away. */
+  token?:string;resumed?:boolean;away?:boolean}
+  /** 13.72: `away` is a broken connection whose seat the relay keeps; `back` is that player returning. */
+  |{t:'peer';present:boolean;away?:boolean;back?:boolean}|{t:'full'}|{t:'queued'}|{t:'timeout'}
+  /** 13.72: the relay's answer to this player's check of its own connection. */
+  |{t:'z'};
+/** 13.72: a seat token from the relay. */
+export const SEAT_TOKEN=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function isRoomCode(value:unknown):value is string{
   return typeof value==='string'&&value.length===ROOM_CODE_LENGTH&&[...value].every(c=>ROOM_ALPHABET.includes(c));
@@ -130,8 +138,10 @@ export function parsePeerMessage(raw:unknown):PeerMessage|null{
 export function parseRelayMessage(raw:unknown):RelayMessage|null{
   if(typeof raw!=='string'||raw.length>MAX_MESSAGE_LENGTH)return null;
   try{const m=JSON.parse(raw) as Record<string,unknown>;
-    if(m?.t==='hello'&&(m.role==='host'||m.role==='guest')&&typeof m.peer==='boolean')return {t:'hello',role:m.role,peer:m.peer,...(m.open===true?{open:true}:{})};
-    if(m?.t==='peer'&&typeof m.present==='boolean')return {t:'peer',present:m.present};
+    if(m?.t==='hello'&&(m.role==='host'||m.role==='guest')&&typeof m.peer==='boolean')return {t:'hello',role:m.role,peer:m.peer,...(m.open===true?{open:true}:{}),
+      ...(typeof m.token==='string'&&SEAT_TOKEN.test(m.token)?{token:m.token}:{}),...(m.resumed===true?{resumed:true}:{}),...(m.away===true?{away:true}:{})};
+    if(m?.t==='peer'&&typeof m.present==='boolean')return {t:'peer',present:m.present,...(m.away===true&&!m.present?{away:true}:{}),...(m.back===true&&m.present?{back:true}:{})};
+    if(m?.t==='z')return {t:'z'};
     if(m?.t==='full')return {t:'full'};
     if(m?.t==='queued')return {t:'queued'};
     if(m?.t==='timeout')return {t:'timeout'};}catch{/* not a relay message */}
