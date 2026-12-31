@@ -61,12 +61,13 @@ export function VersusLobby(){
    <p className="versus-room">방 코드 <b data-locale="literal">{s.code}</b>{s.role&&<span>{s.role==='host'?'방장':'참가자'}</span>}</p>
    {s.status==='connecting'&&<p role="status">대결 서버에 연결하는 중…</p>}
    {s.status==='waiting'&&<p role="status">상대를 기다리는 중입니다. 초대 링크나 방 코드를 친구에게 보내세요.</p>}
-   {paired&&<p role="status">{!s.compatible?'상대와 연결을 확인하는 중…'
+   {paired&&<p role="status">{s.reconnecting?'연결이 끊겨 다시 연결하는 중…':s.peerAway?'상대 연결이 끊겨 돌아오기를 기다리는 중…'
+    :!s.compatible?'상대와 연결을 확인하는 중…'
     :s.role==='host'?s.peerReady?'상대가 준비했습니다. 시작하세요.':'상대가 들어왔습니다. 규칙을 고르면 상대가 보고 준비합니다.'
     :s.ready?'방장이 시작하면 바로 결투장으로 이동합니다.':'방장이 고른 규칙입니다. 확인하고 준비하기를 누르세요.'} <Latency ms={s.latency}/></p>}
    {s.role==='host'?<RulesPicker setup={s.setup} onChange={s.setSetup}/>:paired&&s.compatible&&<RulesSummary setup={s.setup}/>}
    <div className="versus-actions">
-    {s.role==='host'&&<button className="primary-button" disabled={!paired||!s.peerReady} onClick={()=>s.go()}><Play size={16}/> 대결 시작</button>}
+    {s.role==='host'&&<button className="primary-button" disabled={!paired||!s.peerReady||s.reconnecting||s.peerAway} onClick={()=>s.go()}><Play size={16}/> 대결 시작</button>}
     {s.role==='guest'&&<button className={s.ready?'secondary-button':'primary-button'} aria-pressed={s.ready} disabled={!paired||!s.compatible} onClick={()=>s.setReady(!s.ready)}>
      <Check size={16}/> {s.ready?'준비 취소':'준비하기'}</button>}
     <button className="secondary-button" onClick={()=>void copy()}><Copy size={15}/> 초대 링크</button>

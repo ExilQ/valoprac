@@ -129,3 +129,37 @@ describe('13.72 the other player away',()=>{
   link.close();
  });
 });
+
+describe('13.75 review fixes',()=>{
+ /** A host in a party room with a ready guest, before any match. */
+ function lobby(){
+  const clock={t:0},first=new FakeSocket(),sockets=[first];
+  const link=new VersusLink('ABC234',first,()=>clock.t,url=>{const s=new FakeSocket(url);sockets.push(s);return s;});
+  first.hear({t:'hello',role:'host',peer:true,token:TOKEN});first.hear({t:'h',v:2});first.hear({t:'r',n:1,k:0,y:1});
+  return {clock,sockets,link,last:()=>sockets.at(-1)!};
+ }
+ it('starts no match while reconnecting, and never sends a start that did not go out',()=>{
+  const {link,sockets,last}=lobby();
+  // The connection is already dead but has not said so: the start cannot go out.
+  sockets[0].readyState=3;expect(link.go()).toBe(false);expect(link.match).toBe(0);
+  sockets[0].drop();expect(link.canStart()).toBe(false);expect(link.go()).toBe(false);
+  vi.advanceTimersByTime(RECONNECT_DELAYS[0]);last().hear({t:'hello',role:'host',peer:true,token:TOKEN,resumed:true});
+  expect(last().kinds()).not.toContain('go');expect(link.match).toBe(0);
+  expect(link.go()).toBe(true);expect(link.match).toBe(1);
+  link.close();
+ });
+ it('does not start while the guest is away either',()=>{
+  const {link,sockets}=lobby();
+  sockets[0].hear({t:'peer',present:false,away:true});expect(link.canStart()).toBe(false);
+  sockets[0].hear({t:'peer',present:true,back:true});expect(link.canStart()).toBe(true);
+  link.close();
+ });
+ it('gives up on a try that stays connecting, or connected with no greeting, once the window ends',()=>{
+  const {link,sockets,clock,last}=lobby();
+  sockets[0].drop();vi.advanceTimersByTime(RECONNECT_DELAYS[0]);
+  // The try opens and the relay never greets it.
+  clock.t=RECONNECT_WINDOW-1;link.tick();expect(link.rejoining()).toBe(true);
+  clock.t=RECONNECT_WINDOW+1;link.tick();
+  expect(link.rejoining()).toBe(false);expect(link.status).toBe('closed');expect(last().closedWith).toBe(4000);
+ });
+});
