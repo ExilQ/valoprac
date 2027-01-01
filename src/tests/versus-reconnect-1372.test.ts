@@ -130,7 +130,7 @@ describe('13.72 the other player away',()=>{
  });
 });
 
-describe('13.75 review fixes',()=>{
+describe('13.74 review fixes',()=>{
  /** A host in a party room with a ready guest, before any match. */
  function lobby(){
   const clock={t:0},first=new FakeSocket(),sockets=[first];

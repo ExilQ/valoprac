@@ -55,7 +55,7 @@ describe('a run on its way',()=>{
   await vi.waitFor(()=>expect(pending.rows.size).toBe(0));
   expect(calls).not.toContain('submit');expect(ranking.getState().outcome).toBeNull();
  });
- it('13.75: sends every run left on its way, not only the newest one shown',async()=>{
+ it('13.74: sends every run left on its way, not only the newest one shown',async()=>{
   saved.set(RANKING_STORAGE_KEY,JSON.stringify({key:KEY,name:'나무',hidden:[]}));
   const pending=memory(),run={...DAY,seed:7,ticket:'t.t',run:'r1'};
   await pending.save({session:'older',key:KEY,run:{...run,expires:Date.now()+300_000},file:new Uint8Array([1])});

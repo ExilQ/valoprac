@@ -83,7 +83,7 @@ export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<Se
    const left=await pending!.all().catch(()=>[] as PendingRun[]);
    for(const job of left)if(job.key!==get().key||now()>job.run.expires||!job.run.ticket)forget(job.session);
    const jobs=left.filter(j=>j.key===get().key&&now()<=j.run.expires&&j.run.ticket).sort((a,b)=>b.run.expires-a.run.expires);
-   // 13.75: the newest is shown; every other one (two tabs, a page closed while sending) is sent too, one after another.
+   // 13.74: the newest is shown; every other one (two tabs, a page closed while sending) is sent too, one after another.
    const shown=get().outcome?null:jobs.shift()??null;
    if(shown){set({outcome:{session:shown.session,state:'sending'}});void deliver(shown);}
    if(jobs.length)void (async()=>{for(const job of jobs)await deliver(job,true);})();

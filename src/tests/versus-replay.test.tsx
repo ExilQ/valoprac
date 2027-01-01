@@ -40,7 +40,9 @@ function play(lose:readonly boolean[]){
  for(const lost of lose){
   step(240,i=>({strafe:i<120?1:-1}));
   const eye={x:sim.movement.position.x,y:1.6,z:sim.movement.position.z};
-  if(lost){link.handlers.shot!({t:'f',o:[foe.position.x,1.6,foe.position.z],i:[eye.x,eye.y,eye.z],w:'operator',h:'body',d:150,l:sim.versus!.life});expect(sim.versus!.alive).toBe(false);}
+  // 13.75: the hit page checks the line of fire through the arena, so the shot comes from a clear metre in front of me.
+  const to=Math.hypot(foe.position.x-eye.x,foe.position.z-eye.z),from=[eye.x+(foe.position.x-eye.x)/to,1.6,eye.z+(foe.position.z-eye.z)/to] as [number,number,number];
+  if(lost){link.handlers.shot!({t:'f',o:from,i:[eye.x,eye.y,eye.z],w:'operator',h:'body',d:150,l:sim.versus!.life});expect(sim.versus!.alive).toBe(false);}
   else{bridge.shot({weapon:'rifleA',targetId:0,damage:160,hit:'head',impact:{x:foe.position.x,y:1.68,z:foe.position.z}} as never);link.handlers.died!({t:'k',l:foe.life});}
   if(!lost)foe.alive=false;step(200);
  }
