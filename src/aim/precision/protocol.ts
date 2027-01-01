@@ -19,12 +19,20 @@ export const estimatePrecisionMinutes=(mode:PrecisionMode)=>mode==='quick'?{min:
 export function protocolEligibility(records:AimRecord[],base:number,mode:PrecisionMode,protocolId?:string,evaluationMode:EvaluationMode='hip'){
  const tasks=PRECISION_TASKS[mode],required=mode==='quick'?2:3;
  const relevant=records.filter(r=>r.meta.algorithm===AIM_VERSION&&r.meta.renderer==='angular-canvas'&&r.meta.protocol===mode&&!!protocolId&&r.meta.protocolId===protocolId&&(r.meta.evaluationMode??'hip')===evaluationMode);
+ // 13.76: a stage is done when one of its plans finished every task of every round for every sensitivity it measured,
+ // the current one included; before, only the current sensitivity's rounds were counted, so a plan stopped
+ // before its last candidate block still opened the next stage.
  const complete=(stage:PrecisionStage)=>{
-  const source=relevant.filter(r=>r.meta.stage===stage),blocks=summarizeBlocks(source),rounds=new Map<string,Set<AimTask>>();
-  for(const b of blocks.filter(b=>Math.abs(b.sensitivity-base)<1e-7)){const key=`${b.session}|${b.round}|${b.compatibility}`,set=rounds.get(key)??new Set<AimTask>();
-    set.add(b.task);
-    rounds.set(key,set);}
-  return [...rounds.values()].filter(set=>tasks.every(t=>set.has(t))).length>=required;
+  const source=relevant.filter(r=>r.meta.stage===stage),plans=new Map<string,Map<string,Map<string,Set<AimTask>>>>();
+  // Every sensitivity a plan began counts, also one whose blocks are all still unfinished.
+  for(const r of source){const plan=plans.get(r.meta.session)??new Map<string,Map<string,Set<AimTask>>>(),value=r.meta.sensitivity.toFixed(5);
+    if(!plan.has(value))plan.set(value,new Map());plans.set(r.meta.session,plan);}
+  for(const b of summarizeBlocks(source)){
+    const plan=plans.get(b.session)??new Map<string,Map<string,Set<AimTask>>>(),value=b.sensitivity.toFixed(5),rounds=plan.get(value)??new Map<string,Set<AimTask>>();
+    const key=`${b.round}|${b.compatibility}`,set=rounds.get(key)??new Set<AimTask>();
+    set.add(b.task);rounds.set(key,set);plan.set(value,rounds);plans.set(b.session,plan);}
+  const finished=(rounds:Map<string,Set<AimTask>>)=>[...rounds.values()].filter(set=>tasks.every(t=>set.has(t))).length>=required;
+  return [...plans.values()].some(plan=>plan.has(base.toFixed(5))&&[...plan.values()].every(finished));
  };
  const baseline=complete('baseline'),coarse=complete('coarse'),fine=complete('fine'),heldout=complete('heldout');
  const old=relevant.some(r=>r.meta.stage==='heldout'&&r.metrics.valid&&Date.now()-r.meta.createdAt>=86400000);

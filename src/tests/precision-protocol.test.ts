@@ -27,6 +27,14 @@ describe('Bounded precision protocol, honest stage gates and resumable blocks',(
   expect(()=>createPrecisionPlan(setup,{...settings,dpi:1600},{mode:'quick',stage:'coarse',records,protocolId:id})).not.toThrow(); // explicit setup DPI is the controlled input declaration
   expect(()=>createPrecisionPlan({...setup,dpi:1600},settings,{mode:'quick',stage:'coarse',records,protocolId:id})).toThrow();
  });
+ it('13.76: opens the next stage only once every candidate finished its rounds, not only the current sensitivity',()=>{
+  const b=baseline(),records=completed(b),c=createPrecisionPlan(setup,settings,{mode:'quick',stage:'coarse',records,protocolId:id});
+  const last=c.blocks.filter(x=>Math.abs(x.sensitivity-setup.base)>1e-7).at(-1)!,search=completed(c);
+  records.push(...search.filter(r=>r.meta.blockId!==last.id));
+  expect(protocolProgress(c,records).complete).toBe(false);expect(protocolEligibility(records,.35,'quick',id).heldout.allowed).toBe(false);
+  records.push(...search.filter(r=>r.meta.blockId===last.id));
+  expect(protocolEligibility(records,.35,'quick',id).heldout.allowed).toBe(true);
+ });
  it('uses fresh held-out conditions and compares a real alternative even if baseline remains preferred',()=>{
   const b=baseline(),records=completed(b),c=createPrecisionPlan(setup,settings,{mode:'quick',stage:'coarse',records,protocolId:id});records.push(...completed(c));
   const h=createPrecisionPlan(setup,settings,{mode:'quick',stage:'heldout',records,protocolId:id});expect(h.alternative).not.toBe(setup.base);expect(new Set(h.blocks.map(b=>b.sensitivity)).size).toBe(2);

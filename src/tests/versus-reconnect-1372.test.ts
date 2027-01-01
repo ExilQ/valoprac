@@ -163,3 +163,19 @@ describe('13.74 review fixes',()=>{
   expect(link.rejoining()).toBe(false);expect(link.status).toBe('closed');expect(last().closedWith).toBe(4000);
  });
 });
+
+describe('13.76 review fixes',()=>{
+ it('a guest keeps its match number when the host sends the rules of the last match again after a reconnect',()=>{
+  const clock={t:0},first=new FakeSocket(),sockets=[first];
+  const link=new VersusLink('ABC234',first,()=>clock.t,url=>{const s=new FakeSocket(url);sockets.push(s);return s;});
+  const setup={...link.setup},rules={t:'u',k:1,n:0,setup};
+  first.hear({t:'hello',role:'guest',peer:true,token:TOKEN});first.hear({t:'h',v:2});first.hear(rules);
+  expect(link.setReady(true)).toBe(true);first.hear({t:'go',v:2,n:1,setup});expect(link.match).toBe(1);
+  // The host's page comes back and sends again the rules it offered before this match.
+  first.hear({t:'peer',present:false,away:true});first.hear({t:'peer',present:true,back:true});first.hear(rules);
+  link.finish(3,1);expect(link.match).toBe(1);
+  // Ready for the next match counts for match 2, which the host takes.
+  expect(link.setReady(true)).toBe(true);expect(JSON.parse(first.sent.at(-1)!)).toMatchObject({t:'r',n:2,k:1,y:1});
+  link.close();
+ });
+});

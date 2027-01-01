@@ -96,6 +96,8 @@ describe('1:1 match recording',()=>{
   // Values out of range inside the columns.
   for(const edit of [{x:r.me.x.map(()=>200*501)},{state:r.me.state.map(()=>21<<4)},{health:r.me.health.map(()=>151)},{pitch:r.me.pitch.map(()=>-20001)}])
    await bad(await encodeMatch({...r,me:{...r.me,...edit}}));
+  // 13.76: a match with no round has nothing to show.
+  await bad(await encodeMatch({...r,rounds:[]}));
   // A small file that unpacks to far more than any match.
   await bad(new Uint8Array([...file.subarray(0,4),...gzipSync(Buffer.alloc(30_000_000))]));
  },30_000);

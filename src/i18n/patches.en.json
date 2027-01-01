@@ -1,4 +1,13 @@
 {
+  "13.76": {
+    "title": "Rematches, replays and precision checks fixed",
+    "description": "Three fixes from code review. A rematch in a friend room no longer gets stuck after a reconnect, a replay file with no rounds no longer stops the app, and the precision check opens the next stage only after every candidate was measured.",
+    "changes": [
+      "Fixed a friend-room rematch that would not start after either player reconnected during the match.",
+      "A 1:1 replay file with no rounds is now reported as a damaged file instead of stopping the whole app.",
+      "A precision check stage now opens the next one only after every candidate sensitivity in it was measured, not just your current one."
+    ]
+  },
   "13.75": {
     "title": "1:1 checks the hits it takes",
     "description": "In a 1:1, your page now checks where each hit came from and whether it could pass the walls, before it counts. A player who doesn't go down after twice their health voids the match.",
