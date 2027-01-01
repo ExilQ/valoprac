@@ -64,13 +64,13 @@ export const SILENCE_LIMIT=10_000;
 export const PAUSE_LIMIT=30_000,PAUSE_TOTAL=90_000;
 /** 13.50: a shot counts only with a weapon the other player's states showed this recently (ms). */
 export const WIELD_WINDOW=300;
-/** 13.74: a hit counts only from within this far (m, across the ground) of where the shooter's states put it in the last ORIGIN_WINDOW ms. */
+/** 13.75: a hit counts only from within this far (m, across the ground) of where the shooter's states put it in the last ORIGIN_WINDOW ms. */
 export const ORIGIN_REACH=1.5,ORIGIN_WINDOW=500;
-/** 13.74: a shooter's eye sits this far above its feet (m), crouched to jumping. */
+/** 13.75: a shooter's eye sits this far above its feet (m), crouched to jumping. */
 const EYE_ABOVE:[low:number,high:number]=[-.3,2.6];
-/** 13.74: faster than anyone moves (m/s, above every movement profile's top speed), plus this much (m): a jump the link calls a teleport. */
+/** 13.75: faster than anyone moves (m/s, above every movement profile's top speed), plus this much (m): a jump the link calls a teleport. */
 export const TELEPORT_SPEED=25,TELEPORT_MARGIN=1;
-/** 13.74: hits from a player who just teleported do not count for this long (ms). */
+/** 13.75: hits from a player who just teleported do not count for this long (ms). */
 export const TELEPORT_HOLD=500;
 /** A page on version 1 never greets: how long to wait for the greeting (ms). */
 export const GREETING_LIMIT=6000;
@@ -93,7 +93,7 @@ export type LinkStatus='connecting'|'searching'|'waiting'|'paired'|'full'|'left'
 /** Statuses that end a link for good: the lobby offers a new room or search. */
 export const ENDED_STATUSES:readonly LinkStatus[]=['full','left','timeout','closed','error','outdated'];
 /** Why a match stopped before its last round: the other player left it, or a connection broke. */
-/** 13.74: `dispute`: the other player took far more than its health and did not die (hitCheck.GodModeWatch). */
+/** 13.75: `dispute`: the other player took far more than its health and did not die (hitCheck.GodModeWatch). */
 export type EndReason='opponent'|'connection'|'dispute';
 export interface RemoteSample {life:number;position:Vec3;velocity:Vec3;yaw:number;pitch:number;crouch:number;alive:boolean;playing:boolean;weapon:WeaponId;
   /** Off the ground: the sender's flag, or (an older peer) a fast vertical speed. */
@@ -114,9 +114,9 @@ export interface VersusFeed {readonly role:Role;readonly setup?:MatchSetup;sampl
   active?(now?:number):boolean;
   /** 13.50: the other player's recent states show it holding `weapon`. */
   wields?(weapon:WeaponId,now?:number):boolean;
-  /** 13.74: the other player's recent states put it where it says it fired from. */
+  /** 13.75: the other player's recent states put it where it says it fired from. */
   shotFrom?(origin:readonly [number,number,number],now?:number):boolean;
-  /** 13.74: the other player just moved further than anyone can. */
+  /** 13.75: the other player just moved further than anyone can. */
   teleported?(now?:number):boolean;}
 export interface LinkHandlers {shot?:(m:ShotMessage)=>void;died?:(m:DiedMessage)=>void;
   /** The match cannot go on, or the other player finished it. */
@@ -186,7 +186,7 @@ export class VersusLink implements VersusFeed {
   private aliveAsked:number|null=null;private aliveAt=-Infinity;
   /** 13.72: the latest message of each kind in RESENT, and the life of the other player's last death counted. */
   private readonly lastSent=new Map<PeerMessage['t'],PeerMessage>();private deathLife=-1;
-  /** 13.74: when the other player last jumped further than anyone moves, and how often in this link. */
+  /** 13.75: when the other player last jumped further than anyone moves, and how often in this link. */
   private teleportAt=-Infinity;teleports=0;
   /** Quick match: no room code; the relay picks the other player. */
   readonly quick:boolean;
@@ -323,12 +323,14 @@ export class VersusLink implements VersusFeed {
     this.ready=ready;this.send({t:'r',n:this.match+1,k:this.revision,y:ready?1:0});this.onChange?.();return true;
   }
   /** Whether the host may start: the first quick match starts by itself, any other once the guest is ready. */
-  canStart(){return this.role==='host'&&this.peer&&this.compatible&&!this.started&&(this.peerReady||this.quick&&this.match===0);}
+  canStart(){return this.role==='host'&&this.peer&&this.compatible&&!this.started&&!this.reconnecting&&!this.peerAway&&(this.peerReady||this.quick&&this.match===0);}
   /** Host: start the next match for both players; a quick match may name its arena. */
   go(map?:VersusMap){
     if(!this.canStart())return false;
     if(this.quick)this.setup=quickSetup(map??this.setup.map);
-    if(!this.send({t:'go',v:VERSUS_PROTOCOL,n:this.match+1,setup:this.setup}))return false;
+    // 13.74: a start that did not go out is no start, so it is not sent again after a reconnect either.
+    const before=this.lastSent.get('go');
+    if(!this.send({t:'go',v:VERSUS_PROTOCOL,n:this.match+1,setup:this.setup})){if(before)this.lastSent.set('go',before);else this.lastSent.delete('go');return false;}
     this.begin();this.onChange?.();return true;
   }
   /** Guest: enter the match only under the rules this player agreed to. */
@@ -343,7 +345,7 @@ export class VersusLink implements VersusFeed {
     // 13.72: deaths of the last match are not sent again, nor counted against this one.
     this.lastSent.delete('k');this.deathLife=-1;
     this.pausedSince=null;this.pausedTotal=0;}
-  /** 13.74: a state further from the last one, in the same life, than TELEPORT_SPEED allows. */
+  /** 13.75: a state further from the last one, in the same life, than TELEPORT_SPEED allows. */
   private watchJump(m:StateMessage,at:number){
     const last=this.states.at(-1);if(!last||last.state.l!==m.l)return;
     const seconds=Math.max(.05,(at-last.at)/1000),moved=Math.hypot(m.p[0]-last.state.p[0],m.p[1]-last.state.p[1],m.p[2]-last.state.p[2]);
@@ -372,6 +374,10 @@ export class VersusLink implements VersusFeed {
     if(this.socket.readyState!==1)return false;try{this.socket.send(JSON.stringify(m));return true;}catch{return false;}}
   tick(){
     const now=this.now();
+    // 13.74: a try still connecting, or connected with no greeting, when the window ends: give up on it now.
+    if(this.reconnecting&&!this.retry&&this.reconnectUntil!==null&&now>=this.reconnectUntil){
+      const s=this.socket;s.onopen=s.onmessage=s.onclose=s.onerror=null;try{s.close(4000,'gave up');}catch{/* closed */}
+      this.closed(4004);return;}
     // 13.72: ask the relay whether this page's connection still works; no answer in time means it broke.
     if(this.token&&!this.reconnecting&&this.socket.readyState===1){
       if(this.aliveAsked!==null&&now-this.aliveAsked>ALIVE_LIMIT){this.drop();return;}

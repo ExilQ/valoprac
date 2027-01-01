@@ -62,8 +62,9 @@ export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<Se
    // It arrived, so there is nothing to send again; the board shows it once it is checked.
    settle(session,{state:'checking',reason:'slow-answer'});
   }
-  async function deliver(job:PendingRun){
-   unsent=null;settle(job.session,{state:'sending',reason:undefined});
+  /** `quiet`: one of several runs a page left on its way, not the one shown; when its tries run out it waits for the next visit. */
+  async function deliver(job:PendingRun,quiet=false){
+   if(!quiet)unsent=null;settle(job.session,{state:'sending',reason:undefined});
    for(const ms of [0,...AGAIN]){
     if(ms)await pause(ms);
     if(now()>job.run.expires){forget(job.session);settle(job.session,{state:'refused',reason:'expired'});return;}
@@ -72,17 +73,20 @@ export function createRanking(api:RankingApi|null,{encode=async(r:NonNullable<Se
      if(passing(error))continue;
      // 'used' after a try whose answer was lost: it did arrive.
      if(code(error)!=='used'){forget(job.session);settle(job.session,{state:'refused',reason:code(error)});return;}}
-    forget(job.session);settle(job.session,{state:'checking'});return follow(job.session,job.key,job.run.run!);
+    forget(job.session);if(quiet)return;settle(job.session,{state:'checking'});return follow(job.session,job.key,job.run.run!);
    }
+   if(quiet)return;
    unsent=job;settle(job.session,{state:'unsent'});
   }
   /** Sends a run that a closed or reloaded page left on its way, while its ticket lasts. */
   async function resume(){
    const left=await pending!.all().catch(()=>[] as PendingRun[]);
    for(const job of left)if(job.key!==get().key||now()>job.run.expires||!job.run.ticket)forget(job.session);
-   const job=left.filter(j=>j.key===get().key&&now()<=j.run.expires&&j.run.ticket).sort((a,b)=>b.run.expires-a.run.expires)[0];
-   if(!job||get().outcome)return;
-   set({outcome:{session:job.session,state:'sending'}});void deliver(job);
+   const jobs=left.filter(j=>j.key===get().key&&now()<=j.run.expires&&j.run.ticket).sort((a,b)=>b.run.expires-a.run.expires);
+   // 13.74: the newest is shown; every other one (two tabs, a page closed while sending) is sent too, one after another.
+   const shown=get().outcome?null:jobs.shift()??null;
+   if(shown){set({outcome:{session:shown.session,state:'sending'}});void deliver(shown);}
+   if(jobs.length)void (async()=>{for(const job of jobs)await deliver(job,true);})();
   }
   if(api&&pending)queueMicrotask(()=>{void resume();});
   return {

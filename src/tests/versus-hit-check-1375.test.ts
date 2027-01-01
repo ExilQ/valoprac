@@ -8,7 +8,7 @@ import {VERSUS_HEALTH} from '../versus/opponent';
 import {shotLimit} from '../versus/shotGuard';
 import type {StateMessage} from '../versus/protocol';
 
-// 13.74 real-time 1:1 hit checks on the page that is hit: line of fire through this arena's
+// 13.75 real-time 1:1 hit checks on the page that is hit: line of fire through this arena's
 // walls, the shooter's origin against its own states, teleports; and on the shooter's page,
 // a player who takes far more than its health and does not die.
 
@@ -16,7 +16,7 @@ const rules=CURRENT_SIMULATION_RULES;
 const wall=(front:number,thickness:number):Obstacle=>({box:new Box3(new Vector3(-20,0,-front-thickness),new Vector3(20,4,-front)),kind:'cover',color:0,material:'thinWood'});
 const shot=(patch:Partial<Parameters<typeof lineOfFire>[0]>={})=>({o:[0,1.6,0] as [number,number,number],i:[0,1.4,-10] as [number,number,number],w:'rifleA' as const,h:'body' as const,d:20,...patch});
 
-describe('13.74 line of fire',()=>{
+describe('13.75 line of fire',()=>{
  it('lets a hit through open space and through a wall a round can pass, with the damage the wall leaves',()=>{
   expect(lineOfFire(shot(),[],rules)).toBe(true);
   const full=shotLimit('rifleA').body;
@@ -44,7 +44,7 @@ function linked(){
  return {clock,link,hear:(s:StateMessage)=>link.receive(JSON.stringify(s))};
 }
 
-describe('13.74 where the shooter was',()=>{
+describe('13.75 where the shooter was',()=>{
  it('takes a shot only from near where its recent states put the shooter, at eye height',()=>{
   const {clock,link,hear}=linked();
   hear(state([10,0,5]));
@@ -67,7 +67,7 @@ describe('13.74 where the shooter was',()=>{
  });
 });
 
-describe('13.74 a player who does not die',()=>{
+describe('13.75 a player who does not die',()=>{
  it('ends the match void once twice its health stays alive past the grace, on the shooter page only',()=>{
   let now=0;const watch=new GodModeWatch(VERSUS_HEALTH,()=>now);
   watch.hit(1,150);watch.hit(1,140);now+=GOD_MODE_GRACE*2;expect(watch.broken(1,true)).toBe(false);
