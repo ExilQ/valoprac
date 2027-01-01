@@ -284,7 +284,8 @@ export class VersusLink implements VersusFeed {
       case 'p':this.send({t:'q',i:m.i});return;
       case 'q':this.echoed(m.i);return;
       case 'h':this.greeted(m.v);return;
-      case 'u':if(this.role!=='guest'||this.quick)return;
+      // 13.76: rules older than the match this page is in (sent again after a reconnect) are dropped.
+      case 'u':if(this.role!=='guest'||this.quick||m.n<this.match)return;
         // The host may be done with a match this player is still in.
         if(this.started)this.offered=m;else this.adopt(m);return;
       case 'r':if(m.n!==this.match+1||m.k!==this.revision)return;this.peerReady=m.y===1;this.onChange?.();return;

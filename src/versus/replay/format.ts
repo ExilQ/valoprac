@@ -96,7 +96,7 @@ const whole=(v:unknown,min:number,max:number):v is number=>number(v,min,max)&&Nu
 function parseHeader(text:string){
   const h=JSON.parse(text) as Record<string,unknown>|null,setup=parseSetup(h?.setup);
   if(!h||!setup||!whole(h.createdAt,0,8.64e15)||!whole(h.wins,0,99)||!whole(h.losses,0,99)||!number(h.start,0,1e7)
-    ||!whole(h.count,2,MAX_SAMPLES)||!whole(h.shots,0,MAX_SHOTS)||!Array.isArray(h.rounds)||h.rounds.length>MAX_ROUNDS)throw new MatchFileError();
+    ||!whole(h.count,2,MAX_SAMPLES)||!whole(h.shots,0,MAX_SHOTS)||!Array.isArray(h.rounds)||!h.rounds.length||h.rounds.length>MAX_ROUNDS)throw new MatchFileError();
   const end=matchDuration({count:h.count});let last=0;
   const rounds=h.rounds.map((value:unknown):MatchRound=>{const q=(value??{}) as Record<string,unknown>;
     if(!number(q.start,last,end)||!number(q.end,q.start,end)||typeof q.won!=='boolean')throw new MatchFileError();
