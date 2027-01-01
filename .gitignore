@@ -15,3 +15,11 @@ public/downloads/
 
 # Local wrangler dev state (miniflare D1/KV/R2/cache) — never commit
 .wrangler/
+
+# Local secrets (this repository is public) — never commit
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
