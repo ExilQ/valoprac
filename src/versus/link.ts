@@ -308,12 +308,14 @@ export class VersusLink implements VersusFeed {
     this.ready=ready;this.send({t:'r',n:this.match+1,k:this.revision,y:ready?1:0});this.onChange?.();return true;
   }
   /** Whether the host may start: the first quick match starts by itself, any other once the guest is ready. */
-  canStart(){return this.role==='host'&&this.peer&&this.compatible&&!this.started&&(this.peerReady||this.quick&&this.match===0);}
+  canStart(){return this.role==='host'&&this.peer&&this.compatible&&!this.started&&!this.reconnecting&&!this.peerAway&&(this.peerReady||this.quick&&this.match===0);}
   /** Host: start the next match for both players; a quick match may name its arena. */
   go(map?:VersusMap){
     if(!this.canStart())return false;
     if(this.quick)this.setup=quickSetup(map??this.setup.map);
-    if(!this.send({t:'go',v:VERSUS_PROTOCOL,n:this.match+1,setup:this.setup}))return false;
+    // 13.75: a start that did not go out is no start, so it is not sent again after a reconnect either.
+    const before=this.lastSent.get('go');
+    if(!this.send({t:'go',v:VERSUS_PROTOCOL,n:this.match+1,setup:this.setup})){if(before)this.lastSent.set('go',before);else this.lastSent.delete('go');return false;}
     this.begin();this.onChange?.();return true;
   }
   /** Guest: enter the match only under the rules this player agreed to. */
@@ -351,6 +353,10 @@ export class VersusLink implements VersusFeed {
     if(this.socket.readyState!==1)return false;try{this.socket.send(JSON.stringify(m));return true;}catch{return false;}}
   tick(){
     const now=this.now();
+    // 13.75: a try still connecting, or connected with no greeting, when the window ends: give up on it now.
+    if(this.reconnecting&&!this.retry&&this.reconnectUntil!==null&&now>=this.reconnectUntil){
+      const s=this.socket;s.onopen=s.onmessage=s.onclose=s.onerror=null;try{s.close(4000,'gave up');}catch{/* closed */}
+      this.closed(4004);return;}
     // 13.72: ask the relay whether this page's connection still works; no answer in time means it broke.
     if(this.token&&!this.reconnecting&&this.socket.readyState===1){
       if(this.aliveAsked!==null&&now-this.aliveAsked>ALIVE_LIMIT){this.drop();return;}

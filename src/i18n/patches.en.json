@@ -1,4 +1,13 @@
 {
+  "13.74": {
+    "title": "Reconnect and challenge fixes",
+    "description": "Three fixes from a code review: a 1:1 can no longer start for only one player around a reconnect, a reconnect that hangs gives up on time, and every challenge run left on its way is sent.",
+    "changes": [
+      "A room's host can't start a 1:1 while either player is reconnecting. Before, a start pressed then could reach the guest after the reconnect while the host stayed in the lobby.",
+      "A reconnect try that stays connecting, or connects and hears nothing, now gives up when the 18 seconds are over and ends the match as a dropped connection.",
+      "When more than one counted challenge run was left unsent (two tabs, or a page closed while sending), every one of them is sent on the next visit. Before, only the newest was."
+    ]
+  },
   "13.73": {
     "title": "Style cleanup, corrected",
     "description": "The 13.71 style cleanup now reads every style file a page loads. Declarations that test pages still needed are back; the main site looks the same.",
