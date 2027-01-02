@@ -49,12 +49,25 @@ hand motion), `ArsenalView.ts` (16 arsenal guns, `arsenalGrips`), `WeaponView.ts
 `RangeRenderer.ts` (per-frame overrides, graphics presets), `weaponHold.ts` (third person).
 
 ## Releases
-Several rounds go into one larger patch with short, professional English notes.
-A release touches the same files as the 13.05 commit (`git show --stat 4f6e8b8`):
+**An ordinary pull request does not change the version.** Merging into `production` already
+deploys the change to valoprac.trade, so nothing waits for a version number. Do not touch the
+version files listed below, and do not put a version number in the title, branch or test name.
+
+If users can notice the change, add one note file, `docs/releases/pending/<topic>.md`
+(format: `docs/releases/README.md`).
+
+The version goes up once for a whole batch, in a release pull request of its own, when
+**at least 10 pull requests** have been merged since the last version, or when the owner asks
+for a release. An urgent fix is not a reason to bump: it is live as soon as it is merged.
+Count them with the command in `docs/releases/README.md`. At 10 or more, tell the owner a
+release is due; do not add the bump to other work.
+
+The release pull request turns every pending note into one version, deletes those files, and
+touches the same files as the 13.05 commit (`git show --stat 4f6e8b8`):
 `docs/releases/vX.YY.md`, `package.json` version, `public/release.json` (version,
 patchLabel), `scripts/validate-release.mjs`, `src/i18n/patches.en.json` and
 `src/ui/patchNotesData.ts` (Korean entry), plus the regenerated validation JSON.
-Put the version bump and notes in the pull request that carries the work. The GitHub
-release workflow runs when `docs/releases/v*.md` changes on `production` only, so a
-version is released when it is merged, from the same commit the site deploys. A
-release is done when CI passes and https://valoprac.trade/release.json shows the version.
+Notes are short, professional English. The GitHub release workflow runs when
+`docs/releases/v*.md` changes on `production` only, so a version is released when its release
+pull request is merged, from the same commit the site deploys. A release is done when CI
+passes and https://valoprac.trade/release.json shows the version.

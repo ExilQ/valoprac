@@ -3,10 +3,40 @@
 Each `docs/releases/vMAJOR.NN.md` file is the English note for one GitHub
 Release, published by `.github/workflows/release.yml`.
 
+## When the version goes up
+
+The number goes up when **at least 10 pull requests** have been merged into
+`production` since the last version, or when the owner asks for a release. To change
+the threshold, change it here and in `AGENTS.md`.
+
+Count them (prints the number of pull requests merged since the last version):
+
+```
+git fetch origin production
+last=$(git log --first-parent -m -1 --format=%H -G'"version":' origin/production -- package.json)
+git rev-list --first-parent --count "$last..origin/production"
+```
+
+Merging still deploys every pull request to valoprac.trade straight away. Only the
+number, the in-game patch notes and the GitHub Release wait for the batch.
+
+## Pending notes
+
+A pull request whose change users can notice adds `docs/releases/pending/<topic>.md`.
+One file per pull request, so parallel work does not conflict:
+
+```
+en: Smoke now fades at the same speed on every graphics level.
+ko: 연막이 모든 그래픽 단계에서 같은 속도로 걷힙니다.
+```
+
+Repeat the two lines for each change. A change users cannot notice needs no file, but
+its pull request still counts towards the 10.
+
 ## Writing a release
 
-- Ship fewer, larger releases. Batch related work into one patch instead of
-  releasing every small change.
+- Ship fewer, larger releases: one version for at least 10 merged pull requests
+  (see above), not one version per pull request.
 - Notes are in English, short and factual: one line per user-visible change,
   described by its effect. Do not paste task instructions or name individual
   players; for example, write "Bot movement modelled on professional players".
@@ -15,11 +45,15 @@ Release, published by `.github/workflows/release.yml`.
 
 ## Publishing
 
+These steps make one release pull request that carries no other work.
+
 1. Bump `package.json` to `MAJOR.0.N` (13.01 → `13.0.1`) and `public/release.json`.
 2. Add the in-game entry in `src/ui/patchNotesData.ts` (Korean) and
    `src/i18n/patches.en.json` (English).
-3. Add `docs/releases/vMAJOR.NN.md` in the same pull request as the work it
-   describes, and merge that pull request into `production`.
+3. Add `docs/releases/vMAJOR.NN.md`. Steps 2 and 3 cover every file in
+   `docs/releases/pending/`; delete those files.
+4. Run `pnpm build`, commit the regenerated validation JSON, and have the owner merge
+   the pull request into `production`.
 
 On that push the workflow releases every version that has notes but no release
 yet: it tags the last commit whose `package.json` matches, runs the tests,
@@ -32,7 +66,8 @@ access token for `ExilQ/valoprac` only, with **Contents** and **Workflows** set 
 read and write.
 
 Releases come only from `production`, the branch GitHub Actions (CI job
-`deploy`) deploys to valoprac.trade, so a release and the site carry the same version. A
+`deploy`) deploys to valoprac.trade, so a release is the commit the site deployed for
+that version. Later merges go live under the same number until the next release. A
 release is finished when CI passes and https://valoprac.trade/release.json shows
 the new version.
 
